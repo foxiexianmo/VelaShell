@@ -86,8 +86,7 @@ public sealed class MasterPasswordDialogViewModel : ReactiveObject
                          nameof(ShowsUnlockLinks), nameof(IsDestructive), nameof(PasswordLabel), nameof(ShowsStrengthHint),
                          nameof(ShowsQuickUnlockButton), nameof(LockScreenTitle), nameof(LockScreenDescription),
                          nameof(ShowsLockScreenConfirm), nameof(ShowsLockScreenSecondary), nameof(LockScreenSecondaryText),
-                         nameof(LockScreenConfirmColumn), nameof(LockScreenConfirmColumnSpan), nameof(ShowsQuickUnlockSetupHint),
-                         nameof(LockScreenSecondaryColumnSpan), nameof(ShowsLockScreenPassword), nameof(ShowsLockScreenRecoveryInput)
+                         nameof(ShowsQuickUnlockSetupHint), nameof(ShowsLockScreenPassword), nameof(ShowsLockScreenRecoveryInput)
                      })
             {
                 this.RaisePropertyChanged(name);
@@ -160,15 +159,6 @@ public sealed class MasterPasswordDialogViewModel : ReactiveObject
 
     /// <summary>锁屏上显示「用恢复码解锁」链接:有恢复码、而且解得了锁。</summary>
     public bool ShowsLockScreenRecoveryLink => HasRecoveryCodeOnFile && !HasProblem;
-
-    /// <summary>锁屏上次要按钮跨的列数:旁边没有确定 / 红框按钮时占满整行。</summary>
-    public int LockScreenSecondaryColumnSpan => ShowsLockScreenConfirm || IsDestructive ? 1 : 3;
-
-    /// <summary>锁屏上确定按钮所在的列:没有次要按钮时占满整行。</summary>
-    public int LockScreenConfirmColumn => ShowsLockScreenSecondary ? 2 : 0;
-
-    /// <summary>锁屏上确定按钮跨的列数。</summary>
-    public int LockScreenConfirmColumnSpan => ShowsLockScreenSecondary ? 1 : 3;
 
     /// <summary>从「忘了主密码」回到解锁(锁屏上没有可关的框,「取消」就是回去)。</summary>
     public void BackToUnlock() => Mode = MasterPasswordDialogMode.Unlock;

@@ -1682,7 +1682,7 @@
 
       <!-- 页脚:左边是连接目标预览(随输入实时更新,填完一眼就能核对要连的是哪),
            右边是测试 / 保存(描边)与连接(强调药丸,DESIGN.md §5.1)。
-           选类型那一屏换成 [取消][下一步]、预览收起(还没有端点);新建的表单在测试前多一个 [上一步]。
+           选类型那一屏换成 [下一步][取消]、预览收起(还没有端点);新建的表单在测试前多一个 [上一步]。
            按钮各自绑 IsVisible 而不是收起外层:IsDefault 的按钮只看自己的 IsVisible,收外层的话 Enter 照样触发它。 -->
       <Border Grid.Row="3" Height="52" Padding="20,0"
               BorderThickness="0,1,0,0"
@@ -1717,7 +1717,7 @@
                        VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
           </Grid>
 
-          <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+          <StackPanel Classes="dialog-actions" Grid.Column="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
             <!-- 上一步:只在新建、且已经从卡片走到了表单(编辑态回卡片走表头的「更换」)。
                  箭头与登录对话框的「上一步 / 下一步」同一种字形(DESIGN.md §5.1 同一动作同一图标)。 -->
             <Button x:Name="BackButton" Theme="{StaticResource VelaOutlineButtonTheme}"
@@ -1728,12 +1728,6 @@
                                Foreground="{Binding $parent[Button].Foreground}" />
                 <TextBlock Text="{loc:Localize Profile_Back}" VerticalAlignment="Center" />
               </StackPanel>
-            </Button>
-            <!-- 卡片那一屏的取消 = 关闭对话框(决策 D10;编辑态点了「更换」再取消也是关闭)。 -->
-            <Button x:Name="PickTypeCancelButton" Theme="{StaticResource VelaOutlineButtonTheme}"
-                    IsVisible="{Binding IsPickingType}"
-                    Command="{Binding CancelCommand}">
-              <TextBlock Text="{loc:Localize Cancel}" VerticalAlignment="Center" />
             </Button>
             <Button x:Name="TestButton" Theme="{StaticResource VelaOutlineButtonTheme}"
                     IsVisible="{Binding !IsPickingType}"
@@ -1772,6 +1766,12 @@
                                Foreground="{Binding $parent[Button].Foreground}" />
                 <TextBlock Text="{loc:Localize Profile_Next}" VerticalAlignment="Center" />
               </StackPanel>
+            </Button>
+            <!-- 卡片那一屏的取消 = 关闭对话框(决策 D10;编辑态点了「更换」再取消也是关闭)。 -->
+            <Button x:Name="PickTypeCancelButton" Theme="{StaticResource VelaOutlineButtonTheme}"
+                    IsVisible="{Binding IsPickingType}"
+                    Command="{Binding CancelCommand}">
+              <TextBlock Text="{loc:Localize Cancel}" VerticalAlignment="Center" />
             </Button>
           </StackPanel>
         </Grid>

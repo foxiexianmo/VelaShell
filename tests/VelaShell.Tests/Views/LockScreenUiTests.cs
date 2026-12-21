@@ -84,6 +84,35 @@ public sealed class LockScreenUiTests
     }
 
     [TestMethod]
+    public Task WhenUnlockIsUnavailable_TheOnlyButtonFillsTheRow() => _session.RunOnUiAsync(async () =>
+    {
+        var service = Substitute.For<IMasterPasswordService>();
+        service.IsEnabled.Returns(true);
+        service.IsLocked.Returns(true);
+        service.GetStatus().Returns(new MasterKeyStatus
+        {
+            Protection = MasterKeyProtection.UserBoundFile,
+            MasterPasswordEnabled = true,
+            MasterPasswordProblem = MasterPasswordProblem.HeaderMissing
+        });
+        MainWindowViewModel vm = ViewModel(service);
+        await vm.ShowLockScreenAsync();
+        (Window window, LockScreenView view) = Host(vm);
+        try
+        {
+            Button secondary = view.FindControl<Button>("SecondaryButton")!;
+            foreach (bool mac in new[] { false, true })
+            {
+                window.Resources[DialogButtonOrder.ResourceKey] = mac;
+                Dispatcher.UIThread.RunJobs();
+                Assert.IsTrue(secondary.IsEffectivelyVisible);
+                Assert.AreEqual(((Panel)secondary.Parent!).Bounds.Width, secondary.Bounds.Width, 1);
+            }
+        }
+        finally { window.Close(); }
+    });
+
+    [TestMethod]
     public Task EnterThePassword_PressEnter_Unlocks() => _session.RunOnUiAsync(async () =>
     {
         string keyFile = Path.Combine(_root, "secret.key");
@@ -104,6 +133,20 @@ public sealed class LockScreenUiTests
             Assert.IsTrue(view.FindControl<Button>("ForgotButton")!.IsEffectivelyVisible);
             Assert.IsTrue(view.FindControl<Button>("UseRecoveryButton")!.IsEffectivelyVisible);
             Assert.IsFalse(view.FindControl<Button>("SecondaryButton")!.IsVisible, "能解锁时没有「先不解锁」");
+            Button confirm = view.FindControl<Button>("ConfirmButton")!;
+            Button secondary = view.FindControl<Button>("SecondaryButton")!;
+            Assert.AreEqual(((Panel)confirm.Parent!).Bounds.Width, confirm.Bounds.Width, 1, "单独显示时解锁按钮占满整行");
+            vm.LockScreen!.BeginForget();
+            Dispatcher.UIThread.RunJobs();
+            Button danger = view.FindControl<Button>("DangerButton")!;
+            Assert.IsTrue(danger.IsEffectivelyVisible && secondary.IsEffectivelyVisible);
+            Assert.IsTrue(danger.Bounds.Right < secondary.Bounds.Left);
+            window.Resources[DialogButtonOrder.ResourceKey] = true;
+            Dispatcher.UIThread.RunJobs();
+            Assert.IsTrue(secondary.Bounds.Right < danger.Bounds.Left);
+            vm.LockScreen.BackToUnlock();
+            Dispatcher.UIThread.RunJobs();
+            Assert.AreEqual(((Panel)confirm.Parent!).Bounds.Width, confirm.Bounds.Width, 1);
             Assert.AreEqual(Strings.Get("LockScreen_Title"), view.FindControl<TextBlock>("TitleText")!.Text);
 
             vm.LockScreen!.Password = SecureStringConvert.FromPlaintext(Password);

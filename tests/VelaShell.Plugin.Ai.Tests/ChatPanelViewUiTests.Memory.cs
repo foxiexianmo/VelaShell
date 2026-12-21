@@ -36,6 +36,7 @@ public sealed partial class ChatPanelViewUiTests
                 // 新增:机密被拒,原因写在输入框下面;正常的存下来,标明是用户加的
                 Press(Named("MemoryAdd"));
                 await PumpAsync(2);
+                Assert.IsTrue(Named("MemorySave").Bounds.Right < Named("MemoryCancel").Bounds.Left, "保存记忆在取消左侧");
                 Box("MemoryTitleBox").Text = "DB";
                 Box("MemoryContentBox").Text = "password: hunter2hunter2";
                 Press(Named("MemorySave"));

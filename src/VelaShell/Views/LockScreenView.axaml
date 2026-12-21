@@ -139,16 +139,8 @@
                    IsVisible="{Binding ErrorText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
 
         <!-- 动作:解锁 / 设新主密码 / 另起新密钥(红框);旁边是返回、以后再说、先不解锁 -->
-        <Grid ColumnDefinitions="*,8,*">
-          <Button x:Name="SecondaryButton" Grid.Column="0"
-                  Grid.ColumnSpan="{Binding LockScreenSecondaryColumnSpan}"
-                  Theme="{DynamicResource VelaOutlineButtonTheme}"
-                  HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
-                  Content="{Binding LockScreenSecondaryText}"
-                  IsVisible="{Binding ShowsLockScreenSecondary}"
-                  IsEnabled="{Binding !IsBusy}"
-                  Click="Secondary_Click" />
-          <Button x:Name="DangerButton" Grid.Column="2"
+        <UniformGrid Classes="dialog-actions" Rows="1" ColumnSpacing="8">
+          <Button x:Name="DangerButton"
                   Theme="{DynamicResource VelaDangerButtonTheme}"
                   HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
                   Content="{Binding ConfirmText}"
@@ -156,8 +148,6 @@
                   IsEnabled="{Binding CanConfirm}"
                   Click="Confirm_Click" />
           <Button x:Name="ConfirmButton"
-                  Grid.Column="{Binding LockScreenConfirmColumn}"
-                  Grid.ColumnSpan="{Binding LockScreenConfirmColumnSpan}"
                   Theme="{DynamicResource VelaAccentPillButtonTheme}"
                   HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
                   IsVisible="{Binding ShowsLockScreenConfirm}"
@@ -170,7 +160,14 @@
               <TextBlock Text="{Binding ConfirmText}" VerticalAlignment="Center" />
             </StackPanel>
           </Button>
-        </Grid>
+          <Button x:Name="SecondaryButton"
+                  Theme="{DynamicResource VelaOutlineButtonTheme}"
+                  HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                  Content="{Binding LockScreenSecondaryText}"
+                  IsVisible="{Binding ShowsLockScreenSecondary}"
+                  IsEnabled="{Binding !IsBusy}"
+                  Click="Secondary_Click" />
+        </UniformGrid>
 
         <!-- 底部:用恢复码 / 忘了主密码;没开快速解锁而这台设备支持时,提示解锁后可以去设置里开 -->
         <StackPanel Orientation="Horizontal" Spacing="16" HorizontalAlignment="Center" IsVisible="{Binding ShowsUnlockLinks}">

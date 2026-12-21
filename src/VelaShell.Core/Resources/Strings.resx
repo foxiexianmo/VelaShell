@@ -3553,6 +3553,12 @@ Paste anyway?</value>
   <data name="Main_CloseTabConfirmAction" xml:space="preserve">
     <value>Close</value>
   </data>
+  <data name="SetGeneral_MacOSButtonOrder" xml:space="preserve">
+    <value>Use macOS button order</value>
+  </data>
+  <data name="SetGeneral_MacOSButtonOrderDesc" xml:space="preserve">
+    <value>// Select to place Cancel on the left. The Windows default places OK on the left.</value>
+  </data>
   <data name="SetGeneral_ConfirmBeforeClose" xml:space="preserve">
     <value>Confirm before exit</value>
   </data>

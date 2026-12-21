@@ -100,17 +100,12 @@
         </Border>
       </StackPanel>
 
-      <!-- 按钮栏:取消 / 导出(导入) -->
+      <!-- 按钮栏:导出(导入) / 取消 -->
       <Border Grid.Row="2" Padding="20,0"
               BorderBrush="{DynamicResource VelaBorderPrimary}"
               BorderThickness="0,1,0,0">
-        <StackPanel Orientation="Horizontal" Spacing="8"
+        <StackPanel Classes="dialog-actions" Orientation="Horizontal" Spacing="8"
                     HorizontalAlignment="Right" VerticalAlignment="Center">
-          <Button x:Name="CancelButton"
-                  Theme="{DynamicResource VelaOutlineButtonTheme}"
-                  IsCancel="True"
-                  Content="{loc:Localize Cancel}"
-                  Click="Cancel_Click" />
           <Button x:Name="ConfirmButton"
                   Theme="{DynamicResource VelaAccentPillButtonTheme}"
                   IsDefault="True"
@@ -123,6 +118,11 @@
               <TextBlock Text="{Binding ConfirmText}" VerticalAlignment="Center" />
             </StackPanel>
           </Button>
+          <Button x:Name="CancelButton"
+                  Theme="{DynamicResource VelaOutlineButtonTheme}"
+                  IsCancel="True"
+                  Content="{loc:Localize Cancel}"
+                  Click="Cancel_Click" />
         </StackPanel>
       </Border>
     </Grid>

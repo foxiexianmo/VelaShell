@@ -57,13 +57,13 @@
       <Border Grid.Row="2" Padding="20,12"
               BorderBrush="{DynamicResource VelaBorderPrimary}"
               BorderThickness="0,1,0,0">
-        <Grid ColumnDefinitions="Auto,*,Auto">
-          <Button Grid.Column="0" x:Name="DenyButton" Classes="dlg-danger" Click="Deny_Click" IsCancel="True" />
-          <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8">
+        <Grid Classes="dialog-actions" ColumnDefinitions="Auto,*,Auto">
+          <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8">
             <Button x:Name="OnceButton" Classes="dlg-outline" Click="Once_Click" />
             <Button x:Name="SessionButton" Classes="dlg-outline" Click="Session_Click" />
             <Button x:Name="AlwaysButton" Classes="dlg-primary" Click="Always_Click" IsDefault="True" />
           </StackPanel>
+          <Button Grid.Column="2" x:Name="DenyButton" Classes="dlg-danger" Click="Deny_Click" IsCancel="True" />
         </Grid>
       </Border>
     </Grid>

@@ -31,6 +31,7 @@ internal static class PluginHostThemeTokens
                         "brush" => new ImmutableSolidColorBrush(Color.Parse(token.Value)),
                         "color" => Color.Parse(token.Value),
                         "double" => double.Parse(token.Value, CultureInfo.InvariantCulture),
+                        "bool" => bool.Parse(token.Value),
                         "font" => new FontFamily(token.Value),
                         _ => null
                     };

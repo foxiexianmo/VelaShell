@@ -51,6 +51,7 @@ public class SessionTransferDialogsUiTests
             Assert.AreEqual(Theme("VelaAccentPillButtonTheme"), export.Theme);
             Assert.AreEqual(Theme("VelaOutlineButtonTheme"), cancel.Theme);
             Assert.AreEqual(export.Bounds.Height, cancel.Bounds.Height, "同一条动作条上的按钮要等高");
+            Assert.IsTrue(export.Bounds.Right < cancel.Bounds.Left);
             Assert.IsTrue(export.IsEnabled);
 
             Assert.DoesNotContain(static box => box.IsEffectivelyVisible, PassphraseBoxes(window), "没勾敏感信息时不出现口令框");
@@ -98,6 +99,7 @@ public class SessionTransferDialogsUiTests
             Assert.AreEqual(Theme("VelaAccentPillButtonTheme"), import.Theme);
             Assert.AreEqual(Theme("VelaOutlineButtonTheme"), cancel.Theme);
             Assert.AreEqual(import.Bounds.Height, cancel.Bounds.Height);
+            Assert.IsTrue(import.Bounds.Right < cancel.Bounds.Left);
             Assert.IsTrue(import.IsEffectivelyEnabled);
             Assert.Contains(static text => text.Text?.Contains('2') == true, import.GetVisualDescendants().OfType<TextBlock>(), "按钮上写着要导入几条");
 
@@ -173,6 +175,7 @@ public class SessionTransferDialogsUiTests
             Assert.AreEqual(Theme("VelaAccentPillButtonTheme"), apply.Theme);
             Assert.AreEqual(Theme("VelaOutlineButtonTheme"), cancel.Theme);
             Assert.AreEqual(apply.Bounds.Height, cancel.Bounds.Height);
+            Assert.IsTrue(apply.Bounds.Right < cancel.Bounds.Left);
             Assert.IsFalse(apply.IsEffectivelyEnabled, "一项都没勾:不能应用");
 
             Named<CheckBox>(window, "ChangeUsernameBox").IsChecked = true;

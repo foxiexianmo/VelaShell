@@ -251,7 +251,7 @@
         </Grid>
       </Border>
 
-      <!-- 底部动作条:选中计数 + 取消/上传 -->
+      <!-- 底部动作条:选中计数 + 上传/取消 -->
       <Border DockPanel.Dock="Bottom" Height="48" Padding="16,0"
               BorderBrush="{DynamicResource VelaBorderPrimary}" BorderThickness="0,1,0,0">
         <Grid ColumnDefinitions="*,Auto">
@@ -262,9 +262,7 @@
           <!-- 动作按钮走全应用统一的两个按钮主题(见 Themes/ButtonThemes.axaml):
                取消 = 描边次操作,上传 = 强调药丸 + upload 图标,与 SFTP 文件浏览器工具条上的
                「上传」按钮同一套视觉语言 —— 同一个动作在两处不该长成两个样子。 -->
-          <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-            <Button Theme="{DynamicResource VelaOutlineButtonTheme}"
-                    Click="OnCancelClick" Content="{loc:Localize Cancel}" />
+          <StackPanel Classes="dialog-actions" Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
             <Button Name="ConfirmButton"
                     Theme="{DynamicResource VelaAccentPillButtonTheme}"
                     Click="OnConfirmClick" IsDefault="True">
@@ -276,6 +274,8 @@
                            FontSize="{DynamicResource VelaFontSize11}" FontWeight="Medium" />
               </StackPanel>
             </Button>
+            <Button Theme="{DynamicResource VelaOutlineButtonTheme}"
+                    Click="OnCancelClick" Content="{loc:Localize Cancel}" />
           </StackPanel>
         </Grid>
       </Border>

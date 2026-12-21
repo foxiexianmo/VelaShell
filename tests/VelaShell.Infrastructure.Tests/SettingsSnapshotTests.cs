@@ -33,6 +33,30 @@ public sealed class SettingsSnapshotTests : IDisposable
     }
 
     [TestMethod]
+    public async Task ButtonOrder_SurvivesSavingAndReadingAFreshStartupSnapshot()
+    {
+        string? previous = VelaShellStoragePaths.RootDirectoryOverride;
+        VelaShellStoragePaths.RootDirectoryOverride = _testDirectory;
+        try
+        {
+            var service = new SonnetDbSettingsService(Engine);
+            Assert.IsFalse(service.GetStartupSnapshot().General.UseMacOSButtonOrder);
+            foreach (bool mac in new[] { true, false })
+            {
+                AppSettings settings = await service.GetSettingsAsync();
+                settings.General.UseMacOSButtonOrder = mac;
+                await service.SaveSettingsAsync(settings);
+                service = new SonnetDbSettingsService(Engine);
+                Assert.AreEqual(mac, service.GetStartupSnapshot().General.UseMacOSButtonOrder);
+            }
+        }
+        finally
+        {
+            VelaShellStoragePaths.RootDirectoryOverride = previous;
+        }
+    }
+
+    [TestMethod]
     public async Task CurrentSnapshot_IsNullBeforeFirstLoad_ThenTracksTheLoadedSettings()
     {
         var service = new SonnetDbSettingsService(Engine);

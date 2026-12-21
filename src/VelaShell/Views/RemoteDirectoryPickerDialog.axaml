@@ -32,12 +32,12 @@
         </Border>
         <Border DockPanel.Dock="Bottom" Padding="12,10" BorderThickness="0,1,0,0"
                 BorderBrush="{DynamicResource VelaBorderPrimary}">
-          <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
-            <Button Name="CancelButton" Content="{loc:Localize Cancel}" Click="OnCancel"
-                    Theme="{DynamicResource VelaOutlineButtonTheme}" />
+          <StackPanel Classes="dialog-actions" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
             <Button Name="ConfirmButton" Content="{loc:Localize Sftp_CopyDirectoryConfirm}"
                     Click="OnConfirm" IsDefault="True" IsEnabled="False"
                     Theme="{DynamicResource VelaAccentPillButtonTheme}" />
+            <Button Name="CancelButton" Content="{loc:Localize Cancel}" Click="OnCancel"
+                    Theme="{DynamicResource VelaOutlineButtonTheme}" />
           </StackPanel>
         </Border>
         <Grid Name="ContentArea" RowDefinitions="Auto,Auto,Auto,*,Auto,Auto" Margin="12">

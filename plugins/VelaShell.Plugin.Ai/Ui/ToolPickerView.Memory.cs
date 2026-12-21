@@ -4,6 +4,7 @@ using Avalonia.Layout;
 using Avalonia.Markup.Xaml.MarkupExtensions;
 using Avalonia.Media;
 using Avalonia.Threading;
+using VelaShell.Behaviors;
 using VelaShell.Plugin.Ai.Chat.Memory;
 
 namespace VelaShell.Plugin.Ai.Ui;
@@ -184,14 +185,14 @@ public sealed partial class ToolPickerView
             RenderContent();
         };
         var buttons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6, HorizontalAlignment = HorizontalAlignment.Right };
-        buttons.Children.Add(cancel);
         buttons.Children.Add(save);
+        buttons.Children.Add(cancel);
 
         var stack = new StackPanel { Spacing = 6 };
         stack.Children.Add(title);
         stack.Children.Add(content);
         stack.Children.Add(error);
-        stack.Children.Add(buttons);
+        stack.Children.Add(DialogButtonOrder.Bind(buttons));
         var editor = new Border
         {
             Name = "MemoryEditor",

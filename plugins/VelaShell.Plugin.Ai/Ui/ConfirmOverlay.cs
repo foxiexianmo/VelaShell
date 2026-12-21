@@ -5,6 +5,7 @@ using Avalonia.Layout;
 using Avalonia.Markup.Xaml.MarkupExtensions;
 using Avalonia.Media;
 using Avalonia.Threading;
+using VelaShell.Behaviors;
 
 namespace VelaShell.Plugin.Ai.Ui;
 
@@ -100,14 +101,14 @@ public sealed class ConfirmOverlay : Panel
             Height = 52,
             Padding = new Thickness(20, 0),
             BorderThickness = new Thickness(0, 1, 0, 0),
-            Child = new StackPanel
+            Child = DialogButtonOrder.Bind(new StackPanel
             {
                 Orientation = Orientation.Horizontal,
                 Spacing = 8,
                 HorizontalAlignment = HorizontalAlignment.Right,
                 VerticalAlignment = VerticalAlignment.Center,
-                Children = { _cancel, _confirm }
-            }
+                Children = { _confirm, _cancel }
+            })
         };
         buttonBar[!Border.BorderBrushProperty] = new DynamicResourceExtension("VelaBorderPrimary");
 

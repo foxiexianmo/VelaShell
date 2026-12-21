@@ -8,6 +8,7 @@ using Avalonia.Styling;
 using Avalonia.Threading;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using VelaShell.Behaviors;
 using VelaShell.Controls.DependencyInjection;
 using VelaShell.Core.Data;
 using VelaShell.Core.Layouts;
@@ -260,7 +261,7 @@ public class App : Application
                 // 主题 id 没变(还是 "system"),所以 ThemeChanged 不会响 —— 但整套颜色换了。
                 // 不吆喝这一声,隔离插件的令牌快照就停在上一套配色上,而插件里一次性取色的
                 // 地方(转换器、语法高亮定义)在进程内也一样停着。
-                _themeService?.NotifySystemVariantChanged();
+                _themeService?.NotifyResourcesChanged();
             }
         };
         ApplyThemeVariant(_themeService.CurrentTheme);
@@ -403,6 +404,12 @@ public class App : Application
                         StartupRegistration.Apply(settings.General.LaunchAtStartup);
                         _ = UrlProtocolRegistration.ApplyAsync(settings.Security.RegisterUrlProtocols);
                         _trayIconService?.SetEnabled(settings.General.MinimizeToTray);
+                        if (!Resources.TryGetValue(DialogButtonOrder.ResourceKey, out object? current) ||
+                            !Equals(current, settings.General.UseMacOSButtonOrder))
+                        {
+                            Resources[DialogButtonOrder.ResourceKey] = settings.General.UseMacOSButtonOrder;
+                            _themeService?.NotifyResourcesChanged();
+                        }
                     });
             }
 
@@ -747,6 +754,7 @@ public class App : Application
                 .GetRequiredService<ISettingsService>()
                 .GetStartupSnapshot();
             _startupSettings = settings;
+            Resources[DialogButtonOrder.ResourceKey] = settings.General.UseMacOSButtonOrder;
             // 启动画面读的是保存设置时写的镜像文件;从没保存过设置的老配置还没有它,
             // 这里按刚读出来的设置对齐一次(内容没变时不写盘)。放后台,不占首帧。
             _ = Task.Run(() => Infrastructure.Persistence.StartupAppearance.Mirror(

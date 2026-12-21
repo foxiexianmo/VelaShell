@@ -273,11 +273,11 @@
                    IsVisible="{Binding OutputRules.HasDraftError}"
                    Foreground="{DynamicResource VelaError}"
                    FontSize="{DynamicResource VelaFontSize11}" TextWrapping="Wrap" />
-        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
-          <Button Classes="dlg-outline" Content="{loc:Localize Cancel}"
-                  Command="{Binding OutputRules.CancelEditCommand}" />
+        <StackPanel Classes="dialog-actions" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
           <Button x:Name="CommitRuleButton" Classes="dlg-primary" Content="{loc:Localize OutRule_Done}"
                   Command="{Binding OutputRules.CommitEditCommand}" />
+          <Button Classes="dlg-outline" Content="{loc:Localize Cancel}"
+                  Command="{Binding OutputRules.CancelEditCommand}" />
         </StackPanel>
       </StackPanel>
     </Border>

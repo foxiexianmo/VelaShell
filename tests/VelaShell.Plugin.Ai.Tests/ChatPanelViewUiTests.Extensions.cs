@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Avalonia.Controls;
 using Avalonia.VisualTree;
+using VelaShell.Behaviors;
 using VelaShell.Plugin.Ai.Chat.Extensions;
 using VelaShell.Plugin.Ai.Configuration;
 using VelaShell.Plugin.Ai.Ui;
@@ -48,6 +49,11 @@ public sealed partial class ChatPanelViewUiTests
                 Task<bool> cancelled = picker.InstallFromAsync(source);
                 await PumpAsync(3);
                 Assert.IsTrue(confirm.IsVisible);
+                Assert.IsTrue(Accept().Bounds.Right < Cancel().Bounds.Left, "确认在取消左侧");
+                confirm.Resources[DialogButtonOrder.ResourceKey] = true;
+                await PumpAsync(2);
+                Assert.IsTrue(Cancel().Bounds.Right < Accept().Bounds.Left, "macOS 顺序把取消移到左侧");
+                Assert.IsTrue(Cancel().IsFocused);
                 Press(Cancel());
                 Assert.IsFalse(await cancelled);
                 Assert.IsEmpty(settings.ExtensionPacks);

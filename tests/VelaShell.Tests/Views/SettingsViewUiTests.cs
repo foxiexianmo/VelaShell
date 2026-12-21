@@ -1,4 +1,5 @@
 using System.Windows.Input;
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Input;
@@ -9,6 +10,7 @@ using ReactiveUI.Primitives;
 using VelaShell.Core.Data;
 using VelaShell.Core.Models;
 using VelaShell.Core.Services;
+using VelaShell.Tests.TestSupport;
 using VelaShell.ViewModels;
 using VelaShell.Views;
 using VelaShell.Views.Settings;
@@ -60,6 +62,60 @@ public class SettingsViewUiTests
     }
 
     [TestMethod]
+    public Task ButtonOrder_PreviewsBothOrdersAndSavesOnlyOnConfirmation() => _session.RunOnUiAsync(async () =>
+    {
+        ISettingsService settings = Substitute.For<ISettingsService>();
+        AppSettings stored = new();
+        settings.GetSettingsAsync().Returns(_ => stored);
+        settings.SaveSettingsAsync(Arg.Do<AppSettings>(value => stored = value)).Returns(Task.CompletedTask);
+        var vm = new SettingsViewModel(settings, Substitute.For<IThemeService>());
+        await vm.LoadCommand.Execute().FirstAsync();
+        var window = new SettingsView { DataContext = vm };
+        window.Show();
+        try
+        {
+            Dispatcher.UIThread.RunJobs();
+            CheckBox check = window.GetVisualDescendants().OfType<CheckBox>().Single(b => b.Name == "MacOSButtonOrderCheckBox");
+            Button save = window.GetVisualDescendants().OfType<Button>().Single(b => b.Command == vm.SaveCommand);
+            Button cancel = ((Panel)save.Parent!).Children.OfType<Button>().Single(b => b.Command == vm.CancelCommand);
+            ScrollViewer scroll = check.GetVisualAncestors().OfType<ScrollViewer>().First();
+            scroll.Offset = new Vector(0, check.TranslatePoint(default, scroll)!.Value.Y - scroll.Viewport.Height / 2);
+            Dispatcher.UIThread.RunJobs();
+            Assert.IsFalse(check.IsChecked);
+            Assert.IsTrue(save.Bounds.Right < cancel.Bounds.Left);
+            DialogButtonStyleTests.Capture(window, "settings-windows");
+            Point center = check.TranslatePoint(new Point(check.Bounds.Width / 2, check.Bounds.Height / 2), window)!.Value;
+            window.MouseDown(center, MouseButton.Left);
+            window.MouseUp(center, MouseButton.Left);
+            Dispatcher.UIThread.RunJobs();
+            Assert.IsTrue(vm.General.UseMacOSButtonOrder);
+            Assert.IsTrue(cancel.Bounds.Right < save.Bounds.Left);
+            Assert.AreEqual(save.Bounds.Size, cancel.Bounds.Size);
+            DialogButtonStyleTests.Capture(window, "settings-macos");
+            await settings.DidNotReceive().SaveSettingsAsync(Arg.Any<AppSettings>());
+            await vm.SaveCommand.Execute().FirstAsync();
+            await settings.Received(1).SaveSettingsAsync(Arg.Is<AppSettings>(s => s.General.UseMacOSButtonOrder));
+            var reloaded = new SettingsViewModel(settings, Substitute.For<IThemeService>());
+            await reloaded.LoadCommand.Execute().FirstAsync();
+            var reopened = new SettingsView { DataContext = reloaded };
+            reopened.Show();
+            try
+            {
+                Dispatcher.UIThread.RunJobs();
+                Button newSave = reopened.GetVisualDescendants().OfType<Button>().Single(b => b.Command == reloaded.SaveCommand);
+                Button newCancel = ((Panel)newSave.Parent!).Children.OfType<Button>().Single(b => b.Command == reloaded.CancelCommand);
+                Assert.IsTrue(newCancel.Bounds.Right < newSave.Bounds.Left);
+                await reloaded.ResetCommand.Execute().FirstAsync();
+                Dispatcher.UIThread.RunJobs();
+                Assert.IsFalse(reloaded.General.UseMacOSButtonOrder);
+                Assert.IsTrue(newSave.Bounds.Right < newCancel.Bounds.Left);
+            }
+            finally { reopened.Close(); }
+        }
+        finally { window.Close(); }
+    });
+
+    [TestMethod]
     public void Escape_FromTextBox_ClosesWindowAndRollsBackPreview()
     {
         OnUi(async () =>
@@ -70,6 +126,7 @@ public class SettingsViewUiTests
             var viewModel = new SettingsViewModel(settings, theme);
             await viewModel.LoadCommand.Execute().FirstAsync();
             viewModel.Theme = "light";
+            viewModel.General.UseMacOSButtonOrder = true;
             var window = new SettingsView { DataContext = viewModel };
             window.Show();
             Dispatcher.UIThread.RunJobs();
@@ -83,6 +140,7 @@ public class SettingsViewUiTests
 
             Assert.IsFalse(window.IsVisible);
             theme.Received().SetTheme("dark");
+            await settings.DidNotReceive().SaveSettingsAsync(Arg.Any<AppSettings>());
         });
     }
 

@@ -1,5 +1,11 @@
 <Styles xmlns="https://github.com/avaloniaui"
+        xmlns:behaviors="using:VelaShell.Behaviors"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+  <!-- 动作组按 Windows 顺序声明,最后一项为取消或拒绝。只移动这一项,不镜像内容。 -->
+  <Style Selector=":is(Panel).dialog-actions">
+    <Setter Property="behaviors:DialogButtonOrder.UseMacOS" Value="{DynamicResource VelaUseMacOSButtonOrder}" />
+  </Style>
 
   <!-- 对话框、设置页动作按钮的全局类名 → ButtonThemes.axaml 里的主题。
        视图只写 Classes="dlg-primary / dlg-outline / dlg-danger",不要再在各自的 Styles 里重新声明。 -->

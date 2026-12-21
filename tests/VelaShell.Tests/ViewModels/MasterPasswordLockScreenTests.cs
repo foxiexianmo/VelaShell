@@ -121,7 +121,6 @@ public sealed class MasterPasswordLockScreenTests
         Assert.IsFalse(vm.LockScreen.ShowsLockScreenConfirm, "没有口令解得开,不摆解锁按钮");
         Assert.IsTrue(vm.LockScreen.ShowsLockScreenSecondary);
         Assert.AreEqual(Strings.Get("LockScreen_ContinueLocked"), vm.LockScreen.LockScreenSecondaryText);
-        Assert.AreEqual(3, vm.LockScreen.LockScreenSecondaryColumnSpan, "旁边没有解锁按钮,占满整行");
         Assert.IsFalse(vm.LockScreen.ShowsLockScreenPassword, "主密码、恢复码都解不开,不摆输入框");
         Assert.IsFalse(vm.LockScreen.ShowsLockScreenRecoveryLink);
         Assert.IsTrue(vm.LockScreen.ShowsUnlockLinks, "「忘了主密码?」还在");

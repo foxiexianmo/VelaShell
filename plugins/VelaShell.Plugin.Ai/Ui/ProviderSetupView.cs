@@ -8,6 +8,7 @@ using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Markup.Xaml.MarkupExtensions;
 using Avalonia.Media;
+using VelaShell.Behaviors;
 using VelaShell.Plugin.Ai.Configuration;
 using VelaShell.PluginSdk;
 
@@ -443,9 +444,9 @@ public sealed partial class ProviderSetupView : UserControl
             ItemSpacing = 6,
             LineSpacing = 4,
             HorizontalAlignment = HorizontalAlignment.Right,
-            Children = { _secondary, _another, _primary }
+            Children = { _primary, _another, _secondary }
         };
-        Grid line = BuildFooterLine(row.Entry, buttons);
+        Grid line = BuildFooterLine(row.Entry, DialogButtonOrder.Bind(buttons));
         _conflictValues = Hint("");
         _conflictValues.Name = "SetupConflictValues";
         _conflictValues.IsVisible = false;

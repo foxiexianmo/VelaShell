@@ -13,6 +13,7 @@ using Avalonia.Threading;
 using Avalonia.VisualTree;
 using AvaloniaEdit;
 using AvaloniaEdit.Document;
+using VelaShell.Behaviors;
 using VelaShell.Plugin.Ai.Agent;
 
 namespace VelaShell.Plugin.Ai.Ui;
@@ -947,16 +948,15 @@ internal sealed class FileDiffDocumentView : DockPanel
             _conflict.IsVisible = false;
             _pendingOverwrite = null;
         });
-        var grid = new Grid { ColumnDefinitions = [with("*,Auto,Auto,Auto")] };
+        var grid = new Grid { ColumnDefinitions = [with("*,Auto")] };
         grid.Children.Add(message);
-        Grid.SetColumn(overwrite, 1);
-        grid.Children.Add(overwrite);
-        reload.Margin = new Thickness(6, 0, 0, 0);
-        Grid.SetColumn(reload, 2);
-        grid.Children.Add(reload);
-        cancel.Margin = new Thickness(6, 0, 0, 0);
-        Grid.SetColumn(cancel, 3);
-        grid.Children.Add(cancel);
+        var actions = new StackPanel
+        {
+            Orientation = Avalonia.Layout.Orientation.Horizontal, Spacing = 6,
+            Children = { overwrite, reload, cancel }
+        };
+        Grid.SetColumn(actions, 1);
+        grid.Children.Add(DialogButtonOrder.Bind(actions));
         var bar = new Border
         {
             Name = "DiffConflictBar",

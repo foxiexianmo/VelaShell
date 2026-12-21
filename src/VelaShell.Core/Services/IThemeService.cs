@@ -30,11 +30,10 @@ public interface IThemeService
     event Action<string?>? AccentChanged;
 
     /// <summary>
-    /// **生效配色**变化时触发 —— 换主题、“跟随系统”下系统明暗翻转、强调色覆盖变化,三者的并集。
+    /// 生效的主题资源变化时触发，包括主题、系统明暗、强调色和对话框按钮顺序。
     /// <para>
-    /// 为什么不能用 <see cref="ThemeChanged" /> 代替:它只覆盖第一种,而且它的参数是主题 id,
-    /// 订阅方多半会拿它去判断“变没变” —— 后两种情况下主题 id 根本没动,判断结果是“没变”,
-    /// 而屏幕上整套颜色已经换了。要重取颜色的地方(插件令牌快照、一次性取色的缓存)认这个事件。
+    /// <see cref="ThemeChanged" /> 只覆盖主题 id 的变化。需要重新采集资源的订阅者
+    /// （插件令牌快照、一次性取色的缓存）监听此事件。
     /// </para>
     /// <para>触发时机在 <see cref="ThemeChanged" /> / <see cref="AccentChanged" /> **之后**:
     /// 宿主对那两个事件的处理器会把新令牌贴到应用资源上,先后颠倒的话订阅方取到的还是旧色。</para>
@@ -42,9 +41,9 @@ public interface IThemeService
     event Action? EffectiveThemeChanged;
 
     /// <summary>
-    /// “跟随系统”下系统明暗翻转时由宿主调用:主题 id 没变,但整套生效配色换了。
+    /// 主题 id 未变而界面资源已更新时由宿主调用，让隔离插件重新获取令牌快照。
     /// 只触发 <see cref="EffectiveThemeChanged" />,不触发 <see cref="ThemeChanged" />
     /// (后者的语义是“用户换了主题”,这里没有)。
     /// </summary>
-    void NotifySystemVariantChanged();
+    void NotifyResourcesChanged();
 }

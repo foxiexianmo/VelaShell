@@ -426,6 +426,13 @@ public class GeneralOptions : ObservableOptions
     public bool AutoDownloadUpdatesOptInMigrated { get; set; }
 
     // 行为
+    /// <summary>对话框将取消按钮放在确认按钮左边。默认采用 Windows 顺序,确认在左。</summary>
+    public bool UseMacOSButtonOrder
+    {
+        get;
+        set => Set(ref field, value);
+    }
+
     /// <summary>退出应用前确认;开启“最小化到托盘”后点关闭按钮只隐藏窗口,不触发本确认(设置审计 C-03)。</summary>
     public bool ConfirmBeforeClose
     {

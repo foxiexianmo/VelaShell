@@ -10,6 +10,7 @@ using Avalonia.Threading;
 using LiveMarkdown.Avalonia;
 using Microsoft.Extensions.AI;
 using TextMateSharp.Grammars;
+using VelaShell.Behaviors;
 using VelaShell.Plugin.Ai.Agent;
 using VelaShell.Plugin.Ai.Agent.Web;
 using VelaShell.Plugin.Ai.Chat;
@@ -3704,7 +3705,7 @@ public partial class ChatPanelView : UserControl
             buttons.Children.Add(alwaysButton);
         }
         buttons.Children.Add(denyButton);
-        stack.Children.Add(buttons);
+        stack.Children.Add(DialogButtonOrder.Bind(buttons));
         // 这一轮此刻是停着的 —— 说出来,免得用户以为是卡住了(落定后这句就撤掉)
         var paused = new TextBlock
         {

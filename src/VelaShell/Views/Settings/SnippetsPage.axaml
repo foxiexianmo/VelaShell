@@ -255,11 +255,11 @@
       <TextBlock Classes="row-desc" TextWrapping="Wrap" Text="{loc:Localize SetSnippets_ExecuteAfterSendHint}" />
       <TextBox Text="{Binding Snippets.NewDescription}"
                PlaceholderText="{loc:Localize Description}" />
-      <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
-        <Button Classes="dlg-outline" Content="{loc:Localize Cancel}"
-                Command="{Binding Snippets.CancelEditCommand}" />
+      <StackPanel Classes="dialog-actions" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
         <Button Classes="dlg-primary" Content="{loc:Localize Save}"
                 Command="{Binding Snippets.SaveEditCommand}" />
+        <Button Classes="dlg-outline" Content="{loc:Localize Cancel}"
+                Command="{Binding Snippets.CancelEditCommand}" />
       </StackPanel>
     </StackPanel>
 

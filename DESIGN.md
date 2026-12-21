@@ -365,6 +365,7 @@ Rules:
   which does not inherit text foreground.
 - **Same action, same icon.** If an action has an icon anywhere (e.g. `Icon.upload` on the file
   browser toolbar), the dialog that performs the same action carries that icon too.
+- **Dialog button order.** Declare a `dialog-actions` group in Windows order, with Cancel or Deny last. Keep unrelated tools outside the group. Use panel spacing so the gap works in either order. The General preference `UseMacOSButtonOrder` moves Cancel or Deny to the start, keeping the other choices in order. Move the controls themselves so Tab follows the visual order. Preserve the default action, initial focus, Escape handling and choice results. The settings footer previews the draft before Save applies it across windows.
 - **Buttons in one action row share a height.** Pick the same size variant for every button in the row.
 - Toolbar icon buttons are a separate role — see `.toolbar-btn` below — and may override
   `Height`/`Padding` to fit a 24px toolbar.

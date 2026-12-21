@@ -356,12 +356,9 @@
             </StackPanel>
           </Button>
 
-          <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8"
+          <StackPanel Grid.Column="2" Classes="dialog-actions" Orientation="Horizontal" Spacing="8"
                       VerticalAlignment="Center">
-            <!-- 第 1 步:取消 / 下一步 -->
-            <Button Classes="dlg-outline" Content="{loc:Localize Cancel}"
-                    IsVisible="{Binding IsStep1}"
-                    Command="{Binding CancelCommand}" />
+            <!-- 两步共用操作栏，取消只在第 1 步显示。 -->
             <Button Classes="dlg-primary"
                     IsVisible="{Binding IsStep1}"
                     Command="{Binding NextCommand}">
@@ -383,6 +380,9 @@
                 <TextBlock Text="{loc:Localize Auth_Login}" VerticalAlignment="Center" />
               </StackPanel>
             </Button>
+            <Button Classes="dlg-outline" Content="{loc:Localize Cancel}"
+                    IsVisible="{Binding IsStep1}"
+                    Command="{Binding CancelCommand}" />
           </StackPanel>
         </Grid>
       </Border>

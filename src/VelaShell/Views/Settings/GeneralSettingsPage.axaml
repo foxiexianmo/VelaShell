@@ -178,6 +178,15 @@
     <TextBlock Classes="section-title" Text="{loc:Localize SetGeneral_BehaviorSection}" />
     <Grid ColumnDefinitions="*,Auto">
       <StackPanel Spacing="2">
+        <TextBlock Classes="row-label" Text="{loc:Localize SetGeneral_MacOSButtonOrder}" />
+        <TextBlock Classes="row-desc" Text="{loc:Localize SetGeneral_MacOSButtonOrderDesc}" TextWrapping="Wrap" />
+      </StackPanel>
+      <CheckBox Grid.Column="1" x:Name="MacOSButtonOrderCheckBox" VerticalAlignment="Center" Margin="0,0,14,0"
+                AutomationProperties.Name="{loc:Localize SetGeneral_MacOSButtonOrder}"
+                IsChecked="{Binding General.UseMacOSButtonOrder}" />
+    </Grid>
+    <Grid ColumnDefinitions="*,Auto">
+      <StackPanel Spacing="2">
         <TextBlock Classes="row-label" Text="{loc:Localize SetGeneral_ConfirmBeforeClose}" />
         <TextBlock Classes="row-desc" Text="{loc:Localize SetGeneral_ConfirmBeforeCloseDesc}" />
       </StackPanel>

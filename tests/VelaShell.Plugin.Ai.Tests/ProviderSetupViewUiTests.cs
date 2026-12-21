@@ -1325,8 +1325,11 @@ public sealed class ProviderSetupViewUiTests
                 await PumpAsync(20);
                 Assert.AreEqual("old-deepseek 2", Find<TextBox>(view, "SetupNameBox").Text, "换到已有实例的类型仍以它为底稿新建");
                 Assert.AreEqual("", Find<TextBox>(view, "SetupKeyBox").Text ?? "", "新建不能预填旧实例的 Key");
-                Assert.AreEqual("Add", (string?)Find<Button>(view, "SetupPrimaryButton").Content);
-                Assert.AreEqual("Cancel", (string?)Find<Button>(view, "SetupSecondaryButton").Content);
+                Button add = Find<Button>(view, "SetupPrimaryButton");
+                Button cancel = Find<Button>(view, "SetupSecondaryButton");
+                Assert.AreEqual("Add", (string?)add.Content);
+                Assert.AreEqual("Cancel", (string?)cancel.Content);
+                Assert.IsTrue(add.Bounds.Right < cancel.Bounds.Left, "添加在取消左侧");
 
                 Find<TextBox>(view, "SetupKeyBox").Text = "sk-second";
                 await ClickPrimaryAsync(view);

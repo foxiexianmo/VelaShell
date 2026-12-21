@@ -3661,6 +3661,12 @@
   <data name="Main_CloseTabConfirmAction" xml:space="preserve">
     <value>關閉</value>
   </data>
+  <data name="SetGeneral_MacOSButtonOrder" xml:space="preserve">
+    <value>使用 macOS 按鈕順序</value>
+  </data>
+  <data name="SetGeneral_MacOSButtonOrderDesc" xml:space="preserve">
+    <value>// 勾選後，取消在左、確認在右。預設採用 Windows 順序，確認在左、取消在右。</value>
+  </data>
   <data name="SetGeneral_ConfirmBeforeClose" xml:space="preserve">
     <value>結束應用程式前確認</value>
   </data>

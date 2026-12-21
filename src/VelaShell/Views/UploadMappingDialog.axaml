@@ -75,11 +75,11 @@
         </Border>
         <Border DockPanel.Dock="Bottom" Padding="12,10" BorderThickness="0,1,0,0"
                 BorderBrush="{DynamicResource VelaBorderPrimary}">
-          <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
-            <Button Name="CancelButton" Content="{loc:Localize Cancel}"
-                    Theme="{DynamicResource VelaOutlineButtonTheme}" Click="OnCancel" />
+          <StackPanel Classes="dialog-actions" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
             <Button Name="SaveButton" Content="{loc:Localize Save}" IsDefault="True"
                     IsEnabled="False" Theme="{DynamicResource VelaAccentPillButtonTheme}" Click="OnSave" />
+            <Button Name="CancelButton" Content="{loc:Localize Cancel}"
+                    Theme="{DynamicResource VelaOutlineButtonTheme}" Click="OnCancel" />
           </StackPanel>
         </Border>
         <Grid Name="ContentArea" ColumnDefinitions="*,*" RowDefinitions="Auto,*">

@@ -166,7 +166,7 @@
                           <TextBlock Classes="row-desc error"
                                      IsVisible="{Binding HasMessage}"
                                      Text="{Binding Message}" />
-                          <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,4,0,0"
+                          <StackPanel Classes="dialog-actions" Orientation="Horizontal" Spacing="8" Margin="0,4,0,0"
                                       IsVisible="{Binding HasPendingReplace}">
                             <Button Theme="{StaticResource VelaAccentPillCompactButtonTheme}"
                                     Content="{loc:Localize Sc_Replace}"

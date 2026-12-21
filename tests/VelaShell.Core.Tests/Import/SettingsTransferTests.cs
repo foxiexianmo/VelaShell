@@ -21,6 +21,19 @@ public sealed class SettingsTransferTests
     private static readonly string[] AllIds = [.. SettingsCategories.All.Select(c => c.Id)];
 
     [TestMethod]
+    public void ButtonOrder_DefaultsToWindows_AndTravelsWithGeneralSettings()
+    {
+        AppSettings legacy = JsonSerializer.Deserialize<AppSettings>("""{"general":{}}""", LegacyExportOptions)!;
+        Assert.IsFalse(legacy.General.UseMacOSButtonOrder);
+        var source = new AppSettings();
+        source.General.UseMacOSButtonOrder = true;
+        string json = SettingsTransfer.Export(source, [SettingsCategories.General], ExportedAt);
+        SettingsImportFile file = SettingsTransfer.Parse(json)!;
+        Assert.IsFalse(SettingsTransfer.Merge(legacy, file, [SettingsCategories.Appearance]).Settings.General.UseMacOSButtonOrder);
+        Assert.IsTrue(SettingsTransfer.Merge(legacy, file, [SettingsCategories.General]).Settings.General.UseMacOSButtonOrder);
+    }
+
+    [TestMethod]
     public void Export_WritesOnlyTheSelectedCategories_AndAHeader()
     {
         string json = SettingsTransfer.Export(Configured(), [SettingsCategories.Appearance, SettingsCategories.Terminal], ExportedAt);
