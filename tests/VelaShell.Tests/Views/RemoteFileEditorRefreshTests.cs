@@ -4,8 +4,11 @@ using System.Resources;
 using System.Text;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Presenters;
 using Avalonia.Headless;
+using Avalonia.Input;
 using Avalonia.Media.Imaging;
+using Avalonia.Styling;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using AvaloniaEdit;
@@ -357,6 +360,7 @@ public sealed class RemoteFileEditorRefreshTests
         Assert.IsNotNull(refreshPosition);
         Assert.IsTrue(caretPosition.Value.X + caretStatus.Bounds.Width <= refreshPosition.Value.X,
             "行列状态不能与自动刷新控件重叠。");
+        AssertRefreshLayout(f);
         string? output = Environment.GetEnvironmentVariable("VELASHELL_EDITOR_PREVIEW");
         if (!string.IsNullOrEmpty(output) && cultureName == "zh-Hans")
         {
@@ -375,6 +379,70 @@ public sealed class RemoteFileEditorRefreshTests
             frame.Save(file, PngBitmapEncoderOptions.Default);
         }
     });
+
+    [TestMethod]
+    [DataRow("dark", 1.0)]
+    [DataRow("dark", 1.5)]
+    [DataRow("dark", 2.0)]
+    [DataRow("light", 1.0)]
+    [DataRow("light", 1.5)]
+    [DataRow("light", 2.0)]
+    public Task RefreshControlsFitAndRespondAtDisplayScale(string theme, double scale) => _session.RunOnUiAsync(async () =>
+    {
+        await using var f = await Fixture.OpenAsync("# configuration\nkey=value\n");
+        f.View.RequestedThemeVariant = theme == "light" ? ThemeVariant.Light : ThemeVariant.Dark;
+        f.View.Width = f.View.MinWidth;
+        f.View.Height = f.View.MinHeight;
+        f.View.SetRenderScaling(scale);
+        await SettleAsync();
+        Assert.AreEqual(scale, f.View.RenderScaling);
+        AssertRefreshLayout(f);
+        foreach (CheckBox box in new[] { f.Auto, f.Keep })
+        {
+            var frame = box.GetVisualDescendants().OfType<Border>().Single(b => b.Name == "CheckFrame");
+            Point point = frame.TranslatePoint(new Point(7, 7), f.View)!.Value;
+            f.View.MouseDown(point, MouseButton.Left);
+            f.View.MouseUp(point, MouseButton.Left);
+            Assert.IsTrue(box.IsChecked);
+        }
+        f.View.MouseMove(new Point(50, 90));
+        await SettleAsync();
+        AssertRefreshLayout(f);
+        using WriteableBitmap bitmap = f.View.CaptureRenderedFrame() ?? throw new AssertFailedException("未取得编辑器渲染帧。");
+        string? artifacts = Environment.GetEnvironmentVariable("VELASHELL_UI_ARTIFACTS");
+        if (!string.IsNullOrEmpty(artifacts))
+        {
+            Directory.CreateDirectory(artifacts);
+            bitmap.Save(Path.Combine(artifacts, $"editor-{theme}-{scale:0.0}.png"), PngBitmapEncoderOptions.Default);
+        }
+        f.Auto.IsChecked = false;
+    });
+
+    private static void AssertRefreshLayout(Fixture f)
+    {
+        Rect Bounds(Control c) => new(c.TranslatePoint(default, f.View)!.Value, c.Bounds.Size);
+        Rect input = Bounds(f.Interval);
+        Rect unit = Bounds(f.View.FindControl<TextBlock>("RefreshIntervalUnit")!);
+        Assert.AreEqual(76, input.Width, 0.7);
+        Assert.AreEqual(24, input.Height, 0.7);
+        Assert.AreEqual(4, unit.Left - input.Right, 0.7);
+        Assert.AreEqual(12, input.Left - Bounds(f.Auto).Right, 0.7);
+        Assert.AreEqual(12, Bounds(f.Keep).Left - unit.Right, 0.7);
+        Assert.AreEqual(input.Center.Y, unit.Center.Y, 1);
+        foreach (CheckBox box in new[] { f.Auto, f.Keep })
+        {
+            Rect frame = Bounds(box.GetVisualDescendants().OfType<Border>().Single(b => b.Name == "CheckFrame"));
+            Rect label = Bounds(box.GetVisualDescendants().OfType<ContentPresenter>().Single());
+            Assert.AreEqual(14, frame.Width, 0.7);
+            Assert.AreEqual(14, frame.Height, 0.7);
+            Assert.AreEqual(input.Center.Y, frame.Center.Y, 1);
+            Assert.AreEqual(frame.Center.Y, label.Center.Y, 1);
+            Assert.IsTrue(label.Left > frame.Right && label.Right <= Bounds(box).Right + 0.7);
+        }
+        Rect textBox = Bounds(f.Interval.GetVisualDescendants().OfType<TextBox>().Single());
+        Assert.IsTrue(textBox.Top >= input.Top - 0.7 && textBox.Bottom <= input.Bottom + 0.7,
+            $"数字框内部输入区 {textBox} 超出了外框 {input}。");
+    }
 
     private static async Task SettleAsync()
     {

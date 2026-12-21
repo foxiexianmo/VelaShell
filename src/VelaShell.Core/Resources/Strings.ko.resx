@@ -5967,6 +5967,21 @@ Windows는 exe 전체 경로 또는 명령 이름(예: notepad), Linux는 명령
   <data name="Sftp_SyncDirectoryToTerminalUnsafePath" xml:space="preserve">
     <value>폴더 이름에 안전하게 입력할 수 없는 제어 문자가 포함되어 있어 터미널 디렉터리를 변경하지 않았습니다.</value>
   </data>
+  <data name="Sftp_RunFile" xml:space="preserve">
+    <value>프로그램 실행</value>
+  </data>
+  <data name="Sftp_RunFileSudo" xml:space="preserve">
+    <value>sudo</value>
+  </data>
+  <data name="Sftp_RunFileSudoTip" xml:space="preserve">
+    <value>선택한 프로그램을 sudo로 실행</value>
+  </data>
+  <data name="Sftp_RunFileUnsafePath" xml:space="preserve">
+    <value>선택한 파일의 경로를 터미널에 안전하게 입력할 수 없어 프로그램을 실행하지 않았습니다.</value>
+  </data>
+  <data name="Sftp_RunFileUnsupportedShell" xml:space="preserve">
+    <value>여기서 프로그램을 실행하려면 Unix 셸이 필요합니다.</value>
+  </data>
   <data name="Sftp_FollowTerminal" xml:space="preserve">
     <value>터미널 디렉터리 따라가기(현재 경로에 동기화)</value>
   </data>

@@ -36,13 +36,17 @@
     <Style Selector="ToggleButton#WordWrapToggle:checked pc|LucideIcon">
       <Setter Property="Foreground" Value="{DynamicResource VelaAccent}" />
     </Style>
+    <!-- 只压缩状态栏数字框的模板部件，避免 Fluent 的内层最小高度裁掉边框。 -->
+    <Style Selector="NumericUpDown#RefreshIntervalInput /template/ ButtonSpinner, NumericUpDown#RefreshIntervalInput /template/ TextBox">
+      <Setter Property="MinHeight" Value="0" />
+    </Style>
   </Window.Styles>
 
   <Border Classes="window-card"
           Background="{DynamicResource VelaBgSurface}"
           BorderBrush="{DynamicResource VelaBorderSecondary}"
           ClipToBounds="True">
-    <Grid RowDefinitions="Auto,Auto,*,32">
+    <Grid RowDefinitions="Auto,Auto,*,Auto">
 
       <!-- 标题栏(28,与全部窗口一致;可拖动,双击空白处最大化/还原):文件名 | 保存 | 最大化/关闭。
            保存与主窗口的全局功能图标同一个主题(VelaTitleActionButtonTheme),原先在路径行右边。 -->
@@ -135,7 +139,7 @@
       </Border>
 
       <!-- 状态栏 + 右下角缩放角 -->
-      <Border Grid.Row="3" Padding="20,0,6,0"
+      <Border Grid.Row="3" MinHeight="32" Padding="20,2,6,2"
               BorderBrush="{DynamicResource VelaBorderPrimary}"
               BorderThickness="0,1,0,0">
         <Grid ColumnDefinitions="*,Auto,Auto">
@@ -153,25 +157,29 @@
                        FontSize="{DynamicResource VelaFontSize10}"
                        VerticalAlignment="Center" />
           </StackPanel>
-          <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" Margin="8,0"
+          <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="12" Margin="8,0"
                       VerticalAlignment="Center">
             <CheckBox x:Name="AutoRefreshCheckBox" Content="{loc:Localize Editor_AutoRefresh}"
-                      IsEnabled="False" MinHeight="0" Height="24" Padding="0"
-                      FontSize="{DynamicResource VelaFontSize10}"
+                      Theme="{StaticResource VelaCompactCheckBoxTheme}"
+                      IsEnabled="False" MinHeight="0" Height="24" VerticalAlignment="Center"
+                      FontSize="{DynamicResource VelaFontSize11}"
                       Foreground="{DynamicResource VelaTextSecondary}"
                       ToolTip.Tip="{loc:Localize Editor_AutoRefreshTip}"
                       AutomationProperties.Name="{loc:Localize Editor_AutoRefresh}" />
-            <NumericUpDown x:Name="RefreshIntervalInput" Value="1000" Minimum="100" Maximum="2147483647"
-                           Increment="100" FormatString="0" ShowButtonSpinner="False" Width="76" Height="24" MinHeight="0"
-                           Padding="4,0" FontSize="{DynamicResource VelaFontSize10}"
-                           ToolTip.Tip="{loc:Localize Editor_RefreshInterval}"
-                           AutomationProperties.Name="{loc:Localize Editor_RefreshInterval}" />
-            <TextBlock Text="{loc:Localize Editor_RefreshMilliseconds}" VerticalAlignment="Center"
-                       FontSize="{DynamicResource VelaFontSize10}"
-                       Foreground="{DynamicResource VelaTextMuted}" />
+            <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+              <NumericUpDown x:Name="RefreshIntervalInput" Value="1000" Minimum="100" Maximum="2147483647"
+                             Increment="100" FormatString="0" ShowButtonSpinner="False" Width="76" Height="24" MinHeight="0"
+                             Padding="4,0" VerticalContentAlignment="Center" FontSize="{DynamicResource VelaFontSize11}"
+                             ToolTip.Tip="{loc:Localize Editor_RefreshInterval}"
+                             AutomationProperties.Name="{loc:Localize Editor_RefreshInterval}" />
+              <TextBlock x:Name="RefreshIntervalUnit" Text="{loc:Localize Editor_RefreshMilliseconds}" VerticalAlignment="Center"
+                         FontSize="{DynamicResource VelaFontSize11}"
+                         Foreground="{DynamicResource VelaTextMuted}" />
+            </StackPanel>
             <CheckBox x:Name="KeepViewPositionCheckBox" Content="{loc:Localize Editor_KeepViewPosition}"
-                      MinHeight="0" Height="24" Padding="0"
-                      FontSize="{DynamicResource VelaFontSize10}"
+                      Theme="{StaticResource VelaCompactCheckBoxTheme}"
+                      MinHeight="0" Height="24" VerticalAlignment="Center"
+                      FontSize="{DynamicResource VelaFontSize11}"
                       Foreground="{DynamicResource VelaTextSecondary}"
                       ToolTip.Tip="{loc:Localize Editor_KeepViewPositionTip}"
                       AutomationProperties.Name="{loc:Localize Editor_KeepViewPosition}" />

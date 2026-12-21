@@ -52,6 +52,7 @@ public class SftpEntryMappingTests
         Assert.AreEqual(utcInstant.LocalDateTime, entry.LastWriteTime, "墙钟数应为该 UTC 瞬间换算到本机时区的值。");
         Assert.AreEqual(utcInstant.UtcDateTime, entry.LastWriteTime.ToUniversalTime(), "换算不得改变时间瞬间本身。");
         Assert.AreEqual(42L, entry.Length);
+        Assert.IsTrue(entry.IsRegularFile);
         Assert.IsTrue(entry.OwnerCanRead);
         Assert.IsTrue(entry.OwnerCanWrite);
         Assert.IsFalse(entry.OwnerCanExecute);
@@ -66,6 +67,7 @@ public class SftpEntryMappingTests
             isSymbolicLink: true, linkTarget: "/srv/app/releases/42", name: "current");
 
         Assert.IsTrue(entry.IsSymbolicLink);
+        Assert.IsFalse(entry.IsRegularFile);
         Assert.IsFalse(entry.IsDirectory, "lstat 得来的链接条目在补上目标信息之前不能冒充目录。");
         Assert.AreEqual("/srv/app/releases/42", entry.LinkTarget);
     }
@@ -88,6 +90,22 @@ public class SftpEntryMappingTests
 
         Assert.IsTrue(entry.IsSymbolicLink);
         Assert.IsTrue(entry.IsDirectory);
+        Assert.IsFalse(entry.IsRegularFile);
+    }
+
+    [TestMethod]
+    [DataRow(0x8000, true)]
+    [DataRow(0x1000, false)] // FIFO
+    [DataRow(0xC000, false)] // socket
+    [DataRow(0, false)]
+    public void MapEntry_PreservesFileTypeEvenWhenExecuteBitsAreIdentical(int type, bool regular)
+    {
+        SftpEntry entry = VelaSftpClientWrapper.MapEntry("/tmp/x",
+            Attributes(DateTimeOffset.UnixEpoch, 0b111_101_101, (SftpFileTypeBits)type),
+            isSymbolicLink: false, linkTarget: null, name: "x");
+
+        Assert.IsTrue(entry.OwnerCanExecute);
+        Assert.AreEqual(regular, entry.IsRegularFile);
     }
 
     /// <summary>九个权限位逐个对位,错一位就是显示成别人的权限。</summary>

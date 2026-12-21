@@ -47,19 +47,42 @@ public static class ChangeDirectoryCommand
     /// <param name="directory">要切过去的目录(调用方已确认没有控制字符,见 <see cref="SilentCommand.CanTypeLiterally" />)。</param>
     /// <param name="encoding">会话字符集:目录名在服务器上就是按它编码的字节,注入行也按它编码发出。</param>
     /// <returns>不含换行的整条命令。</returns>
-    public static string Build(RemoteShellKind shell, string directory, Encoding encoding)
+    public static string Build(RemoteShellKind shell, string directory, Encoding encoding) =>
+        "cd " + PathArgument(shell, directory, encoding);
+
+    /// <summary>
+    /// 先切换目录，成功后在同一 shell 中运行文件。调用方已校验目录与单个文件名可输入终端。
+    /// </summary>
+    public static string BuildAndRun(RemoteShellKind shell, string directory, string fileName, bool sudo, Encoding encoding)
     {
-        ArgumentNullException.ThrowIfNull(directory);
+        string cd = Build(shell, directory, encoding);
+        string program = PathArgument(shell, "./" + fileName, encoding);
+        string prefix = sudo ? "sudo -- " : string.Empty;
+        if (shell != RemoteShellKind.Fish)
+        {
+            return $"{cd} && {prefix}{program}";
+        }
+        // 兼容不支持 && 的 fish。命令名位置不能直接写命令替换，先在块内还原为局部变量。
+        if (!sudo && program.StartsWith('('))
+        {
+            return $"{cd}; and begin; set -l vela_program {program}; $vela_program; end";
+        }
+        return $"{cd}; and {prefix}{program}";
+    }
+
+    private static string PathArgument(RemoteShellKind shell, string path, Encoding encoding)
+    {
+        ArgumentNullException.ThrowIfNull(path);
         ArgumentNullException.ThrowIfNull(encoding);
-        byte[] bytes = encoding.GetBytes(directory);
+        byte[] bytes = encoding.GetBytes(path);
         if (shell == RemoteShellKind.NonPosix || Array.TrueForAll(bytes, static b => b < 0x80))
         {
-            return "cd " + RemoteSearch.QuoteFor(shell, directory);
+            return RemoteSearch.QuoteFor(shell, path);
         }
         string format = PrintfFormat(bytes);
         return shell == RemoteShellKind.Fish
-            ? $"cd (printf '{format}')"
-            : $"cd \"$(printf '{format}')\"";
+            ? $"(printf '{format}')"
+            : $"\"$(printf '{format}')\"";
     }
 
     /// <summary>

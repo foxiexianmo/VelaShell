@@ -106,6 +106,8 @@ public partial class FileBrowserViewModel : ReactiveObject
         _files = [];
         Files = _files;
         SelectedFiles = [];
+        SelectedFiles.CollectionChanged += (_, _) => UpdateRunSelection();
+        Files.CollectionChanged += (_, _) => UpdateRunSelection();
         NavigateToCommand = ReactiveCommand.CreateFromTask<string>(NavigateToAsync);
         BeginPathEditCommand = ReactiveCommand.Create(BeginPathEdit);
         CancelPathEditCommand = ReactiveCommand.Create(CancelPathEdit);
@@ -120,6 +122,13 @@ public partial class FileBrowserViewModel : ReactiveObject
         SyncDirectoryToTerminalCommand = ReactiveCommand.Create(() =>
         {
             SyncDirectoryToTerminal?.Invoke(CurrentPath);
+        });
+        RunSelectedFileCommand = ReactiveCommand.Create(() =>
+        {
+            if (_selectedProgram is { } file)
+            {
+                RunFileInTerminal?.Invoke(file, RunWithSudo);
+            }
         });
         NewFolderCommand = ReactiveCommand.CreateFromTask(NewFolderAsync);
         NewFileCommand = ReactiveCommand.CreateFromTask(NewFileAsync);
@@ -260,6 +269,7 @@ public partial class FileBrowserViewModel : ReactiveObject
                 || a.FullPath != b.FullPath
                 || a.Size != b.Size
                 || a.IsDirectory != b.IsDirectory
+                || a.IsExecutableFile != b.IsExecutableFile
                 || a.IsSymbolicLink != b.IsSymbolicLink
                 || a.LinkTarget != b.LinkTarget
                 || a.Permissions != b.Permissions
@@ -280,6 +290,7 @@ public partial class FileBrowserViewModel : ReactiveObject
     /// </summary>
     public void Detach()
     {
+        RunFileInTerminal = null;
         SyncDirectoryToTerminal = null;
         try
         {
@@ -407,6 +418,47 @@ public partial class FileBrowserViewModel : ReactiveObject
 
     /// <summary>让关联终端进入当前浏览目录,不使用选中行或尚未提交的路径编辑内容。</summary>
     public ReactiveCommand<RxVoid, RxVoid> SyncDirectoryToTerminalCommand { get; }
+
+    /// <summary>仅由所属 SSH 终端绑定，独立文件面板没有运行入口。</summary>
+    internal Action<RemoteFileInfoViewModel, bool>? RunFileInTerminal
+    {
+        get;
+        set
+        {
+            field = value;
+            UpdateRunSelection();
+        }
+    }
+
+    private RemoteFileInfoViewModel? _selectedProgram;
+
+    /// <summary>仅单选带执行位的普通文件时显示运行与 sudo。</summary>
+    public bool CanRunSelectedFile => _selectedProgram is not null;
+
+    /// <summary>提权选择仅对当前选中的文件有效。</summary>
+    public bool RunWithSudo
+    {
+        get;
+        set => this.RaiseAndSetIfChanged(ref field, value);
+    }
+
+    /// <summary>在所属终端进入文件所在目录并运行。</summary>
+    public ReactiveCommand<RxVoid, RxVoid> RunSelectedFileCommand { get; }
+
+    private void UpdateRunSelection()
+    {
+        // 列表的 Reset 可能先于选区更新。只接受仍在列表中的行，批量多选时不逐项刷新工具栏。
+        RemoteFileInfoViewModel? next =
+            RunFileInTerminal is not null && SelectedFiles is [{ Model.IsExecutableFile: true } file]
+            && Files.Contains(file) ? file : null;
+        if (ReferenceEquals(next, _selectedProgram))
+        {
+            return;
+        }
+        _selectedProgram = next;
+        RunWithSudo = false;
+        this.RaisePropertyChanged(nameof(CanRunSelectedFile));
+    }
 
     /// <summary>
     /// 定位到一个远端条目之后触发(参数是已选中的那一行),视图据此把它滚进可见区。

@@ -25,6 +25,28 @@ public sealed class ChangeDirectoryCommandTests
     public static void RegisterCodePages(TestContext _) => Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
 
     [TestMethod]
+    [DataRow(RemoteShellKind.Bash, false, "cd '/a b' && './it'\\''s $x;$(id)'")]
+    [DataRow(RemoteShellKind.Unknown, true, "cd '/a b' && sudo -- './it'\\''s $x;$(id)'")]
+    [DataRow(RemoteShellKind.Fish, false, "cd '/a b'; and './it\\'s $x;$(id)'")]
+    [DataRow(RemoteShellKind.Fish, true, "cd '/a b'; and sudo -- './it\\'s $x;$(id)'")]
+    public void Run_QuotesTheEntireNameAndRequiresSuccessfulCd(RemoteShellKind shell, bool sudo, string expected)
+    {
+        string command = ChangeDirectoryCommand.BuildAndRun(shell, "/a b", "it's $x;$(id)", sudo, Encoding.UTF8);
+        Assert.AreEqual(expected, command);
+    }
+
+    [TestMethod]
+    [DataRow(RemoteShellKind.Bash, "gbk", false, "cd \"$(printf '/\\261\\250')\" && \"$(printf './\\261\\250')\"")]
+    [DataRow(RemoteShellKind.PosixSh, "utf-8", true, "cd \"$(printf '/\\346\\212\\245')\" && sudo -- \"$(printf './\\346\\212\\245')\"")]
+    [DataRow(RemoteShellKind.Fish, "gbk", true, "cd (printf '/\\261\\250'); and sudo -- (printf './\\261\\250')")]
+    [DataRow(RemoteShellKind.Fish, "gbk", false, "cd (printf '/\\261\\250'); and begin; set -l vela_program (printf './\\261\\250'); $vela_program; end")]
+    public void Run_UsesSessionEncodingForBothArguments(RemoteShellKind shell, string encoding, bool sudo, string expected)
+    {
+        string command = ChangeDirectoryCommand.BuildAndRun(shell, "/报", "报", sudo, Encoding.GetEncoding(encoding));
+        Assert.AreEqual(expected, command);
+    }
+
+    [TestMethod]
     [DataRow("UTF-8", "/data/报表/2026 年", DisplayName = "中文目录(UTF-8)")]
     [DataRow("GBK", "/data/报表/2026 年", DisplayName = "中文目录(GBK 会话:按 GBK 的字节)")]
     [DataRow("GB18030", "/data/报表/𠀀", DisplayName = "GB18030 四字节")]

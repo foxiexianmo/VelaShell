@@ -984,6 +984,21 @@
   <data name="Sftp_SyncDirectoryToTerminalUnsafePath" xml:space="preserve">
     <value>目录名含有无法安全输入终端的控制字符，终端目录未改变。</value>
   </data>
+  <data name="Sftp_RunFile" xml:space="preserve">
+    <value>运行程序</value>
+  </data>
+  <data name="Sftp_RunFileSudo" xml:space="preserve">
+    <value>sudo</value>
+  </data>
+  <data name="Sftp_RunFileSudoTip" xml:space="preserve">
+    <value>使用 sudo 运行选中的程序</value>
+  </data>
+  <data name="Sftp_RunFileUnsafePath" xml:space="preserve">
+    <value>所选文件的路径无法安全输入终端，未运行程序。</value>
+  </data>
+  <data name="Sftp_RunFileUnsupportedShell" xml:space="preserve">
+    <value>在此运行程序需要 Unix Shell。</value>
+  </data>
   <data name="Sftp_FollowTerminal" xml:space="preserve">
     <value>跟随终端目录(同步到终端当前路径)</value>
   </data>

@@ -96,6 +96,10 @@ public sealed class FileBrowserTerminalDirectoryTests
 
             Assert.IsEmpty(scenario.Sent);
             Assert.AreEqual(Strings.Get("Sftp_SyncDirectoryToTerminalNotIdle"), scenario.Host.Toasts.Toasts.Single().Message);
+            SelectProgram(scenario.Pane);
+            scenario.Pane.RunWithSudo = true;
+            await scenario.Pane.RunSelectedFileCommand.Execute().FirstAsync();
+            Assert.IsEmpty(scenario.Sent, "运行程序也必须经过同样的输入检查。");
         }
         finally { await scenario.Tab.DisposeAsync(); }
     });
@@ -144,6 +148,9 @@ public sealed class FileBrowserTerminalDirectoryTests
         {
             Feed(scenario.Control, Prompt);
             Action<string> oldCallback = scenario.Pane.SyncDirectoryToTerminal!;
+            SelectProgram(scenario.Pane);
+            Action<RemoteFileInfoViewModel, bool> oldRun = scenario.Pane.RunFileInTerminal!;
+            RemoteFileInfoViewModel file = scenario.Pane.SelectedFiles.Single();
             switch (state)
             {
                 case "detached": scenario.Pane.Detach(); break;
@@ -151,7 +158,9 @@ public sealed class FileBrowserTerminalDirectoryTests
                 case "reconnected-session": scenario.Tab.SessionId = Guid.NewGuid(); break;
             }
             oldCallback("/srv/old");
+            oldRun(file, true);
             await scenario.Pane.SyncDirectoryToTerminalCommand.Execute().FirstAsync();
+            await scenario.Pane.RunSelectedFileCommand.Execute().FirstAsync();
             Assert.IsEmpty(scenario.Sent);
         }
         finally { await scenario.Tab.DisposeAsync(); }
@@ -194,7 +203,7 @@ public sealed class FileBrowserTerminalDirectoryTests
     [DataRow("light", 1.0)]
     [DataRow("light", 1.5)]
     [DataRow("light", 2.0)]
-    public Task ToolbarButtonIsBetweenUploadAndFollowAndInvokesTheCommand(string themeId, double scale) => Session.RunOnUiAsync(async () =>
+    public Task PathActionsFollowCopyAndRunOnlyTheSelectedProgram(string themeId, double scale) => Session.RunOnUiAsync(async () =>
     {
         Scenario scenario = Create();
         Application app = Application.Current!;
@@ -214,8 +223,12 @@ public sealed class FileBrowserTerminalDirectoryTests
             Button button = view.FindControl<Button>("SyncDirectoryToTerminalButton")!;
             var toolbar = (StackPanel)button.Parent!;
             int index = toolbar.Children.IndexOf(button);
-            Assert.AreSame(scenario.Pane.UploadCommand, ((Button)toolbar.Children[index - 1]).Command);
-            Assert.IsInstanceOfType<ToggleButton>(toolbar.Children[index + 1]);
+            Assert.AreSame(scenario.Pane.CopyCurrentPathCommand, ((Button)toolbar.Children[index - 1]).Command);
+            CheckBox sudo = view.FindControl<CheckBox>("RunWithSudoCheckBox")!;
+            Button run = view.FindControl<Button>("RunSelectedFileButton")!;
+            Assert.AreSame(sudo, toolbar.Children[index + 1]);
+            Assert.AreSame(run, toolbar.Children[index + 2]);
+            Assert.IsFalse(sudo.IsEffectivelyVisible || run.IsEffectivelyVisible);
             Assert.AreEqual(24, button.Bounds.Width);
             Assert.AreEqual(24, button.Bounds.Height);
             Assert.AreEqual(Strings.Get("Sftp_SyncDirectoryToTerminal"), AutomationProperties.GetName(button));
@@ -223,18 +236,50 @@ public sealed class FileBrowserTerminalDirectoryTests
             Assert.IsTrue(button.IsVisible);
             Assert.IsTrue(button.IsEnabled);
             Assert.AreSame(scenario.Pane.SyncDirectoryToTerminalCommand, button.Command);
-            using WriteableBitmap bitmap = window.CaptureRenderedFrame() ?? throw new AssertFailedException("未取得文件栏 Skia 帧。");
-            string? artifacts = Environment.GetEnvironmentVariable("VELASHELL_UI_ARTIFACTS");
-            if (!string.IsNullOrEmpty(artifacts))
-            {
-                Directory.CreateDirectory(artifacts);
-                bitmap.Save(Path.Combine(artifacts, $"file-browser-terminal-{themeId}-{scale:0.0}.png"), PngBitmapEncoderOptions.Default);
-            }
-            Feed(scenario.Control, "$ ");
-            Point point = button.TranslatePoint(new Point(12, 12), window) ?? throw new AssertFailedException("未取得按钮位置。");
-            window.MouseDown(point, MouseButton.Left);
-            window.MouseUp(point, MouseButton.Left);
+            var list = view.FindControl<ListBox>("FileList")!;
+            var program = new RemoteFileInfoViewModel(Entry("program"));
+            var notes = new RemoteFileInfoViewModel(Entry("notes.txt", executable: false));
+            scenario.Pane.Files.Add(program);
+            scenario.Pane.Files.Add(notes);
+            Dispatcher.UIThread.RunJobs(); window.UpdateLayout();
+            Click(window, (ListBoxItem)list.ContainerFromItem(program)!);
+            Assert.AreSame(program, scenario.Pane.SelectedFiles.Single());
+            Assert.IsTrue(sudo.IsEffectivelyVisible && run.IsEffectivelyVisible);
+            Assert.AreEqual(false, sudo.IsChecked);
+            Assert.AreEqual(Strings.Get("Sftp_RunFile"), AutomationProperties.GetName(run));
+            Assert.AreEqual(Strings.Get("Sftp_RunFileSudoTip"), AutomationProperties.GetName(sudo));
+            Assert.AreEqual(24, run.Bounds.Width);
+            Assert.AreEqual(24, run.Bounds.Height);
+            Click(window, sudo);
+            Assert.IsTrue(scenario.Pane.RunWithSudo);
+            Button upload = view.GetVisualDescendants().OfType<Button>().Single(b => b.Command == scenario.Pane.UploadCommand);
+            double uploadX = upload.TranslatePoint(default, window)!.Value.X;
+            Assert.IsTrue(run.TranslatePoint(default, window)!.Value.X < uploadX - 100, "短路径后紧跟动作组。");
+            window.MouseMove(new Point(10, 100));
             Dispatcher.UIThread.RunJobs();
+            CaptureToolbar(window, $"file-browser-terminal-{themeId}-{scale:0.0}");
+            Feed(scenario.Control, "$ ");
+            Click(window, run);
+            Assert.AreEqual("cd '/srv/app' && sudo -- './program'\r", Sent(scenario));
+            Assert.IsTrue(scenario.Pane.RunWithSudo, "运行后仍选中同一文件。");
+
+            scenario.Pane.CurrentPath = "/srv/projects/application/releases/testing/packages/current/startup/bin";
+            window.Width = 850;
+            Dispatcher.UIThread.RunJobs(); window.UpdateLayout();
+            double right = run.TranslatePoint(new Point(24, 0), window)!.Value.X;
+            Assert.IsTrue(right <= upload.TranslatePoint(default, window)!.Value.X && right > 24);
+            Assert.IsTrue(upload.TranslatePoint(default, window)!.Value.X < window.Bounds.Width);
+            if (scale == 1) CaptureToolbar(window, $"file-browser-long-{themeId}");
+            Click(window, (ListBoxItem)list.ContainerFromItem(notes)!);
+            Assert.IsFalse(run.IsEffectivelyVisible || sudo.IsEffectivelyVisible);
+            Assert.AreEqual(false, sudo.IsChecked);
+            scenario.Pane.CurrentPath = "/srv/app";
+            window.Width = 1200;
+            Dispatcher.UIThread.RunJobs(); window.UpdateLayout();
+            if (scale == 1) CaptureToolbar(window, $"file-browser-text-{themeId}");
+            scenario.Sent.Clear();
+            Feed(scenario.Control, "\r\n$ ");
+            Click(window, button);
             Assert.AreEqual("cd '/srv/app'\r", Sent(scenario));
 
             scenario.Pane.Detach();
@@ -252,12 +297,160 @@ public sealed class FileBrowserTerminalDirectoryTests
         }
     });
 
-    private static Scenario Create()
+    [TestMethod]
+    [DataRow(false)]
+    [DataRow(true)]
+    public Task RunUsesTheOwningTerminalWithoutBroadcastOrExtraEnter(bool sudo) => Session.RunOnUiAsync(async () =>
+    {
+        Scenario scenario = Create();
+        var other = Tab(new VelaTerminalControl());
+        try
+        {
+            scenario.Tab.JoinSyncChannel(SyncInputChannel.A);
+            other.JoinSyncChannel(SyncInputChannel.A);
+            scenario.Host.Layout.AddDocument(new TerminalDocument(other));
+            int focus = 0;
+            scenario.Host.TerminalFocusRequested += (_, _) => focus++;
+            var flags = new List<bool>();
+            scenario.Control.TypedInput += _ => flags.Add(scenario.Tab.IsSyncForwardSuppressed);
+            SelectProgram(scenario.Pane, "start me.sh");
+            scenario.Pane.RunWithSudo = sudo;
+            Feed(scenario.Control, "$ ");
+            await scenario.Pane.RunSelectedFileCommand.Execute().FirstAsync();
+            Assert.AreEqual("cd '/srv/app' && " + (sudo ? "sudo -- " : "") + "'./start me.sh'\r", Sent(scenario));
+            Assert.AreSequenceEqual([true, true], flags);
+            Assert.AreSame(scenario.Tab, scenario.Host.ActiveTerminalTab);
+            Assert.AreEqual(2, scenario.Host.TerminalTabs.Count());
+            Assert.AreEqual(1, focus);
+        }
+        finally { await scenario.Tab.DisposeAsync(); await other.DisposeAsync(); }
+    });
+
+    [TestMethod]
+    public Task ChangingSelectionClearsSudoAndInvalidatesOldRows() => Session.RunOnUiAsync(async () =>
+    {
+        Scenario scenario = Create();
+        try
+        {
+            FileBrowserViewModel pane = scenario.Pane;
+            SelectProgram(pane);
+            RemoteFileInfoViewModel original = pane.SelectedFiles.Single();
+            pane.RunWithSudo = true;
+            var script = new RemoteFileInfoViewModel(Entry("script.sh"));
+            pane.Files.Add(script);
+            Assert.IsTrue(pane.RunWithSudo, "无关条目加入列表不改变当前文件的勾选状态。");
+            pane.SelectedFiles[0] = script;
+            Assert.IsTrue(pane.CanRunSelectedFile);
+            Assert.IsFalse(pane.RunWithSudo);
+            pane.RunFileInTerminal!(original, true);
+            pane.RunWithSudo = true;
+            pane.SelectedFiles.Add(original);
+            Assert.IsFalse(pane.CanRunSelectedFile || pane.RunWithSudo);
+            await pane.RunSelectedFileCommand.Execute().FirstAsync();
+            pane.SelectedFiles.Remove(original);
+            Assert.IsTrue(pane.CanRunSelectedFile);
+            pane.RunWithSudo = true;
+            pane.SelectedFiles.Clear();
+            Assert.IsFalse(pane.CanRunSelectedFile || pane.RunWithSudo);
+            pane.SelectedFiles.Add(script);
+            pane.Files.Remove(script);
+            Assert.IsFalse(pane.CanRunSelectedFile);
+            await pane.RunSelectedFileCommand.Execute().FirstAsync();
+            Assert.IsEmpty(scenario.Sent);
+            pane.Detach();
+            Assert.IsFalse(pane.CanRunSelectedFile);
+            var standalone = new FileBrowserViewModel(null, Guid.Empty);
+            SelectProgram(standalone);
+            Assert.IsFalse(standalone.CanRunSelectedFile);
+        }
+        finally { await scenario.Tab.DisposeAsync(); }
+    });
+
+    [TestMethod]
+    public Task RefreshReevaluatesExecutionForRestoredSelection() => Session.RunOnUiAsync(async () =>
+    {
+        var files = new List<RemoteFileInfo> { Entry("app") };
+        Scenario scenario = Create(files);
+        try
+        {
+            FileBrowserViewModel pane = scenario.Pane;
+            await pane.RefreshCommand.Execute().FirstAsync();
+            pane.SelectedFiles.Add(pane.Files.Single(f => f.Name == "app"));
+            Assert.IsTrue(pane.CanRunSelectedFile);
+            pane.RunWithSudo = true;
+            files[0] = Entry("app", executable: false);
+            await pane.RefreshSilentlyAsync();
+            Assert.AreEqual("app", pane.SelectedFiles.Single().Name);
+            Assert.IsFalse(pane.CanRunSelectedFile || pane.RunWithSudo);
+            files[0] = Entry("app");
+            await pane.RefreshSilentlyAsync();
+            Assert.IsTrue(pane.CanRunSelectedFile);
+            pane.FilterText = "unrelated";
+            Assert.IsFalse(pane.CanRunSelectedFile);
+        }
+        finally { await scenario.Tab.DisposeAsync(); }
+    });
+
+    [TestMethod]
+    [DataRow("bad\nname", RemoteShellKind.Bash, "Sftp_RunFileUnsafePath")]
+    [DataRow("control\u001b", RemoteShellKind.Bash, "Sftp_RunFileUnsafePath")]
+    [DataRow("../other", RemoteShellKind.Bash, "Sftp_RunFileUnsafePath")]
+    [DataRow("program", RemoteShellKind.NonPosix, "Sftp_RunFileUnsupportedShell")]
+    public Task RunRejectsUnsafeNamesAndUnsupportedShells(string name, RemoteShellKind shell, string message) =>
+        Session.RunOnUiAsync(async () =>
+        {
+            Scenario scenario = Create();
+            try
+            {
+                scenario.Tab.RemoteShellKind = shell;
+                SelectProgram(scenario.Pane, name);
+                await scenario.Pane.RunSelectedFileCommand.Execute().FirstAsync();
+                Assert.IsEmpty(scenario.Sent);
+                Assert.AreEqual(Strings.Get(message), scenario.Host.Toasts.Toasts.Single().Message);
+            }
+            finally { await scenario.Tab.DisposeAsync(); }
+        });
+
+    private static void CaptureToolbar(Window window, string name)
+    {
+        using WriteableBitmap bitmap = window.CaptureRenderedFrame() ?? throw new AssertFailedException("未取得文件栏 Skia 帧。");
+        string? artifacts = Environment.GetEnvironmentVariable("VELASHELL_UI_ARTIFACTS");
+        if (!string.IsNullOrEmpty(artifacts))
+        {
+            Directory.CreateDirectory(artifacts);
+            bitmap.Save(Path.Combine(artifacts, name + ".png"), PngBitmapEncoderOptions.Default);
+        }
+    }
+
+    private static void Click(Window window, Control control)
+    {
+        Point center = control.TranslatePoint(new Point(control.Bounds.Width / 2, control.Bounds.Height / 2), window)!.Value;
+        window.MouseDown(center, MouseButton.Left);
+        window.MouseUp(center, MouseButton.Left);
+        Dispatcher.UIThread.RunJobs();
+        window.UpdateLayout();
+    }
+
+    private static RemoteFileInfo Entry(string name, bool executable = true) => new()
+    {
+        Name = name, FullPath = "/srv/app/" + name, IsDirectory = false, IsExecutableFile = executable,
+        Size = 1024, Permissions = executable ? "-rwxr-xr-x" : "-rw-r--r--",
+        LastModified = DateTime.UnixEpoch, Owner = "u", Group = "g",
+    };
+
+    private static void SelectProgram(FileBrowserViewModel pane, string name = "program")
+    {
+        var row = new RemoteFileInfoViewModel(Entry(name));
+        pane.Files.Add(row);
+        pane.SelectedFiles.Add(row);
+    }
+
+    private static Scenario Create(List<RemoteFileInfo>? listing = null)
     {
         ISftpService service = Substitute.For<ISftpService>();
         service.GetWorkingDirectoryAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns("/home/u");
         service.ListDirectoryAsync(Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
-            .Returns(_ => Task.FromResult(new List<RemoteFileInfo>()));
+            .Returns(_ => Task.FromResult(listing ?? new List<RemoteFileInfo>()));
         var host = new MainWindowViewModel(sftpService: service);
         var control = new VelaTerminalControl { CursorBlink = false };
         TerminalTabViewModel tab = Tab(control);

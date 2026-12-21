@@ -931,6 +931,21 @@
   <data name="Sftp_SyncDirectoryToTerminalUnsafePath" xml:space="preserve">
     <value>The folder name contains control characters that cannot be typed safely. The terminal directory was not changed.</value>
   </data>
+  <data name="Sftp_RunFile" xml:space="preserve">
+    <value>Run program</value>
+  </data>
+  <data name="Sftp_RunFileSudo" xml:space="preserve">
+    <value>sudo</value>
+  </data>
+  <data name="Sftp_RunFileSudoTip" xml:space="preserve">
+    <value>Run the selected program with sudo</value>
+  </data>
+  <data name="Sftp_RunFileUnsafePath" xml:space="preserve">
+    <value>The selected path cannot be entered safely in the terminal. The program was not run.</value>
+  </data>
+  <data name="Sftp_RunFileUnsupportedShell" xml:space="preserve">
+    <value>Running a program here requires a Unix shell.</value>
+  </data>
   <data name="Sftp_FollowTerminal" xml:space="preserve">
     <value>Follow terminal directory (sync to the terminal's current path)</value>
   </data>

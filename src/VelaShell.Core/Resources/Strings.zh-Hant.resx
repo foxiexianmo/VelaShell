@@ -984,6 +984,21 @@
   <data name="Sftp_SyncDirectoryToTerminalUnsafePath" xml:space="preserve">
     <value>目錄名稱含有無法安全輸入終端的控制字元，終端目錄未變更。</value>
   </data>
+  <data name="Sftp_RunFile" xml:space="preserve">
+    <value>執行程式</value>
+  </data>
+  <data name="Sftp_RunFileSudo" xml:space="preserve">
+    <value>sudo</value>
+  </data>
+  <data name="Sftp_RunFileSudoTip" xml:space="preserve">
+    <value>使用 sudo 執行選取的程式</value>
+  </data>
+  <data name="Sftp_RunFileUnsafePath" xml:space="preserve">
+    <value>所選檔案的路徑無法安全輸入終端，未執行程式。</value>
+  </data>
+  <data name="Sftp_RunFileUnsupportedShell" xml:space="preserve">
+    <value>在此執行程式需要 Unix Shell。</value>
+  </data>
   <data name="Sftp_FollowTerminal" xml:space="preserve">
     <value>跟隨終端機目錄(同步到終端機目前路徑)</value>
   </data>

@@ -1949,7 +1949,8 @@ public partial class MainWindowViewModel : ReactiveObject, Services.Plugins.ITer
         tab.WorkingDirectoryChanged += browser.OnTerminalWorkingDirectoryChanged;
         // 右键「在此处打开终端」:终端侧栏的面板挂在 SSH 会话上(插件终端与本地 shell 前面已经排除了)。
         WireOpenTerminalHere(browser, () => tab.Profile);
-        browser.SyncDirectoryToTerminal = directory => SyncFileBrowserDirectoryToTerminal(browser, tab, directory);
+        browser.SyncDirectoryToTerminal = directory => SendFileBrowserCommand(browser, tab, directory);
+        browser.RunFileInTerminal = (file, sudo) => SendFileBrowserCommand(browser, tab, RemotePath.Parent(file.FullPath), file, sudo);
 
         _fileBrowserCache[tab.SessionId] = browser;
         FileBrowser = browser;
@@ -7768,13 +7769,33 @@ public partial class MainWindowViewModel : ReactiveObject, Services.Plugins.ITer
         }
     }
 
-    /// <summary>将文件栏当前目录发送给它所属的终端;缓存面板不能借当前活动标签向另一会话发送。</summary>
-    internal void SyncFileBrowserDirectoryToTerminal(FileBrowserViewModel pane, TerminalTabViewModel tab, string directory)
+    /// <summary>切目录和运行程序共用所属终端、输入状态检查和发送出口。</summary>
+    private void SendFileBrowserCommand(FileBrowserViewModel pane, TerminalTabViewModel tab, string directory,
+        RemoteFileInfoViewModel? program = null, bool sudo = false)
     {
         if (!pane.CanSyncDirectoryToTerminal || pane.SessionId == Guid.Empty || pane.SessionId != tab.SessionId
             || !tab.IsSshTerminal || !tab.IsConnected || FindDocument(tab) is not { } document)
         {
             return;
+        }
+        if (program is not null)
+        {
+            if (!pane.CanRunSelectedFile || pane.SelectedFiles is not [var selected] || !ReferenceEquals(selected, program))
+            {
+                return;
+            }
+            if (tab.RemoteShellKind == RemoteShellKind.NonPosix)
+            {
+                Toasts.Warning(Strings.Get("Sftp_RunFileUnsupportedShell"));
+                return;
+            }
+            if (program.Name is "" or "." or ".." || program.Name.Contains('/')
+                || RemotePath.Combine(directory, program.Name) != program.FullPath
+                || !SilentCommand.CanTypeLiterally(program.FullPath))
+            {
+                Toasts.Warning(Strings.Get("Sftp_RunFileUnsafePath"));
+                return;
+            }
         }
         if (string.IsNullOrWhiteSpace(directory) || !SilentCommand.CanTypeLiterally(directory))
         {
@@ -7788,7 +7809,10 @@ public partial class MainWindowViewModel : ReactiveObject, Services.Plugins.ITer
             Toasts.Warning(Strings.Get("Sftp_SyncDirectoryToTerminalNotIdle"));
             return;
         }
-        string command = ChangeDirectoryCommand.Build(tab.RemoteShellKind, directory, tab.TerminalEmulator.SessionEncoding);
+        Encoding encoding = tab.TerminalEmulator.SessionEncoding;
+        string command = program is null
+            ? ChangeDirectoryCommand.Build(tab.RemoteShellKind, directory, encoding)
+            : ChangeDirectoryCommand.BuildAndRun(tab.RemoteShellKind, directory, program.Name, sudo, encoding);
         if (tab.TrySendCommandText(command, executeAfterSend: true))
         {
             Layout.ActivateDocument(document);

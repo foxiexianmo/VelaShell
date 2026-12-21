@@ -469,6 +469,10 @@ Guarded by `DialogButtonStyleTests`.
 - Hover: `VelaBgHover` on `ContentPresenter`
 - Sizing: 24x24 for icon-only, auto for pill buttons
 
+#### Compact check box (`VelaCompactCheckBoxTheme`)
+- The upload picker, terminal file bar and remote editor use the same 14px check frame. The two bars use 24px hit areas and `VelaFontSize11` labels.
+- The editor status bar is at least 32px high. Center the refresh controls vertically, leaving 12px between groups and 4px between the 76×24 interval input and its unit.
+
 #### BreadcrumbSegment (`Button`)
 - Class: `.crumb` -- transparent bg, no border, `FontFamily:VelaUiMonoFont`, `FontSize:11`, `FontWeight:Medium`
 - Hover: `VelaBgHover` background, `VelaAccent` foreground
@@ -528,7 +532,7 @@ The existing SFTP file browser is the primary reusable component for the dual-pa
 
 **Structure:**
 - Outer `Border`: `VelaBgTerminal` background, top 1px `VelaBorderPrimary`
-- Header (36px): breadcrumb path + upload pill + toolbar icons
+- The 36px header keeps Edit and Copy beside the breadcrumb path. An attached SSH terminal adds Change directory, then a compact `sudo` check box and a `play` icon for a single executable regular file. Short paths keep the buttons close. Long paths yield room to the actions and the right-hand upload and navigation controls.
 - Column header (26px, `VelaBgSurface`): resizable columns with splitter handles
 - File list (`ListBox`): 28px rows, multi-select, context menu
 

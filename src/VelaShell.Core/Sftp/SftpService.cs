@@ -1634,6 +1634,8 @@ public class SftpService : ISftpService
             Size = file.Length,
             Permissions = FormatPermissions(file),
             IsDirectory = file.IsDirectory,
+            IsExecutableFile = file.IsRegularFile && !file.IsSymbolicLink
+                && (file.OwnerCanExecute || file.GroupCanExecute || file.OthersCanExecute),
             IsSymbolicLink = file.IsSymbolicLink,
             LinkTarget = file.LinkTarget,
             LastModified = file.LastWriteTime,

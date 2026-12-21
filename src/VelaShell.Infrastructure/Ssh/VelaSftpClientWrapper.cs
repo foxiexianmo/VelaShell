@@ -687,6 +687,7 @@ public sealed class VelaSftpClientWrapper(Func<CancellationToken, ValueTask<Sftp
             FullName = fullPath,
             Length = (long)attributes.Size,
             IsDirectory = attributes.IsDirectory,
+            IsRegularFile = attributes.IsRegularFile,
             IsSymbolicLink = isSymbolicLink,
             LinkTarget = linkTarget,
 

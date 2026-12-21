@@ -1,5 +1,6 @@
 <ResourceDictionary xmlns="https://github.com/avaloniaui"
-                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:pc="using:VelaShell.Controls.Controls">
 
   <!-- ============================== 按钮方案(全应用统一) ==============================
        任何窗口/对话框的动作按钮都从这两个主题里挑,不要用 Fluent 默认按钮外观,也不要在
@@ -190,4 +191,44 @@
     </Style>
   </ControlTheme>
 
+  <!-- 文件行、工具栏和编辑器状态栏共用紧凑勾选框,不继承 Fluent 模板内部的 32px 高度。 -->
+  <ControlTheme x:Key="VelaCompactCheckBoxTheme" TargetType="CheckBox">
+    <Setter Property="MinHeight" Value="0" />
+    <Setter Property="Padding" Value="0" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Grid ColumnDefinitions="20,*" Background="Transparent">
+          <Border Name="CheckFrame" Width="14" Height="14" CornerRadius="3"
+                  HorizontalAlignment="Center" VerticalAlignment="Center"
+                  BorderThickness="1" BorderBrush="{DynamicResource VelaTextMuted}"
+                  Background="{DynamicResource VelaBgInput}">
+            <Panel>
+              <pc:LucideIcon Name="CheckGlyph" Width="12" Height="12" IsVisible="False"
+                             Data="{StaticResource Icon.check}" Foreground="{DynamicResource VelaAccent}" />
+              <Rectangle Name="PartialGlyph" Width="8" Height="2" IsVisible="False"
+                         HorizontalAlignment="Center" VerticalAlignment="Center" Fill="{DynamicResource VelaAccent}" />
+            </Panel>
+          </Border>
+          <ContentPresenter Grid.Column="1" Margin="4,0,0,0" VerticalAlignment="Center"
+                            Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}" />
+        </Grid>
+      </ControlTemplate>
+    </Setter>
+    <Style Selector="^:checked /template/ Border#CheckFrame, ^:indeterminate /template/ Border#CheckFrame">
+      <Setter Property="Background" Value="{DynamicResource VelaAccentDim}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource VelaAccent}" />
+    </Style>
+    <Style Selector="^:checked /template/ pc|LucideIcon#CheckGlyph">
+      <Setter Property="IsVisible" Value="True" />
+    </Style>
+    <Style Selector="^:indeterminate /template/ Rectangle#PartialGlyph">
+      <Setter Property="IsVisible" Value="True" />
+    </Style>
+    <Style Selector="^:pointerover /template/ Border#CheckFrame, ^:focus-visible /template/ Border#CheckFrame">
+      <Setter Property="BorderBrush" Value="{DynamicResource VelaAccent}" />
+    </Style>
+    <Style Selector="^:disabled">
+      <Setter Property="Opacity" Value="0.5" />
+    </Style>
+  </ControlTheme>
 </ResourceDictionary>

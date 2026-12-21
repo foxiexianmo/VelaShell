@@ -19,6 +19,9 @@ public sealed record SftpEntry
     /// <summary>该条目是否为目录(符号链接时描述的是链接<b>指向的</b>对象)。</summary>
     public bool IsDirectory { get; init; }
 
+    /// <summary>属性明确标记为普通文件。链接跟随后这里描述目标，调用方仍需检查链接标记。</summary>
+    public bool IsRegularFile { get; init; }
+
     /// <summary>
     /// 该路径本身是否为符号链接。为 true 时,除名称/路径外的其余字段取自链接目标;
     /// 断链(目标不存在)时保留链接自身的属性,<see cref="IsDirectory" /> 为 false。

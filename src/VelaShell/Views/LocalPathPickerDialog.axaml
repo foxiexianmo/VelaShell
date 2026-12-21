@@ -46,50 +46,12 @@
         </TextBlock>
       </StackPanel>
     </DataTemplate>
-    <!-- 28px 文件行用紧凑勾选框,不继承 Fluent 模板内部的 32px 高度。 -->
-    <ControlTheme x:Key="UploadCheckTheme" TargetType="CheckBox">
-      <Setter Property="MinHeight" Value="0" />
-      <Setter Property="Padding" Value="0" />
-      <Setter Property="Template">
-        <ControlTemplate>
-          <Grid ColumnDefinitions="20,*" Background="Transparent">
-            <Border Name="CheckFrame" Width="14" Height="14" CornerRadius="3"
-                    HorizontalAlignment="Center" VerticalAlignment="Center"
-                    BorderThickness="1" BorderBrush="{DynamicResource VelaTextMuted}"
-                    Background="{DynamicResource VelaBgInput}">
-              <Panel>
-                <pc:LucideIcon Name="CheckGlyph" Width="12" Height="12" IsVisible="False"
-                               Data="{StaticResource Icon.check}" Foreground="{DynamicResource VelaAccent}" />
-                <Rectangle Name="PartialGlyph" Width="8" Height="2" IsVisible="False"
-                           HorizontalAlignment="Center" VerticalAlignment="Center" Fill="{DynamicResource VelaAccent}" />
-              </Panel>
-            </Border>
-            <ContentPresenter Grid.Column="1" Margin="4,0,0,0" VerticalAlignment="Center"
-                              Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}" />
-          </Grid>
-        </ControlTemplate>
-      </Setter>
-      <Style Selector="^:checked /template/ Border#CheckFrame, ^:indeterminate /template/ Border#CheckFrame">
-        <Setter Property="Background" Value="{DynamicResource VelaAccentDim}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource VelaAccent}" />
-      </Style>
-      <Style Selector="^:checked /template/ pc|LucideIcon#CheckGlyph">
-        <Setter Property="IsVisible" Value="True" />
-      </Style>
-      <Style Selector="^:indeterminate /template/ Rectangle#PartialGlyph">
-        <Setter Property="IsVisible" Value="True" />
-      </Style>
-      <Style Selector="^:pointerover /template/ Border#CheckFrame, ^:focus-visible /template/ Border#CheckFrame">
-        <Setter Property="BorderBrush" Value="{DynamicResource VelaAccent}" />
-      </Style>
-    </ControlTheme>
-
     <!-- 列表视图的一行。 -->
     <DataTemplate x:Key="RowTemplate" x:DataType="vm:LocalFileEntry">
       <Border Classes="file-row" Classes.parent="{Binding IsParentEntry}" Height="28" Padding="16,0"
               BorderBrush="{DynamicResource VelaBorderPrimary}" BorderThickness="0,0,0,1">
         <Grid ColumnDefinitions="24,*,90,130">
-          <CheckBox Classes="upload-check" Theme="{StaticResource UploadCheckTheme}" MinHeight="0" Height="20" Width="20" Padding="0"
+          <CheckBox Classes="upload-check" Theme="{StaticResource VelaCompactCheckBoxTheme}" MinHeight="0" Height="20" Width="20" Padding="0"
                     IsVisible="{Binding !IsParentEntry}" VerticalAlignment="Center"
                     AutomationProperties.Name="{Binding DisplayName}"
                     IsCheckedChanged="OnEntryCheckChanged" AttachedToVisualTree="OnEntryCheckAttached"
@@ -121,7 +83,7 @@
          大小与修改时间放进悬停提示,它们原本在列表的两列里。 -->
     <DataTemplate x:Key="TileTemplate" x:DataType="vm:LocalFileEntry">
       <Grid>
-      <CheckBox Classes="upload-check" Theme="{StaticResource UploadCheckTheme}" MinHeight="0" Height="20" Width="20" Padding="0" Margin="4,5,0,0"
+      <CheckBox Classes="upload-check" Theme="{StaticResource VelaCompactCheckBoxTheme}" MinHeight="0" Height="20" Width="20" Padding="0" Margin="4,5,0,0"
                 HorizontalAlignment="Left" VerticalAlignment="Top" ZIndex="1"
                 IsVisible="{Binding !IsParentEntry}" AutomationProperties.Name="{Binding DisplayName}"
                 IsCheckedChanged="OnEntryCheckChanged" AttachedToVisualTree="OnEntryCheckAttached"
@@ -388,7 +350,7 @@
               Background="{DynamicResource VelaBgContentHeader}"
               BorderBrush="{DynamicResource VelaBorderPrimary}" BorderThickness="0,0,0,1">
         <Grid ColumnDefinitions="24,*,90,130">
-          <CheckBox Name="SelectAllCheck" Theme="{StaticResource UploadCheckTheme}" MinHeight="0" Height="20" Width="20" Padding="0"
+          <CheckBox Name="SelectAllCheck" Theme="{StaticResource VelaCompactCheckBoxTheme}" MinHeight="0" Height="20" Width="20" Padding="0"
                     IsThreeState="True" Click="OnSelectAllClick"
                     AutomationProperties.Name="{loc:Localize Sftp_UploadSelectAll}"
                     ToolTip.Tip="{loc:Localize Sftp_UploadSelectAll}" />
@@ -406,7 +368,7 @@
 
       <Border Name="IconSelectionHeader" DockPanel.Dock="Top" Height="26" Padding="16,0" IsVisible="False"
               BorderBrush="{DynamicResource VelaBorderPrimary}" BorderThickness="0,0,0,1">
-        <CheckBox Name="IconSelectAllCheck" Theme="{StaticResource UploadCheckTheme}" MinHeight="0" Height="22" Padding="0" IsThreeState="True"
+        <CheckBox Name="IconSelectAllCheck" Theme="{StaticResource VelaCompactCheckBoxTheme}" MinHeight="0" Height="22" Padding="0" IsThreeState="True"
                   Content="{loc:Localize Sftp_UploadSelectAll}" Click="OnSelectAllClick"
                   FontSize="{DynamicResource VelaFontSize10}" Foreground="{DynamicResource VelaTextSecondary}" />
       </Border>

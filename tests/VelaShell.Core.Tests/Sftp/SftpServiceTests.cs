@@ -589,6 +589,25 @@ public class SftpServiceTests
     }
 
     [TestMethod]
+    [DataRow("rwx------", true, false, true)]
+    [DataRow("rw---x---", true, false, true)]
+    [DataRow("rw------x", true, false, true)]
+    [DataRow("rw-r--r--", true, false, false)]
+    [DataRow("rwxr-xr-x", true, true, false)]
+    [DataRow("rwxr-xr-x", false, false, false)]
+    public async Task ListDirectoryAsync_OnlyRegularNonLinksWithExecuteBitsCanRun(
+        string permissions, bool regular, bool link, bool expected)
+    {
+        SftpEntry file = CreateMockSftpFile("program", "/srv/program", 1024, false, permissions)
+            with { IsRegularFile = regular, IsSymbolicLink = link };
+        _sftpClient.ListDirectoryAsync("/srv", Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult<IEnumerable<SftpEntry>>([file]));
+
+        List<RemoteFileInfo> rows = await _sftpService.ListDirectoryAsync(_sessionId, "/srv");
+        Assert.AreEqual(expected, rows.Single().IsExecutableFile);
+    }
+
+    [TestMethod]
     public async Task ListDirectoryAsync_ReturnsRemoteFileInfoArray()
     {
         // Arrange
