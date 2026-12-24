@@ -254,7 +254,7 @@
         <TextBlock Classes="row-label" Text="{loc:Localize SetGeneral_MaxRetries}" />
         <TextBlock Classes="row-desc" Text="{loc:Localize SetGeneral_MaxRetriesDesc}" />
       </StackPanel>
-      <NumericUpDown Grid.Column="1" Width="80" Value="{Binding General.MaxRetries}" Minimum="1" Maximum="20" Increment="1" FormatString="0" VerticalAlignment="Center" />
+      <NumericUpDown Grid.Column="1" Width="80" Value="{Binding General.MaxRetries}" Minimum="1" Maximum="100" Increment="1" FormatString="0" VerticalAlignment="Center" />
     </Grid>
     <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding General.AutoReconnect}">
       <StackPanel Spacing="2">

@@ -90,45 +90,12 @@ public sealed class ReconnectPolicyTests
         Assert.IsFalse(ReconnectPolicy.HasAttemptsLeft(attemptsSoFar: 1, configuredMaxRetries: 0));
     }
 
-    /// <summary>退避从 1 秒起跳,逐次翻倍。</summary>
-    /// <remarks>
-    /// 固定间隔在两头都不对:网线刚插回来的那一瞬,等满 30 秒才试是白等;
-    /// 从 1 秒起跳能抓住"抖一下就好"的绝大多数情况。
-    /// </remarks>
     [TestMethod]
-    public void TheBackoffDoubles()
+    public void FixedIntervalIsClamped()
     {
-        Assert.AreEqual(1, ReconnectPolicy.DelaySeconds(1, 30));
-        Assert.AreEqual(2, ReconnectPolicy.DelaySeconds(2, 30));
-        Assert.AreEqual(4, ReconnectPolicy.DelaySeconds(3, 30));
-        Assert.AreEqual(8, ReconnectPolicy.DelaySeconds(4, 30));
-        Assert.AreEqual(16, ReconnectPolicy.DelaySeconds(5, 30));
-    }
-
-    [TestMethod]
-    public void TheBackoffIsCappedByTheConfiguredInterval()
-    {
-        // 退到设置值之后与原行为一致 —— 服务器真宕了,每 30 秒敲一次门也只是徒劳。
-        Assert.AreEqual(30, ReconnectPolicy.DelaySeconds(6, 30));
-        Assert.AreEqual(30, ReconnectPolicy.DelaySeconds(99, 30));
-    }
-
-    [TestMethod]
-    public void TheConfiguredIntervalIsClamped()
-    {
-        // 设置文件可以手改;0 会让重连变成忙等,一个巨大的值等于永远不重连。
-        Assert.AreEqual(1, ReconnectPolicy.DelaySeconds(3, 0));
-        Assert.AreEqual(64, ReconnectPolicy.DelaySeconds(99, 99_999));
-    }
-
-    [TestMethod]
-    public void TheShiftNeverOverflows()
-    {
-        // 1 << 6 已经超过任何合理的上限;不夹住的话第 32 次尝试会把移位算成负数。
-        foreach (int attempt in (int[])[0, 1, 7, 32, 64, int.MaxValue])
-        {
-            Assert.IsGreaterThan(0, ReconnectPolicy.DelaySeconds(attempt, 300));
-        }
+        Assert.AreEqual(1, ReconnectPolicy.IntervalSeconds(0));
+        Assert.AreEqual(2, ReconnectPolicy.IntervalSeconds(2));
+        Assert.AreEqual(300, ReconnectPolicy.IntervalSeconds(int.MaxValue));
     }
 
     // ———— 代理设置变更后的热生效(#464) ————

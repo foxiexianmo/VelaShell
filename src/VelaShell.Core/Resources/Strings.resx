@@ -935,7 +935,10 @@
     <value>Run program</value>
   </data>
   <data name="Sftp_RunFileSudo" xml:space="preserve">
-    <value>sudo</value>
+    <value>S</value>
+  </data>
+  <data name="Sftp_RunDirectoryUnconfirmed" xml:space="preserve">
+    <value>Could not confirm the directory change. The program was not started.</value>
   </data>
   <data name="Sftp_RunFileSudoTip" xml:space="preserve">
     <value>Run the selected program with sudo</value>

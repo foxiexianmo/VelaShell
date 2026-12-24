@@ -5977,7 +5977,10 @@ Windows는 exe 전체 경로 또는 명령 이름(예: notepad), Linux는 명령
     <value>프로그램 실행</value>
   </data>
   <data name="Sftp_RunFileSudo" xml:space="preserve">
-    <value>sudo</value>
+    <value>S</value>
+  </data>
+  <data name="Sftp_RunDirectoryUnconfirmed" xml:space="preserve">
+    <value>디렉터리 변경을 확인할 수 없어 프로그램을 실행하지 않았습니다.</value>
   </data>
   <data name="Sftp_RunFileSudoTip" xml:space="preserve">
     <value>선택한 프로그램을 sudo로 실행</value>

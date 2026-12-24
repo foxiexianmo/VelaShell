@@ -197,6 +197,7 @@ public partial class MainWindowViewModel : ReactiveObject, Services.Plugins.ITer
     /// 标签关闭或连接断开时经 <see cref="EvictFileBrowser" /> 驱逐。
     /// </summary>
     private readonly Dictionary<Guid, FileBrowserViewModel> _fileBrowserCache = [];
+    private readonly Dictionary<Guid, Task<FileRunPreference>> _fileRunPreferences = [];
     private readonly Lock _sftpCloseTasksSync = new();
     private readonly Dictionary<SftpDocumentBase, Task> _sftpCloseTasks = [];
 
@@ -438,7 +439,7 @@ public partial class MainWindowViewModel : ReactiveObject, Services.Plugins.ITer
             async profileId => await FindProfileForLayoutAsync(profileId).ConfigureAwait(true) is not null,
             Toasts);
 
-        // 网络恢复 / 睡眠唤醒:立刻把断开的会话拉起来,而不是干等下一个退避周期。
+        // 网络恢复 / 睡眠唤醒沿用已安排的重连，不延长这一轮的截止时间。
         if (connectivityMonitor is { } connectivity)
         {
             connectivity.Resumed += () =>
@@ -1951,6 +1952,10 @@ public partial class MainWindowViewModel : ReactiveObject, Services.Plugins.ITer
         WireOpenTerminalHere(browser, () => tab.Profile);
         browser.SyncDirectoryToTerminal = directory => SendFileBrowserCommand(browser, tab, directory);
         browser.RunFileInTerminal = (file, sudo) => SendFileBrowserCommand(browser, tab, RemotePath.Parent(file.FullPath), file, sudo);
+        if (_appDataStore is not null && tab.Profile is { } owner && owner.Id != Guid.Empty)
+        {
+            FireAndForget.Run(() => BindFileRunPreferenceAsync(browser, owner.Id));
+        }
 
         _fileBrowserCache[tab.SessionId] = browser;
         FileBrowser = browser;
@@ -1959,6 +1964,18 @@ public partial class MainWindowViewModel : ReactiveObject, Services.Plugins.ITer
             // 全新面板首次展示:走初始加载(定位到登录家目录),而不是刷新根目录。
             FileBrowser.LoadInitialCommand.Execute().Subscribe(_ => { }, _ => { });
         }
+    }
+
+    private async Task BindFileRunPreferenceAsync(FileBrowserViewModel pane, Guid profileId)
+    {
+        if (_appDataStore is null || !await IsInLibraryAsync(profileId)) return;
+        if (!_fileRunPreferences.TryGetValue(profileId, out Task<FileRunPreference>? loading))
+        {
+            loading = FileRunPreference.LoadAsync(_appDataStore, profileId);
+            _fileRunPreferences.Add(profileId, loading);
+        }
+        FileRunPreference preference = await loading;
+        pane.BindSudo(preference);
     }
 
     /// <summary>
@@ -3795,8 +3812,18 @@ public partial class MainWindowViewModel : ReactiveObject, Services.Plugins.ITer
     /// 但主机指纹要人裁决时直接拒绝、不弹窗(<see cref="ConnectionInfo.IsAutomaticReconnect" />)——
     /// 这时多半没有人在屏幕前,唤醒后一起重连的几个标签还会叠出一摞没人点的模态框。
     /// </summary>
-    internal Task AutoReconnectTabAsync(TerminalTabViewModel tab) =>
-        ReconnectTabCoreAsync(tab, automatic: true, CancellationToken.None);
+    internal async Task AutoReconnectTabAsync(TerminalTabViewModel tab)
+    {
+        if (tab.RetryWindow is not { } window)
+        {
+            await ReconnectTabCoreAsync(tab, automatic: true, CancellationToken.None);
+            return;
+        }
+        long remaining = window.Remaining(Environment.TickCount64);
+        if (remaining <= 0) return;
+        using var deadline = new CancellationTokenSource(TimeSpan.FromMilliseconds(remaining));
+        await ReconnectTabCoreAsync(tab, automatic: true, deadline.Token);
+    }
 
     /// <summary>正在为重连读库、过主密码闸口的标签(这段时间标签还是断开的)。</summary>
     private readonly HashSet<TerminalTabViewModel> _reconnectPreparing = [];
@@ -3920,10 +3947,12 @@ public partial class MainWindowViewModel : ReactiveObject, Services.Plugins.ITer
                 // 用户手动重连:这一次会弹窗问他,上一次败在指纹上的那条不再拦着之后的自动重连。
                 tab.ClearHostKeyRejected();
             }
+            reconnectToken.ThrowIfCancellationRequested();
             SshSession session = automatic
                 ? await _connectionWorkflowService.ReconnectProfileAutomaticallyAsync(tab.Profile, reconnectToken)
                 : await _connectionWorkflowService.ConnectProfileAsync(tab.Profile, reconnectToken);
             established = session;
+            reconnectToken.ThrowIfCancellationRequested();
             ISshClientWrapper client =
                 _sshConnectionService.GetClient(session.SessionId)
                 ?? throw new InvalidOperationException(
@@ -3937,6 +3966,7 @@ public partial class MainWindowViewModel : ReactiveObject, Services.Plugins.ITer
                 cancellationToken: reconnectToken
             );
 
+            reconnectToken.ThrowIfCancellationRequested();
             bool hadSession = tab.SessionId != Guid.Empty;
             tab.SessionId = session.SessionId;
             await tab.AttachTransportAsync(shellStream).ConfigureAwait(true);
@@ -3987,7 +4017,7 @@ public partial class MainWindowViewModel : ReactiveObject, Services.Plugins.ITer
         }
         catch (VelaSshTailscaleAuthenticationException ex) when (ex.RequiresUserAction)
         {
-            // 不需要人处理的(认证途中断线、没等到验证链接就超时)落到下面的通用分支,照常退避重试。
+            // 不需要人处理的(认证途中断线、没等到验证链接就超时)落到下面的通用分支,照常定时重试。
             LastConnectionError = DescribeConnectionError(ex, tab.Profile);
             Toasts.Error(LastConnectionError);
             tab.MarkAuthenticationRequiresUserAction(LastConnectionError);
@@ -4223,57 +4253,53 @@ public partial class MainWindowViewModel : ReactiveObject, Services.Plugins.ITer
     }
 
     /// <summary>
-    /// 连接断开(设置 → 常规 → 行为/通知):状态栏提醒 + 可选提示音 +
-    /// 自动重连(用户主动断开除外,按重连间隔与最大重试执行)。
+    /// 唤醒和网络恢复共用断线时的重连窗口，不追加尝试或重置截止时间。
     /// </summary>
-    /// <summary>
-    /// 网络恢复 / 唤醒之后:把所有"非用户主动断开"的远端会话立刻重连一次,并重置退避计数。
-    /// </summary>
-    /// <remarks>
-    /// 重置计数是关键的一半。之前重试可能已经退到几十秒一次、甚至耗尽了 MaxRetries;
-    /// 而"网络刚回来"是一个全新的、成功率很高的时机,不该继续按旧的挫败节奏走。
-    /// <para>
-    /// 本地终端不在此列:shell 退出是用户意图,自动拉起会没完没了。
-    /// 用户自己点了断开的也不碰 —— 那是明确的意图。
-    /// </para>
-    /// </remarks>
     internal void ReconnectAllAfterResume()
     {
-        if (_latestSettings?.General.AutoReconnect != true)
-        {
-            return;
-        }
+        if (_latestSettings?.General is not { AutoReconnect: true } settings) return;
         foreach (TerminalTabViewModel tab in TerminalTabs.ToArray())
         {
-            if (ReconnectPolicy.ShouldReconnect(
-                    autoReconnectEnabled: true,
-                    tab.ConnectionStatus == SessionStatus.Disconnected,
-                    tab.UserRequestedDisconnect,
-                    tab.LocalShell is not null,
-                    tab.RemoteShellExited,
-                    tab.HostKeyRejected,
-                    tab.AuthenticationRequiresUserAction))
+            if (tab.RetryWindow is null && CanAutoReconnect(tab))
             {
-                tab.ResetReconnectAttempts();
-                _ = AutoReconnectTabAsync(tab);
+                ScheduleReconnect(tab, settings);
             }
         }
     }
 
-    /// <summary>
-    /// 第 <paramref name="attempt" /> 次自动重连之前该等多久(秒)。
-    /// </summary>
-    /// <remarks>
-    /// 指数退避 1、2、4、8… 封顶在用户配的 <paramref name="configuredSeconds" />。
-    /// 固定间隔在两头都不对:网线刚插回来的那一瞬,等满 30 秒才试是白等;
-    /// 而服务器真的宕了,每 30 秒敲一次门也只是徒劳地刷状态栏。
-    /// 从 1 秒起跳能抓住"抖一下就好"的绝大多数情况,退到设置值之后与原行为一致。
-    /// </remarks>
-    /// <param name="attempt">第几次尝试(从 1 起)。</param>
-    /// <param name="configuredSeconds">设置里的重连间隔,作为退避上限。</param>
-    /// <returns>等待秒数。</returns>
-    internal static int ReconnectDelaySeconds(int attempt, int configuredSeconds) =>
-        ReconnectPolicy.DelaySeconds(attempt, configuredSeconds);
+    private bool CanAutoReconnect(TerminalTabViewModel tab) =>
+        ReconnectPolicy.ShouldReconnect(_latestSettings?.General.AutoReconnect == true,
+            tab.ConnectionStatus == SessionStatus.Disconnected, tab.UserRequestedDisconnect,
+            tab.LocalShell is not null, tab.RemoteShellExited, tab.HostKeyRejected, tab.AuthenticationRequiresUserAction);
+
+    private bool ScheduleReconnect(TerminalTabViewModel tab, GeneralOptions settings)
+    {
+        long now = Environment.TickCount64;
+        ReconnectWindow window = tab.RetryWindow ??= new(now, settings.ReconnectIntervalSeconds, settings.MaxRetries);
+        tab.MaxReconnectAttempts = window.Limit;
+        if (window.Delay(now, tab.ReconnectAttempts) is not { } delay) return false;
+        tab.IncrementReconnectAttempt();
+        long generation = tab.ConnectionGeneration;
+        void Retry()
+        {
+            if (tab.RetryWindow == window && tab.ConnectionGeneration == generation && TerminalTabs.Contains(tab)
+                && CanAutoReconnect(tab) && window.Remaining(Environment.TickCount64) > 0)
+            {
+                FireAndForget.Run(() => AutoReconnectTabAsync(tab));
+            }
+        }
+        if (delay == 0)
+        {
+            Dispatcher.UIThread.Post(Retry);
+        }
+        else
+        {
+            Toasts.Warning(Strings.Format("Msg_AutoReconnectCountdown", tab.Title, (delay + 999) / 1000,
+                tab.ReconnectAttempts, window.Limit), mergeKey: $"reconnect:{tab.SessionId}");
+            DispatcherTimer.RunOnce(Retry, TimeSpan.FromMilliseconds(delay));
+        }
+        return true;
+    }
 
     private void OnTabDisconnected(TerminalTabViewModel tab)
     {
@@ -4295,34 +4321,12 @@ public partial class MainWindowViewModel : ReactiveObject, Services.Plugins.ITer
         // 先问清楚"接下来会不会自动重连",再决定要报几条 —— 顺序反过来的话,
         // 断线那一条已经推出去了,后面的倒计时只能在它旁边再叠一条同义的。
         // 无头单元测试在没有 Avalonia 应用的情况下构造此 VM;此处无计时器。
-        // 本地终端不自动重开:shell 退出(exit)是用户意图,自动拉起会没完没了。
-        // 远端 shell 退出同理 —— 在远端敲 exit 和点断开按钮说的是同一句话(#383)。
-        int maxRetries = Math.Max(1, settings.General.MaxRetries);
-        bool autoReconnectApplies =
-            Application.Current is not null
-            && ReconnectPolicy.ShouldReconnect(
-                   settings.General.AutoReconnect,
-                   isDisconnected: true,
-                   tab.UserRequestedDisconnect,
-                   tab.LocalShell is not null,
-                   tab.RemoteShellExited,
-                   tab.HostKeyRejected,
-                   tab.AuthenticationRequiresUserAction);
-        if (autoReconnectApplies)
-        {
-            tab.MaxReconnectAttempts = maxRetries; // 全部自动重连路径共用同一权威值(设置审计 C-02)
-        }
-        bool willAutoReconnect =
-            autoReconnectApplies
-            && ReconnectPolicy.HasAttemptsLeft(tab.ReconnectAttempts, maxRetries);
+        bool willAutoReconnect = Application.Current is not null && CanAutoReconnect(tab)
+            && ScheduleReconnect(tab, settings.General);
 
         if (settings.General.NotifyOnDisconnect)
         {
-            // 只在"没人会替你重连"时才单报一条断线。会自动重连的时候,下面那条倒计时
-            // 已经把断开、还剩几次、下次什么时候都说全了 —— 再叠一条「已断开 + 立即重连」
-            // 是同一件事说两遍,而且两条一起占掉右下角,谁也没多告诉用户一个字。
-            // 反过来,重连不介入(关了开关、次数用尽、本地 shell)时,这条带按钮的提示
-            // 就是唯一的出口,必须留着。
+            // 自动重连期间只显示同一条倒计时，结束后提供手动重连入口。
             if (!willAutoReconnect)
             {
                 // 断线带一个「立即重连」按钮:这是用户看到这条消息时唯一想做的事,
@@ -4341,49 +4345,6 @@ public partial class MainWindowViewModel : ReactiveObject, Services.Plugins.ITer
         {
             SystemSound.Alert();
         }
-
-        if (!willAutoReconnect)
-        {
-            return;
-        }
-        tab.IncrementReconnectAttempt();
-        int delaySeconds = ReconnectDelaySeconds(tab.ReconnectAttempts, settings.General.ReconnectIntervalSeconds);
-        // 倒计时按标签合并:每次重试都刷新同一条,而不是每试一次堆一条。
-        // 三个标签同时掉线时也各占一条,互不覆盖 —— 状态栏那一个字符串做不到这件事。
-        Toasts.Warning(
-            Strings.Format(
-                "Msg_AutoReconnectCountdown",
-                tab.Title,
-                delaySeconds,
-                tab.ReconnectAttempts,
-                maxRetries
-            ),
-            mergeKey: $"reconnect:{tab.SessionId}"
-        );
-        DispatcherTimer.RunOnce(
-            () =>
-            {
-                // 等待期间用户可能已手动重连、关掉标签、主动断开,
-                // 或者(重连成功后)在远端敲了 exit —— 后者同样不该再被拉回来。
-                // 手动重连在弹窗里拒绝了指纹的,同样不再自动试。
-                if (
-                    tab
-                        is
-                    {
-                        ConnectionStatus: SessionStatus.Disconnected,
-                        UserRequestedDisconnect: false,
-                        RemoteShellExited: false,
-                        HostKeyRejected: false,
-                        AuthenticationRequiresUserAction: false
-                    }
-                    && TerminalTabs.Contains(tab)
-                )
-                {
-                    _ = AutoReconnectTabAsync(tab);
-                }
-            },
-            TimeSpan.FromSeconds(delaySeconds)
-        );
     }
 
     /// <summary>
@@ -7803,21 +7764,112 @@ public partial class MainWindowViewModel : ReactiveObject, Services.Plugins.ITer
             return;
         }
         // 普通 SSH 会话无需提示符标记;已有标记时继续利用它拦住已知忙碌状态。
-        if (tab.TerminalEmulator is VelaTerminalControl { CanAcceptDirectoryChange: false }
+        if (_pendingFileRuns.Contains(pane) || tab.TerminalEmulator is VelaTerminalControl { CanAcceptDirectoryChange: false }
             || tab.InputTracker.CurrentInput is not "")
         {
             Toasts.Warning(Strings.Get("Sftp_SyncDirectoryToTerminalNotIdle"));
             return;
         }
         Encoding encoding = tab.TerminalEmulator.SessionEncoding;
-        string command = program is null
-            ? ChangeDirectoryCommand.Build(tab.RemoteShellKind, directory, encoding)
-            : ChangeDirectoryCommand.BuildAndRun(tab.RemoteShellKind, directory, program.Name, sudo, encoding);
-        if (tab.TrySendCommandText(command, executeAfterSend: true))
+        bool sent;
+        if (program is null)
+        {
+            sent = tab.TrySendCommandText(ChangeDirectoryCommand.Build(tab.RemoteShellKind, directory, encoding), true);
+        }
+        else
+        {
+            string run = ChangeDirectoryCommand.BuildRun(tab.RemoteShellKind, program.Name, sudo, encoding);
+            sent = tab.IsCurrentDirectory(directory)
+                ? tab.TrySendCommandText(run, true)
+                : ChangeDirectoryBeforeRun(pane, tab, program, sudo, directory, run);
+        }
+        if (sent)
         {
             Layout.ActivateDocument(document);
             TerminalFocusRequested?.Invoke(this, EventArgs.Empty);
         }
+    }
+
+    private readonly HashSet<FileBrowserViewModel> _pendingFileRuns = [];
+    internal TimeSpan FileRunTimeout { get; init; } = TimeSpan.FromSeconds(10);
+
+    // 两次独立的 Enter。只有本次 cd 的真实 OSC 回执能触发第二次，普通回显、旧回执和超时都不能。
+    private bool ChangeDirectoryBeforeRun(FileBrowserViewModel pane, TerminalTabViewModel tab,
+        RemoteFileInfoViewModel program, bool sudo, string directory, string run)
+    {
+        if (tab.TerminalEmulator is not VelaTerminalControl control) return false;
+        RemoteShellKind shell = tab.RemoteShellKind;
+        Encoding encoding = control.SessionEncoding;
+        (string cd, string token) = ChangeDirectoryCommand.BuildWithReceipt(shell, directory, encoding);
+        SshTerminalBridge? bridge = tab.Bridge;
+        long generation = -1;
+        long started = Environment.TickCount64;
+        var timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(50) };
+        bool finished = false;
+        bool confirmed = false;
+
+        void Stop()
+        {
+            finished = true;
+            timer.Stop();
+            timer.Tick -= Check;
+            control.DirectoryChangeReceipt -= Receive;
+            tab.Disconnected -= Cancel;
+            pane.Detached -= Cancel;
+            _pendingFileRuns.Remove(pane);
+        }
+
+        void Cancel(object? sender, EventArgs args) => Stop();
+
+        void Receive(string receipt)
+        {
+            if (!receipt.StartsWith(token + ":", StringComparison.Ordinal)) return;
+            Dispatcher.UIThread.Post(() =>
+            {
+                if (finished) return;
+                confirmed = receipt == token + ":0";
+                if (!confirmed) Stop(); // cd 的错误由 shell 显示。
+                else Check(null, EventArgs.Empty);
+            });
+        }
+
+        void Check(object? sender, EventArgs args)
+        {
+            if (finished) return;
+            if (!tab.IsConnected || tab.SessionId != pane.SessionId || tab.Bridge != bridge
+                || tab.InputGeneration != generation || tab.InputTracker.CurrentInput is not ""
+                || control.IsAlternateScreenActive || tab.RemoteShellKind != shell || !encoding.Equals(control.SessionEncoding)
+                || !pane.CanRunSelectedFile || pane.SelectedFiles is not [var selected] || selected != program
+                || pane.RunWithSudo != sudo || FindDocument(tab) is null)
+            {
+                Stop();
+                return;
+            }
+            if (Environment.TickCount64 - started >= FileRunTimeout.TotalMilliseconds)
+            {
+                Stop();
+                Toasts.Warning(Strings.Get("Sftp_RunDirectoryUnconfirmed"));
+                return;
+            }
+            // 带提示符标记的 shell 可能下一批才发出新的输入起点。
+            if (!confirmed || !control.CanAcceptDirectoryChange) return;
+            Stop();
+            tab.TrySendCommandText(run, true);
+        }
+
+        _pendingFileRuns.Add(pane);
+        control.DirectoryChangeReceipt += Receive;
+        tab.Disconnected += Cancel;
+        pane.Detached += Cancel;
+        if (!tab.TrySendCommandText(cd, true))
+        {
+            Stop();
+            return false;
+        }
+        generation = tab.InputGeneration;
+        timer.Tick += Check;
+        timer.Start();
+        return true;
     }
 
     private void WireDocumentPanesToSettings(ISftpDocumentContent content)

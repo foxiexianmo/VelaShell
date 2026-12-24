@@ -290,6 +290,11 @@ public partial class FileBrowserViewModel : ReactiveObject
     /// </summary>
     public void Detach()
     {
+        if (_sudoPreference is not null)
+        {
+            _sudoPreference.Changed -= ApplySudo;
+            _sudoPreference = null;
+        }
         RunFileInTerminal = null;
         SyncDirectoryToTerminal = null;
         try
@@ -432,14 +437,36 @@ public partial class FileBrowserViewModel : ReactiveObject
 
     private RemoteFileInfoViewModel? _selectedProgram;
 
-    /// <summary>仅单选带执行位的普通文件时显示运行与 sudo。</summary>
+    /// <summary>仅单选无后缀且带执行位的普通文件时显示运行与 sudo。</summary>
     public bool CanRunSelectedFile => _selectedProgram is not null;
 
-    /// <summary>提权选择仅对当前选中的文件有效。</summary>
+    private FileRunPreference? _sudoPreference;
+    private bool _sudoChanged;
+    private bool _runWithSudo;
+
+    /// <summary>临时连接只在面板内记忆，已保存的连接在其各个终端间共享。</summary>
     public bool RunWithSudo
     {
-        get;
-        set => this.RaiseAndSetIfChanged(ref field, value);
+        get => _runWithSudo;
+        set
+        {
+            if (_runWithSudo == value) return;
+            _sudoChanged = true;
+            ApplySudo(value);
+            _sudoPreference?.Set(value);
+        }
+    }
+
+    private void ApplySudo(bool value) => this.RaiseAndSetIfChanged(ref _runWithSudo, value, nameof(RunWithSudo));
+
+    internal void BindSudo(FileRunPreference preference)
+    {
+        // 查连接和读取状态期间用户可能已经操作过，不能用旧值覆盖。
+        if (_sudoChanged) preference.Set(_runWithSudo);
+        if (_lifetime.IsCancellationRequested) return;
+        _sudoPreference = preference;
+        preference.Changed += ApplySudo;
+        ApplySudo(preference.Enabled);
     }
 
     /// <summary>在所属终端进入文件所在目录并运行。</summary>
@@ -450,14 +477,19 @@ public partial class FileBrowserViewModel : ReactiveObject
         // 列表的 Reset 可能先于选区更新。只接受仍在列表中的行，批量多选时不逐项刷新工具栏。
         RemoteFileInfoViewModel? next =
             RunFileInTerminal is not null && SelectedFiles is [{ Model.IsExecutableFile: true } file]
-            && Files.Contains(file) ? file : null;
+            && !HasFileSuffix(file.Name) && Files.Contains(file) ? file : null;
         if (ReferenceEquals(next, _selectedProgram))
         {
             return;
         }
         _selectedProgram = next;
-        RunWithSudo = false;
         this.RaisePropertyChanged(nameof(CanRunSelectedFile));
+    }
+
+    private static bool HasFileSuffix(string name)
+    {
+        int dot = name.LastIndexOf('.');
+        return dot > name.LastIndexOf('/') + 1 && dot < name.Length - 1;
     }
 
     /// <summary>

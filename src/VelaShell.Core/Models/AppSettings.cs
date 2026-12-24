@@ -148,6 +148,17 @@ public class AppSettings
             General.AutoDownloadUpdatesOptInMigrated = true;
         }
 
+        // 只升级旧版出厂组合，迁移后用户仍可自行设回 3 次、5 秒。
+        if (!General.FixedReconnectIntervalMigrated)
+        {
+            if (General is { MaxRetries: 3, ReconnectIntervalSeconds: 5 })
+            {
+                General.MaxRetries = GeneralOptions.DefaultMaxRetries;
+                General.ReconnectIntervalSeconds = GeneralOptions.DefaultReconnectIntervalSeconds;
+            }
+            General.FixedReconnectIntervalMigrated = true;
+        }
+
         // 代理默认值已改回 none(见 ProxyOptions.Type)。旧迁移会把落盘的 none 抬成 system,
         // 现在只打标记、不改类型:落盘的 none 原样保留;已落盘的 system 分不清是旧默认还是
         // 用户所选,同样不动。
@@ -373,12 +384,19 @@ public class GeneralOptions : ObservableOptions
         set => Set(ref field, value);
     } = 60;
 
+    /// <summary>默认每轮自动重连最多尝试 60 次。</summary>
+    public const int DefaultMaxRetries = 60;
+    /// <summary>默认每两秒安排一次自动重连。</summary>
+    public const int DefaultReconnectIntervalSeconds = 2;
+    /// <summary>旧版重连默认组合已迁移，之后以用户保存的数值为准。</summary>
+    public bool FixedReconnectIntervalMigrated { get; set; }
+
     /// <summary>最大自动重连次数(自动重连的唯一次数来源,设置审计 C-02/N-06)。</summary>
     public int MaxRetries
     {
         get;
         set => Set(ref field, value);
-    } = 3;
+    } = DefaultMaxRetries;
 
     // 数据与存储
     /// <summary>是否记录终端会话日志。</summary>
@@ -516,7 +534,7 @@ public class GeneralOptions : ObservableOptions
     {
         get;
         set => Set(ref field, value);
-    } = 5;
+    } = DefaultReconnectIntervalSeconds;
 
     // 通知
     /// <summary>连接断开时播放提示音(作用域是 SSH 断开事件,设置审计 N-01)。</summary>

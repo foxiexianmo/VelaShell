@@ -988,7 +988,10 @@
     <value>執行程式</value>
   </data>
   <data name="Sftp_RunFileSudo" xml:space="preserve">
-    <value>sudo</value>
+    <value>S</value>
+  </data>
+  <data name="Sftp_RunDirectoryUnconfirmed" xml:space="preserve">
+    <value>無法確認目錄切換成功，未執行程式。</value>
   </data>
   <data name="Sftp_RunFileSudoTip" xml:space="preserve">
     <value>使用 sudo 執行選取的程式</value>

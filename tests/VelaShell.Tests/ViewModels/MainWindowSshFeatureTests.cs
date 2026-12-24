@@ -491,6 +491,45 @@ public sealed partial class MainWindowSshFeatureTests
     }
 
     [TestMethod]
+    public Task ScheduledRetriesShareDeadlineAcrossWakeAndStopSlowHandshake() => RunOnReconnectUiAsync(async () =>
+    {
+        var (vm, workflow, settings, profile) = CreateReconnectConsumer();
+        AppSettings options = ReconnectSettings("none");
+        options.General.MaxRetries = 2;
+        options.General.ReconnectIntervalSeconds = 1;
+        settings.GetSettingsAsync().Returns(options);
+        TerminalTabViewModel? tab = await vm.TryConnectProfileAsync(profile);
+        Assert.IsNotNull(tab);
+        var timeout = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        int calls = 0;
+        workflow.ReconnectProfileAutomaticallyAsync(profile, Arg.Any<CancellationToken>())
+            .Returns(async call =>
+            {
+                if (++calls == 1) throw new SocketException();
+                CancellationToken ct = call.Arg<CancellationToken>();
+                try { await Task.Delay(Timeout.Infinite, ct); }
+                finally { timeout.TrySetResult(); }
+                return ConnectedSession(profile);
+            });
+        try
+        {
+            tab.MarkDisconnected();
+            var window = tab.RetryWindow;
+            Assert.IsNotNull(window);
+            vm.ReconnectAllAfterResume();
+            Assert.AreSame(window, tab.RetryWindow);
+            await timeout.Task.WaitAsync(TimeSpan.FromSeconds(5));
+            await Task.Delay(100);
+            vm.ReconnectAllAfterResume();
+            Assert.AreEqual(2, calls);
+            Assert.AreSame(window, tab.RetryWindow);
+            Assert.AreEqual(2, tab.ReconnectAttempts);
+            Assert.AreEqual(SessionStatus.Disconnected, tab.ConnectionStatus);
+        }
+        finally { tab.MarkDisconnectedByUser(); await tab.DisposeAsync(); }
+    });
+
+    [TestMethod]
     public async Task TailscaleAuthenticationPause_BlocksWakeQueuedCountdownAndSettingsSavedUntilManualSuccess()
     {
         await RunOnReconnectUiAsync(async () =>
@@ -507,7 +546,7 @@ public sealed partial class MainWindowSshFeatureTests
                 TerminalTabViewModel? tab = await vm.TryConnectProfileAsync(profile);
                 Assert.IsNotNull(tab);
                 tab.MarkDisconnected();
-                Assert.AreEqual(1, tab.ReconnectAttempts, "真实断线必须先排入一秒倒计时,才能覆盖过期回调。");
+                Assert.AreEqual(1, tab.ReconnectAttempts, "真实断线必须先排入第一次重连。");
                 var paused = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
                 tab.PropertyChanged += (_, args) =>
                 {
@@ -632,7 +671,7 @@ public sealed partial class MainWindowSshFeatureTests
     /// 现在与别的认证方式一样按退避再试,下一次连上照常恢复。
     /// </summary>
     [TestMethod]
-    public async Task TailscaleTransientAuthFailure_KeepsBackoffRetryInsteadOfPausing()
+    public async Task TailscaleTransientAuthFailure_KeepsFixedRetryInsteadOfPausing()
     {
         await RunOnReconnectUiAsync(async () =>
         {
@@ -656,7 +695,7 @@ public sealed partial class MainWindowSshFeatureTests
 
                 fail = false;
                 await PassQueuedReconnectDeadlineAsync();
-                Assert.AreEqual(SessionStatus.Connected, tab.ConnectionStatus, "下一次退避重试照常进行并连上。");
+                Assert.AreEqual(SessionStatus.Connected, tab.ConnectionStatus, "下一次定时重试照常进行并连上。");
                 await workflow.Received(2).ReconnectProfileAutomaticallyAsync(profile, Arg.Any<CancellationToken>());
             }
             finally
@@ -738,7 +777,6 @@ public sealed partial class MainWindowSshFeatureTests
         var settings = new AppSettings();
         settings.Proxy.Type = proxyType;
         settings.General.AutoReconnect = true;
-        settings.General.ReconnectIntervalSeconds = 1;
         settings.General.NotifyOnDisconnect = false;
         settings.General.SoundAlerts = false;
         settings.TerminalBehavior.ReportWorkingDirectory = false;

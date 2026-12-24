@@ -533,7 +533,7 @@ The existing SFTP file browser is the primary reusable component for the dual-pa
 
 **Structure:**
 - Outer `Border`: `VelaBgTerminal` background, top 1px `VelaBorderPrimary`
-- The 36px header keeps Edit and Copy beside the breadcrumb path. An attached SSH terminal adds Change directory, then a compact `sudo` check box and a `play` icon for a single executable regular file. Short paths keep the buttons close. Long paths yield room to the actions and the right-hand upload and navigation controls.
+- The 36px header keeps Edit and Copy beside the breadcrumb path. An attached SSH terminal adds Change directory, then a compact `S` (sudo) check box and a `play` button for a single executable regular file without an extension. Leave 10 logical pixels between the two controls. The tooltip and accessible name spell out sudo. Short paths keep the buttons close. Long paths yield room to the actions and the right-hand upload and navigation controls.
 - Column header (26px, `VelaBgSurface`): resizable columns with splitter handles
 - File list (`ListBox`): 28px rows, multi-select, context menu
 

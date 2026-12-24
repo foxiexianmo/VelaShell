@@ -50,24 +50,25 @@ public static class ChangeDirectoryCommand
     public static string Build(RemoteShellKind shell, string directory, Encoding encoding) =>
         "cd " + PathArgument(shell, directory, encoding);
 
-    /// <summary>
-    /// 先切换目录，成功后在同一 shell 中运行文件。调用方已校验目录与单个文件名可输入终端。
-    /// </summary>
-    public static string BuildAndRun(RemoteShellKind shell, string directory, string fileName, bool sudo, Encoding encoding)
+    /// <summary>在当前交互式 shell 切目录并回报这一次 cd 的退出码。命令回显只含可打印字符。</summary>
+    public static (string Command, string Token) BuildWithReceipt(RemoteShellKind shell, string directory, Encoding encoding)
     {
         string cd = Build(shell, directory, encoding);
+        string token = ShellIntegrationScript.NewNonce();
+        string status = shell == RemoteShellKind.Fish ? "$status" : "$?";
+        return ($"{cd}; printf '\\033]633;P;VelaCd={token}:%s\\007' \"{status}\"", token);
+    }
+
+    /// <summary>独立提交的运行命令，不含 cd 或换行。文件名已经过终端可输入性检查。</summary>
+    public static string BuildRun(RemoteShellKind shell, string fileName, bool sudo, Encoding encoding)
+    {
         string program = PathArgument(shell, "./" + fileName, encoding);
-        string prefix = sudo ? "sudo -- " : string.Empty;
-        if (shell != RemoteShellKind.Fish)
+        // fish 的命令名位置不能直接写命令替换，先在块内还原为局部变量。
+        if (shell == RemoteShellKind.Fish && !sudo && program.StartsWith('('))
         {
-            return $"{cd} && {prefix}{program}";
+            return $"begin; set -l vela_program {program}; $vela_program; end";
         }
-        // 兼容不支持 && 的 fish。命令名位置不能直接写命令替换，先在块内还原为局部变量。
-        if (!sudo && program.StartsWith('('))
-        {
-            return $"{cd}; and begin; set -l vela_program {program}; $vela_program; end";
-        }
-        return $"{cd}; and {prefix}{program}";
+        return sudo ? "sudo -- " + program : program;
     }
 
     private static string PathArgument(RemoteShellKind shell, string path, Encoding encoding)

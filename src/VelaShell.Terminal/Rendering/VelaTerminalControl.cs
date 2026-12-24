@@ -1370,6 +1370,13 @@ public sealed partial class VelaTerminalControl : Control, ITerminalEmulator
     /// <inheritdoc />
     public string? WorkingDirectoryHost => Emulator.WorkingDirectoryHost;
 
+    /// <summary>转发 OSC 633 的文件栏切目录回执。调用方只处理与本次请求匹配的结果。</summary>
+    public event Action<string>? DirectoryChangeReceipt
+    {
+        add => Emulator.DirectoryChangeReceipt += value;
+        remove => Emulator.DirectoryChangeReceipt -= value;
+    }
+
     /// <inheritdoc />
     public event Action? CommandStarted
     {

@@ -5977,7 +5977,10 @@ Windows は exe のフルパスまたはコマンド名(例: notepad)、Linux �
     <value>プログラムを実行</value>
   </data>
   <data name="Sftp_RunFileSudo" xml:space="preserve">
-    <value>sudo</value>
+    <value>S</value>
+  </data>
+  <data name="Sftp_RunDirectoryUnconfirmed" xml:space="preserve">
+    <value>ディレクトリの変更を確認できなかったため、プログラムを実行しませんでした。</value>
   </data>
   <data name="Sftp_RunFileSudoTip" xml:space="preserve">
     <value>選択したプログラムを sudo で実行</value>

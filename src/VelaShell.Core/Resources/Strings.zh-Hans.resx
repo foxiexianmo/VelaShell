@@ -988,7 +988,10 @@
     <value>运行程序</value>
   </data>
   <data name="Sftp_RunFileSudo" xml:space="preserve">
-    <value>sudo</value>
+    <value>S</value>
+  </data>
+  <data name="Sftp_RunDirectoryUnconfirmed" xml:space="preserve">
+    <value>未能确认目录切换成功，未运行程序。</value>
   </data>
   <data name="Sftp_RunFileSudoTip" xml:space="preserve">
     <value>使用 sudo 运行选中的程序</value>

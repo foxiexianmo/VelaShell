@@ -644,6 +644,11 @@ public sealed class TerminalEmulator : IVtActions
                 // 发的是通用的 OSC 7,这里认 633 是为了**白捡**已经为 VS Code 配过 rc 的用户:
                 // 他们什么都不用改,跟随就能工作。A/B/C/D 与 OSC 133 同义,直接并到同一套命令块标记上。
                 SetPromptMark(p);
+                if (p.Count == 3 && p[1] == "P" && p[2].StartsWith("VelaCd=", StringComparison.Ordinal))
+                {
+                    DirectoryChangeReceipt?.Invoke(p[2]["VelaCd=".Length..]);
+                    break;
+                }
                 if (p.Count > 2 && p[1] == "P"
                     && ParseKeyedPath(JoinFrom(p, 2), "Cwd=") is { Length: > 0 } cwd633)
                 {
@@ -966,6 +971,9 @@ public sealed class TerminalEmulator : IVtActions
 
     /// <summary>OSC 7 当前工作目录变更(绝对路径)。事件来自 feed 线程,消费者需自行编组到 UI 线程。</summary>
     public event Action<string>? WorkingDirectoryChanged;
+
+    /// <summary>文件栏切目录回执，内容为本次请求标识和退出码。不要据此修改目录跟随状态。</summary>
+    internal event Action<string>? DirectoryChangeReceipt;
 
     /// <inheritdoc cref="ITerminalEmulator.WorkingDirectoryHost" />
     public string? WorkingDirectoryHost { get; private set; }

@@ -11,11 +11,13 @@ using Avalonia.Threading;
 using Avalonia.VisualTree;
 using NSubstitute;
 using ReactiveUI.Primitives;
+using VelaShell.Core.Data;
 using VelaShell.Core.Models;
 using VelaShell.Core.Resources;
 using VelaShell.Core.Sftp;
 using VelaShell.Core.Ssh;
 using VelaShell.Docking;
+using VelaShell.Infrastructure.Persistence;
 using VelaShell.Services;
 using VelaShell.Terminal.Rendering;
 using VelaShell.Tests.TestSupport;
@@ -238,7 +240,7 @@ public sealed class FileBrowserTerminalDirectoryTests
             Assert.AreSame(scenario.Pane.SyncDirectoryToTerminalCommand, button.Command);
             var list = view.FindControl<ListBox>("FileList")!;
             var program = new RemoteFileInfoViewModel(Entry("program"));
-            var notes = new RemoteFileInfoViewModel(Entry("notes.txt", executable: false));
+            var notes = new RemoteFileInfoViewModel(Entry("notes.txt", executable: true));
             scenario.Pane.Files.Add(program);
             scenario.Pane.Files.Add(notes);
             Dispatcher.UIThread.RunJobs(); window.UpdateLayout();
@@ -248,6 +250,8 @@ public sealed class FileBrowserTerminalDirectoryTests
             Assert.AreEqual(false, sudo.IsChecked);
             Assert.AreEqual(Strings.Get("Sftp_RunFile"), AutomationProperties.GetName(run));
             Assert.AreEqual(Strings.Get("Sftp_RunFileSudoTip"), AutomationProperties.GetName(sudo));
+            Assert.AreEqual("S", sudo.Content);
+            Assert.AreEqual(10d, run.Bounds.X - sudo.Bounds.Right, 0.01);
             Assert.AreEqual(24, run.Bounds.Width);
             Assert.AreEqual(24, run.Bounds.Height);
             Click(window, sudo);
@@ -258,9 +262,9 @@ public sealed class FileBrowserTerminalDirectoryTests
             window.MouseMove(new Point(10, 100));
             Dispatcher.UIThread.RunJobs();
             CaptureToolbar(window, $"file-browser-terminal-{themeId}-{scale:0.0}");
-            Feed(scenario.Control, "$ ");
+            Feed(scenario.Control, "\e]7;file://test.invalid/srv/app/\a$ ");
             Click(window, run);
-            Assert.AreEqual("cd '/srv/app' && sudo -- './program'\r", Sent(scenario));
+            Assert.AreEqual("sudo -- './program'\r", Sent(scenario));
             Assert.IsTrue(scenario.Pane.RunWithSudo, "运行后仍选中同一文件。");
 
             scenario.Pane.CurrentPath = "/srv/projects/application/releases/testing/packages/current/startup/bin";
@@ -272,7 +276,10 @@ public sealed class FileBrowserTerminalDirectoryTests
             if (scale == 1) CaptureToolbar(window, $"file-browser-long-{themeId}");
             Click(window, (ListBoxItem)list.ContainerFromItem(notes)!);
             Assert.IsFalse(run.IsEffectivelyVisible || sudo.IsEffectivelyVisible);
-            Assert.AreEqual(false, sudo.IsChecked);
+            Assert.AreEqual(true, sudo.IsChecked);
+            Click(window, (ListBoxItem)list.ContainerFromItem(program)!);
+            Assert.IsTrue(run.IsEffectivelyVisible && sudo.IsEffectivelyVisible && sudo.IsChecked == true);
+            Click(window, (ListBoxItem)list.ContainerFromItem(notes)!);
             scenario.Pane.CurrentPath = "/srv/app";
             window.Width = 1200;
             Dispatcher.UIThread.RunJobs(); window.UpdateLayout();
@@ -313,12 +320,21 @@ public sealed class FileBrowserTerminalDirectoryTests
             scenario.Host.TerminalFocusRequested += (_, _) => focus++;
             var flags = new List<bool>();
             scenario.Control.TypedInput += _ => flags.Add(scenario.Tab.IsSyncForwardSuppressed);
-            SelectProgram(scenario.Pane, "start me.sh");
+            SelectProgram(scenario.Pane, "start me");
             scenario.Pane.RunWithSudo = sudo;
             Feed(scenario.Control, "$ ");
             await scenario.Pane.RunSelectedFileCommand.Execute().FirstAsync();
-            Assert.AreEqual("cd '/srv/app' && " + (sudo ? "sudo -- " : "") + "'./start me.sh'\r", Sent(scenario));
-            Assert.AreSequenceEqual([true, true], flags);
+            string cd = Sent(scenario);
+            Assert.StartsWith("cd '/srv/app'; printf ", cd);
+            Assert.EndsWith("\r", cd);
+            Assert.AreEqual(2, scenario.Sent.Count);
+            string receipt = Receipt(scenario);
+            Feed(scenario.Control, cd + "\r\n\e]633;P;VelaCd=old:0\a" + receipt[..10]);
+            Assert.AreEqual(cd, Sent(scenario));
+            Feed(scenario.Control, receipt[10..] + "$ ");
+            Feed(scenario.Control, receipt);
+            Assert.AreEqual(cd + (sudo ? "sudo -- " : "") + "'./start me'\r", Sent(scenario));
+            Assert.AreSequenceEqual([true, true, true, true], flags);
             Assert.AreSame(scenario.Tab, scenario.Host.ActiveTerminalTab);
             Assert.AreEqual(2, scenario.Host.TerminalTabs.Count());
             Assert.AreEqual(1, focus);
@@ -327,7 +343,7 @@ public sealed class FileBrowserTerminalDirectoryTests
     });
 
     [TestMethod]
-    public Task ChangingSelectionClearsSudoAndInvalidatesOldRows() => Session.RunOnUiAsync(async () =>
+    public Task ChangingSelectionKeepsSudoAndInvalidatesOldRows() => Session.RunOnUiAsync(async () =>
     {
         Scenario scenario = Create();
         try
@@ -336,22 +352,22 @@ public sealed class FileBrowserTerminalDirectoryTests
             SelectProgram(pane);
             RemoteFileInfoViewModel original = pane.SelectedFiles.Single();
             pane.RunWithSudo = true;
-            var script = new RemoteFileInfoViewModel(Entry("script.sh"));
+            var script = new RemoteFileInfoViewModel(Entry("script"));
             pane.Files.Add(script);
             Assert.IsTrue(pane.RunWithSudo, "无关条目加入列表不改变当前文件的勾选状态。");
             pane.SelectedFiles[0] = script;
             Assert.IsTrue(pane.CanRunSelectedFile);
-            Assert.IsFalse(pane.RunWithSudo);
+            Assert.IsTrue(pane.RunWithSudo);
             pane.RunFileInTerminal!(original, true);
-            pane.RunWithSudo = true;
             pane.SelectedFiles.Add(original);
-            Assert.IsFalse(pane.CanRunSelectedFile || pane.RunWithSudo);
+            Assert.IsFalse(pane.CanRunSelectedFile);
+            Assert.IsTrue(pane.RunWithSudo);
             await pane.RunSelectedFileCommand.Execute().FirstAsync();
             pane.SelectedFiles.Remove(original);
             Assert.IsTrue(pane.CanRunSelectedFile);
-            pane.RunWithSudo = true;
             pane.SelectedFiles.Clear();
-            Assert.IsFalse(pane.CanRunSelectedFile || pane.RunWithSudo);
+            Assert.IsFalse(pane.CanRunSelectedFile);
+            Assert.IsTrue(pane.RunWithSudo);
             pane.SelectedFiles.Add(script);
             pane.Files.Remove(script);
             Assert.IsFalse(pane.CanRunSelectedFile);
@@ -381,7 +397,8 @@ public sealed class FileBrowserTerminalDirectoryTests
             files[0] = Entry("app", executable: false);
             await pane.RefreshSilentlyAsync();
             Assert.AreEqual("app", pane.SelectedFiles.Single().Name);
-            Assert.IsFalse(pane.CanRunSelectedFile || pane.RunWithSudo);
+            Assert.IsFalse(pane.CanRunSelectedFile);
+            Assert.IsTrue(pane.RunWithSudo);
             files[0] = Entry("app");
             await pane.RefreshSilentlyAsync();
             Assert.IsTrue(pane.CanRunSelectedFile);
@@ -410,6 +427,163 @@ public sealed class FileBrowserTerminalDirectoryTests
             }
             finally { await scenario.Tab.DisposeAsync(); }
         });
+
+    [TestMethod]
+    [DataRow("app", true)]
+    [DataRow(".app", true)]
+    [DataRow("app.sh", false)]
+    [DataRow("app.exe", false)]
+    [DataRow("lib.so.1", false)]
+    [DataRow(".app.conf", false)]
+    [DataRow("app.测试-1", false)]
+    public Task SuffixIsCheckedOnFileNameOnly(string name, bool visible) => Session.RunOnUiAsync(async () =>
+    {
+        Scenario scenario = Create();
+        try
+        {
+            SelectProgram(scenario.Pane, name);
+            Assert.AreEqual(visible, scenario.Pane.CanRunSelectedFile);
+            if (!visible)
+            {
+                await scenario.Pane.RunSelectedFileCommand.Execute().FirstAsync();
+                Assert.IsEmpty(scenario.Sent);
+            }
+        }
+        finally { await scenario.Tab.DisposeAsync(); }
+    });
+
+    [TestMethod]
+    public Task SudoFollowsOnlySavedProfilesAcrossSessions() => Session.RunOnUiAsync(async () =>
+    {
+        var disk = new UploadMemoryStore();
+        Guid id = Guid.NewGuid();
+        foreach ((Guid profile, bool saved, bool initial, bool next) in new[]
+        {
+            (id, true, false, true), (Guid.NewGuid(), true, false, false),
+            (id, false, false, true), (id, false, false, false),
+            (id, true, true, false), (id, true, false, false),
+        })
+        {
+            Scenario scenario = Create(profileId: profile, store: disk, saved: saved);
+            try
+            {
+                Assert.AreEqual(initial, scenario.Pane.RunWithSudo);
+                scenario.Pane.RunWithSudo = next;
+                scenario.Pane.CurrentPath = "/another";
+                Assert.AreEqual(next, scenario.Pane.RunWithSudo);
+                scenario.Pane.Detach();
+            }
+            finally { await scenario.Tab.DisposeAsync(); }
+        }
+    });
+
+    [TestMethod]
+    public async Task SudoAndRetryDefaultsSurviveReopeningSonnetDb()
+    {
+        string root = Path.Combine(AppContext.BaseDirectory, "file-run-tests", Guid.NewGuid().ToString("N"));
+        Guid id = Guid.NewGuid();
+        try
+        {
+            using (SonnetDbEngine engine = SonnetDbTestTemplate.Open(root))
+            {
+                FileRunPreference preference = await FileRunPreference.LoadAsync(new SonnetDbAppDataStore(engine), id);
+                preference.Set(true);
+                await preference.Pending;
+                var service = new SonnetDbSettingsService(engine);
+                AppSettings options = await service.GetSettingsAsync();
+                await service.SaveSettingsAsync(options);
+            }
+            using (SonnetDbEngine engine = SonnetDbTestTemplate.Open(root))
+            {
+                FileRunPreference preference = await FileRunPreference.LoadAsync(new SonnetDbAppDataStore(engine), id);
+                Assert.IsTrue(preference.Enabled);
+                var service = new SonnetDbSettingsService(engine);
+                AppSettings options = service.GetStartupSnapshot();
+                Assert.AreEqual(60, options.General.MaxRetries);
+                Assert.AreEqual(2, options.General.ReconnectIntervalSeconds);
+                Assert.IsTrue(options.General.FixedReconnectIntervalMigrated);
+            }
+        }
+        finally
+        {
+            if (Directory.Exists(root)) Directory.Delete(root, recursive: true);
+        }
+    }
+
+    [TestMethod]
+    public async Task SudoWritesCannotOvertakeAnEarlierSave()
+    {
+        var disk = new UploadMemoryStore();
+        Guid id = Guid.NewGuid();
+        FileRunPreference pref = await FileRunPreference.LoadAsync(disk, id);
+        var gate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        disk.BeforeWrite = () => gate.Task;
+        pref.Set(true);
+        disk.BeforeWrite = null;
+        pref.Set(false);
+        gate.SetResult();
+        await pref.Pending;
+        FileRunPreference loaded = await FileRunPreference.LoadAsync(disk, id);
+        Assert.IsFalse(loaded.Enabled);
+    }
+
+    [TestMethod]
+    [DataRow("failure")]
+    [DataRow("timeout")]
+    [DataRow("new-input")]
+    [DataRow("disconnect")]
+    [DataRow("new-session")]
+    [DataRow("detach")]
+    [DataRow("deselect")]
+    [DataRow("sudo-changed")]
+    public Task CdMustSucceedInTheOriginalIdleSession(string reason) => Session.RunOnUiAsync(async () =>
+    {
+        Scenario scenario = Create(timeout: reason == "timeout" ? 0 : 10000);
+        try
+        {
+            Feed(scenario.Control, "\e]7;file://test.invalid/home/u\a$ ");
+            SelectProgram(scenario.Pane);
+            await scenario.Pane.RunSelectedFileCommand.Execute().FirstAsync();
+            string receipt = Receipt(scenario);
+            switch (reason)
+            {
+                case "failure": Feed(scenario.Control, Receipt(scenario, 1)); break;
+                case "timeout": await Task.Delay(150); break;
+                case "new-input": scenario.Control.WriteInput("pwd\r"u8.ToArray()); break;
+                case "disconnect": scenario.Tab.MarkDisconnected(); break;
+                case "new-session": scenario.Tab.SessionId = Guid.NewGuid(); break;
+                case "detach": scenario.Pane.Detach(); break;
+                case "deselect": scenario.Pane.SelectedFiles.Clear(); break;
+                case "sudo-changed": scenario.Pane.RunWithSudo = true; break;
+            }
+            string before = Sent(scenario);
+            Feed(scenario.Control, receipt);
+            Assert.AreEqual(before, Sent(scenario));
+            Assert.DoesNotContain("./program", Sent(scenario));
+            if (reason == "timeout")
+                Assert.AreEqual(Strings.Get("Sftp_RunDirectoryUnconfirmed"), scenario.Host.Toasts.Toasts.Single().Message);
+        }
+        finally { await scenario.Tab.DisposeAsync(); }
+    });
+
+    [TestMethod]
+    public Task CdWaitsForANewMarkedPrompt() => Session.RunOnUiAsync(async () =>
+    {
+        Scenario scenario = Create();
+        try
+        {
+            Feed(scenario.Control, Prompt);
+            SelectProgram(scenario.Pane);
+            await scenario.Pane.RunSelectedFileCommand.Execute().FirstAsync();
+            string cd = Sent(scenario);
+            Feed(scenario.Control, "cd\r\n\e]133;C\a" + Receipt(scenario));
+            Assert.AreEqual(cd, Sent(scenario));
+            Feed(scenario.Control, "\e]133;D;0\a" + Prompt);
+            await Task.Delay(160);
+            Assert.AreEqual(cd + "'./program'\r", Sent(scenario));
+        }
+        finally { await scenario.Tab.DisposeAsync(); }
+    });
 
     private static void CaptureToolbar(Window window, string name)
     {
@@ -445,15 +619,30 @@ public sealed class FileBrowserTerminalDirectoryTests
         pane.SelectedFiles.Add(row);
     }
 
-    private static Scenario Create(List<RemoteFileInfo>? listing = null)
+    private static string Receipt(Scenario scenario, int status = 0)
+    {
+        string token = Sent(scenario).Split("VelaCd=")[1].Split(':')[0];
+        return $"\e]633;P;VelaCd={token}:{status}\a";
+    }
+
+    private static Scenario Create(List<RemoteFileInfo>? listing = null, Guid? profileId = null,
+        UploadMemoryStore? store = null, bool saved = true, int timeout = 10000)
     {
         ISftpService service = Substitute.For<ISftpService>();
         service.GetWorkingDirectoryAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns("/home/u");
         service.ListDirectoryAsync(Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Returns(_ => Task.FromResult(listing ?? new List<RemoteFileInfo>()));
-        var host = new MainWindowViewModel(sftpService: service);
         var control = new VelaTerminalControl { CursorBlink = false };
         TerminalTabViewModel tab = Tab(control);
+        ISessionRepository? repository = null;
+        if (profileId is { } id)
+        {
+            tab.Profile!.Id = id;
+            repository = Substitute.For<ISessionRepository>();
+            repository.GetSessionAsync(id).Returns(saved ? tab.Profile : null);
+        }
+        var host = new MainWindowViewModel(sftpService: service, sessionRepository: repository, appDataStore: store)
+            { FileRunTimeout = TimeSpan.FromMilliseconds(timeout) };
         host.Layout.AddDocument(new TerminalDocument(tab));
         FileBrowserViewModel pane = host.FileBrowser;
         pane.CurrentPath = "/srv/app";

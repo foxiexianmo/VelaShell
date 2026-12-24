@@ -611,6 +611,15 @@ public class TerminalTabViewModel : TabViewModel, IAsyncDisposable, INestedShell
     /// <summary>该终端 shell 当前工作目录(经 OSC 7 / 633 / 1337 / 9;9 上报);未知/未上报时为 null。</summary>
     public string? TerminalWorkingDirectory { get; private set; }
 
+    // 旧会话或上一次输入之前的目录上报不能用来决定跳过 cd。
+    internal long InputGeneration => Bridge?.InputGeneration ?? Interlocked.Read(ref _userInputs);
+    private long _reportedAtInput = -1;
+    private Guid _reportedSession;
+
+    internal bool IsCurrentDirectory(string directory) =>
+        _reportedSession == SessionId && _reportedAtInput == InputGeneration
+        && string.Equals(TerminalWorkingDirectory?.TrimEnd('/'), directory.TrimEnd('/'), StringComparison.Ordinal);
+
     /// <summary>
     /// 最近一次目录上报带的主机(见 <see cref="ITerminalEmulator.WorkingDirectoryHost" />):OSC 7 的主机段,不带主机的上报方式为 null。
     /// </summary>
@@ -624,6 +633,8 @@ public class TerminalTabViewModel : TabViewModel, IAsyncDisposable, INestedShell
         // 去重之前先记一笔:嵌套 shell 的补注(NestedShellFollower)要知道的是"回车之后有没有上报",
         // 而不是"目录变没变" —— 装了钩子的 shell 在原地回车也会报。
         Interlocked.Increment(ref _workingDirectoryReports);
+        _reportedSession = SessionId;
+        _reportedAtInput = string.IsNullOrEmpty(path) ? -1 : InputGeneration;
 
         // 上报的主机先记下(目录补全据此判断路径在不在本机);同一路径换了主机(嵌套 ssh 进另一台的同名目录)也要作废目录快照。
         string? host = TerminalEmulator.WorkingDirectoryHost;
@@ -951,7 +962,9 @@ public class TerminalTabViewModel : TabViewModel, IAsyncDisposable, INestedShell
     {
         get;
         set => this.RaiseAndSetIfChanged(ref field, value);
-    } = 3;
+    } = GeneralOptions.DefaultMaxRetries;
+
+    internal ReconnectWindow? RetryWindow { get; set; }
 
     /// <summary>是否仍允许自动重连(重连次数未达上限)。</summary>
     public bool CanReconnect => ReconnectAttempts < MaxReconnectAttempts;
@@ -1635,5 +1648,9 @@ public class TerminalTabViewModel : TabViewModel, IAsyncDisposable, INestedShell
     public void IncrementReconnectAttempt() => ReconnectAttempts++;
 
     /// <summary>把自动重连尝试计数归零(连接成功后调用)。</summary>
-    public void ResetReconnectAttempts() => ReconnectAttempts = 0;
+    public void ResetReconnectAttempts()
+    {
+        RetryWindow = null;
+        ReconnectAttempts = 0;
+    }
 }
