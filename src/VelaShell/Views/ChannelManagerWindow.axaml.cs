@@ -8,13 +8,13 @@ using SyncInputChannel = VelaShell.Services.SyncInputChannel;
 namespace VelaShell.Views;
 
 /// <summary>同步输入频道的独立管理窗口。窗口只负责交互，成员索引和批量操作由视图模型处理。</summary>
-public partial class ChannelManagerWindow : Window
+public partial class ChannelManagerWindow : DockToolView
 {
     /// <summary>初始化频道管理工具窗口。</summary>
     public ChannelManagerWindow()
     {
         InitializeComponent();
-        WindowChrome.Apply(this, WindowChromeKind.Tool);
+        Closed += (_, _) => ViewModel?.Dispose();
     }
 
     private ChannelManagerViewModel? ViewModel => DataContext as ChannelManagerViewModel;
@@ -72,29 +72,6 @@ public partial class ChannelManagerWindow : Window
 
     private void Leave_Click(object? sender, RoutedEventArgs e) => ViewModel?.Leave();
 
-    private void Header_PointerPressed(object? sender, PointerPressedEventArgs e)
-    {
-        if (e.GetCurrentPoint(this).Properties.IsLeftButtonPressed)
-        {
-            this.BeginWindowMoveDrag(e);
-        }
-    }
-
-    private void Header_DoubleTapped(object? sender, TappedEventArgs e)
-    {
-        if (e.Source is Avalonia.Visual source
-            && source.FindAncestorOfType<Button>(includeSelf: true) is not null)
-        {
-            return;
-        }
-        ToggleMaximize();
-    }
-
-    private void ToggleMaximize() =>
-        WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
-
-    private void Close_Click(object? sender, RoutedEventArgs e) => this.PostClose();
-
     /// <inheritdoc />
     protected override void OnKeyDown(KeyEventArgs e)
     {
@@ -115,7 +92,7 @@ public partial class ChannelManagerWindow : Window
             }
             else
             {
-                this.PostClose();
+                RequestClose();
             }
 
             e.Handled = true;

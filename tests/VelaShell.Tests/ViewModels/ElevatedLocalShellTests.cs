@@ -1,10 +1,8 @@
 using Avalonia.Headless;
-using VelaShell.Core.Layouts;
 using VelaShell.Core.Models;
 using VelaShell.Core.Resources;
 using VelaShell.Docking;
 using VelaShell.Services;
-using VelaShell.Services.Layouts;
 using VelaShell.ViewModels;
 
 namespace VelaShell.Tests.ViewModels;
@@ -126,16 +124,4 @@ public sealed class ElevatedLocalShellTests
             "连接中这一段是在等 UAC,覆盖层照实说");
     }
 
-    [TestMethod]
-    public void Describer_RecordsTheElevatedFlag()
-    {
-        var admin = new TerminalDocument(Tab(Elevated(Cmd)));
-        var normal = new TerminalDocument(Tab(Cmd));
-
-        LayoutDocument? recordedAdmin = LayoutDocumentDescriber.Describe(admin, _ => false);
-        LayoutDocument? recordedNormal = LayoutDocumentDescriber.Describe(normal, _ => false);
-
-        Assert.IsTrue(recordedAdmin is { Kind: LayoutDocumentKind.LocalShell, ShellId: "cmd", Elevated: true });
-        Assert.IsTrue(recordedNormal is { Kind: LayoutDocumentKind.LocalShell, ShellId: "cmd", Elevated: false });
-    }
 }

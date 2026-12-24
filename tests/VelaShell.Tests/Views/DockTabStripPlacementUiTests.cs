@@ -17,6 +17,8 @@ using VelaShell.PluginSdk.Workspaces;
 
 namespace VelaShell.Tests.Views;
 
+using Dock = Avalonia.Controls.Dock;
+
 /// <summary>
 /// 标签条停在哪一边:设置「标签栏位置」把横排的标签条停到顶部或底部(所有窗格一起变),
 /// 右键菜单停到左 / 右侧的窗格不受它影响。

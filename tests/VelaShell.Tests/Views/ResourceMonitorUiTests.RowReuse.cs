@@ -20,7 +20,7 @@ public sealed partial class ResourceMonitorUiTests
     {
         OnUi(() =>
         {
-            (ResourceMonitorWindow window, ResourceMonitorWindowViewModel vm) = Open(WithGpu());
+            (ToolTestWindow<ResourceMonitorWindow> window, ResourceMonitorWindowViewModel vm) = Open(WithGpu());
 
             var before = vm.TopMemoryProcesses.ToDictionary(static row => row.Pid);
             Assert.IsNotEmpty(before, "样本里应当有内存占用最高的进程行。");
@@ -46,7 +46,7 @@ public sealed partial class ResourceMonitorUiTests
     {
         OnUi(() =>
         {
-            (ResourceMonitorWindow window, ResourceMonitorWindowViewModel vm) = Open(WithGpu());
+            (ToolTestWindow<ResourceMonitorWindow> window, ResourceMonitorWindowViewModel vm) = Open(WithGpu());
 
             var before = vm.Partitions.ToDictionary(static row => row.MountPoint);
             Assert.IsNotEmpty(before);
@@ -71,7 +71,7 @@ public sealed partial class ResourceMonitorUiTests
     {
         OnUi(() =>
         {
-            (ResourceMonitorWindow window, ResourceMonitorWindowViewModel vm) = Open(WithGpu());
+            (ToolTestWindow<ResourceMonitorWindow> window, ResourceMonitorWindowViewModel vm) = Open(WithGpu());
             vm.SetCoreViewCommand.Execute("List").Subscribe();
             Dispatcher.UIThread.RunJobs();
 
@@ -96,7 +96,7 @@ public sealed partial class ResourceMonitorUiTests
     {
         OnUi(() =>
         {
-            (ResourceMonitorWindow window, ResourceMonitorWindowViewModel vm) = Open(WithGpu());
+            (ToolTestWindow<ResourceMonitorWindow> window, ResourceMonitorWindowViewModel vm) = Open(WithGpu());
 
             Dictionary<(string, int), GpuProcessRow> before =
                 vm.GpuProcesses.ToDictionary(static row => (row.GpuText, row.Pid));

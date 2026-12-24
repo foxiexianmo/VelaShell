@@ -55,26 +55,14 @@ public sealed class FileBrowserMarqueeUiTests
     }
 
     [TestMethod]
-    public void DualPaneMode_HidesTheRemotePaneCloseButton()
+    [DataRow(true)]
+    [DataRow(false)]
+    public void FileToolbarLeavesClosingToTheDockOrDocument(bool dualPane)
     {
-        RunWithBrowser(dragEnabled: true, (window, _, _) =>
+        RunWithBrowser(dragEnabled: dualPane, (window, _, _) =>
         {
-            Button closeButton = window.GetVisualDescendants().OfType<Button>()
-                .Single(button => button.Name == "RemotePaneCloseButton");
-
-            Assert.IsFalse(closeButton.IsVisible, "独立 SFTP 双栏模式不能关闭远端栏。");
-        });
-    }
-
-    [TestMethod]
-    public void TerminalMode_KeepsTheFileBrowserCloseButton()
-    {
-        RunWithBrowser(dragEnabled: false, (window, _, _) =>
-        {
-            Button closeButton = window.GetVisualDescendants().OfType<Button>()
-                .Single(button => button.Name == "RemotePaneCloseButton");
-
-            Assert.IsTrue(closeButton.IsVisible, "终端内嵌文件浏览器仍需保留关闭入口。");
+            Assert.IsFalse(window.GetVisualDescendants().OfType<Button>()
+                .Any(button => button.Name == "RemotePaneCloseButton"));
         });
     }
 

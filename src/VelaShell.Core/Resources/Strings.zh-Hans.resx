@@ -1977,159 +1977,6 @@
   <data name="DiagSvc_WaitFix" xml:space="preserve">
     <value>等待修复后重试</value>
   </data>
-  <data name="LayoutTemplate_Title" xml:space="preserve">
-    <value>布局模板</value>
-  </data>
-  <data name="LayoutTemplate_SaveCurrent" xml:space="preserve">
-    <value>将当前布局存为模板</value>
-  </data>
-  <data name="LayoutTemplate_Manage" xml:space="preserve">
-    <value>管理布局模板</value>
-  </data>
-  <data name="LayoutTemplate_None" xml:space="preserve">
-    <value>还没有布局模板</value>
-  </data>
-  <data name="LayoutTemplate_ManageHint" xml:space="preserve">
-    <value>把标签页与分屏排好后存成模板,下次一键按原样打开这一组连接。模板只引用已保存的连接,不含密码。</value>
-  </data>
-  <data name="LayoutTemplate_EnterToOpen" xml:space="preserve">
-    <value>Enter 打开</value>
-  </data>
-  <data name="LayoutTemplate_Summary" xml:space="preserve">
-    <value>{0} 个标签页 · {1} 个窗格</value>
-  </data>
-  <data name="LayoutTemplate_Open" xml:space="preserve">
-    <value>打开这套布局</value>
-  </data>
-  <data name="LayoutTemplate_SaveTitle" xml:space="preserve">
-    <value>保存布局模板</value>
-  </data>
-  <data name="LayoutTemplate_NamePrompt" xml:space="preserve">
-    <value>模板名称:</value>
-  </data>
-  <data name="LayoutTemplate_DefaultName" xml:space="preserve">
-    <value>布局 {0}</value>
-  </data>
-  <data name="LayoutTemplate_ReplaceTitle" xml:space="preserve">
-    <value>替换布局模板</value>
-  </data>
-  <data name="LayoutTemplate_ReplaceMessage" xml:space="preserve">
-    <value>已经有一个叫「{0}」的布局模板了,要用当前布局替换它吗?</value>
-  </data>
-  <data name="LayoutTemplate_Replace" xml:space="preserve">
-    <value>替换</value>
-  </data>
-  <data name="LayoutTemplate_NameTaken" xml:space="preserve">
-    <value>已经有一个叫「{0}」的布局模板了,换个名字吧。</value>
-  </data>
-  <data name="LayoutTemplate_Saved" xml:space="preserve">
-    <value>已保存布局模板「{0}」:{1} 个标签页,{2} 个窗格。</value>
-  </data>
-  <data name="LayoutTemplate_SavedPartially" xml:space="preserve">
-    <value>已保存布局模板「{0}」。{1} 个标签页没有存进去(插件面板、没保存过的临时连接无法重新打开):{2}</value>
-  </data>
-  <data name="LayoutTemplate_NothingToSave" xml:space="preserve">
-    <value>当前布局里没有能存进模板的标签页:只有已保存的连接与本地终端能重新打开。</value>
-  </data>
-  <data name="LayoutTemplate_SaveFailed" xml:space="preserve">
-    <value>布局模板没有保存成功:{0}</value>
-  </data>
-  <data name="LayoutTemplate_DeleteFailed" xml:space="preserve">
-    <value>布局模板没有删除成功:{0}</value>
-  </data>
-  <data name="LayoutTemplate_Overwrite" xml:space="preserve">
-    <value>用当前布局覆盖</value>
-  </data>
-  <data name="LayoutTemplate_OverwriteTitle" xml:space="preserve">
-    <value>覆盖布局模板</value>
-  </data>
-  <data name="LayoutTemplate_OverwriteMessage" xml:space="preserve">
-    <value>用当前的分屏与标签页覆盖「{0}」?原来存的排布会被替换。</value>
-  </data>
-  <data name="LayoutTemplate_RenameTitle" xml:space="preserve">
-    <value>重命名布局模板</value>
-  </data>
-  <data name="LayoutTemplate_DeleteTitle" xml:space="preserve">
-    <value>删除布局模板</value>
-  </data>
-  <data name="LayoutTemplate_DeleteMessage" xml:space="preserve">
-    <value>删除布局模板「{0}」?只删模板本身,它引用的连接不受影响。</value>
-  </data>
-  <data name="LayoutTemplate_OpenSkipped" xml:space="preserve">
-    <value>布局模板「{0}」里有 {1} 个标签页打不开,已跳过:{2}</value>
-  </data>
-  <data name="LayoutTemplate_NothingToOpen" xml:space="preserve">
-    <value>布局模板「{0}」里的标签页都打不开了(连接已删除,或本机没有对应的 shell)。</value>
-  </data>
-  <data name="LayoutTemplate_MissingProfile" xml:space="preserve">
-    <value>{0}(连接已删除)</value>
-  </data>
-  <data name="LayoutTemplate_MissingShell" xml:space="preserve">
-    <value>{0}(本机没有这个 shell)</value>
-  </data>
-  <data name="LayoutTemplate_MissingUnsupported" xml:space="preserve">
-    <value>{0}(此版本不支持)</value>
-  </data>
-  <data name="LayoutTemplate_ListSeparator" xml:space="preserve">
-    <value>、</value>
-  </data>
-  <data name="LayoutTemplate_Untitled" xml:space="preserve">
-    <value>未命名标签页</value>
-  </data>
-  <data name="LayoutTemplate_Export" xml:space="preserve">
-    <value>导出</value>
-  </data>
-  <data name="LayoutTemplate_Import" xml:space="preserve">
-    <value>导入</value>
-  </data>
-  <data name="LayoutTemplate_ExportDialogTitle" xml:space="preserve">
-    <value>导出布局模板</value>
-  </data>
-  <data name="LayoutTemplate_ImportDialogTitle" xml:space="preserve">
-    <value>导入布局模板</value>
-  </data>
-  <data name="LayoutTemplate_FileType" xml:space="preserve">
-    <value>VelaShell 布局模板</value>
-  </data>
-  <data name="LayoutTemplate_NothingToExport" xml:space="preserve">
-    <value>还没有可导出的布局模板。</value>
-  </data>
-  <data name="LayoutTemplate_Exported" xml:space="preserve">
-    <value>已导出 {0} 个布局模板到 {1}。文件里只有连接配置的 Id 与打开方式,不含密码。</value>
-  </data>
-  <data name="LayoutTemplate_ExportFailed" xml:space="preserve">
-    <value>布局模板没有导出成功:{0}</value>
-  </data>
-  <data name="LayoutTemplate_ImportFailed" xml:space="preserve">
-    <value>文件读取失败:{0}</value>
-  </data>
-  <data name="LayoutTemplate_ImportInvalid" xml:space="preserve">
-    <value>这不是 VelaShell 的布局模板文件。</value>
-  </data>
-  <data name="LayoutTemplate_ImportEmpty" xml:space="preserve">
-    <value>文件里没有可用的布局模板。</value>
-  </data>
-  <data name="LayoutTemplate_ImportConflictTitle" xml:space="preserve">
-    <value>有模板已经存在</value>
-  </data>
-  <data name="LayoutTemplate_ImportConflictMessage" xml:space="preserve">
-    <value>文件里有 {0} 个模板与本机已有的是同一个或重名:{1}。替换本机的,还是另存为新模板、两份都留?</value>
-  </data>
-  <data name="LayoutTemplate_ImportReplace" xml:space="preserve">
-    <value>替换</value>
-  </data>
-  <data name="LayoutTemplate_ImportKeepBoth" xml:space="preserve">
-    <value>另存为新模板</value>
-  </data>
-  <data name="LayoutTemplate_Imported" xml:space="preserve">
-    <value>已导入 {0} 个布局模板。</value>
-  </data>
-  <data name="LayoutTemplate_ImportedMissing" xml:space="preserve">
-    <value>已导入 {0} 个布局模板;其中 {1} 个引用的连接本机没有,打开时会跳过那些标签页。</value>
-  </data>
-  <data name="LayoutTemplate_CopyName" xml:space="preserve">
-    <value>{0} ({1})</value>
-  </data>
   <data name="Dock_AllTabs" xml:space="preserve">
     <value>所有标签页</value>
   </data>
@@ -2358,15 +2205,6 @@
   </data>
   <data name="Menu_AiAssistantTip" xml:space="preserve">
     <value>VelaShell Copilot</value>
-  </data>
-  <data name="Menu_CommandPaletteTip" xml:space="preserve">
-    <value>命令面板 (Ctrl+P)</value>
-  </data>
-  <data name="Menu_SearchTerminalTip" xml:space="preserve">
-    <value>终端搜索 (Ctrl+F)</value>
-  </data>
-  <data name="Menu_TunnelTip" xml:space="preserve">
-    <value>隧道 (Ctrl+Shift+T)</value>
   </data>
   <data name="Monitor_Kernel" xml:space="preserve">
     <value>Kernel</value>
@@ -3496,15 +3334,6 @@
   <data name="SetAppear_SelectionColorDesc" xml:space="preserve">
     <value>// 终端文本选中时的背景颜色</value>
   </data>
-  <data name="SetAppear_SidebarLeft" xml:space="preserve">
-    <value>左侧</value>
-  </data>
-  <data name="SetAppear_SidebarPosition" xml:space="preserve">
-    <value>侧边栏位置</value>
-  </data>
-  <data name="SetAppear_SidebarPositionDesc" xml:space="preserve">
-    <value>// 侧边栏显示在窗口的左侧或右侧</value>
-  </data>
   <data name="SetAppear_TabBarPosition" xml:space="preserve">
     <value>标签栏位置</value>
   </data>
@@ -3513,9 +3342,6 @@
   </data>
   <data name="SetAppear_MultiRowTabsDesc" xml:space="preserve">
     <value>// 标签页一行放不下时换到下一行,而不是收窄后横向滚动。标签页右键菜单里也能切换</value>
-  </data>
-  <data name="SetAppear_SidebarRight" xml:space="preserve">
-    <value>右侧</value>
   </data>
   <data name="SetAppear_Subtitle" xml:space="preserve">
     <value>// 自定义应用程序的视觉风格</value>
@@ -3819,12 +3645,6 @@
   </data>
   <data name="SetGeneral_RestoreSessionsDesc" xml:space="preserve">
     <value>// 启动时自动重连上次的会话</value>
-  </data>
-  <data name="SetGeneral_RestoreLayout" xml:space="preserve">
-    <value>按上次的分屏恢复</value>
-  </data>
-  <data name="SetGeneral_RestoreLayoutDesc" xml:space="preserve">
-    <value>// 恢复会话时连同分屏、标签页顺序与固定状态一起还原</value>
   </data>
   <data name="SetGeneral_SessionLogging" xml:space="preserve">
     <value>会话日志</value>
@@ -4161,12 +3981,6 @@
   <data name="SetSnippets_NewSnippet" xml:space="preserve">
     <value>新建片段</value>
   </data>
-  <data name="SetSnippets_ShowInSidebar" xml:space="preserve">
-    <value>在左侧栏显示快捷命令</value>
-  </data>
-  <data name="SetSnippets_ShowInSidebarDesc" xml:space="preserve">
-    <value>在左侧栏显示可折叠的快捷命令面板。</value>
-  </data>
   <data name="SetSnippets_Subtitle" xml:space="preserve">
     <value>// 常用命令片段,可在快捷命令面板中执行</value>
   </data>
@@ -4247,12 +4061,6 @@
   </data>
   <data name="SetSync_ScopeAppSettings" xml:space="preserve">
     <value>应用设置</value>
-  </data>
-  <data name="SetSync_ScopeLayoutTemplates" xml:space="preserve">
-    <value>布局模板</value>
-  </data>
-  <data name="SetSync_ScopeLayoutTemplatesDesc" xml:space="preserve">
-    <value>// 单独一个文件,按模板逐个合并;模板只记连接配置的 Id,另一台设备上要有同一批连接(随连接配置同步)才打得开</value>
   </data>
   <data name="SetSync_ScopeProfilesDesc" xml:space="preserve">
     <value>// 服务器连接、分组与端口转发隧道;本地独有的连接不会被云端删除</value>
@@ -5119,9 +4927,6 @@ Windows 填 exe 完整路径或命令名(如 notepad);Linux 填命令名(如 ged
   <data name="Sidebar_RefreshRecent" xml:space="preserve">
     <value>刷新最近连接</value>
   </data>
-  <data name="Sidebar_ToggleSection" xml:space="preserve">
-    <value>折叠或展开此区域</value>
-  </data>
   <data name="Svc_Active" xml:space="preserve">
     <value>活跃</value>
   </data>
@@ -5236,18 +5041,6 @@ Windows 填 exe 完整路径或命令名(如 notepad);Linux 填命令名(如 ged
   <data name="SyncSvc_GistNotFound" xml:space="preserve">
     <value>Gist 不存在或令牌无权访问(请检查 Gist Id 与令牌账号)。</value>
   </data>
-  <data name="SyncSvc_LayoutsFailed" xml:space="preserve">
-    <value>(布局模板这次没有同步:{0})</value>
-  </data>
-  <data name="SyncSvc_LayoutsLocked" xml:space="preserve">
-    <value>(布局模板这次跳过:云端那份是端到端加密的,本设备没设口令或口令不同)</value>
-  </data>
-  <data name="SyncSvc_LayoutsNewer" xml:space="preserve">
-    <value>(布局模板这次跳过:云端那份是更新版本的 VelaShell 写的,本设备升级之后才能同步)</value>
-  </data>
-  <data name="SyncSvc_LayoutsPushed" xml:space="preserve">
-    <value>(本机的布局模板改动也一并推上了云端)</value>
-  </data>
   <data name="SyncSvc_MissingPayload" xml:space="preserve">
     <value>云端数据缺少载荷。</value>
   </data>
@@ -5320,9 +5113,6 @@ Windows 填 exe 完整路径或命令名(如 notepad);Linux 填命令名(如 ged
   <data name="Transfer_CancelItemTip" xml:space="preserve">
     <value>取消这一项(这一批其余照传)</value>
   </data>
-  <data name="Transfer_CollapseTip" xml:space="preserve">
-    <value>收起（任务继续后台执行）</value>
-  </data>
   <data name="Transfer_Title" xml:space="preserve">
     <value>传输</value>
   </data>
@@ -5370,9 +5160,6 @@ Windows 填 exe 完整路径或命令名(如 notepad);Linux 填命令名(如 ged
   </data>
   <data name="Tunnel_AliasPlaceholder" xml:space="preserve">
     <value>MongoDB 转发</value>
-  </data>
-  <data name="Tunnel_ClosePanel" xml:space="preserve">
-    <value>关闭面板</value>
   </data>
   <data name="Tunnel_DeleteTip" xml:space="preserve">
     <value>删除隧道</value>
@@ -5758,9 +5545,6 @@ Windows 填 exe 完整路径或命令名(如 notepad);Linux 填命令名(如 ged
   <data name="Msg_TunnelAutoStartRetried" xml:space="preserve">
     <value>隧道「{0}」（{1}）已建立。</value>
   </data>
-  <data name="Notify_Title" xml:space="preserve">
-    <value>消息</value>
-  </data>
   <data name="Notify_Empty" xml:space="preserve">
     <value>暂无消息</value>
   </data>
@@ -5778,9 +5562,6 @@ Windows 填 exe 完整路径或命令名(如 notepad);Linux 填命令名(如 ged
   </data>
   <data name="Notify_ClearAll" xml:space="preserve">
     <value>清空全部消息</value>
-  </data>
-  <data name="Notify_Close" xml:space="preserve">
-    <value>关闭</value>
   </data>
   <data name="Notify_Remove" xml:space="preserve">
     <value>删除这条消息</value>
@@ -6234,9 +6015,6 @@ Windows 填 exe 完整路径或命令名(如 notepad);Linux 填命令名(如 ged
   </data>
   <data name="Cmd_ProcessManager" xml:space="preserve">
     <value>任务管理器</value>
-  </data>
-  <data name="Menu_ProcessManagerTip" xml:space="preserve">
-    <value>当前 SSH 会话的任务管理器</value>
   </data>
   <data name="Proc_TitleFormat" xml:space="preserve">
     <value>{0} — 任务管理器</value>
@@ -9942,9 +9720,6 @@ Windows 填 exe 完整路径或命令名(如 notepad);Linux 填命令名(如 ged
   <data name="SetSnippets_MultilineHint" xml:space="preserve">
     <value>// 多行命令使用括号粘贴；目标未启用时可能立即逐行执行，是否询问沿用多行粘贴确认设置。</value>
   </data>
-  <data name="Sidebar_More" xml:space="preserve">
-    <value>更多</value>
-  </data>
   <data name="Tree_ImportFile" xml:space="preserve">
     <value>导入连接文件</value>
   </data>
@@ -10624,9 +10399,6 @@ Windows 填 exe 完整路径或命令名(如 notepad);Linux 填命令名(如 ged
   <data name="Relay_CacheFailed" xml:space="preserve">
     <value>无法访问本机传输缓存。请检查磁盘剩余空间及临时目录权限后重试。</value>
   </data>
-  <data name="AiRegion_Pin" xml:space="preserve"><value>固定 / 自动隐藏 VelaShell Copilot</value></data>
-  <data name="AiRegion_Collapse" xml:space="preserve"><value>折叠 VelaShell Copilot（保留对话）</value></data>
-  <data name="AiRegion_Hide" xml:space="preserve"><value>隐藏 VelaShell Copilot</value></data>
   <data name="MasterPassword_ConnectWhileLocked" xml:space="preserve"><value>已存的密码被主密码锁着,这次没有解锁:请在登录框里手动输入,这次输入的密码不会保存。</value></data>
   <data name="MasterPassword_ReconnectLocked" xml:space="preserve"><value>已存的密码被主密码锁着,没有重连。解锁(状态栏的锁形图标)后再重连。</value></data>
   <data name="MasterPassword_AutoReconnectLocked" xml:space="preserve"><value>已锁定:自动重连不会弹出解锁框。解锁(状态栏的锁形图标)后会自动重试一次,也可以按回车或 Ctrl+R 重连。</value></data>
@@ -11147,5 +10919,53 @@ Windows 填 exe 完整路径或命令名(如 notepad);Linux 填命令名(如 ged
   </data>
   <data name="AppWindowTitleFormat" xml:space="preserve">
     <value>{0} - {1}</value>
+  </data>
+  <data name="Workbench_Session" xml:space="preserve">
+    <value>会话</value>
+  </data>
+  <data name="Workbench_Edit" xml:space="preserve">
+    <value>编辑</value>
+  </data>
+  <data name="Workbench_View" xml:space="preserve">
+    <value>视图</value>
+  </data>
+  <data name="Workbench_Terminal" xml:space="preserve">
+    <value>终端</value>
+  </data>
+  <data name="Workbench_Tools" xml:space="preserve">
+    <value>工具</value>
+  </data>
+  <data name="Workbench_Window" xml:space="preserve">
+    <value>窗口</value>
+  </data>
+  <data name="Workbench_Help" xml:space="preserve">
+    <value>帮助</value>
+  </data>
+  <data name="Workbench_Save" xml:space="preserve">
+    <value>保存当前布局</value>
+  </data>
+  <data name="Workbench_Reset" xml:space="preserve">
+    <value>复位默认布局</value>
+  </data>
+  <data name="Workbench_Words" xml:space="preserve">
+    <value>单词着色器</value>
+  </data>
+  <data name="Workbench_EmptyColors" xml:space="preserve">
+    <value>这个连接还没有着色记录</value>
+  </data>
+  <data name="Workbench_EmptyConnections" xml:space="preserve">
+    <value>没有已保存的终端连接</value>
+  </data>
+  <data name="Workbench_ColorError" xml:space="preserve">
+    <value>无法读取或保存着色记录。</value>
+  </data>
+  <data name="Workbench_Float" xml:space="preserve">
+    <value>浮动</value>
+  </data>
+  <data name="Workbench_Dock" xml:space="preserve">
+    <value>停靠</value>
+  </data>
+  <data name="Workbench_AutoHide" xml:space="preserve">
+    <value>自动隐藏</value>
   </data>
 </root>

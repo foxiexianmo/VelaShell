@@ -1977,159 +1977,6 @@
   <data name="DiagSvc_WaitFix" xml:space="preserve">
     <value>等待修復後重試</value>
   </data>
-  <data name="LayoutTemplate_Title" xml:space="preserve">
-    <value>版面配置範本</value>
-  </data>
-  <data name="LayoutTemplate_SaveCurrent" xml:space="preserve">
-    <value>將目前的版面配置存為範本</value>
-  </data>
-  <data name="LayoutTemplate_Manage" xml:space="preserve">
-    <value>管理版面配置範本</value>
-  </data>
-  <data name="LayoutTemplate_None" xml:space="preserve">
-    <value>還沒有版面配置範本</value>
-  </data>
-  <data name="LayoutTemplate_ManageHint" xml:space="preserve">
-    <value>把分頁與分割窗格排好後存成範本,下次一鍵照原樣開啟這一組連線。範本只參照已儲存的連線,不含密碼。</value>
-  </data>
-  <data name="LayoutTemplate_EnterToOpen" xml:space="preserve">
-    <value>Enter 開啟</value>
-  </data>
-  <data name="LayoutTemplate_Summary" xml:space="preserve">
-    <value>{0} 個分頁 · {1} 個窗格</value>
-  </data>
-  <data name="LayoutTemplate_Open" xml:space="preserve">
-    <value>開啟這套版面配置</value>
-  </data>
-  <data name="LayoutTemplate_SaveTitle" xml:space="preserve">
-    <value>儲存版面配置範本</value>
-  </data>
-  <data name="LayoutTemplate_NamePrompt" xml:space="preserve">
-    <value>範本名稱:</value>
-  </data>
-  <data name="LayoutTemplate_DefaultName" xml:space="preserve">
-    <value>版面配置 {0}</value>
-  </data>
-  <data name="LayoutTemplate_ReplaceTitle" xml:space="preserve">
-    <value>取代版面配置範本</value>
-  </data>
-  <data name="LayoutTemplate_ReplaceMessage" xml:space="preserve">
-    <value>已經有一個叫「{0}」的版面配置範本了,要用目前的版面配置取代它嗎?</value>
-  </data>
-  <data name="LayoutTemplate_Replace" xml:space="preserve">
-    <value>取代</value>
-  </data>
-  <data name="LayoutTemplate_NameTaken" xml:space="preserve">
-    <value>已經有一個叫「{0}」的版面配置範本了,換個名字吧。</value>
-  </data>
-  <data name="LayoutTemplate_Saved" xml:space="preserve">
-    <value>已儲存版面配置範本「{0}」:{1} 個分頁,{2} 個窗格。</value>
-  </data>
-  <data name="LayoutTemplate_SavedPartially" xml:space="preserve">
-    <value>已儲存版面配置範本「{0}」。{1} 個分頁沒有存進去(外掛面板、沒儲存過的臨時連線無法重新開啟):{2}</value>
-  </data>
-  <data name="LayoutTemplate_NothingToSave" xml:space="preserve">
-    <value>目前的版面配置裡沒有能存進範本的分頁:只有已儲存的連線與本機終端機能重新開啟。</value>
-  </data>
-  <data name="LayoutTemplate_SaveFailed" xml:space="preserve">
-    <value>版面配置範本沒有儲存成功:{0}</value>
-  </data>
-  <data name="LayoutTemplate_DeleteFailed" xml:space="preserve">
-    <value>版面配置範本沒有刪除成功:{0}</value>
-  </data>
-  <data name="LayoutTemplate_Overwrite" xml:space="preserve">
-    <value>以目前的版面配置覆寫</value>
-  </data>
-  <data name="LayoutTemplate_OverwriteTitle" xml:space="preserve">
-    <value>覆寫版面配置範本</value>
-  </data>
-  <data name="LayoutTemplate_OverwriteMessage" xml:space="preserve">
-    <value>用目前的分割窗格與分頁覆寫「{0}」?原本儲存的排列會被取代。</value>
-  </data>
-  <data name="LayoutTemplate_RenameTitle" xml:space="preserve">
-    <value>重新命名版面配置範本</value>
-  </data>
-  <data name="LayoutTemplate_DeleteTitle" xml:space="preserve">
-    <value>刪除版面配置範本</value>
-  </data>
-  <data name="LayoutTemplate_DeleteMessage" xml:space="preserve">
-    <value>刪除版面配置範本「{0}」?只刪除範本本身,它參照的連線不受影響。</value>
-  </data>
-  <data name="LayoutTemplate_OpenSkipped" xml:space="preserve">
-    <value>版面配置範本「{0}」裡有 {1} 個分頁打不開,已略過:{2}</value>
-  </data>
-  <data name="LayoutTemplate_NothingToOpen" xml:space="preserve">
-    <value>版面配置範本「{0}」裡的分頁都打不開了(連線已刪除,或本機沒有對應的 shell)。</value>
-  </data>
-  <data name="LayoutTemplate_MissingProfile" xml:space="preserve">
-    <value>{0}(連線已刪除)</value>
-  </data>
-  <data name="LayoutTemplate_MissingShell" xml:space="preserve">
-    <value>{0}(本機沒有這個 shell)</value>
-  </data>
-  <data name="LayoutTemplate_MissingUnsupported" xml:space="preserve">
-    <value>{0}(此版本不支援)</value>
-  </data>
-  <data name="LayoutTemplate_ListSeparator" xml:space="preserve">
-    <value>、</value>
-  </data>
-  <data name="LayoutTemplate_Untitled" xml:space="preserve">
-    <value>未命名分頁</value>
-  </data>
-  <data name="LayoutTemplate_Export" xml:space="preserve">
-    <value>匯出</value>
-  </data>
-  <data name="LayoutTemplate_Import" xml:space="preserve">
-    <value>匯入</value>
-  </data>
-  <data name="LayoutTemplate_ExportDialogTitle" xml:space="preserve">
-    <value>匯出版面配置範本</value>
-  </data>
-  <data name="LayoutTemplate_ImportDialogTitle" xml:space="preserve">
-    <value>匯入版面配置範本</value>
-  </data>
-  <data name="LayoutTemplate_FileType" xml:space="preserve">
-    <value>VelaShell 版面配置範本</value>
-  </data>
-  <data name="LayoutTemplate_NothingToExport" xml:space="preserve">
-    <value>還沒有可匯出的版面配置範本。</value>
-  </data>
-  <data name="LayoutTemplate_Exported" xml:space="preserve">
-    <value>已匯出 {0} 個版面配置範本到 {1}。檔案裡只有連線設定的 Id 與開啟方式,不含密碼。</value>
-  </data>
-  <data name="LayoutTemplate_ExportFailed" xml:space="preserve">
-    <value>版面配置範本沒有匯出成功:{0}</value>
-  </data>
-  <data name="LayoutTemplate_ImportFailed" xml:space="preserve">
-    <value>檔案讀取失敗:{0}</value>
-  </data>
-  <data name="LayoutTemplate_ImportInvalid" xml:space="preserve">
-    <value>這不是 VelaShell 的版面配置範本檔案。</value>
-  </data>
-  <data name="LayoutTemplate_ImportEmpty" xml:space="preserve">
-    <value>檔案裡沒有可用的版面配置範本。</value>
-  </data>
-  <data name="LayoutTemplate_ImportConflictTitle" xml:space="preserve">
-    <value>有範本已經存在</value>
-  </data>
-  <data name="LayoutTemplate_ImportConflictMessage" xml:space="preserve">
-    <value>檔案裡有 {0} 個範本與本機已有的是同一個或同名:{1}。取代本機的,還是另存為新範本、兩份都留?</value>
-  </data>
-  <data name="LayoutTemplate_ImportReplace" xml:space="preserve">
-    <value>取代</value>
-  </data>
-  <data name="LayoutTemplate_ImportKeepBoth" xml:space="preserve">
-    <value>另存為新範本</value>
-  </data>
-  <data name="LayoutTemplate_Imported" xml:space="preserve">
-    <value>已匯入 {0} 個版面配置範本。</value>
-  </data>
-  <data name="LayoutTemplate_ImportedMissing" xml:space="preserve">
-    <value>已匯入 {0} 個版面配置範本;其中 {1} 個引用的連線本機沒有,開啟時會略過那些分頁。</value>
-  </data>
-  <data name="LayoutTemplate_CopyName" xml:space="preserve">
-    <value>{0} ({1})</value>
-  </data>
   <data name="Dock_AllTabs" xml:space="preserve">
     <value>所有分頁</value>
   </data>
@@ -2358,15 +2205,6 @@
   </data>
   <data name="Menu_AiAssistantTip" xml:space="preserve">
     <value>VelaShell Copilot</value>
-  </data>
-  <data name="Menu_CommandPaletteTip" xml:space="preserve">
-    <value>命令面板 (Ctrl+P)</value>
-  </data>
-  <data name="Menu_SearchTerminalTip" xml:space="preserve">
-    <value>終端機搜尋 (Ctrl+F)</value>
-  </data>
-  <data name="Menu_TunnelTip" xml:space="preserve">
-    <value>隧道 (Ctrl+Shift+T)</value>
   </data>
   <data name="Monitor_Kernel" xml:space="preserve">
     <value>核心</value>
@@ -3496,15 +3334,6 @@
   <data name="SetAppear_SelectionColorDesc" xml:space="preserve">
     <value>// 終端機文字選取時的背景色彩</value>
   </data>
-  <data name="SetAppear_SidebarLeft" xml:space="preserve">
-    <value>左側</value>
-  </data>
-  <data name="SetAppear_SidebarPosition" xml:space="preserve">
-    <value>側邊欄位置</value>
-  </data>
-  <data name="SetAppear_SidebarPositionDesc" xml:space="preserve">
-    <value>// 側邊欄顯示在視窗左側或右側</value>
-  </data>
   <data name="SetAppear_TabBarPosition" xml:space="preserve">
     <value>分頁列位置</value>
   </data>
@@ -3513,9 +3342,6 @@
   </data>
   <data name="SetAppear_MultiRowTabsDesc" xml:space="preserve">
     <value>// 分頁一列放不下時換到下一列,而不是縮窄後橫向捲動。分頁右鍵選單裡也能切換</value>
-  </data>
-  <data name="SetAppear_SidebarRight" xml:space="preserve">
-    <value>右側</value>
   </data>
   <data name="SetAppear_Subtitle" xml:space="preserve">
     <value>// 自訂應用程式的視覺風格</value>
@@ -3819,12 +3645,6 @@
   </data>
   <data name="SetGeneral_RestoreSessionsDesc" xml:space="preserve">
     <value>// 啟動時自動重連上次的工作階段</value>
-  </data>
-  <data name="SetGeneral_RestoreLayout" xml:space="preserve">
-    <value>依上次的分割窗格還原</value>
-  </data>
-  <data name="SetGeneral_RestoreLayoutDesc" xml:space="preserve">
-    <value>// 還原工作階段時連同分割窗格、分頁順序與固定狀態一起還原</value>
   </data>
   <data name="SetGeneral_SessionLogging" xml:space="preserve">
     <value>工作階段記錄</value>
@@ -4161,12 +3981,6 @@
   <data name="SetSnippets_NewSnippet" xml:space="preserve">
     <value>新增片段</value>
   </data>
-  <data name="SetSnippets_ShowInSidebar" xml:space="preserve">
-    <value>在左側欄顯示快速命令</value>
-  </data>
-  <data name="SetSnippets_ShowInSidebarDesc" xml:space="preserve">
-    <value>在左側欄顯示可摺疊的快速命令面板。</value>
-  </data>
   <data name="SetSnippets_Subtitle" xml:space="preserve">
     <value>// 常用命令片段,可在快速命令面板中執行</value>
   </data>
@@ -4247,12 +4061,6 @@
   </data>
   <data name="SetSync_ScopeAppSettings" xml:space="preserve">
     <value>應用程式設定</value>
-  </data>
-  <data name="SetSync_ScopeLayoutTemplates" xml:space="preserve">
-    <value>版面配置範本</value>
-  </data>
-  <data name="SetSync_ScopeLayoutTemplatesDesc" xml:space="preserve">
-    <value>// 單獨一個檔案,按範本逐個合併;範本只記連線設定的 Id,另一台裝置上要有同一批連線(隨連線設定同步)才打得開</value>
   </data>
   <data name="SetSync_ScopeProfilesDesc" xml:space="preserve">
     <value>// 伺服器連線、分組與連接埠轉送隧道;本機獨有的連線不會被雲端刪除</value>
@@ -5119,9 +4927,6 @@ Windows 填 exe 完整路徑或命令名稱(如 notepad);Linux 填命令名稱(�
   <data name="Sidebar_RefreshRecent" xml:space="preserve">
     <value>重新整理最近連線</value>
   </data>
-  <data name="Sidebar_ToggleSection" xml:space="preserve">
-    <value>摺疊或展開此區域</value>
-  </data>
   <data name="Svc_Active" xml:space="preserve">
     <value>活躍</value>
   </data>
@@ -5236,18 +5041,6 @@ Windows 填 exe 完整路徑或命令名稱(如 notepad);Linux 填命令名稱(�
   <data name="SyncSvc_GistNotFound" xml:space="preserve">
     <value>Gist 不存在或權杖無權存取(請檢查 Gist Id 與權杖帳號)。</value>
   </data>
-  <data name="SyncSvc_LayoutsFailed" xml:space="preserve">
-    <value>(版面配置範本這次沒有同步:{0})</value>
-  </data>
-  <data name="SyncSvc_LayoutsLocked" xml:space="preserve">
-    <value>(版面配置範本這次略過:雲端那份是端對端加密的,本裝置沒設口令或口令不同)</value>
-  </data>
-  <data name="SyncSvc_LayoutsNewer" xml:space="preserve">
-    <value>(版面配置範本這次略過:雲端那份是更新版本的 VelaShell 寫的,本裝置升級之後才能同步)</value>
-  </data>
-  <data name="SyncSvc_LayoutsPushed" xml:space="preserve">
-    <value>(本機的版面配置範本改動也一併推上了雲端)</value>
-  </data>
   <data name="SyncSvc_MissingPayload" xml:space="preserve">
     <value>雲端資料缺少載荷。</value>
   </data>
@@ -5320,9 +5113,6 @@ Windows 填 exe 完整路徑或命令名稱(如 notepad);Linux 填命令名稱(�
   <data name="Transfer_CancelItemTip" xml:space="preserve">
     <value>取消這一項(這一批其餘照傳)</value>
   </data>
-  <data name="Transfer_CollapseTip" xml:space="preserve">
-    <value>收起(任務繼續於背景執行)</value>
-  </data>
   <data name="Transfer_Title" xml:space="preserve">
     <value>傳輸</value>
   </data>
@@ -5370,9 +5160,6 @@ Windows 填 exe 完整路徑或命令名稱(如 notepad);Linux 填命令名稱(�
   </data>
   <data name="Tunnel_AliasPlaceholder" xml:space="preserve">
     <value>MongoDB 轉發</value>
-  </data>
-  <data name="Tunnel_ClosePanel" xml:space="preserve">
-    <value>關閉面板</value>
   </data>
   <data name="Tunnel_DeleteTip" xml:space="preserve">
     <value>刪除隧道</value>
@@ -5758,9 +5545,6 @@ Windows 填 exe 完整路徑或命令名稱(如 notepad);Linux 填命令名稱(�
   <data name="Msg_TunnelAutoStartRetried" xml:space="preserve">
     <value>隧道「{0}」（{1}）已建立。</value>
   </data>
-  <data name="Notify_Title" xml:space="preserve">
-    <value>訊息</value>
-  </data>
   <data name="Notify_Empty" xml:space="preserve">
     <value>暫無訊息</value>
   </data>
@@ -5778,9 +5562,6 @@ Windows 填 exe 完整路徑或命令名稱(如 notepad);Linux 填命令名稱(�
   </data>
   <data name="Notify_ClearAll" xml:space="preserve">
     <value>清空全部訊息</value>
-  </data>
-  <data name="Notify_Close" xml:space="preserve">
-    <value>關閉</value>
   </data>
   <data name="Notify_Remove" xml:space="preserve">
     <value>刪除這則訊息</value>
@@ -6234,9 +6015,6 @@ Windows 填 exe 完整路徑或命令名稱(如 notepad);Linux 填命令名稱(�
   </data>
   <data name="Cmd_ProcessManager" xml:space="preserve">
     <value>工作管理員</value>
-  </data>
-  <data name="Menu_ProcessManagerTip" xml:space="preserve">
-    <value>目前 SSH 工作階段的工作管理員</value>
   </data>
   <data name="Proc_TitleFormat" xml:space="preserve">
     <value>{0} — 工作管理員</value>
@@ -9942,9 +9720,6 @@ Windows 填 exe 完整路徑或命令名稱(如 notepad);Linux 填命令名稱(�
   <data name="SetSnippets_MultilineHint" xml:space="preserve">
     <value>// 多行命令使用括號貼上；目標未啟用時可能立即逐行執行，是否詢問沿用多行貼上確認設定。</value>
   </data>
-  <data name="Sidebar_More" xml:space="preserve">
-    <value>更多</value>
-  </data>
   <data name="Tree_ImportFile" xml:space="preserve">
     <value>匯入連線檔案</value>
   </data>
@@ -10624,9 +10399,6 @@ Windows 填 exe 完整路徑或命令名稱(如 notepad);Linux 填命令名稱(�
   <data name="Relay_CacheFailed" xml:space="preserve">
     <value>無法存取本機傳輸快取。請檢查磁碟剩餘空間及暫存目錄權限後重試。</value>
   </data>
-  <data name="AiRegion_Pin" xml:space="preserve"><value>固定 / 自動隱藏 VelaShell Copilot</value></data>
-  <data name="AiRegion_Collapse" xml:space="preserve"><value>摺疊 VelaShell Copilot（保留對話）</value></data>
-  <data name="AiRegion_Hide" xml:space="preserve"><value>隱藏 VelaShell Copilot</value></data>
   <data name="MasterPassword_ConnectWhileLocked" xml:space="preserve"><value>已儲存的密碼被主密碼鎖著,這次沒有解鎖:請在登入框裡手動輸入,這次輸入的密碼不會儲存。</value></data>
   <data name="MasterPassword_ReconnectLocked" xml:space="preserve"><value>已儲存的密碼被主密碼鎖著,沒有重新連線。解鎖(狀態列的鎖形圖示)後再重新連線。</value></data>
   <data name="MasterPassword_AutoReconnectLocked" xml:space="preserve"><value>已鎖定:自動重新連線不會彈出解鎖框。解鎖(狀態列的鎖形圖示)後會自動重試一次,也可以按 Enter 或 Ctrl+R 重新連線。</value></data>
@@ -11147,5 +10919,53 @@ Windows 填 exe 完整路徑或命令名稱(如 notepad);Linux 填命令名稱(�
   </data>
   <data name="AppWindowTitleFormat" xml:space="preserve">
     <value>{0} - {1}</value>
+  </data>
+  <data name="Workbench_Session" xml:space="preserve">
+    <value>工作階段</value>
+  </data>
+  <data name="Workbench_Edit" xml:space="preserve">
+    <value>編輯</value>
+  </data>
+  <data name="Workbench_View" xml:space="preserve">
+    <value>檢視</value>
+  </data>
+  <data name="Workbench_Terminal" xml:space="preserve">
+    <value>終端機</value>
+  </data>
+  <data name="Workbench_Tools" xml:space="preserve">
+    <value>工具</value>
+  </data>
+  <data name="Workbench_Window" xml:space="preserve">
+    <value>視窗</value>
+  </data>
+  <data name="Workbench_Help" xml:space="preserve">
+    <value>說明</value>
+  </data>
+  <data name="Workbench_Save" xml:space="preserve">
+    <value>儲存目前配置</value>
+  </data>
+  <data name="Workbench_Reset" xml:space="preserve">
+    <value>重設預設版面配置</value>
+  </data>
+  <data name="Workbench_Words" xml:space="preserve">
+    <value>單字著色器</value>
+  </data>
+  <data name="Workbench_EmptyColors" xml:space="preserve">
+    <value>此連線尚無著色記錄</value>
+  </data>
+  <data name="Workbench_EmptyConnections" xml:space="preserve">
+    <value>沒有已儲存的終端機連線</value>
+  </data>
+  <data name="Workbench_ColorError" xml:space="preserve">
+    <value>無法讀取或儲存著色記錄。</value>
+  </data>
+  <data name="Workbench_Float" xml:space="preserve">
+    <value>浮動</value>
+  </data>
+  <data name="Workbench_Dock" xml:space="preserve">
+    <value>停駐</value>
+  </data>
+  <data name="Workbench_AutoHide" xml:space="preserve">
+    <value>自動隱藏</value>
   </data>
 </root>

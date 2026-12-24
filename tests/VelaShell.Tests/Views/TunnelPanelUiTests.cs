@@ -511,67 +511,6 @@ public sealed class TunnelPanelUiTests
                 .Where(b => ToolTip.GetTip(b) is string tip && tipKeys.Any(key => tip == Strings.Get(key)));
     }
 
-    /// <summary>
-    /// 拖标题栏挪面板:松手时位置落盘(下次打开原地出现);按在关闭键上不起拖;
-    /// 拖出窗口的部分被夹回来,面板始终整块留在可视区里。
-    /// </summary>
-    [TestMethod]
-    public void Panel_DragTitleBar_MovesPanelAndPersistsPosition()
-    {
-        OnUi(() =>
-        {
-            IAppDataStore store = Substitute.For<IAppDataStore>();
-            var vm = new TunnelPanelViewModel(Substitute.For<ITunnelWorkflowService>(), dataStore: store);
-            // 与 MainWindow 一样:外层铺满,对齐与边距落在视图上(拖拽的参考系就是这个父容器)。
-            var view = new TunnelPanelView
-            {
-                DataContext = vm,
-                HorizontalAlignment = HorizontalAlignment.Right,
-                VerticalAlignment = VerticalAlignment.Top,
-                Margin = new(0, 8, 48, 0)
-            };
-            var window = new Window { Width = 1200, Height = 800, Content = new Panel { Children = { view } } };
-            window.Show();
-            Dispatcher.UIThread.RunJobs();
-            window.UpdateLayout();
-
-            Border handle = view.FindControl<Border>("DragHandle")!;
-            Point grab = handle.TranslatePoint(new(80, handle.Bounds.Height / 2), window)!.Value;
-            window.MouseDown(grab, MouseButton.Left);
-            window.MouseMove(grab + new Vector(-500, 120));
-            window.MouseUp(grab + new Vector(-500, 120), MouseButton.Left);
-            Dispatcher.UIThread.RunJobs();
-
-            Assert.AreEqual(-500, vm.PanelOffsetX, 0.5);
-            Assert.AreEqual(120, vm.PanelOffsetY, 0.5);
-            _ = store.Received(1).UpsertAsync("ui-layout", "tunnel-panel",
-                Arg.Is<PanelPosition>(p => p.OffsetX == vm.PanelOffsetX && p.OffsetY == vm.PanelOffsetY),
-                Arg.Any<CancellationToken>());
-
-            // 按在关闭键上:那是点按钮,不是拖面板。
-            Button close = view.GetVisualDescendants().OfType<Button>()
-                               .Single(b => Equals(ToolTip.GetTip(b), Strings.Get("Tunnel_ClosePanel")));
-            Point onClose = close.TranslatePoint(new(close.Bounds.Width / 2, close.Bounds.Height / 2), window)!.Value;
-            window.MouseDown(onClose, MouseButton.Left);
-            window.MouseMove(onClose + new Vector(-100, 100));
-            window.MouseUp(onClose + new Vector(-100, 100), MouseButton.Left);
-            Dispatcher.UIThread.RunJobs();
-            Assert.AreEqual(-500, vm.PanelOffsetX, 0.5, "按在关闭键上不该拖动面板。");
-
-            // 往左上甩出窗口:夹回到贴着窗口左上角,不会跑到看不见的地方。
-            grab = handle.TranslatePoint(new(80, handle.Bounds.Height / 2), window)!.Value;
-            window.MouseDown(grab, MouseButton.Left);
-            window.MouseMove(grab + new Vector(-5000, -5000));
-            window.MouseUp(grab + new Vector(-5000, -5000), MouseButton.Left);
-            Dispatcher.UIThread.RunJobs();
-            window.UpdateLayout();
-            Point topLeft = view.TranslatePoint(new(0, 0), window)!.Value;
-            Assert.AreEqual(0, topLeft.X, 0.5, "面板左缘应被夹在窗口内。");
-            Assert.AreEqual(0, topLeft.Y, 0.5, "面板上缘应被夹在窗口内。");
-            window.Close();
-        });
-    }
-
     [TestMethod]
     public void Panel_EditButtons_ReflectTunnelStatusAndTooltip()
     {

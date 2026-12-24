@@ -234,12 +234,11 @@ view — a literal does not follow the setting.
 ### 4.1 Window Structure
 
 ```
-TitleBar (28px, bg-sidebar)
-├── Sidebar (260px, bg-sidebar)  ‖  RightArea
-│   ├── Toolbar (36px)           │   ├── TabBar (36px, bg-page)
-│   ├── SessionTree (fill)       │   ├── Terminal (fill, bg-terminal)
-│   ├── QuickConnect (320px)     │   ├── FileBrowser (220px default, collapsible)
-│   └── UserBar (40px)           │   └── BroadcastBar (optional)
+Menu and window controls (28px, bg-sidebar)
+ToolWorkspace (Dock.Avalonia, 4px margin)
+├── Explorer                     │   Document area (VelaDock)
+│                                │   ├── Terminal, file and plugin tabs
+└── Quick Commands / Recent      │   └── SSH file browser when visible
 StatusBar (24px, bg-sidebar)
 ```
 
@@ -247,10 +246,10 @@ StatusBar (24px, bg-sidebar)
 
 | Element | Height | Notes |
 |---|---|---|
-| Title bar | 28px | Every window: main window, standalone windows and dialogs (`Border.window-titlebar`, height set once in `Themes/WindowChrome.axaml`). Exceptions (no title bar, header stays 48px): the settings window, whose top-left strip is the navigation header (drag area, no window buttons); and the message dialog (notice / confirm / prompt), which has no close button — it closes from its button bar or Esc. Main window `bg-sidebar`, bottom 1px `VelaBorderPrimary`; window buttons are 27×27 squares (side = bar − 1px border). Dialogs use the same bar as the standalone windows (the recording player): a 15px Lucide icon in `VelaAccent` followed by a 13px SemiBold title at the left and a 27×27 close square flush with the top-right corner (not tagged `window-caption`, so macOS keeps it; a fixed-size dialog gets no maximize) — never the old 48px header's 16px filled icon, 14px title and rounded 24×24 ×. Every window whose buttons sit flush in the corner sets `ClipToBounds="True"` on its card, so the square hover fill follows the card's rounded corner instead of poking out of it (`WindowChromeCoverageTests` scans for it). Window-level actions sit in the title bar's action group, just left of the window buttons: icon-only `VelaTitleActionButtonTheme` buttons (24×22, 12px icon in `VelaTextMuted`, `VelaAccent` while a toggle is on), each with a tooltip and an automation name — the same group as the main window's global icons (the recording player's export / refresh / clean-up / auto-record, the resource monitor's pause, the remote editor's save, the diagnostics window's export report / re-run). An icon that stands in for a call to action which used to be a solid accent button lights up in `VelaAccent` while the action is due (the editor's save while there are unsaved changes). A status badge that names what the window is looking at (the resource monitor's host) may sit in front of them, no taller than the bar. Only a subtitle goes in a row below the title bar. On macOS windows with traffic lights take the system title bar height (28pt today) so the lights share its centre line |
+| Title bar | 28px | Every window: main window, standalone windows and dialogs (`Border.window-titlebar`, height set once in `Themes/WindowChrome.axaml`). Exceptions (no title bar, header stays 48px): the settings window, whose top-left strip is the navigation header (drag area, no window buttons); and the message dialog (notice / confirm / prompt), which has no close button — it closes from its button bar or Esc. Main window `bg-sidebar`, bottom 1px `VelaBorderPrimary`; window buttons are 27×27 squares (side = bar − 1px border). Dialogs use the same bar as the standalone windows (the recording player): a 15px Lucide icon in `VelaAccent` followed by a 13px SemiBold title at the left and a 27×27 close square flush with the top-right corner (not tagged `window-caption`, so macOS keeps it; a fixed-size dialog gets no maximize) — never the old 48px header's 16px filled icon, 14px title and rounded 24×24 ×. Every window whose buttons sit flush in the corner sets `ClipToBounds="True"` on its card, so the square hover fill follows the card's rounded corner instead of poking out of it (`WindowChromeCoverageTests` scans for it). Window-level actions sit in the title bar's action group, just left of the window buttons: icon-only `VelaTitleActionButtonTheme` buttons (24×22, 12px icon in `VelaTextMuted`, `VelaAccent` while a toggle is on), each with a tooltip and an automation name — use this group for standalone window actions (the recording player's export / refresh / clean-up / auto-record, the resource monitor's pause, the remote editor's save, the diagnostics window's export report / re-run). An icon that stands in for a call to action which used to be a solid accent button lights up in `VelaAccent` while the action is due (the editor's save while there are unsaved changes). A status badge that names what the window is looking at (the resource monitor's host) may sit in front of them, no taller than the bar. Only a subtitle goes in a row below the title bar. On macOS windows with traffic lights take the system title bar height (28pt today) so the lights share its centre line |
 | Tab bar | 36px | `bg-page`, contains 32px tab items. A horizontal strip sits above its pane, or below it when *Tab bar position* is Bottom (every pane at once; the 1px separator stays between strip and content, and the active line stays on the tab's top edge, which then faces the content). A pane whose tabs were moved to the left / right from the tab menu keeps that side. With *Show Tabs in Multiple Rows* on, every extra row adds 35px (rows are 35px tall, the 1px separator stays on the content side of the rows) |
 | Tab item | 32px | Active: `VelaTabActiveBg` + 2px top accent; inactive: `VelaTabInactiveBg`. Width follows the title; when one row is too narrow the widest tabs shrink first (title ellipsis, icons and the end button untouched) down to 120px, then the strip scrolls. A pinned tab sorts first and shows a pin (click = unpin) where the close `x` would be |
-| Toolbar | 36px | Sidebar toolbar, file browser header |
+| Toolbar | 36px | File browser header |
 | Column header | 26px | `VelaBgSurface`, bottom 1px `VelaBorderPrimary` |
 | Search / filter box | 28px | One height for every search or filter box outside dialog forms: the explorer filter and the quick-command search in the sidebar (`VelaFontSize10`), the task manager / trace route / audit log search and the field rows of the remote-search and directory-sync windows (`VelaFontSize11`). Settings pages and the tunnel panel use 30px inputs, dialog forms 32px. ⚠️ Fluent gives `TextBox`, `ComboBox`, `CheckBox`, `RadioButton` and friends `MinHeight="32"`, and `MinHeight` beats `Height`: a lone `Height` below 32 renders at 32 — always set `MinHeight` with it (the path editors' 22px uses `MinHeight="0"`). `InputMinHeightTests` scans for a missing one |
 | File row | 28px | `padding:[0,14]`, bottom 1px `VelaBorderPrimary` |
@@ -258,7 +257,7 @@ StatusBar (24px, bg-sidebar)
 | Session host row | 28px | `padding:[0,12,0,36]` (child indent) or `[0,12]` (root) |
 | Terminal info bar | 28px | Below tab bar |
 | Status bar | 24px | `bg-sidebar`, top 1px `VelaBorderPrimary` |
-| Sidebar user bar | 40px | Top 1px `VelaBorderPrimary` |
+| Docked tool header | 23px | Truncated title, dotted drag grip, menu, pin and close. A 2px accent line identifies the active group. Tool tabs sit below the content. |
 
 ### 4.3 Padding & Gaps
 

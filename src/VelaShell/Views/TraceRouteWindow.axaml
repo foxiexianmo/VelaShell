@@ -1,4 +1,4 @@
-<Window xmlns="https://github.com/avaloniaui"
+<viewshell:DockToolView xmlns:viewshell="using:VelaShell.Views" xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
@@ -10,16 +10,12 @@
         mc:Ignorable="d" d:DesignWidth="940" d:DesignHeight="520"
         x:Class="VelaShell.Views.TraceRouteWindow"
         x:DataType="vm:TraceRouteViewModel"
-        Icon="/Assets/velashell.ico"
-        Title="{loc:Localize Trace_Title}"
-        Width="956" Height="536"
-        MinWidth="836" MinHeight="376"
-        WindowStartupLocation="CenterOwner">
+        ClipToBounds="True">
 
   <!-- 链路追踪窗口。窗体规格与任务管理器完全一致:按平台的卡片外框(见 WindowChrome)+ 自绘缩放
        抓取区;贴角的标题栏/状态栏跟着圆角,否则方角背景会把外框描边遮出四个缺口。 -->
 
-  <Window.Styles>
+  <UserControl.Styles>
     <Style Selector="TextBlock.col">
       <Setter Property="Foreground" Value="{DynamicResource VelaTextMuted}" />
       <Setter Property="FontSize" Value="{DynamicResource VelaFontSize10}" />
@@ -38,47 +34,14 @@
       <Setter Property="Foreground" Value="{DynamicResource VelaTextPrimary}" />
       <Setter Property="TextTrimming" Value="CharacterEllipsis" />
     </Style>
-  </Window.Styles>
+  </UserControl.Styles>
 
   <Panel>
-  <Border x:Name="RootCard" Classes="window-card"
+  <Border x:Name="RootCard"
  ClipToBounds="True"
           Background="{DynamicResource VelaBgPage}"
           BorderBrush="{DynamicResource VelaBorderSecondary}">
     <Grid RowDefinitions="Auto,Auto,*,26">
-
-      <!-- 标题栏 -->
-      <Border x:Name="TitleBarStrip" Grid.Row="0"
-              Background="{DynamicResource VelaBgSurface}"
-              BorderBrush="{DynamicResource VelaBorderSecondary}"
-              BorderThickness="0,0,0,1"
-              Classes="window-card-top window-titlebar"
-              PointerPressed="Header_PointerPressed">
-        <Grid ColumnDefinitions="*,Auto" Margin="12,0,0,0">
-          <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-            <Panel Classes="traffic-light-spacer" />
-            <pc:LucideIcon Width="14" Height="14" Data="{StaticResource Icon.map-pinned}"
-                           Foreground="{DynamicResource VelaAccent}" VerticalAlignment="Center" />
-            <TextBlock Text="{Binding SessionLabel}"
-                       Foreground="{DynamicResource VelaTextPrimary}"
-                       FontSize="{DynamicResource VelaFontSize12}" FontWeight="SemiBold" VerticalAlignment="Center" />
-          </StackPanel>
-          <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Top">
-            <Button Classes="caption window-caption" Click="Minimize_Click">
-              <pc:LucideIcon Width="12" Height="12" Data="{StaticResource Icon.minus}"
-                             Foreground="{DynamicResource VelaTextSecondary}" />
-            </Button>
-            <Button x:Name="MaximizeButton" Classes="caption window-caption" Click="Maximize_Click">
-              <pc:LucideIcon Width="10" Height="10" Data="{StaticResource Icon.square}"
-                             Foreground="{DynamicResource VelaTextSecondary}" />
-            </Button>
-            <Button Classes="caption caption-close window-caption" Click="Close_Click">
-              <pc:LucideIcon Width="12" Height="12" Data="{StaticResource Icon.x}"
-                             Foreground="{DynamicResource VelaTextSecondary}" />
-            </Button>
-          </StackPanel>
-        </Grid>
-      </Border>
 
       <!-- 工具栏 -->
       <Border Grid.Row="1"
@@ -249,16 +212,5 @@
       </Border>
     </Grid>
   </Border>
-
-  <Panel x:Name="ResizeGrips" ZIndex="200">
-    <Border Tag="North" Height="16" VerticalAlignment="Top" Margin="22,0" Background="Transparent" Cursor="TopSide" PointerPressed="ResizeEdge_PointerPressed" />
-    <Border Tag="South" Height="16" VerticalAlignment="Bottom" Margin="22,0" Background="Transparent" Cursor="BottomSide" PointerPressed="ResizeEdge_PointerPressed" />
-    <Border Tag="West" Width="16" HorizontalAlignment="Left" Margin="0,22" Background="Transparent" Cursor="LeftSide" PointerPressed="ResizeEdge_PointerPressed" />
-    <Border Tag="East" Width="16" HorizontalAlignment="Right" Margin="0,22" Background="Transparent" Cursor="RightSide" PointerPressed="ResizeEdge_PointerPressed" />
-    <Border Tag="NorthWest" Width="22" Height="22" HorizontalAlignment="Left" VerticalAlignment="Top" Background="Transparent" Cursor="TopLeftCorner" PointerPressed="ResizeEdge_PointerPressed" />
-    <Border Tag="NorthEast" Width="22" Height="22" HorizontalAlignment="Right" VerticalAlignment="Top" Background="Transparent" Cursor="TopRightCorner" PointerPressed="ResizeEdge_PointerPressed" />
-    <Border Tag="SouthWest" Width="22" Height="22" HorizontalAlignment="Left" VerticalAlignment="Bottom" Background="Transparent" Cursor="BottomLeftCorner" PointerPressed="ResizeEdge_PointerPressed" />
-    <Border Tag="SouthEast" Width="22" Height="22" HorizontalAlignment="Right" VerticalAlignment="Bottom" Background="Transparent" Cursor="BottomRightCorner" PointerPressed="ResizeEdge_PointerPressed" />
   </Panel>
-  </Panel>
-</Window>
+</viewshell:DockToolView>

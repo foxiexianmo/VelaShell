@@ -7,7 +7,7 @@
 
 This manual is for users managing servers, working in terminals, and transferring files with VelaShell. It does not cover building the application, developing plugins, or deploying servers. The content was checked against the current workspace source code and locally available official documentation on **2026-10-20**. It is not an all-platform acceptance-test report. Your operating system, distribution package, server permissions, installed plugins, and customized shortcuts affect which features are available.
 
-- Menu paths use English interface terminology. Some title-bar actions are icon-only: hover to read their tooltips. If you cannot find an action, search for it in the **Command Palette, `Ctrl+P`**.
+- Menu paths use English interface terminology. You can also search by name in the Command Palette (Ctrl+P).
 - A **connection profile** is saved host information in Explorer; a **session** is an actual connection; a **tab** hosts a terminal or file document. Editing a profile generally does not change an established session. Reconnect to use new connection parameters.
 - **SSH, SFTP, and FTP/FTPS are different protocols.** An SSH terminal runs an interactive shell on the server. SFTP operates on files through the SSH file subsystem. FTP/FTPS uses a separate file protocol. Opening a file pane does not mean every command runs in that directory or on that server.
 - **Read the warning before acting.** Risks are called out before synchronization with deletion, Agent forwarding, public listeners, secret exports, and AI write operations. `example.invalid`, `192.0.2.10`, `2001:db8::10`, and `demo` are placeholders; replace them with your own targets. Never put production passwords in demonstrations, screenshots, or chats.
@@ -102,9 +102,9 @@ Older servers without strict key exchange must negotiate AES-GCM in both directi
 <a id="navigation"></a>
 ## 3. Main Window and Entry-Point Reference
 
-The main window contains a title bar, Explorer, a docking document area, and a bottom status bar. Explorer is normally on the left and can be moved to the right in Appearance. The central area can host terminals and independent dual-pane file documents. Each split pane has its own tab strip.
+The menu bar sits above the terminal, file and plugin document tabs. The status bar runs along the bottom. Explorer starts at the upper left. Quick Commands and Recent Connections share the group below it. The SSH file browser opens below the terminal by default.
 
-The upper-left main-window caption and the system window title both use `VelaShell - <version>`, for example `VelaShell - 0.0.4-dev`. The version comes from the actual build and retains development/prerelease suffixes; the internal Debug plugin-compatibility placeholder is not displayed in the title.
+The main-window caption and the system window title both use `VelaShell - <version>`, for example `VelaShell - 0.0.4-dev`. The version comes from the actual build and retains development/prerelease suffixes; the internal Debug plugin-compatibility placeholder is not displayed in the title.
 
 At startup or during a refresh, the connection list in Explorer shows a “Loading sessions…” indicator. You can type in the filter while it loads. Matching connections appear when the list is ready.
 
@@ -112,25 +112,25 @@ At startup or during a refresh, the connection list in Explorer shows a “Loadi
 
 | I want to… | Preferred entry point | Prerequisite or result |
 | --- | --- | --- |
-| Add or edit a host | Explorer **+**; connection context menu **Edit** | Opens profile configuration; does not immediately alter a live session |
+| Add or edit a host | Session → New Connection; connection context menu **Edit** | Opens profile configuration; does not immediately alter a live session |
 | Connect quickly or reopen a recent target | Quick Connect / recent connections | Accepts forms such as `demo@host:22`; authentication and fingerprint checks still apply |
-| Reopen a set of machines in a saved split layout | Title-bar **Layout templates** icon; search the template name in the Command Palette | Save the arranged panes as a template first; templates refer to saved connections only, see 8.4 |
+| Save or reset tool windows | Window → Save Current Layout / Reset Default Layout | Changes save locally, see 8.4 |
 | Find an application action | Command Palette, `Ctrl+P` | Search, select with arrow keys, execute with Enter |
 | Open a local terminal | The ▾ next to a tab bar's +; **Open local terminal** on the empty workspace; **Open local terminal here** in a dual file tab's local pane; or the Command Palette (default local terminal, or one per detected shell) | Windows only; installed shells are listed; commands run locally, not on the current SSH server. PowerShell and CMD also have "(Administrator)" versions that ask for UAC each time and elevate only that tab (see 7.1) |
-| Show the SSH side file pane | `Ctrl+Shift+F` | The active session must support file services |
+| Show the SSH file tool window | `Ctrl+Shift+F` | The active session must support file services |
 | Open local/remote dual panes | A connection's file-document action or a new SFTP/FTP connection | Independent file tab with comparison, sync, and bookmark controls |
 | Copy between two servers | Ctrl-select two file connections → **Open in dual-pane SFTP** | Relayed through this computer; FTP/FTPS sources use streaming commit or full caching according to target capabilities, not server-direct transfer |
-| Manage SSH forwarding | Title-bar tunnel icon; `Ctrl+Shift+T` | Uses saved SSH profiles independently of terminal tabs |
+| Manage SSH forwarding | Tools → Tunnels; `Ctrl+Shift+T` | Uses saved SSH profiles independently of terminal tabs |
 | Find a command you ran before | `Ctrl+Shift+H`; Command Palette **Command History** | Across all terminals, with host, directory, exit code and duration; exit codes need shell integration |
-| Manage processes or monitor resources | Corresponding title-bar actions; resource metrics also from the status bar | Connected SSH session; supported remote sampling commands |
-| Trace a route | Title-bar route action / Command Palette | Probes originate locally, not from remote traceroute |
+| Manage processes or monitor resources | Tools menu; resource metrics also from the status bar | Connected SSH session; supported remote sampling commands |
+| Trace a route | Tools → Trace Route / Command Palette | Probes originate locally, not from remote traceroute |
 | See which of a batch of hosts are unreachable | Group menu **Health-Check This Group**; multi-selection menu **Health-Check N Connections**; Command Palette **Session Health Check (All Connections)** | Runs only when you start it; opens no terminal and no dialog, see 13.4 |
 | Start or stop X Server | Title-bar X Server icon | Used together with a connection's X11-forwarding setting |
 | View recordings | Settings → Security Audit → playback center | Only previously recorded sessions are available |
-| Manage quick commands | Settings → Snippets; sidebar Quick Commands panel | Organize, edit, and send snippets |
-| View notifications | Sidebar bell → Message Center | Updates, news, and security/runtime warnings |
+| Manage quick commands | Settings → Snippets; View → Quick Commands | Organize, edit, and send snippets |
+| View notifications | View → Message Center | Updates, news, and security/runtime warnings |
 | Install extensions | Plugin Manager | Install a trusted `.vpx` or obtain it through the marketplace entry |
-| Use AI | Sparkles button at the top right of the main window; or search AI in the Command Palette | AI is bundled; model access requires configuration |
+| Use AI | Plugins menu; or search AI in the Command Palette | AI is bundled; model access requires configuration |
 | Connect IM or an external Agent | Command Palette → AI collaboration integration | The opposite direction from adding MCP tool servers to the AI |
 
 **Usage:** If an icon is unavailable, first check focus and session type. An FTP tab does not provide SSH process management; a disconnected tab does not supply live resource metrics. The Command Palette executes application actions, not arbitrary remote shell input.
@@ -140,7 +140,7 @@ At startup or during a refresh, the connection list in Explorer shows a “Loadi
 
 ### 4.1 Create, Save, and Edit Profiles
 
-**Entry point:** Explorer **+**, a connection's **Edit** context-menu item, or the new-connection shortcut.
+**Entry point:** Session → New Connection, a connection's **Edit** context-menu item, or the new-connection shortcut.
 
 **Prerequisites and steps:** Choose SSH, SFTP, FTP, or a protocol supplied by an installed plugin. Enter the host, port, username, and protocol-specific fields; optionally set the name, group, tags, notes, tab icon, jump host, and initial paths. The tab icon is picked under **General → Organize**; leave it unset to follow the protocol. Besides the generic icons there is a set of brand-colored logos for operating systems, databases and clouds (35 in all: Ubuntu, CentOS, Windows, MySQL, Redis, AWS, Alibaba Cloud, Tencent Cloud and more), so you can tell at a glance what a machine runs. A connection with a picked icon shows it on its tabs and on its Explorer row. Recheck port and authentication when changing protocol: SSH private-key authentication cannot simply be applied to FTP. **Test**, **Save**, and **Connect** check, persist, and start a session respectively. Correct invalid host syntax or missing authentication material when an action is unavailable.
 
@@ -312,14 +312,13 @@ Linux/macOS currently have none of these (the ▾ and local-terminal buttons are
 - Its right-click menu has no **Sync input**, and it cannot join any sync-input channel.
 - Plugins and the AI assistant can neither read it nor type into it.
 - Only shells installed under the system folder (`C:\Windows\System32`) or `C:\Program Files` qualify, and PATH is never consulted. A Scoop pwsh in your user folder, for example, has no administrator version.
-- When **Restore split layout** or a layout template brings an administrator tab back, the tab waits at **Administrator approval required** instead of prompting for UAC at startup. Press Enter or click **Reconnect** to get the prompt.
 - Closing the tab ends its shell and every process the shell started.
 
 **Hiding the administrator entries:** turn off **Offer "Run as administrator"** in Settings → Terminal → Local terminal. To disable them across an organization, set the DWORD `DisableElevatedLocalShell=1` under `HKLM\SOFTWARE\Policies\VelaShell` (or `HKCU\…`). Every entry and the setting itself then disappear. The entries are also hidden when VelaShell itself runs as administrator, because ordinary local terminals already have administrator rights then.
 
 Like `sudo`, an administrator terminal needs your UAC approval every time. Once approved, commands in that tab change your computer with administrator rights, so check for the shield before running anything. PowerShell still loads your profile script (`$PROFILE`); if you don't want it, start another shell inside the terminal with `-NoProfile`.
 
-**Steps and result:** Type and press Enter to send a command to the active terminal. Remote commands use server permissions/resources; local commands affect your computer. Opening the SSH side file pane does not turn a local terminal into a remote one. Changing tabs does not move a running command to another machine.
+**Steps and result:** Type and press Enter to send a command to the active terminal. Remote commands use server permissions/resources; local commands affect your computer. Opening the SSH file tool window does not turn a local terminal into a remote one. Changing tabs does not move a running command to another machine.
 
 **How it works and cautions:** The VT terminal interprets text, control sequences, cursor movement, and colors; the shell interprets commands. The client is not a replacement for bash or PowerShell. Diagnose terminal parameters and remote-shell behavior separately for full-screen applications, encoding, and key problems.
 
@@ -391,9 +390,9 @@ Like `sudo`, an administrator terminal needs your UAC approval every time. Once 
 
 **Entry point and steps:** Open multiple tabs and drag one to a docking edge to split at the indicated target. Alternatively, `Ctrl+Shift+D` splits horizontally and `Ctrl+Shift+S` vertically. `Alt+arrow` moves focus between panes (with focus in a file pane, `Alt+←` / `Alt+→` go back / forward there instead); `Ctrl+Shift+X` maximizes/restores the current pane. Drag dividers to resize or double-click to equalize. Tab context menus offer tab-strip display/order options and pinning; middle-click closes unpinned tabs. The `+` at the end of each tab strip opens a new connection in that pane (the same new-connection dialog as `Ctrl+T`; the resulting tab lands in the pane whose `+` you clicked, even when another pane is empty). Tabs opened with `Ctrl+T` or from other entry points still fill an empty pane first, and otherwise land in the pane you are using.
 
-**Result and how it works:** Each pane has its own tab strip; numeric tab navigation counts within that strip. When the tabs do not fit, scroll buttons and an "All Tabs" list appear at the end of the strip; a strip moved to the left / right side gets them too, at its foot. Pinning protects against some quick-close actions; the pinned state is saved with layout templates (8.4) and with **Restore split layout**, and lasts for this run only when neither is used.
+Each pane has a tab strip. Number shortcuts apply to the current strip. Use the scroll buttons or All Tabs list at the end of the strip to reach overflow tabs. Pinning a document protects it from some close actions.
 
-**Caution:** Arbitrary floating windows created by dragging docking tabs out are not supported. To keep splits and pinned tabs for next time, use the layout templates in 8.4, or turn on **Restore split layout** under **Restore sessions** in **Settings → General** (off by default). With only **Restore sessions** on, the connections that were online at exit are reconnected one by one into a single pane: splits are not rebuilt and dual-remote file tabs are not included.
+Split and pin document tabs within the central workspace for this session. Restore sessions under Settings → General reconnects sessions individually at startup without restoring document splits.
 
 ### 8.2 Synchronized Input Across Terminals
 
@@ -415,32 +414,30 @@ Use the count chips (All, Not joined, A–F) to filter, or press **Ctrl+F** to s
 
 **Multiline warning:** Each quick command's **Execute after sending** switch is off by default. When off, no extra Enter is sent, but multiline bodies are not inherently safe. Shells without bracketed paste may execute embedded newlines immediately. Check content and target before sending, and keep multiline confirmation enabled; enabling **Execute after sending** does not bypass that confirmation.
 
-**Entry point:** Manage groups/snippets under **Settings → Snippets** and use them from the sidebar Quick Commands panel.
+**Entry point:** Manage groups/snippets under **Settings → Snippets** and use them from the View → Quick Commands.
 
-**Steps:** When adding or editing a command, enter its name and body, optionally group it, and choose **Execute after sending** for that command (off by default). Use `{{name}}` or `{{name=default}}`, for example `cd {{directory=/tmp}}`. Clicking Send in the sidebar prompts for values first; only confirming sends anything, and cancelling sends neither the body nor Enter. With the switch off, decide when to press Enter after a single-line body is sent; with it on, the client presses Enter once after sending the body. The prompt pre-fills the values last entered for the same quick command (kept for this run only, never written to disk or synced; parameters whose names look like passwords, PINs, keys, tokens, or verification codes are not remembered, and a field left blank falls back to its default). Values entered into such parameters are also kept out of the command history: a line containing one is not recorded when you press Enter (nor when you recall it later with the shell's Up arrow and run it again), so completion and ghost text never offer the secret back.
+**Steps:** When adding or editing a command, enter its name and body, optionally group it, and choose **Execute after sending** for that command (off by default). Use `{{name}}` or `{{name=default}}`, for example `cd {{directory=/tmp}}`. Clicking Send in Quick Commands prompts for values first; only confirming sends anything, and cancelling sends neither the body nor Enter. With the switch off, decide when to press Enter after a single-line body is sent; with it on, the client presses Enter once after sending the body. The prompt pre-fills the values last entered for the same quick command (kept for this run only, never written to disk or synced; parameters whose names look like passwords, PINs, keys, tokens, or verification codes are not remembered, and a field left blank falls back to its default). Values entered into such parameters are also kept out of the command history: a line containing one is not recorded when you press Enter (nor when you recall it later with the shell's Up arrow and run it again), so completion and ghost text never offer the secret back.
 
 **Result and how it works:** The host substitutes strings and sends the body to the selected target terminals through the existing send path. It is not a remote script-management service and does not validate shell escaping, permissions, or paths. Backslash sequences such as `\n` and `\r` in the body are not converted into line breaks or keystrokes. Multiline sends prefer bracketed paste; otherwise follow confirmation behavior, and cancelling sends nothing. **Execute after sending** sends one Enter, encoded for each target terminal's current mode, only after the body has been sent. Each target tab receives it once, without forwarding it again through synchronized input channels. Accepting completion or ghost text still only inserts the body; this switch does not execute it.
 
 **Saving and compatibility:** The switch is saved per command, both locally and in v2 Gist snippet sync. Older data without the field and built-in commands default to off. Changing a built-in command's switch is a restorable override; **Restore Defaults** turns it off again. Older clients may ignore the new field and drop it when saving or syncing again, so check the switch when mixing client versions.
 
-### 8.4 Layout Templates
+### 8.4 Tool windows and Word Colorizer
 
-**Entry point:** The title-bar **Layout templates** icon (its menu lists every template, followed by **Save current layout as template…** and **Manage layout templates…**); the two commands of the same names in the Command Palette, plus one palette entry per template (Enter opens it).
+Choose View for Explorer, Quick Commands, Recent Connections, files, transfers and notifications. Terminal includes history and channels. Tools includes tunnels, processes, monitoring, route tracing and Settings. Settings opens as a dialog.
 
-**Steps:** Open the machines you work with together, drag them into the split you want, pin tabs as needed → **Save current layout as template…** → name it (a name that already exists asks whether to replace that template). Later, pick it from the menu or the palette to reopen everything as saved: pane orientation and proportions, tab order and the selected tab in each pane, pinned state, and tab-strip position. The **Manage layout templates…** window opens, overwrites with the current layout, renames, and deletes templates, and has **Export…** and **Import…** at the bottom.
+Drag a tool title onto a docking guide to dock on any edge or join another tool in a tab group. Double-click the title to float or dock it. Use the pin to toggle auto-hide and drag dividers to resize. Reopen closed tools from the menu.
 
-**Result and how it works:** A template records which **saved connection** each tab points to (by profile Id) and how it was opened (terminal, standalone SFTP/FTP/plugin file tab, dual-remote file tab, plugin workspace); local terminals are recorded by shell type. It contains no passwords, and opening runs the normal connection flow (missing credentials still prompt). If the workspace already has tabs, the template opens as a column to the right of the existing layout and your tabs stay put; more than 10 tabs asks first. Templates live in the local database and are not part of settings export; with cloud sync on they travel with the Gist (the **Layout templates** sync scope, on by default, see 17.2).
+The app saves tool positions, proportions, groups, active tabs, floating windows and auto-hide state locally. Session tools open on demand. **Window → Save Current Layout** writes the current arrangement immediately. Later changes still save automatically. **Window → Reset Default Layout** immediately restores and saves the default arrangement while keeping terminal sessions and running tasks. Previous named templates remain stored. Opening, importing, exporting and syncing them is no longer available.
 
-**Export and import:** **Export…** writes all templates to one JSON file (with a format header and version). It holds only the profile Id each tab points to, how it opens, the local shell type, and the tab title at save time — no passwords and no host addresses, although a tab title is often `user@host`, so do not publish the file casually. **Import…** reads such a file: when a template in it is the same one you already have (same Id) or has the same name (case-insensitive), you are asked once — **Replace** keeps your existing entry and takes the file's name and layout (each existing template is replaced only once: when two templates in the file both match it — one by Id, one by name — the one with the same Id replaces it and the other is added as well, saved as "name (2)" only if its name is still taken), **Save as new** saves it as "name (2)" and keeps both, and cancelling writes nothing; the rest are added directly. If imported templates refer to connections that do not exist on this computer, a notice after the import says how many templates are affected, and opening them skips those tabs as usual. Profile Ids only match when the connections came over through cloud sync or a connection-file JSON import (4.4, which keeps the file's Ids where it can); a same-named connection created by hand on the other machine does not count.
-
-**Caution:** Ordinary plugin tab panels and one-off connections from Quick Connect or external launch cannot be reopened, so saving skips them and says so. The dedicated AI region is separate from the document layout and is not part of layout templates. When opening, tabs whose connection profile has been deleted, or whose shell is not on this computer, are skipped and listed while the rest open; a pane whose credential prompt you cancel closes itself.
+Choose **Tools → Word Colorizer**. Expand a saved terminal connection, even while offline, to see its highlights. Click the left or right swatch to change foreground or background. Choose one of the 16 terminal colors or clear the selection. Changes save immediately and apply to all open tabs for that connection. Other fields and enabled states stay intact. Manage global, group and response rules in Settings.
 
 <a id="files"></a>
 ## 9. SFTP/FTP Transfers, Editing, and Directory Bookmarks
 
 ### 9.1 Side Pane or Independent Dual Panes?
 
-**Entry point and prerequisites:** Toggle the SSH side file pane with `Ctrl+Shift+F`; create SFTP or FTP profiles for independent file tabs. SSH/SFTP requires the server's file subsystem; FTP/FTPS requires its corresponding service. Plugin file protocols require the plugin first.
+**Entry point and prerequisites:** Toggle the SSH file tool window with `Ctrl+Shift+F`; create SFTP or FTP profiles for independent file tabs. SSH/SFTP requires the server's file subsystem; FTP/FTPS requires its corresponding service. Plugin file protocols require the plugin first.
 
 **Steps and result:** Independent dual panes show local files on the left and remote files on the right. Resize with the divider; the ratio and the remote pane's column widths you dragged are remembered across restarts (one copy shared by all connections and both kinds of file tab, not on the settings page). Click a column header in either pane to sort by it (folders always stay first; click the same header again to reverse). The toolbar offers directory comparison, synchronization, **Save current directories**, and **Bookmarks**. The remote-only side pane does not have the complete local/remote comparison/sync toolbar. Navigate remotely with breadcrumbs; `Ctrl+L` edits a path, Enter navigates, and Esc cancels. The toolbar can go up one level, refresh, show hidden files, create files/directories, and view transfer history. Both panes have **Filter this folder** in the header (list-filter icon): type part of a name (case-insensitive) and the list keeps only the rows of the current folder whose names contain it; nothing is searched on the server, and select-all, upload, download and delete act only on the rows left. Changing folder clears the text (the box stays open); closing the box or pressing Esc in it clears the filter, and Enter returns focus to the list. **Compare Directories** clears both panes' filters before comparing. Next to Go up, both panes have Back / Forward (`Alt+←` / `Alt+→` while focus is in that pane, outside text boxes; in a split layout these two directions go to the file pane, and `Alt+↑` / `Alt+↓` still move between panes). Each pane keeps its own history: a step is recorded only when you enter a different folder (refresh is not), up to 50 steps, and a folder that can no longer be opened reports an error without changing the history. History lives only as long as the pane: closing the tab or reconnecting starts afresh. "Show hidden files" and the column choices on the header right-click menu are one shared setting: toggling them in any file pane (side pane or file tab) saves the setting and updates the other open file panes.
 
@@ -614,7 +611,7 @@ Type conflicts, case-only name differences, and illegal local filenames are not 
 
 **Exposure warning:** Use loopback `127.0.0.1` by default. Binding `0.0.0.0`, a LAN address, or a publicly reachable server interface can expose databases, internal services, or an unauthenticated SOCKS proxy. Check firewall, permitted sources, and authorization before public listening. Connectivity alone does not justify exposure. Remote SOCKS turns this computer into a proxy for the server: the allow list has no default and cannot be empty, so list only the `host:port` entries you actually need; a lone `any` lets the remote side reach everything this computer can.
 
-**Entry point and prerequisites:** Title-bar tunnel icon, `Ctrl+Shift+T`, or Command Palette. A saved **SSH** profile is required. The panel does not use SFTP, FTP, or plugin profiles, and no terminal must be open first.
+**Entry point and prerequisites:** Tools → Tunnels, `Ctrl+Shift+T`, or Command Palette. A saved **SSH** profile is required. The panel does not use SFTP, FTP, or plugin profiles, and no terminal must be open first.
 
 | Type | Listener | Destination is reached from | Typical use |
 | --- | --- | --- | --- |
@@ -640,13 +637,13 @@ Type conflicts, case-only name differences, and illegal local filenames are not 
 
 ### 12.1 Run a Remote Graphical Application
 
-**Entry point and prerequisites:** SSH configuration → Forwarding → X11; **Settings → X Server**; title-bar X Server icon. SFTP profiles do not show the Forwarding page. The server must permit X11 forwarding and have the application installed.
+**Entry point and prerequisites:** SSH configuration → Forwarding → X11; **Settings → X Server**; Tools → X Server. SFTP profiles do not show the Forwarding page. The server must permit X11 forwarding and have the application installed.
 
 1. Select the built-in engine in X Server settings. Windows can instead use a separately installed VcXsrv executable.
 2. Review display number, window mode, clipboard, and security options; save. Changes take effect at the next X Server start.
 3. Enable X11 forwarding in the SSH profile. Leave the display address blank to use the local built-in server. Trusted forwarding (`-Y`) is currently checked by default: evaluate target trust, and uncheck it when those privileges are unnecessary.
 4. Start X Server or enable automatic startup with X11 connections. Reconnect SSH, then start the installed graphical application remotely.
-5. Close applications when finished. With the built-in engine running, click the title-bar icon again for the program-management popup to disconnect a program, release a grab, or stop the server; each program is marked **Trusted** (local programs and `ssh -Y`, with access to the whole X Server) or **Untrusted** (`ssh -X`). VcXsrv controls only start/stop the external process.
+5. Close applications when finished. With the built-in engine running, choose that menu item again for the program-management popup to disconnect a program, release a grab, or stop the server; each program is marked **Trusted** (local programs and `ssh -Y`, with access to the whole X Server) or **Untrusted** (`ssh -X`). VcXsrv controls only start/stop the external process.
 
 **Result and how it works:** Applications still run remotely. X11 protocol travels through SSH channels for local display. This is neither a remote desktop nor local installation of the remote application. The built-in engine is bundled across platforms; VcXsrv binaries are not bundled.
 
@@ -677,7 +674,7 @@ The resource hover panel waits for its current sample before issuing another req
 
 **Destructive-action warning:** Terminating processes/trees, force-killing, or changing priorities can affect other users, services, and unsaved data. Verify host, PID, owner, and full command. Prefer graceful termination; do not bulk-force-kill based only on a name.
 
-**Entry point and prerequisites:** Title-bar process action / Command Palette with connected SSH. Primarily for Linux with tools such as `ps`; unsupported platforms show an unavailable notice.
+**Entry point and prerequisites:** Tools → Process Manager / Command Palette with connected SSH. Primarily for Linux with tools such as `ps`; unsupported platforms show an unavailable notice.
 
 **Steps:** Refresh defaults to every 2 seconds; choose 1 or 4 seconds or pause, and use F5 manually. Search by PID, name, command, or user; sort or view the process tree. Select and send SIGTERM or terminate a tree. Use SIGKILL/nice only when required, confirm, and inspect subsequent results.
 
@@ -685,7 +682,7 @@ The resource hover panel waits for its current sample before issuing another req
 
 ### 13.3 Route Tracing and Offline Maps
 
-**Entry point:** Title-bar route icon / Command Palette; target defaults to the current session host.
+**Entry point:** Tools → Trace Route / Command Palette; target defaults to the current session host.
 
 **Steps:** Enter a target and start. Run continuously or perform a three-round test. Inspect per-hop loss, RTT, and destination; stop at any time. For geography, select a downloaded offline `.mmdb`/`.gz` database. Tracing still works without it. The download entry opens a third-party page in your browser only when clicked.
 
@@ -739,7 +736,7 @@ Long recordings export to `.cast` files one chunk at a time, avoiding an additio
 
 | Section | Controls | Mechanism, result, and caution |
 | --- | --- | --- |
-| Startup & Window | Start at login, restore sessions, restore split layout, minimize to tray on close, startup update check, automatic update download | Autostart currently supports the current Windows user only; restore sessions alone reconnects one by one into a single pane, and only **Restore split layout** (off by default, available while restore sessions is on) also rebuilds splits, tab order, and pinned tabs, covering the connections online at exit plus local terminals; tray presence is not exit; automatic download is off by default, rides on the startup check, and only downloads and verifies without restarting (see 2.4) |
+| Startup & Window | Start at login, restore sessions, minimize to tray on close, startup update check, automatic update download | Autostart supports the current Windows user only. Sessions reconnect individually in one pane. The app keeps running in the tray. Automatic download is off by default and verifies downloads without restarting (see 2.4). |
 | Message Center | Update notices, HTTPS feed URL, interval 1–168 hours, announcements | Startup update messages require both checking and notifications; clear the feed URL to stop that source |
 | Language & Region | System language or Simplified Chinese/English/Traditional Chinese/Japanese/Korean | Does not change remote system language or terminal byte encoding |
 | Connection Defaults | Port, timeout, keepalive | Defaults for new connections; supported per-profile overrides apply; proxy has a separate page |
@@ -833,7 +830,7 @@ Long recordings export to `.cast` files one chunk at a time, avoiding an additio
 
 ### 15.11 Snippets
 
-**Operation:** Create/edit/delete groups and quick commands, fill bodies and placeholders, and optionally enable each command's **Execute after sending** switch in the add/edit form (off by default), then use the sidebar panel. Snippets are terminal text, not scheduled jobs. See [Quick Commands](#workspace) for send order, multiline risks, and sync compatibility.
+**Operation:** Create/edit/delete groups and quick commands, fill bodies and placeholders, and optionally enable each command's **Execute after sending** switch in the add/edit form (off by default), then open Quick Commands. Snippets are terminal text, not scheduled jobs. See [Quick Commands](#workspace) for send order, multiline risks, and sync compatibility.
 
 ### 15.12 Cloud Sync
 
@@ -949,14 +946,13 @@ Upgrade all devices before syncing nested groups. Once a Gist has stored a neste
 
 1. Enable sync and set token/device name. Leave Gist ID blank for initial creation, save, and push once. To bind another device, use the created Gist ID.
 2. **Set an end-to-end passphrase where possible.** Use the same passphrase on devices and store it securely offline. A secret Gist without it is unlisted, not an encrypted vault.
-3. Choose scope: settings, connections/groups/tunnels/shared credentials, snippets, layout templates, and other available categories; save.
+3. Choose scope: settings, connections/groups/tunnels/shared credentials, snippets, and other available categories; save.
 4. Establish which device is authoritative before the first push-only, pull-only, or bidirectional run. Check results before enabling automatic sync.
 5. Bind the other device with Gist ID, token/passphrase, then pull and inspect hosts, proxy, local paths, and credentials.
 6. Refresh version history to restore a revision when needed. Independently back up before important overwrites.
 
 **Result and how it works:** With a passphrase, AES-GCM encryption occurs locally before upload; GitHub stores ciphertext. Without one, connection/shared-credential passwords, private-key passphrases, and the secret fields of plugin connections (such as an S3 session token) are removed, as are the proxy password and alert Webhook URL in application settings (the same list settings export leaves out), but hosts, usernames, notes, key paths, and the proxy address still upload. Pull upserts by ID; conflicts generally prefer newer data. Local-only connections are not deleted, some device settings remain local, and secret-free payloads do not erase existing local passwords. When pulled settings lack the proxy password, the local one is kept only if the proxy type, host, port, and user name all match; the local Webhook URL is always kept. If pulled settings have Webhook alerts on but this device has no Webhook URL (sync without a passphrase does not carry it and none was filled in here), alerts cannot actually be sent: the message center says so once, with **Go to Security & Audit** to fill it in; pulling the same settings again does not repeat it.
 
-**Layout templates (8.4):** A separate file in the same Gist, `velashell-layouts.json`, encrypted or not along with the end-to-end passphrase. It does not follow the whole-payload "newer wins" above; every sync merges it template by template — when both sides changed the same template the later edit wins, templates saved on two devices both survive, and deletions reach the other devices (a deleted template leaves a record with its deletion time, kept for 180 days; a device that stays offline longer than that brings its copy of a deleted template back). Saving, changing, or deleting only templates still triggers an auto-sync, but it does not count as a change to this device's settings and connections, so it never pushes this device's older copy over what another device has just pushed. Two templates created on different devices under the same name are neither merged nor renamed; both are kept, so rename or delete one yourself. Older versions without this feature only read and write the main file and never touch this one, so they cannot erase templates. If the cloud copy was written by a newer version, or is encrypted while this device has no passphrase or a different one, only the templates are skipped that time, and the result says so. Restoring a revision brings back every template in that revision, including ones deleted or changed since.
 
 **Caution:** Sync is not a multiuser editing transaction, complete file backup, or recoverable server-side passphrase escrow. Syncing key paths does not copy keys. Check details such as bookmarks rather than assuming old payloads contain all current fields. Verify device-local items after historical restoration, not just the success notice.
 
@@ -1038,9 +1034,8 @@ Review package/publisher information and explicit prompts. Enable after installa
 
 **Disclosure/write warning:** Questions, terminal context, referenced remote files, and tool results can leave your computer for a provider or relay; IM also traverses the chat platform. Web search (`web_search` / `web_fetch`) is **off by default**. Once you enable it in the AI global settings, the search words the model writes (often error messages, host names, internal service names) are sent to the SearXNG instance in that setting — by default a public instance run by VelaShell, `searxng.easilynet.top`; you can point it at your own instance or clear the address. `web_fetch` downloads the pages the model names directly from your computer. Remove keys, passwords, personal data, and business secrets, and choose providers according to organizational policy. Model responses/arguments may be wrong. Review approvals seriously; start production investigation in read-only/Plan mode.
 
-**Entry point and direction:** Click the Sparkles **AI assistant** button at the top right, or run **AI: Open Assistant** in the Command Palette, to expand the dedicated region at the far right of the main window. It creates no document tab and keeps the current terminal active. The palette also offers a separate chat window, terminal explanation, and collaboration integration. Model/tool configuration is in chat; collaboration integration opens independently.
-
-**Width, pinning, and hiding:** A Sparkles icon appears beside the title. Drag the region's left edge to resize it, down to a minimum of 300px. The host remembers its width and pin preference after a normal exit. It is pinned by default and reserves workspace width. Unpinning makes it an overlay: hover over the AI icon button in the narrow right rail to expand it (the blank rail area does not trigger it), then move out to collapse it after a short delay. Open dropdowns keep it expanded. Collapse temporarily reduces it to the rail; × hides the entire region. Use the AI assistant button or palette command to restore the same panel. Collapsing and hiding preserve the conversation, draft, and running tasks. Narrow windows temporarily use an overlay and return to the pin preference when enlarged. The server selector is aligned to the left and has a limited width and truncates long names so the action buttons remain visible.
+Open the AI assistant from Plugins or use the AI command in the Command Palette. Chat docks beside the document area and keeps the current terminal selected.
+Drag the title or divider to move or resize chat. Use the pin to toggle auto-hide. Closing the tool keeps the plugin session and your draft available when you reopen it.
 
 - **AI provider:** VelaShell sends messages to a model provider.
 - **MCP client tools:** The AI plugin calls external MCP servers you configure.
@@ -1245,7 +1240,7 @@ Delegation accepts an optional `modelId` selecting an already configured chat mo
 
 ### 20.1 Message Center and Feeds
 
-**Entry point and steps:** The sidebar bell opens Message Center. Filter unread, mark all read, or clear; its draggable popup position is remembered, and at most 200 messages are retained. Check links before opening; only HTTPS links are allowed. General settings control update messages, feed, interval, and announcements.
+**Entry point and steps:** Choose View → Message Center. Filter unread, mark all read, or clear; its tool window position is remembered, and at most 200 messages are retained. Check links before opening; only HTTPS links are allowed. General settings control update messages, feed, interval, and announcements.
 
 **Result and how it works:** Updates, news, previous crashes, external-edit drafts left by the previous run (changes not uploaded, with **Upload again** or **Open folder** right there; see 9.4), settings pulled by cloud sync with Webhook alerts on but no Webhook URL on this device (see 17.2), the state of the local encryption key (still in the data root, the system keychain could not be opened this time, a previous key was not found, the key file was unusable and replaced; see 16.4 and 17.4), and recording/security problems appear here. A draft message is withdrawn as soon as **Upload again** succeeds, or on the next start after you delete the draft yourself. This is not remote mail or server logging. The default official feed is requested at startup and periodically; clearing its URL stops that source. Platform/language/version filtering occurs locally. Clearing notifications does not delete server data or resolve the underlying security incident.
 
@@ -1435,7 +1430,6 @@ These are factory defaults; customized bindings in Settings take precedence. Glo
 This manual intentionally does not promise:
 
 - Local shells across all platforms: only Windows ConPTY is currently integrated; Linux/macOS lack local-terminal actions.
-- Arbitrary floating docking windows; layout persistence beyond layout templates and **Restore split layout** (without a template or that option, splits and pinned tabs last for this run only; the layout saved at exit does not sync).
 - Master-password protection of the whole database; encrypted application-settings export; profiles embedded in that export; proxy passwords or alert Webhook URLs in it. Current settings export is unencrypted JSON chosen by category, and those two secrets are never written.
 - Linux in-app update installation or selectable update channels described by older material. Background automatic download exists only on writable Windows/macOS installs; Linux installs manually; Store is Store-managed.
 - Per-profile proxies; dual-remote synchronization/keep-up-to-date; automatic remote→local watching; resuming transfers automatically at startup (the persisted transfer queue is only restored as "paused" and connects when you click "Resume").

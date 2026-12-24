@@ -1,4 +1,4 @@
-<Window xmlns="https://github.com/avaloniaui"
+<viewshell:DockToolView xmlns:viewshell="using:VelaShell.Views" xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
@@ -8,15 +8,10 @@
         mc:Ignorable="d" d:DesignWidth="980" d:DesignHeight="600"
         x:Class="VelaShell.Views.CommandHistoryWindow"
         x:DataType="vm:CommandHistoryViewModel"
-        Title="{loc:Localize Cmd_CommandHistory}"
-        Width="980" Height="600"
-        MinWidth="720" MinHeight="360"
-        ShowInTaskbar="False"
-        WindowStartupLocation="CenterOwner">
+        ClipToBounds="True">
 
-  <!-- 命令历史(命令面板 / Ctrl+Shift+H):与布局模板、远程搜索窗口同一副外形 ——
-       标题栏 28px、条件区、表头 + 列表、底部操作条。非模态:要一边看着它一边往终端里插命令。 -->
-  <Window.Styles>
+  <!-- 命令历史工具可在终端旁搜索与插入命令。 -->
+  <UserControl.Styles>
     <Style Selector="Button.toolbar-btn">
       <Setter Property="BorderThickness" Value="0" />
       <Setter Property="Foreground" Value="{DynamicResource VelaTextSecondary}" />
@@ -64,36 +59,13 @@
       <Setter Property="Foreground" Value="{DynamicResource VelaTextMuted}" />
       <Setter Property="FontSize" Value="{DynamicResource VelaFontSize10}" />
     </Style>
-  </Window.Styles>
+  </UserControl.Styles>
 
   <Panel>
-    <Border Classes="window-card" ClipToBounds="True"
+    <Border  ClipToBounds="True"
             Background="{DynamicResource VelaBgSurface}"
             BorderBrush="{DynamicResource VelaBorderSecondary}">
       <DockPanel>
-        <Border DockPanel.Dock="Top" Classes="window-titlebar window-card-top"
-                Height="28" Padding="12,0"
-                Background="{DynamicResource VelaBgSurface}"
-                BorderBrush="{DynamicResource VelaBorderPrimary}" BorderThickness="0,0,0,1"
-                PointerPressed="OnTitleBarPointerPressed">
-          <Grid ColumnDefinitions="*,Auto">
-            <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-              <pc:LucideIcon Width="14" Height="14" Data="{StaticResource Icon.history}"
-                             Foreground="{DynamicResource VelaAccent}" />
-              <TextBlock Text="{Binding $parent[Window].Title}"
-                         Foreground="{DynamicResource VelaTextPrimary}"
-                         FontSize="{DynamicResource VelaFontSize12}" FontWeight="SemiBold"
-                         VerticalAlignment="Center" />
-            </StackPanel>
-            <Button Grid.Column="1" Classes="toolbar-btn window-caption"
-                    Width="27" Height="27" Padding="0" Click="OnCloseClick"
-                    ToolTip.Tip="{loc:Localize Close}"
-                    AutomationProperties.Name="{loc:Localize Close}">
-              <pc:LucideIcon Width="12" Height="12" Data="{StaticResource Icon.x}"
-                             Foreground="{DynamicResource VelaTextSecondary}" />
-            </Button>
-          </Grid>
-        </Border>
 
         <!-- 条件区:搜索(空格隔开的每个词都得命中)、主机范围、只看失败。 -->
         <Border DockPanel.Dock="Top" Padding="14,10"
@@ -200,16 +172,5 @@
         </Grid>
       </DockPanel>
     </Border>
-
-    <Panel x:Name="ResizeGrips" ZIndex="200">
-      <Border Tag="North" Height="16" VerticalAlignment="Top" Margin="22,0" Background="Transparent" Cursor="TopSide" PointerPressed="ResizeEdge_PointerPressed" />
-      <Border Tag="South" Height="16" VerticalAlignment="Bottom" Margin="22,0" Background="Transparent" Cursor="BottomSide" PointerPressed="ResizeEdge_PointerPressed" />
-      <Border Tag="West" Width="16" HorizontalAlignment="Left" Margin="0,22" Background="Transparent" Cursor="LeftSide" PointerPressed="ResizeEdge_PointerPressed" />
-      <Border Tag="East" Width="16" HorizontalAlignment="Right" Margin="0,22" Background="Transparent" Cursor="RightSide" PointerPressed="ResizeEdge_PointerPressed" />
-      <Border Tag="NorthWest" Width="22" Height="22" HorizontalAlignment="Left" VerticalAlignment="Top" Background="Transparent" Cursor="TopLeftCorner" PointerPressed="ResizeEdge_PointerPressed" />
-      <Border Tag="NorthEast" Width="22" Height="22" HorizontalAlignment="Right" VerticalAlignment="Top" Background="Transparent" Cursor="TopRightCorner" PointerPressed="ResizeEdge_PointerPressed" />
-      <Border Tag="SouthWest" Width="22" Height="22" HorizontalAlignment="Left" VerticalAlignment="Bottom" Background="Transparent" Cursor="BottomLeftCorner" PointerPressed="ResizeEdge_PointerPressed" />
-      <Border Tag="SouthEast" Width="22" Height="22" HorizontalAlignment="Right" VerticalAlignment="Bottom" Background="Transparent" Cursor="BottomRightCorner" PointerPressed="ResizeEdge_PointerPressed" />
-    </Panel>
   </Panel>
-</Window>
+</viewshell:DockToolView>

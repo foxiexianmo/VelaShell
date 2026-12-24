@@ -304,7 +304,7 @@ VelaShell/
 
 | 领域 | 技术 |
 | --- | --- |
-| 界面 | Avalonia 12.1 · ReactiveUI · VelaDock · AvaloniaEdit |
+| 界面 | Avalonia 12.2 · ReactiveUI · VelaDock · Dock.Avalonia · AvaloniaEdit |
 | 连接与数据 | VelaShell.Ssh · FluentFTP · SonnetDB · BouncyCastle · MaxMind.Db |
 | AI 插件 | Microsoft.Extensions.AI · ModelContextProtocol · LiveMarkdown.Avalonia |
 | 工程 | MSTest · BenchmarkDotNet · 集中式包管理 · SourceLink |

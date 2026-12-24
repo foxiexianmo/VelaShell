@@ -45,7 +45,7 @@ public sealed class TraceRouteUiTests
             vm.PointAt("154.12.41.59", "洛杉矶节点");
             Populate(vm);
 
-            var window = new TraceRouteWindow { DataContext = vm };
+            var window = new ToolTestWindow<TraceRouteWindow> { DataContext = vm };
             window.Show();
             Dispatcher.UIThread.RunJobs();
             window.UpdateLayout();
@@ -69,11 +69,11 @@ public sealed class TraceRouteUiTests
     {
         OnUi(() =>
         {
-            var window = new TraceRouteWindow { DataContext = new TraceRouteViewModel(null) };
+            var window = new ToolTestWindow<TraceRouteWindow> { DataContext = new TraceRouteViewModel(null) };
             window.Show();
             try
             {
-                CheckBox toggle = window.FindControl<CheckBox>("AutoRotateToggle")!;
+                CheckBox toggle = window.Pane.FindControl<CheckBox>("AutoRotateToggle")!;
                 TraceWorldMap map = window.GetVisualDescendants().OfType<TraceWorldMap>().Single();
                 Assert.IsTrue(toggle.IsChecked);
                 toggle.IsChecked = false;
@@ -103,7 +103,7 @@ public sealed class TraceRouteUiTests
             AddHop(vm, 3, "202.97.43.42", 23.1291, 113.2644, "中国/广州");
             AddHop(vm, 4, "14.147.205.98", 30.5728, 104.0668, "中国/成都");
 
-            var window = new TraceRouteWindow { DataContext = vm };
+            var window = new ToolTestWindow<TraceRouteWindow> { DataContext = vm };
             window.Show();
             Dispatcher.UIThread.RunJobs();
             window.UpdateLayout();

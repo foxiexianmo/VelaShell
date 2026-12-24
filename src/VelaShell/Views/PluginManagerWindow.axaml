@@ -1,4 +1,4 @@
-<Window xmlns="https://github.com/avaloniaui"
+<viewshell:DockToolView xmlns:viewshell="using:VelaShell.Views" xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:VelaShell.ViewModels"
         xmlns:pc="using:VelaShell.Controls.Controls"
@@ -6,17 +6,11 @@
         xmlns:views="using:VelaShell.Views"
         x:Class="VelaShell.Views.PluginManagerWindow"
         x:DataType="vm:PluginManagerViewModel"
-        Icon="/Assets/velashell.ico"
-        Width="980" Height="720"
-        MinWidth="740" MinHeight="520"
-        WindowStartupLocation="CenterOwner">
+        ClipToBounds="True">
 
-  <!-- 插件管理窗口:与资源监视/链路追踪同规格(按平台的卡片外框,见 WindowChrome;
-       28px 标题栏(window-titlebar)+ min/max/close 三连按钮 + 自绘缩放抓取区)。
-       窗口级动作(安装 .vpx、检查更新)按 DESIGN.md §4.2 放进标题栏的动作组,
-       标题栏下面那一行只留副标题(安全须知)。 -->
 
-  <Window.Styles>
+
+  <UserControl.Styles>
     <StyleInclude Source="avares://VelaShell/Themes/CompactTabs.axaml" />
 
     <Style Selector="Button.row-action">
@@ -122,33 +116,14 @@
       <Setter Property="Margin" Value="6,0" />
       <Setter Property="VerticalAlignment" Value="Center" />
     </Style>
-  </Window.Styles>
+  </UserControl.Styles>
 
   <Panel>
-    <Border x:Name="RootCard" Classes="window-card"
+    <Border x:Name="RootCard"
             ClipToBounds="True"
             Background="{DynamicResource VelaBgSurface}"
             BorderBrush="{DynamicResource VelaBorderSecondary}">
       <Grid RowDefinitions="Auto,Auto,*,Auto">
-
-        <!-- 标题栏 -->
-        <Border x:Name="TitleBarStrip" Grid.Row="0"
-                Background="{DynamicResource VelaBgSurface}"
-                BorderBrush="{DynamicResource VelaBorderPrimary}"
-                BorderThickness="0,0,0,1" Classes="window-card-top window-titlebar"
-                PointerPressed="Header_PointerPressed">
-          <Grid ColumnDefinitions="*,Auto,Auto" Margin="14,0,0,0">
-            <StackPanel Orientation="Horizontal" Spacing="9" VerticalAlignment="Center">
-              <Panel Classes="traffic-light-spacer" />
-              <pc:LucideIcon Width="14" Height="14" Data="{StaticResource Icon.plug}"
-                             Foreground="{DynamicResource VelaAccent}" VerticalAlignment="Center" />
-              <TextBlock Text="{Binding Title}"
-                         Foreground="{DynamicResource VelaTextPrimary}"
-                         FontFamily="{DynamicResource VelaUiFont}"
-                         FontSize="{DynamicResource VelaFontSize12}" FontWeight="SemiBold"
-                         VerticalAlignment="Center" />
-            </StackPanel>
-            <!-- 窗口级动作组(DESIGN.md §4.2):图标按钮 + 悬停说明 + 无障碍名。 -->
             <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="2" VerticalAlignment="Center" Margin="0,0,6,0">
               <Button x:Name="CheckUpdatesButton" Theme="{StaticResource VelaTitleActionButtonTheme}"
                       Click="CheckUpdates_Click" IsVisible="{Binding CanCheckUpdates}" IsEnabled="{Binding !IsPackageBusy}"
@@ -163,22 +138,6 @@
                                Foreground="{DynamicResource VelaTextMuted}" />
               </Button>
             </StackPanel>
-            <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Top">
-              <Button Classes="caption window-caption" Click="Minimize_Click">
-                <pc:LucideIcon Width="12" Height="12" Data="{StaticResource Icon.minus}"
-                               Foreground="{DynamicResource VelaTextSecondary}" />
-              </Button>
-              <Button Classes="caption window-caption" Click="Maximize_Click">
-                <pc:LucideIcon Width="10" Height="10" Data="{StaticResource Icon.square}"
-                               Foreground="{DynamicResource VelaTextSecondary}" />
-              </Button>
-              <Button Classes="caption caption-close window-caption" Click="Close_Click">
-                <pc:LucideIcon Width="12" Height="12" Data="{StaticResource Icon.x}"
-                               Foreground="{DynamicResource VelaTextSecondary}" />
-              </Button>
-            </StackPanel>
-          </Grid>
-        </Border>
 
         <!-- 副标题:安全须知。安装是本页唯一会引入外部代码的动作,风险说明常驻在这里。 -->
         <Border Grid.Row="1" Padding="14,9" BorderBrush="{DynamicResource VelaBorderPrimary}" BorderThickness="0,0,0,1">
@@ -466,16 +425,5 @@
         </Border>
       </Grid>
     </Border>
-
-    <Panel x:Name="ResizeGrips" ZIndex="200">
-      <Border Tag="North" Height="16" VerticalAlignment="Top" Margin="22,0" Background="Transparent" Cursor="TopSide" PointerPressed="ResizeEdge_PointerPressed" />
-      <Border Tag="South" Height="16" VerticalAlignment="Bottom" Margin="22,0" Background="Transparent" Cursor="BottomSide" PointerPressed="ResizeEdge_PointerPressed" />
-      <Border Tag="West" Width="16" HorizontalAlignment="Left" Margin="0,22" Background="Transparent" Cursor="LeftSide" PointerPressed="ResizeEdge_PointerPressed" />
-      <Border Tag="East" Width="16" HorizontalAlignment="Right" Margin="0,22" Background="Transparent" Cursor="RightSide" PointerPressed="ResizeEdge_PointerPressed" />
-      <Border Tag="NorthWest" Width="22" Height="22" HorizontalAlignment="Left" VerticalAlignment="Top" Background="Transparent" Cursor="TopLeftCorner" PointerPressed="ResizeEdge_PointerPressed" />
-      <Border Tag="NorthEast" Width="22" Height="22" HorizontalAlignment="Right" VerticalAlignment="Top" Background="Transparent" Cursor="TopRightCorner" PointerPressed="ResizeEdge_PointerPressed" />
-      <Border Tag="SouthWest" Width="22" Height="22" HorizontalAlignment="Left" VerticalAlignment="Bottom" Background="Transparent" Cursor="BottomLeftCorner" PointerPressed="ResizeEdge_PointerPressed" />
-      <Border Tag="SouthEast" Width="22" Height="22" HorizontalAlignment="Right" VerticalAlignment="Bottom" Background="Transparent" Cursor="BottomRightCorner" PointerPressed="ResizeEdge_PointerPressed" />
-    </Panel>
   </Panel>
-</Window>
+</viewshell:DockToolView>

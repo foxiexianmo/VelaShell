@@ -829,159 +829,6 @@
   <data name="Disconnected" xml:space="preserve">
     <value>切断済み</value>
   </data>
-  <data name="LayoutTemplate_Title" xml:space="preserve">
-    <value>レイアウト テンプレート</value>
-  </data>
-  <data name="LayoutTemplate_SaveCurrent" xml:space="preserve">
-    <value>現在のレイアウトをテンプレートとして保存</value>
-  </data>
-  <data name="LayoutTemplate_Manage" xml:space="preserve">
-    <value>レイアウト テンプレートの管理</value>
-  </data>
-  <data name="LayoutTemplate_None" xml:space="preserve">
-    <value>レイアウト テンプレートはまだありません</value>
-  </data>
-  <data name="LayoutTemplate_ManageHint" xml:space="preserve">
-    <value>タブと分割を整えてテンプレートとして保存すると、同じ接続を同じ配置でまとめて開き直せます。テンプレートは保存済みの接続を参照するだけで、パスワードは含みません。</value>
-  </data>
-  <data name="LayoutTemplate_EnterToOpen" xml:space="preserve">
-    <value>Enter で開く</value>
-  </data>
-  <data name="LayoutTemplate_Summary" xml:space="preserve">
-    <value>タブ {0} 個 · ペイン {1} 個</value>
-  </data>
-  <data name="LayoutTemplate_Open" xml:space="preserve">
-    <value>このレイアウトを開く</value>
-  </data>
-  <data name="LayoutTemplate_SaveTitle" xml:space="preserve">
-    <value>レイアウト テンプレートを保存</value>
-  </data>
-  <data name="LayoutTemplate_NamePrompt" xml:space="preserve">
-    <value>テンプレート名:</value>
-  </data>
-  <data name="LayoutTemplate_DefaultName" xml:space="preserve">
-    <value>レイアウト {0}</value>
-  </data>
-  <data name="LayoutTemplate_ReplaceTitle" xml:space="preserve">
-    <value>レイアウト テンプレートの置き換え</value>
-  </data>
-  <data name="LayoutTemplate_ReplaceMessage" xml:space="preserve">
-    <value>「{0}」という名前のレイアウト テンプレートは既にあります。現在のレイアウトで置き換えますか?</value>
-  </data>
-  <data name="LayoutTemplate_Replace" xml:space="preserve">
-    <value>置き換え</value>
-  </data>
-  <data name="LayoutTemplate_NameTaken" xml:space="preserve">
-    <value>「{0}」という名前のレイアウト テンプレートは既にあります。別の名前にしてください。</value>
-  </data>
-  <data name="LayoutTemplate_Saved" xml:space="preserve">
-    <value>レイアウト テンプレート「{0}」を保存しました(タブ {1} 個、ペイン {2} 個)。</value>
-  </data>
-  <data name="LayoutTemplate_SavedPartially" xml:space="preserve">
-    <value>レイアウト テンプレート「{0}」を保存しました。開き直せないタブ {1} 個は含まれていません(プラグインのパネル、未保存の一時的な接続):{2}</value>
-  </data>
-  <data name="LayoutTemplate_NothingToSave" xml:space="preserve">
-    <value>現在のレイアウトにはテンプレートに保存できるタブがありません。開き直せるのは保存済みの接続とローカル ターミナルだけです。</value>
-  </data>
-  <data name="LayoutTemplate_SaveFailed" xml:space="preserve">
-    <value>レイアウト テンプレートを保存できませんでした: {0}</value>
-  </data>
-  <data name="LayoutTemplate_DeleteFailed" xml:space="preserve">
-    <value>レイアウト テンプレートを削除できませんでした: {0}</value>
-  </data>
-  <data name="LayoutTemplate_Overwrite" xml:space="preserve">
-    <value>現在のレイアウトで上書き</value>
-  </data>
-  <data name="LayoutTemplate_OverwriteTitle" xml:space="preserve">
-    <value>レイアウト テンプレートの上書き</value>
-  </data>
-  <data name="LayoutTemplate_OverwriteMessage" xml:space="preserve">
-    <value>現在の分割とタブで「{0}」を上書きしますか?保存済みの配置は置き換えられます。</value>
-  </data>
-  <data name="LayoutTemplate_RenameTitle" xml:space="preserve">
-    <value>レイアウト テンプレートの名前の変更</value>
-  </data>
-  <data name="LayoutTemplate_DeleteTitle" xml:space="preserve">
-    <value>レイアウト テンプレートの削除</value>
-  </data>
-  <data name="LayoutTemplate_DeleteMessage" xml:space="preserve">
-    <value>レイアウト テンプレート「{0}」を削除しますか?削除されるのはテンプレートだけで、参照している接続には影響しません。</value>
-  </data>
-  <data name="LayoutTemplate_OpenSkipped" xml:space="preserve">
-    <value>レイアウト テンプレート「{0}」のタブ {1} 個は開けないためスキップしました: {2}</value>
-  </data>
-  <data name="LayoutTemplate_NothingToOpen" xml:space="preserve">
-    <value>レイアウト テンプレート「{0}」のタブはどれも開けません(接続が削除されたか、このコンピューターに該当するシェルがありません)。</value>
-  </data>
-  <data name="LayoutTemplate_MissingProfile" xml:space="preserve">
-    <value>{0}(接続は削除済み)</value>
-  </data>
-  <data name="LayoutTemplate_MissingShell" xml:space="preserve">
-    <value>{0}(このコンピューターにないシェル)</value>
-  </data>
-  <data name="LayoutTemplate_MissingUnsupported" xml:space="preserve">
-    <value>{0}(このバージョンでは未対応)</value>
-  </data>
-  <data name="LayoutTemplate_ListSeparator" xml:space="preserve">
-    <value>、</value>
-  </data>
-  <data name="LayoutTemplate_Untitled" xml:space="preserve">
-    <value>無題のタブ</value>
-  </data>
-  <data name="LayoutTemplate_Export" xml:space="preserve">
-    <value>エクスポート</value>
-  </data>
-  <data name="LayoutTemplate_Import" xml:space="preserve">
-    <value>インポート</value>
-  </data>
-  <data name="LayoutTemplate_ExportDialogTitle" xml:space="preserve">
-    <value>レイアウト テンプレートのエクスポート</value>
-  </data>
-  <data name="LayoutTemplate_ImportDialogTitle" xml:space="preserve">
-    <value>レイアウト テンプレートのインポート</value>
-  </data>
-  <data name="LayoutTemplate_FileType" xml:space="preserve">
-    <value>VelaShell レイアウト テンプレート</value>
-  </data>
-  <data name="LayoutTemplate_NothingToExport" xml:space="preserve">
-    <value>エクスポートできるレイアウト テンプレートはまだありません。</value>
-  </data>
-  <data name="LayoutTemplate_Exported" xml:space="preserve">
-    <value>レイアウト テンプレート {0} 個を {1} にエクスポートしました。ファイルには接続プロファイルの ID と開き方だけが含まれ、パスワードは含まれません。</value>
-  </data>
-  <data name="LayoutTemplate_ExportFailed" xml:space="preserve">
-    <value>レイアウト テンプレートをエクスポートできませんでした: {0}</value>
-  </data>
-  <data name="LayoutTemplate_ImportFailed" xml:space="preserve">
-    <value>ファイルを読み込めませんでした: {0}</value>
-  </data>
-  <data name="LayoutTemplate_ImportInvalid" xml:space="preserve">
-    <value>これは VelaShell のレイアウト テンプレート ファイルではありません。</value>
-  </data>
-  <data name="LayoutTemplate_ImportEmpty" xml:space="preserve">
-    <value>ファイルに使えるレイアウト テンプレートがありません。</value>
-  </data>
-  <data name="LayoutTemplate_ImportConflictTitle" xml:space="preserve">
-    <value>既にあるテンプレートがあります</value>
-  </data>
-  <data name="LayoutTemplate_ImportConflictMessage" xml:space="preserve">
-    <value>ファイル内の {0} 個のテンプレートが、既存のテンプレートと同じもの、または同じ名前です: {1}。既存のものを置き換えますか? それとも新しいテンプレートとして保存して両方残しますか?</value>
-  </data>
-  <data name="LayoutTemplate_ImportReplace" xml:space="preserve">
-    <value>置き換え</value>
-  </data>
-  <data name="LayoutTemplate_ImportKeepBoth" xml:space="preserve">
-    <value>新規として保存</value>
-  </data>
-  <data name="LayoutTemplate_Imported" xml:space="preserve">
-    <value>レイアウト テンプレートを {0} 個インポートしました。</value>
-  </data>
-  <data name="LayoutTemplate_ImportedMissing" xml:space="preserve">
-    <value>レイアウト テンプレートを {0} 個インポートしました。うち {1} 個はこのデバイスにない接続を参照しているため、開くときにそのタブはスキップされます。</value>
-  </data>
-  <data name="LayoutTemplate_CopyName" xml:space="preserve">
-    <value>{0} ({1})</value>
-  </data>
   <data name="Dock_AllTabs" xml:space="preserve">
     <value>すべてのタブ</value>
   </data>
@@ -1738,15 +1585,6 @@
   </data>
   <data name="Menu_AiAssistantTip" xml:space="preserve">
     <value>VelaShell Copilot</value>
-  </data>
-  <data name="Menu_CommandPaletteTip" xml:space="preserve">
-    <value>コマンドパレット (Ctrl+P)</value>
-  </data>
-  <data name="Menu_SearchTerminalTip" xml:space="preserve">
-    <value>ターミナル検索 (Ctrl+F)</value>
-  </data>
-  <data name="Menu_TunnelTip" xml:space="preserve">
-    <value>トンネル (Ctrl+Shift+T)</value>
   </data>
   <data name="Modified" xml:space="preserve">
     <value>更新日時</value>
@@ -3108,15 +2946,6 @@
   <data name="SetAppear_SelectionColorDesc" xml:space="preserve">
     <value>// ターミナルで選択したテキストの背景色</value>
   </data>
-  <data name="SetAppear_SidebarLeft" xml:space="preserve">
-    <value>左</value>
-  </data>
-  <data name="SetAppear_SidebarPosition" xml:space="preserve">
-    <value>サイドバーの位置</value>
-  </data>
-  <data name="SetAppear_SidebarPositionDesc" xml:space="preserve">
-    <value>// サイドバーをウィンドウの左右どちらに表示するか</value>
-  </data>
   <data name="SetAppear_TabBarPosition" xml:space="preserve">
     <value>タブバーの位置</value>
   </data>
@@ -3125,9 +2954,6 @@
   </data>
   <data name="SetAppear_MultiRowTabsDesc" xml:space="preserve">
     <value>// タブが 1 行に収まらないとき、幅を詰めて横スクロールする代わりに次の行へ折り返す。タブの右クリックメニューからも切り替え可能</value>
-  </data>
-  <data name="SetAppear_SidebarRight" xml:space="preserve">
-    <value>右</value>
   </data>
   <data name="SetAppear_Subtitle" xml:space="preserve">
     <value>// アプリケーションの外観をカスタマイズ</value>
@@ -3431,12 +3257,6 @@
   </data>
   <data name="SetGeneral_RestoreSessionsDesc" xml:space="preserve">
     <value>// 起動時に前回のセッションへ自動再接続</value>
-  </data>
-  <data name="SetGeneral_RestoreLayout" xml:space="preserve">
-    <value>前回の分割レイアウトで復元</value>
-  </data>
-  <data name="SetGeneral_RestoreLayoutDesc" xml:space="preserve">
-    <value>// セッションの復元時に分割、タブの順序、固定状態もあわせて復元</value>
   </data>
   <data name="SetGeneral_SessionLogging" xml:space="preserve">
     <value>セッションログ</value>
@@ -3773,12 +3593,6 @@
   <data name="SetSnippets_NewSnippet" xml:space="preserve">
     <value>新規スニペット</value>
   </data>
-  <data name="SetSnippets_ShowInSidebar" xml:space="preserve">
-    <value>サイドバーにクイックコマンドを表示</value>
-  </data>
-  <data name="SetSnippets_ShowInSidebarDesc" xml:space="preserve">
-    <value>左サイドバーに折りたたみ可能なクイックコマンドパネルを表示します。</value>
-  </data>
   <data name="SetSnippets_Subtitle" xml:space="preserve">
     <value>// よく使うコマンドスニペット。クイックコマンドパネルから実行できます</value>
   </data>
@@ -3859,12 +3673,6 @@
   </data>
   <data name="SetSync_ScopeAppSettings" xml:space="preserve">
     <value>アプリ設定</value>
-  </data>
-  <data name="SetSync_ScopeLayoutTemplates" xml:space="preserve">
-    <value>レイアウト テンプレート</value>
-  </data>
-  <data name="SetSync_ScopeLayoutTemplatesDesc" xml:space="preserve">
-    <value>// 別ファイルとしてテンプレートごとにマージします。テンプレートは接続プロファイルの ID しか記録しないため、別のデバイスで開くには同じ接続(接続プロファイルと一緒に同期)が必要です</value>
   </data>
   <data name="SetSync_ScopeProfilesDesc" xml:space="preserve">
     <value>// サーバー接続、グループ、ポート転送トンネル。ローカルにのみ存在する接続がクラウドによって削除されることはありません</value>
@@ -4767,9 +4575,6 @@ Windows は exe のフルパスまたはコマンド名(例: notepad)、Linux �
   <data name="Sidebar_RefreshRecent" xml:space="preserve">
     <value>最近の接続を更新</value>
   </data>
-  <data name="Sidebar_ToggleSection" xml:space="preserve">
-    <value>このセクションを折りたたむ／展開する</value>
-  </data>
   <data name="Size" xml:space="preserve">
     <value>サイズ</value>
   </data>
@@ -4902,18 +4707,6 @@ Windows は exe のフルパスまたはコマンド名(例: notepad)、Linux �
   <data name="SyncSvc_GistNotFound" xml:space="preserve">
     <value>Gist が存在しないか、トークンにアクセス権がありません(Gist Id とトークンのアカウントを確認してください)。</value>
   </data>
-  <data name="SyncSvc_LayoutsFailed" xml:space="preserve">
-    <value>(レイアウト テンプレートは今回同期されませんでした: {0})</value>
-  </data>
-  <data name="SyncSvc_LayoutsLocked" xml:space="preserve">
-    <value>(レイアウト テンプレートはスキップしました: クラウドのデータはエンドツーエンドで暗号化されていますが、このデバイスにはパスフレーズがないか、異なります)</value>
-  </data>
-  <data name="SyncSvc_LayoutsNewer" xml:space="preserve">
-    <value>(レイアウト テンプレートはスキップしました: クラウドのデータは新しいバージョンの VelaShell で書かれています。このデバイスを更新すると同期できます)</value>
-  </data>
-  <data name="SyncSvc_LayoutsPushed" xml:space="preserve">
-    <value>(このデバイスのレイアウト テンプレートの変更もあわせてプッシュしました)</value>
-  </data>
   <data name="SyncSvc_MissingPayload" xml:space="preserve">
     <value>クラウドのデータにペイロードがありません。</value>
   </data>
@@ -5004,9 +4797,6 @@ Windows は exe のフルパスまたはコマンド名(例: notepad)、Linux �
   <data name="Transfer_CancelItemTip" xml:space="preserve">
     <value>この項目をキャンセル(同じバッチの残りは続行)</value>
   </data>
-  <data name="Transfer_CollapseTip" xml:space="preserve">
-    <value>折りたたむ(タスクはバックグラウンドで継続)</value>
-  </data>
   <data name="Transfer_Title" xml:space="preserve">
     <value>転送</value>
   </data>
@@ -5069,9 +4859,6 @@ Windows は exe のフルパスまたはコマンド名(例: notepad)、Linux �
   </data>
   <data name="Tunnel_AliasPlaceholder" xml:space="preserve">
     <value>MongoDB 転送</value>
-  </data>
-  <data name="Tunnel_ClosePanel" xml:space="preserve">
-    <value>パネルを閉じる</value>
   </data>
   <data name="Tunnel_DeleteTip" xml:space="preserve">
     <value>トンネルを削除</value>
@@ -5466,9 +5253,6 @@ Windows は exe のフルパスまたはコマンド名(例: notepad)、Linux �
   <data name="Msg_TunnelAutoStartRetried" xml:space="preserve">
     <value>トンネル「{0}」({1})を確立しました。</value>
   </data>
-  <data name="Notify_Title" xml:space="preserve">
-    <value>メッセージ</value>
-  </data>
   <data name="Notify_Empty" xml:space="preserve">
     <value>メッセージはありません</value>
   </data>
@@ -5486,9 +5270,6 @@ Windows は exe のフルパスまたはコマンド名(例: notepad)、Linux �
   </data>
   <data name="Notify_ClearAll" xml:space="preserve">
     <value>すべてのメッセージを消去</value>
-  </data>
-  <data name="Notify_Close" xml:space="preserve">
-    <value>閉じる</value>
   </data>
   <data name="Notify_Remove" xml:space="preserve">
     <value>このメッセージを削除</value>
@@ -6092,9 +5873,6 @@ Windows は exe のフルパスまたはコマンド名(例: notepad)、Linux �
   </data>
   <data name="Cmd_ProcessManager" xml:space="preserve">
     <value>タスクマネージャー</value>
-  </data>
-  <data name="Menu_ProcessManagerTip" xml:space="preserve">
-    <value>フォーカス中の SSH セッションのタスクマネージャー</value>
   </data>
   <data name="Proc_TitleFormat" xml:space="preserve">
     <value>{0} — タスクマネージャー</value>
@@ -9457,9 +9235,6 @@ Windows は exe のフルパスまたはコマンド名(例: notepad)、Linux �
   <data name="SetSnippets_MultilineHint" xml:space="preserve">
     <value>// 複数行のコマンドにはブラケットペーストを使います。接続先で無効な場合は行ごとに即実行されることがあり、確認の有無は複数行貼り付けの設定に従います。</value>
   </data>
-  <data name="Sidebar_More" xml:space="preserve">
-    <value>その他</value>
-  </data>
   <data name="Tree_ImportFile" xml:space="preserve">
     <value>ファイルから接続をインポート</value>
   </data>
@@ -10139,9 +9914,6 @@ Windows は exe のフルパスまたはコマンド名(例: notepad)、Linux �
   <data name="Relay_CacheFailed" xml:space="preserve">
     <value>ローカル転送キャッシュにアクセスできません。ディスクの空き容量と一時ディレクトリのアクセス権を確認してから再試行してください。</value>
   </data>
-  <data name="AiRegion_Pin" xml:space="preserve"><value>VelaShell Copilotを固定 / 自動的に隠す</value></data>
-  <data name="AiRegion_Collapse" xml:space="preserve"><value>VelaShell Copilotを折りたたむ（会話を保持）</value></data>
-  <data name="AiRegion_Hide" xml:space="preserve"><value>VelaShell Copilotを非表示</value></data>
   <data name="MasterPassword_ConnectWhileLocked" xml:space="preserve"><value>保存済みのパスワードはマスターパスワードでロックされており、今回はロック解除されませんでした。サインイン画面で手動入力してください。今回入力した内容は保存されません。</value></data>
   <data name="MasterPassword_ReconnectLocked" xml:space="preserve"><value>保存済みのパスワードがマスターパスワードでロックされているため、再接続しませんでした。ロックを解除(ステータスバーの錠前アイコン)してから再接続してください。</value></data>
   <data name="MasterPassword_AutoReconnectLocked" xml:space="preserve"><value>ロック中:自動再接続ではロック解除画面を表示しません。ロックを解除(ステータスバーの錠前アイコン)すると一度だけ再試行します。Enter または Ctrl+R で手動再接続もできます。</value></data>
@@ -10662,5 +10434,53 @@ Windows は exe のフルパスまたはコマンド名(例: notepad)、Linux �
   </data>
   <data name="AppWindowTitleFormat" xml:space="preserve">
     <value>{0} - {1}</value>
+  </data>
+  <data name="Workbench_Session" xml:space="preserve">
+    <value>セッション</value>
+  </data>
+  <data name="Workbench_Edit" xml:space="preserve">
+    <value>編集</value>
+  </data>
+  <data name="Workbench_View" xml:space="preserve">
+    <value>表示</value>
+  </data>
+  <data name="Workbench_Terminal" xml:space="preserve">
+    <value>ターミナル</value>
+  </data>
+  <data name="Workbench_Tools" xml:space="preserve">
+    <value>ツール</value>
+  </data>
+  <data name="Workbench_Window" xml:space="preserve">
+    <value>ウィンドウ</value>
+  </data>
+  <data name="Workbench_Help" xml:space="preserve">
+    <value>ヘルプ</value>
+  </data>
+  <data name="Workbench_Save" xml:space="preserve">
+    <value>現在のレイアウトを保存</value>
+  </data>
+  <data name="Workbench_Reset" xml:space="preserve">
+    <value>既定のレイアウトに戻す</value>
+  </data>
+  <data name="Workbench_Words" xml:space="preserve">
+    <value>単語の色分け</value>
+  </data>
+  <data name="Workbench_EmptyColors" xml:space="preserve">
+    <value>この接続に保存した強調表示はありません</value>
+  </data>
+  <data name="Workbench_EmptyConnections" xml:space="preserve">
+    <value>保存した端末接続がありません</value>
+  </data>
+  <data name="Workbench_ColorError" xml:space="preserve">
+    <value>色設定の読み込みまたは保存に失敗しました。</value>
+  </data>
+  <data name="Workbench_Float" xml:space="preserve">
+    <value>フロート</value>
+  </data>
+  <data name="Workbench_Dock" xml:space="preserve">
+    <value>ドッキング</value>
+  </data>
+  <data name="Workbench_AutoHide" xml:space="preserve">
+    <value>自動的に隠す</value>
   </data>
 </root>

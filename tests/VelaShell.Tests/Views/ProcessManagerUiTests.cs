@@ -36,89 +36,19 @@ public sealed class ProcessManagerUiTests
     }
 
     [TestMethod]
-    public void Window_IsResizable_AndCarriesItsOwnResizeGrips()
+    public void ProcessToolFillsDockWithoutNestedWindowChrome()
     {
         OnUi(() =>
         {
             using var fixture = Fixture.Show();
-
-            // 无边框窗口没有系统边框可拖:少了这层 Panel,窗口就完全不能缩放。macOS 的系统外框、
-            // Wayland 的装饰层自带边缘缩放,那两处自绘抓取区让位(WindowChrome)。
-            Assert.IsTrue(fixture.Window.CanResize);
-            Panel grips = fixture.Window.GetVisualDescendants()
-                .OfType<Panel>()
-                .Single(panel => panel.Name == "ResizeGrips");
-            ChromePlatform platform = WindowChrome.PlatformOf(fixture.Window)!.Value;
-            Assert.AreEqual(platform is ChromePlatform.Windows or ChromePlatform.LinuxX11, grips.IsVisible, platform.ToString());
-            Assert.HasCount(8, grips.Children.OfType<Border>().ToList());
-        });
-    }
-
-    [TestMethod]
-    public void Window_DrawsItsOwnRoundedCard_LikeEveryOtherDialog()
-    {
-        OnUi(() =>
-        {
-            using var fixture = Fixture.Show();
-
             Border card = fixture.Find<Border>("RootCard");
-            switch (WindowChrome.PlatformOf(fixture.Window))
-            {
-                case ChromePlatform.Windows:
-                    // 圆角靠自己画:窗口透明,里面是一张 8px 圆角卡片。指望 DWM 给被拥有的
-                    // 弹出窗加圆角是不成立的,那正是这个窗口曾经四角发方的原因。
-                    Assert.AreEqual(new CornerRadius(8), card.CornerRadius);
-                    break;
-                case ChromePlatform.LinuxWayland:
-                    // 描边与阴影在装饰层里,卡片只留描边内侧的圆角。
-                    Assert.AreEqual(new CornerRadius(7), card.CornerRadius);
-                    break;
-                default:
-                    // macOS / X11 刻意是不透明矩形:macOS 的圆角交给系统画(透明窗口滚动掉帧),
-                    // X11 的合成器只认整个窗口矩形。自绘的那套一并压平。
-                    Assert.AreEqual(default, card.CornerRadius, "卡片应是压平的矩形。");
-                    Assert.AreEqual(default, card.Margin, "压平后不该再给投影留边距。");
-                    break;
-            }
-            Assert.IsTrue(card.ClipToBounds, "内容必须裁到圆角内,否则表格会画到圆角外面。");
+            Assert.IsFalse(fixture.Window.GetVisualDescendants().OfType<Panel>().Any(p => p.Name == "ResizeGrips"));
+            Assert.AreEqual(default, card.Margin);
+            Assert.AreEqual(default, card.CornerRadius);
+            Assert.AreEqual(0, card.BoxShadow.Count);
+            Assert.IsTrue(card.ClipToBounds);
         });
     }
-
-    [TestMethod]
-    public void Window_CardShadow_ResolvesFromToken_AndHasRoomToDraw()
-    {
-        OnUi(() =>
-        {
-            using var fixture = Fixture.Show();
-
-            Border card = fixture.Find<Border>("RootCard");
-            if (WindowChrome.PlatformOf(fixture.Window) != ChromePlatform.Windows)
-            {
-                // 只有 Windows 在卡片外边距里自绘投影:macOS 的投影由系统给,Wayland 的由装饰层画,
-                // X11 是不透明矩形(见 Window_DrawsItsOwnRoundedCard)。卡片上那份被刻意清掉 ——
-                // 留着只会画在窗口边缘之外被裁掉。
-                Assert.AreEqual(0, card.BoxShadow.Count, "只有 Windows 的卡片自绘投影。");
-                return;
-            }
-
-            // 投影是这类窗口区分层级的唯一手段(#171),而它有两种"静悄悄失效"的方式:
-            // 令牌名写错 → DynamicResource 解析不到,BoxShadow 静静地空着;外边距不够 →
-            // 投影画在窗口矩形之外被裁掉,画了等于没画。两种都不报错,只是看起来没有阴影。
-            Assert.AreEqual(0, card.BoxShadow.Count, "投影移到不被内容裁剪的窗口模板底层。");
-            card = fixture.Window.GetVisualDescendants().OfType<Border>().Single(border => border.Name == "WindowShadow");
-            Assert.IsGreaterThan(0, card.BoxShadow.Count, "VelaShadowWindow 令牌没解析出投影。");
-
-            double reach = 0;
-            for (int i = 0; i < card.BoxShadow.Count; i++)
-            {
-                BoxShadow shadow = card.BoxShadow[i];
-                reach = Math.Max(reach, Math.Abs(shadow.OffsetY) + shadow.Blur);
-            }
-            Assert.IsGreaterThanOrEqualTo(reach, card.Margin.Bottom,
-                $"卡片外边距 {card.Margin.Bottom} 装不下延展 {reach} 的投影,超出的部分会被窗口边缘裁掉。");
-        });
-    }
-
     [TestMethod]
     public void Gauges_CarryDistinctColourClasses()
     {
@@ -286,14 +216,14 @@ public sealed class ProcessManagerUiTests
         private readonly CultureInfo _previousCulture = CultureInfo.CurrentCulture;
         private readonly CultureInfo _previousUiCulture = CultureInfo.CurrentUICulture;
 
-        private Fixture(ProcessManagerView window, ProcessManagerViewModel viewModel, StubProcessService service)
+        private Fixture(ToolTestWindow<ProcessManagerView> window, ProcessManagerViewModel viewModel, StubProcessService service)
         {
             Window = window;
             ViewModel = viewModel;
             Service = service;
         }
 
-        public ProcessManagerView Window { get; }
+        public ToolTestWindow<ProcessManagerView> Window { get; }
 
         public ProcessManagerViewModel ViewModel { get; }
 
@@ -309,7 +239,7 @@ public sealed class ProcessManagerUiTests
             var viewModel = new ProcessManagerViewModel(service, Guid.NewGuid(), "生产数据库");
             viewModel.RefreshAsync().GetAwaiter().GetResult();
 
-            var window = new ProcessManagerView { DataContext = viewModel };
+            var window = new ToolTestWindow<ProcessManagerView> { DataContext = viewModel };
             window.Show();
             Dispatcher.UIThread.RunJobs();
             window.UpdateLayout();

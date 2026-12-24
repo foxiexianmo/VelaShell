@@ -210,7 +210,7 @@ public sealed class PluginMarketTests
         IProgress<PluginDownloadProgress>? feed = null;
         var market = new Market { Download = (progress, token) => { feed = progress; return Task.Delay(Timeout.InfiniteTimeSpan, token); } };
         using var vm = new PluginManagerViewModel(manager, null, market);
-        var window = new PluginManagerWindow { DataContext = vm, Width = 740, Height = 520 };
+        var window = new VelaShell.Tests.Views.ToolTestWindow<PluginManagerWindow> { DataContext = vm, Width = 740, Height = 520 };
         window.Show();
         try
         {
@@ -218,8 +218,8 @@ public sealed class PluginMarketTests
             Task<string?> pending = vm.Store.DownloadAsync(new() { Id = "acme.test", Version = "2.2.0" }, "Remote Desktop");
             feed!.Report(new(4096, null, 1024));
             await Dispatcher.UIThread.InvokeAsync(() => { }, DispatcherPriority.Background);
-            Control footer = window.FindControl<Control>("TransferFooter")!;
-            ProgressBar bar = window.FindControl<ProgressBar>("TransferProgressBar")!;
+            Control footer = window.Pane.FindControl<Control>("TransferFooter")!;
+            ProgressBar bar = window.Pane.FindControl<ProgressBar>("TransferProgressBar")!;
             Assert.IsTrue(footer.IsEffectivelyVisible);
             Assert.IsTrue(bar.IsIndeterminate);
             Assert.Contains("Remote Desktop", vm.Store.TransferTitle);
@@ -227,7 +227,7 @@ public sealed class PluginMarketTests
             Assert.Contains("KB", vm.Store.TransferSizeText);
             Assert.IsEmpty(vm.Store.TransferEtaText);
             Assert.IsEmpty(vm.Store.TransferPercentText);
-            window.FindControl<TabControl>("ManagerTabs")!.SelectedIndex = 1;
+            window.Pane.FindControl<TabControl>("ManagerTabs")!.SelectedIndex = 1;
             feed.Report(new(5120, 10240, 1024));
             await Dispatcher.UIThread.InvokeAsync(() => { }, DispatcherPriority.Background);
             Assert.IsTrue(footer.IsEffectivelyVisible);
@@ -289,12 +289,12 @@ public sealed class PluginMarketTests
             })
         };
         using var vm = new PluginManagerViewModel(manager, null, market);
-        var window = new PluginManagerWindow { DataContext = vm, Width = width, Height = 520 };
+        var window = new VelaShell.Tests.Views.ToolTestWindow<PluginManagerWindow> { DataContext = vm, Width = width, Height = 520 };
         window.Show();
         try
         {
             Assert.AreEqual(0, market.SearchCalls);
-            window.FindControl<TabControl>("ManagerTabs")!.SelectedIndex = 1;
+            window.Pane.FindControl<TabControl>("ManagerTabs")!.SelectedIndex = 1;
             Dispatcher.UIThread.RunJobs();
             window.UpdateLayout();
             Assert.AreEqual(1, market.SearchCalls);

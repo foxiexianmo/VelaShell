@@ -1,4 +1,4 @@
-<Window xmlns="https://github.com/avaloniaui"
+<viewshell:DockToolView xmlns:viewshell="using:VelaShell.Views" xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
@@ -9,11 +9,7 @@
         mc:Ignorable="d" d:DesignWidth="1000" d:DesignHeight="640"
         x:Class="VelaShell.Views.ProcessManagerView"
         x:DataType="vm:ProcessManagerViewModel"
-        Icon="/Assets/velashell.ico"
-        Title="{loc:Localize Cmd_ProcessManager}"
-        Width="1016" Height="656"
-        MinWidth="896" MinHeight="436"
-        WindowStartupLocation="CenterOwner">
+        ClipToBounds="True">
 
   <!-- 远端任务管理器:操作语义对齐 Windows 任务管理器的"详细信息"页 ——
        点列头排序、右键结束任务/进程树、更新速度可调、Del 结束任务、F5 立即刷新。
@@ -23,7 +19,7 @@
        之前只有这个窗口没圆角的原因。代价是没有系统阴影和贴靠布局面板,阴影自己画,
        缩放由四周的自绘抓取区负责。最大化时卡片改为无圆角、无外边距(见 code-behind)。 -->
 
-  <Window.Styles>
+  <UserControl.Styles>
     <!-- 列头:整块可点、无按钮外观,与文件浏览器的 col-header 同规格。 -->
     <Style Selector="Button.col-header">
       <Setter Property="VerticalContentAlignment" Value="Center" />
@@ -102,52 +98,15 @@
       <Setter Property="FontFamily" Value="{DynamicResource VelaUiMonoFont}" />
       <Setter Property="TextAlignment" Value="Right" />
     </Style>
-  </Window.Styles>
+  </UserControl.Styles>
 
   <Panel>
-  <Border x:Name="RootCard" Classes="window-card"
+  <Border x:Name="RootCard"
           ClipToBounds="True"
           Background="{DynamicResource VelaBgPage}"
           BorderBrush="{DynamicResource VelaBorderSecondary}">
   <Grid RowDefinitions="Auto,Auto,Auto,*,26">
 
-    <!-- 标题栏(自绘):按住可拖动,双击最大化/还原。
-         CornerRadius 必须跟随外框的上方圆角 —— 方角的背景会盖住外框在圆角处的描边,
-         看起来就像边框在四个角上断开了(设置页 RootBorder 同样的处理)。 -->
-    <Border x:Name="TitleBarStrip" Grid.Row="0"
-            Background="{DynamicResource VelaBgSurface}"
-            BorderBrush="{DynamicResource VelaBorderSecondary}"
-            BorderThickness="0,0,0,1"
-            Classes="window-card-top window-titlebar"
-            PointerPressed="Header_PointerPressed">
-      <Grid ColumnDefinitions="*,Auto" Margin="12,0,0,0">
-        <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-          <Panel Classes="traffic-light-spacer" />
-          <pc:LucideIcon Width="14" Height="14"
-                         Data="{StaticResource Icon.activity}"
-                         Foreground="{DynamicResource VelaAccent}"
-                         VerticalAlignment="Center" />
-          <TextBlock Text="{Binding HostLabel}"
-                     Foreground="{DynamicResource VelaTextPrimary}"
-                     FontSize="{DynamicResource VelaFontSize12}" FontWeight="SemiBold"
-                     VerticalAlignment="Center" />
-        </StackPanel>
-        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Top">
-          <Button Classes="caption window-caption" Click="Minimize_Click">
-            <pc:LucideIcon Width="12" Height="12" Data="{StaticResource Icon.minus}"
-                           Foreground="{DynamicResource VelaTextSecondary}" />
-          </Button>
-          <Button x:Name="MaximizeButton" Classes="caption window-caption" Click="Maximize_Click">
-            <pc:LucideIcon Width="10" Height="10" Data="{StaticResource Icon.square}"
-                           Foreground="{DynamicResource VelaTextSecondary}" />
-          </Button>
-          <Button Classes="caption caption-close window-caption" Click="Close_Click">
-            <pc:LucideIcon Width="12" Height="12" Data="{StaticResource Icon.x}"
-                           Foreground="{DynamicResource VelaTextSecondary}" />
-          </Button>
-        </StackPanel>
-      </Grid>
-    </Border>
 
     <!-- 工具栏 -->
     <Border Grid.Row="1"
@@ -452,18 +411,6 @@
   </Grid>
   </Border>
 
-  <!-- 自绘窗口缩放抓取区(与 MainWindow 同规格):无边框窗口没有系统边框可拖,
-       缺了这层窗口就完全不能缩放。铺满整个窗口,正好覆盖卡片外那圈阴影留白。
-       最大化时由 code-behind 隐藏。 -->
-  <Panel x:Name="ResizeGrips" ZIndex="200">
-    <Border Tag="North" Height="16" VerticalAlignment="Top" Margin="22,0" Background="Transparent" Cursor="TopSide" PointerPressed="ResizeEdge_PointerPressed" />
-    <Border Tag="South" Height="16" VerticalAlignment="Bottom" Margin="22,0" Background="Transparent" Cursor="BottomSide" PointerPressed="ResizeEdge_PointerPressed" />
-    <Border Tag="West" Width="16" HorizontalAlignment="Left" Margin="0,22" Background="Transparent" Cursor="LeftSide" PointerPressed="ResizeEdge_PointerPressed" />
-    <Border Tag="East" Width="16" HorizontalAlignment="Right" Margin="0,22" Background="Transparent" Cursor="RightSide" PointerPressed="ResizeEdge_PointerPressed" />
-    <Border Tag="NorthWest" Width="22" Height="22" HorizontalAlignment="Left" VerticalAlignment="Top" Background="Transparent" Cursor="TopLeftCorner" PointerPressed="ResizeEdge_PointerPressed" />
-    <Border Tag="NorthEast" Width="22" Height="22" HorizontalAlignment="Right" VerticalAlignment="Top" Background="Transparent" Cursor="TopRightCorner" PointerPressed="ResizeEdge_PointerPressed" />
-    <Border Tag="SouthWest" Width="22" Height="22" HorizontalAlignment="Left" VerticalAlignment="Bottom" Background="Transparent" Cursor="BottomLeftCorner" PointerPressed="ResizeEdge_PointerPressed" />
-    <Border Tag="SouthEast" Width="22" Height="22" HorizontalAlignment="Right" VerticalAlignment="Bottom" Background="Transparent" Cursor="BottomRightCorner" PointerPressed="ResizeEdge_PointerPressed" />
+
   </Panel>
-  </Panel>
-</Window>
+</viewshell:DockToolView>

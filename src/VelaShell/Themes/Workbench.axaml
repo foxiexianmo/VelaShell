@@ -1,0 +1,64 @@
+<Styles xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <Styles.Resources>
+    <x:Boolean x:Key="DockDocumentControlTabStripVisible">False</x:Boolean>
+    <x:Double x:Key="DockChromeGripHeight">6</x:Double>
+    <x:Double x:Key="DockChromeButtonWidth">20</x:Double>
+    <x:Double x:Key="DockChromeButtonHeight">20</x:Double>
+    <x:Double x:Key="DockToolTabItemMinHeight">24</x:Double>
+    <Thickness x:Key="DockToolChromeHeaderMargin">4,0,2,0</Thickness>
+    <Thickness x:Key="DockToolChromeTitleMargin">2,0,4,0</Thickness>
+    <Thickness x:Key="DockChromeButtonMargin">0</Thickness>
+    <Thickness x:Key="DockChromeButtonPadding">4</Thickness>
+    <Thickness x:Key="DockToolTabItemPadding">7,2</Thickness>
+    <Thickness x:Key="DockToolTabItemSelectedPadding">7,2</Thickness>
+  </Styles.Resources>
+  <Style Selector="Menu.workbench > MenuItem">
+    <Setter Property="FontFamily" Value="{DynamicResource VelaUiFont}" />
+    <Setter Property="FontSize" Value="{DynamicResource VelaUiFontSize}" />
+    <Setter Property="Foreground" Value="{DynamicResource VelaTextPrimary}" />
+    <Setter Property="Padding" Value="8,2" />
+    <Setter Property="MinHeight" Value="24" />
+    <Setter Property="CornerRadius" Value="0" />
+  </Style>
+  <Style Selector="ToolChromeControl /template/ Border#PART_Border">
+    <Setter Property="Background" Value="{DynamicResource VelaBgSidebar}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource VelaBorderSecondary}" />
+    <Setter Property="BorderThickness" Value="0,2,0,0" />
+  </Style>
+  <Style Selector="ToolChromeControl:active /template/ Border#PART_Border">
+    <Setter Property="BorderBrush" Value="{DynamicResource VelaAccent}" />
+  </Style>
+  <Style Selector="ToolChromeControl /template/ TextBlock#PART_Title">
+    <Setter Property="FontSize" Value="{DynamicResource VelaUiFontSize}" />
+    <Setter Property="Foreground" Value="{DynamicResource VelaTextPrimary}" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+  <Style Selector="ToolControl /template/ Border#PART_Border">
+    <Setter Property="Background" Value="{DynamicResource VelaBgSidebar}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource VelaBorderPrimary}" />
+  </Style>
+  <Style Selector="ToolChromeControl /template/ Grid#PART_Grip, ToolChromeControl:active /template/ Grid#PART_Grip">
+    <Setter Property="Background" Value="{DynamicResource VelaBgSidebar}" />
+    <Setter Property="Height" Value="23" />
+  </Style>
+  <Style Selector="ToolChromeControl /template/ Path, ToolChromeControl:active /template/ Path">
+    <Setter Property="Fill" Value="{DynamicResource VelaTextPrimary}" />
+  </Style>
+  <Style Selector="ToolChromeControl:active /template/ TextBlock#PART_Title">
+    <Setter Property="Foreground" Value="{DynamicResource VelaTextPrimary}" />
+  </Style>
+  <Style Selector="ToolTabStripItem">
+    <Setter Property="FontSize" Value="{DynamicResource VelaFontSize12}" />
+    <Setter Property="Foreground" Value="{DynamicResource VelaTextSecondary}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource VelaBorderPrimary}" />
+    <Setter Property="Background" Value="{DynamicResource VelaBgPage}" />
+  </Style>
+  <Style Selector="ToolTabStripItem:selected">
+    <Setter Property="Foreground" Value="{DynamicResource VelaAccentText}" />
+    <Setter Property="Background" Value="{DynamicResource VelaBgSidebar}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource VelaBorderSecondary}" />
+  </Style>
+  <Style Selector="ToolTabStripItem:pointerover">
+    <Setter Property="Background" Value="{DynamicResource VelaBgHover}" />
+  </Style>
+</Styles>

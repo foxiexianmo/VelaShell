@@ -769,9 +769,6 @@ public partial class SettingsViewModel : ReactiveObject
     /// <summary>标签栏位置下拉可选值。</summary>
     public string[] AvailableTabBarPositions { get; } = ["top", "bottom"];
 
-    /// <summary>侧栏位置下拉可选值。</summary>
-    public string[] AvailableSidebarPositions { get; } = ["left", "right"];
-
     /// <summary>启动窗口状态下拉可选值。</summary>
     public string[] AvailableWindowStates { get; } = ["remember", "maximized", "default"];
 
@@ -856,6 +853,12 @@ public partial class SettingsViewModel : ReactiveObject
             "MIT",
             "https://github.com/AvaloniaUI/Avalonia",
             "https://github.com/AvaloniaUI/Avalonia/blob/main/licence.md"
+        ),
+        new(
+            "Dock.Avalonia",
+            "MIT",
+            "https://github.com/wieslawsoltes/Dock",
+            "https://licenses.nuget.org/MIT"
         ),
         new(
             SshBackend.Name,
@@ -1974,17 +1977,6 @@ public partial class SettingsViewModel : ReactiveObject
         }
     }
 
-    /// <summary>侧栏位置下拉选中项与 <see cref="AppearanceOptions.SidebarPosition" /> 之间的索引映射。</summary>
-    public int SidebarPositionIndex
-    {
-        get => Appearance.SidebarPosition == "right" ? 1 : 0;
-        set
-        {
-            Appearance.SidebarPosition = value == 1 ? "right" : "left";
-            this.RaisePropertyChanged();
-        }
-    }
-
     /// <summary>启动窗口状态下拉选中项与 <see cref="AppearanceOptions.StartupWindowState" /> 之间的索引映射。</summary>
     public int WindowStateIndex
     {
@@ -2239,7 +2231,6 @@ public partial class SettingsViewModel : ReactiveObject
         this.RaisePropertyChanged(nameof(ConflictPolicyIndex));
         this.RaisePropertyChanged(nameof(DoubleClickActionIndex));
         this.RaisePropertyChanged(nameof(TabBarPositionIndex));
-        this.RaisePropertyChanged(nameof(SidebarPositionIndex));
         this.RaisePropertyChanged(nameof(WindowStateIndex));
         this.RaisePropertyChanged(nameof(SplashStyleIndex));
         this.RaisePropertyChanged(nameof(ShowSplashPreview));

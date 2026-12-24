@@ -44,7 +44,7 @@ public class ChannelManagerWindowUiTests
                 tab.JoinSyncChannel(SyncInputChannel.A);
             }
             using var manager = new ChannelManagerViewModel(host);
-            var window = new ChannelManagerWindow { Width = width, DataContext = manager };
+            var window = new ToolTestWindow<ChannelManagerWindow> { Width = width, DataContext = manager };
             try
             {
                 window.Show();
@@ -98,8 +98,7 @@ public class ChannelManagerWindowUiTests
                 ComboBox target = visuals.OfType<ComboBox>().Single();
                 Assert.IsTrue(target.IsEnabled);
                 Assert.AreSequenceEqual([.. "ABCDEF".Select(c => VelaShell.Localization.LocalizedStrings.Instance[$"ChannelManager_Channel{c}"])], target.Items.OfType<ComboBoxItem>().Skip(1).Select(item => item.Content).ToArray());
-                Border titleBar = visuals.OfType<Border>().Single(b => b.Classes.Contains("window-titlebar"));
-                Assert.AreEqual(window.Title, titleBar.GetVisualDescendants().OfType<TextBlock>().Single().Text);
+                Assert.IsFalse(visuals.OfType<Border>().Any(b => b.Classes.Contains("window-titlebar")));
                 using WriteableBitmap? frame = window.CaptureRenderedFrame();
                 Assert.IsNotNull(frame);
                 Click(visuals.OfType<Button>().Single(b => b.Classes.Contains("filter-chip") && (string?)b.Tag == "6"));

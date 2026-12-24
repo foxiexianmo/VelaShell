@@ -304,7 +304,7 @@ Each project's `README.md` describes its responsibilities and dependencies. Core
 
 | Area | Technologies |
 | --- | --- |
-| UI | Avalonia 12.1 · ReactiveUI · VelaDock · AvaloniaEdit |
+| UI | Avalonia 12.2 · ReactiveUI · VelaDock · Dock.Avalonia · AvaloniaEdit |
 | Connections & data | VelaShell.Ssh · FluentFTP · SonnetDB · BouncyCastle · MaxMind.Db |
 | AI plugin | Microsoft.Extensions.AI · ModelContextProtocol · LiveMarkdown.Avalonia |
 | Engineering | MSTest · BenchmarkDotNet · Central package management · SourceLink |

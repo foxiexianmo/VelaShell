@@ -265,7 +265,7 @@ public sealed class WindowChromeTests
     {
         OnUi(() =>
         {
-            var window = new TraceRouteWindow();
+            var window = new DirectorySyncWindow();
             try
             {
                 window.Show();
@@ -331,7 +331,7 @@ public sealed class WindowChromeTests
     {
         OnUi(() =>
         {
-            var window = new TraceRouteWindow();
+            var window = new DirectorySyncWindow();
             try
             {
                 window.Show();

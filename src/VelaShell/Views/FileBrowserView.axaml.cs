@@ -928,11 +928,16 @@ public partial class FileBrowserView : UserControl
         {
             settingsViewModel.SelectSection(SettingsSectionKey.Transfer);
         }
-        if (owner.DataContext is MainWindowViewModel mainViewModel)
+        if (OwnerModel(owner) is { } mainViewModel)
         {
             mainViewModel.OpenSettingsCommand.Execute().Subscribe();
         }
     }
+
+    private static MainWindowViewModel? OwnerModel(Window owner) =>
+        owner.DataContext as MainWindowViewModel
+        ?? (Application.Current?.ApplicationLifetime as Avalonia.Controls.ApplicationLifetimes.IClassicDesktopStyleApplicationLifetime)
+            ?.MainWindow?.DataContext as MainWindowViewModel;
 
     /// <summary>
     /// 打开(或提到前面)这个面板的搜索窗口。一个面板一扇:窗口按它定位结果的那个面板认,
@@ -999,7 +1004,7 @@ public partial class FileBrowserView : UserControl
         }
         // 把会话编码带进去:UTF-8 严格解码失败时(GBK / Big5 / Shift_JIS 文件)
         // 靠它回落,而不是用会静默把每个中文字变成 � 的替换解码器。
-        Encoding sessionEncoding = owner.DataContext is MainWindowViewModel main
+        Encoding sessionEncoding = OwnerModel(owner) is { } main
             ? main.ActiveSessionEncoding
             : Encoding.UTF8;
         var editor = new RemoteFileEditorView(file.Name, file.FullPath, localPath, uploadAsync, sessionEncoding,

@@ -81,15 +81,6 @@
                Foreground="{DynamicResource VelaTextSecondary}"
                FontSize="{DynamicResource VelaFontSize13}" TextWrapping="Wrap" />
 
-    <Grid ColumnDefinitions="*,Auto">
-      <StackPanel Spacing="2">
-        <TextBlock Classes="row-label" Text="{loc:Localize SetSnippets_ShowInSidebar}" />
-        <TextBlock Classes="row-desc" Text="{loc:Localize SetSnippets_ShowInSidebarDesc}" />
-      </StackPanel>
-      <ToggleSwitch Grid.Column="1"
-                    IsChecked="{Binding Appearance.ShowQuickCommandsPanel}"
-                    VerticalAlignment="Center" />
-    </Grid>
 
     <TextBlock Text="{Binding Snippets.ErrorMessage}"
                Foreground="{DynamicResource VelaError}"

@@ -15,6 +15,8 @@ using VelaShell.Docking.Model;
 
 namespace VelaShell.Docking.Controls;
 
+using Dock = Avalonia.Controls.Dock;
+
 /// <summary>
 /// 标签组控件:标签条 + 分割线 + 内容区。DataContext 为 <see cref="DockGroup" />,
 /// 由 <see cref="DockWorkspaceControl" /> 创建并注入工作区与视图解析器

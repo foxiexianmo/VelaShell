@@ -122,7 +122,7 @@ public sealed class PluginManagerWindowLayoutTests
             ["acme.mongo"] = new() { Id = "acme.mongo", Version = "2.2.0", MinHostVersion = "3.0.0" }
         });
         using var vm = new PluginManagerViewModel(manager, null, market);
-        var window = new PluginManagerWindow { DataContext = vm, Width = 980, Height = 640 };
+        var window = new ToolTestWindow<PluginManagerWindow> { DataContext = vm, Width = 980, Height = 640 };
         window.Show();
         try
         {

@@ -54,6 +54,7 @@ public partial class MainWindow
         else
         {
             RestoreWindowsAfterLockScreen();
+            RestoreWorkbench();
             if (DataContext is MainWindowViewModel vm)
             {
                 FocusActiveTerminal(vm);

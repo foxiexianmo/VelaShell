@@ -12,12 +12,13 @@ using VelaShell.Core.Models;
 using VelaShell.Core.Resources;
 using VelaShell.Presentation.ViewModels;
 using VelaShell.Views;
+using VelaShell.ViewModels;
 
 namespace VelaShell.Tests.Views;
 
 /// <summary>
 /// #571 新增的两份菜单接线:分组行右键菜单的每一项都绑到会话树视图模型上对应的命令,
-/// 侧栏「更多」菜单的每一项绑到会话树的命令(会话树由宿主后建,菜单靠 <c>SessionTree.</c> 前缀取)。
+/// 侧栏主菜单的每一项绑到会话树的命令(会话树由宿主后建,菜单靠 <c>SessionTree.</c> 前缀取)。
 /// </summary>
 /// <remarks>
 /// 菜单是弹出层,编译期绑定写错路径不报错,只会在运行时静默绑成 null —— 点了没反应。
@@ -134,36 +135,31 @@ public class SessionTreeMenusUiTests
     }
 
     [TestMethod]
-    public void SidebarMoreMenu_BindsToTheSessionTreeCommands()
+    public void WorkbenchMenu_BindsToTheSessionTreeCommands()
     {
         _session.Dispatch(async () =>
         {
             SessionTreeViewModel tree = await LoadTreeAsync();
-            var viewModel = new SidebarViewModel { SessionTree = tree };
-            var view = new SidebarView { DataContext = viewModel };
-            var window = new Window { Width = 260, Height = 600, Content = view };
+            var vm = new MainWindowViewModel();
+            vm.Sidebar.SessionTree = tree;
+            var window = new MainWindow { Width = 1100, Height = 600, DataContext = vm };
             window.Show();
             Dispatcher.UIThread.RunJobs();
 
-            Button more = view.GetVisualDescendants().OfType<Button>().Single(b => b.Name == "ExplorerMoreButton");
-            var flyout = (MenuFlyout)more.Flyout!;
-            flyout.ShowAt(more);
-            Dispatcher.UIThread.RunJobs();
-            List<object?> commands = [.. flyout.Items.OfType<MenuItem>().Select(static item => (object?)item.Command)];
+            var menu = window.GetVisualDescendants().OfType<Menu>().Single();
+            var items = menu.Items.OfType<MenuItem>().SelectMany(m => m.Items.OfType<MenuItem>()).ToList();
+            List<object?> commands = [.. items.Select(static item => (object?)item.Command)];
             foreach (object command in (object[])
                      [
                          tree.ImportFileCommand, tree.ExportAllCommand, tree.SaveCsvTemplateCommand,
                          tree.SortGroupsByNameCommand, tree.CollapseAllCommand, tree.ExpandAllCommand
                      ])
             {
-                Assert.Contains(command, commands, "「更多」菜单少了一项,或者绑定路径写错成了 null");
+                Assert.Contains(command, commands, "主菜单少了一项,或者绑定路径写错成了 null");
             }
-            Assert.HasCount(9, flyout.Items.OfType<MenuItem>().ToList(), "新建分组 + 六项命令 + 导入会话 + 频道管理");
-            Assert.Contains(Strings.Get("Tree_NewRootGroup"), flyout.Items.OfType<MenuItem>().Select(static item => item.Header));
-            Assert.Contains(Strings.Get("ChannelManager_Title"), flyout.Items.OfType<MenuItem>().Select(static item => item.Header));
-            flyout.Hide();
-
-            window.Close();
+            Assert.Contains(Strings.Get("Tree_NewRootGroup"), items.Select(static item => item.Header));
+            Assert.Contains(Strings.Get("ChannelManager_Title"), items.Select(static item => item.Header));
+            window.ForceClose();
             return true;
         }, CancellationToken.None).GetAwaiter().GetResult();
     }

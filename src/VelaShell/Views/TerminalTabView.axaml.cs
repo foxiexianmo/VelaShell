@@ -496,6 +496,11 @@ public partial class TerminalTabView : UserControl
                 ClosePasswordPopup();
             }
         };
+        // 首次拆入工具窗时，停靠布局可能在第一次 Focus 之后才把文本框接到窗口。
+        SearchBox.Loaded += (_, _) =>
+        {
+            if (SearchBar.IsVisible) FocusSearch();
+        };
         SearchBox.TextChanged += (_, _) => ScheduleSearch();
         SearchNext.Click += (_, _) => MoveHit(+1);
         SearchPrev.Click += (_, _) => MoveHit(-1);
@@ -1215,13 +1220,27 @@ public partial class TerminalTabView : UserControl
 
     internal void OpenSearch()
     {
+        (TopLevel.GetTopLevel(this) as MainWindow)?.ShowSearch(this, SearchBar);
         SearchBar.IsVisible = true;
-        SearchBox.Focus();
-        SearchBox.SelectAll();
+        FocusSearch();
         RunSearch();
     }
 
+    private void FocusSearch() =>
+        Dispatcher.UIThread.Post(() =>
+        {
+            if (!SearchBar.IsVisible) return;
+            SearchBox.Focus();
+            SearchBox.SelectAll();
+        }, DispatcherPriority.Background);
+
     private void CloseSearch()
+    {
+        if (TopLevel.GetTopLevel(this) is MainWindow window) window.HideSearch();
+        else EndSearch();
+    }
+
+    internal void EndSearch()
     {
         // DispatcherTimer 被调度器强引用,不停表会让关掉的搜索栏继续按时唤醒本视图。
         _searchDebounce?.Stop();
@@ -1758,11 +1777,11 @@ public partial class TerminalTabView : UserControl
             {
                 // 密码列表开着时不抢焦点:那是用户为点选而保持的鼠标交互,焦点一旦回到
                 // 终端,弹层会立刻被"终端失焦"的镜像守卫收掉,点选就永远落不上。
-                if (PasswordPopup.IsOpen || !ReferenceEquals(DataContext, vm)
+                if (PasswordPopup.IsOpen || SearchBar.IsVisible || !ReferenceEquals(DataContext, vm)
                     || !IsAttachedToVisualTree() || !IsEffectivelyVisible
                     || TopLevel.GetTopLevel(this) is not Window { IsActive: true } owner
                     || (owner.DataContext is MainWindowViewModel main && !ReferenceEquals(main.ActiveTerminalTab, vm))
-                    || owner.OwnedWindows.Any(window => window.IsVisible))
+                    || owner.OwnedWindows.Any(window => window.IsVisible && window.IsDialog))
                 {
                     return;
                 }

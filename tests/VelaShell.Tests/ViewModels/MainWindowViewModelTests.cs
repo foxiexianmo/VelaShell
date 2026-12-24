@@ -448,15 +448,13 @@ public class MainWindowViewModelTests
     public void PrepareForStartup_AppliesLayoutStateBeforeTheWindowIsShown()
     {
         ISettingsService settingsService = Substitute.For<ISettingsService>();
-        settingsService.GetStateAsync().Returns(Task.FromResult(new AppState { SidebarCollapsed = true }));
         var vm = new MainWindowViewModel(settingsService: settingsService);
         var settings = new AppSettings { Appearance = new() { MultiRowTabs = true } };
 
         vm.PrepareForStartup(settings);
 
-        Assert.IsTrue(vm.Sidebar.IsCollapsed);
         Assert.IsTrue(vm.Layout.MultiRowTabs);
-        settingsService.Received(1).GetStateAsync();
+        settingsService.DidNotReceive().GetStateAsync();
     }
 
     /// <summary>
@@ -553,25 +551,6 @@ public class MainWindowViewModelTests
         var later = new TerminalDocument(new TerminalTabViewModel(FakeTerminal.Emulator()));
         vm.Layout.AddDocument(later);
         Assert.AreSame(empty, vm.Layout.FindGroup(later));
-    }
-
-    [TestMethod]
-    [TestCategory("QuickCommands")]
-    public void SettingsSaved_UpdatesQuickCommandsPanelVisibility()
-    {
-        ISettingsService settingsService = Substitute.For<ISettingsService>();
-        IQuickCommandRepository repository = Substitute.For<IQuickCommandRepository>();
-        var vm = new MainWindowViewModel(
-            settingsService: settingsService,
-            quickCommands: new QuickCommandsViewModel(repository)
-        );
-
-        Assert.IsFalse(vm.Sidebar.IsQuickCommandsVisible);
-        settingsService.SettingsSaved += Raise.Event<Action<AppSettings>>(
-            new AppSettings { Appearance = new() { ShowQuickCommandsPanel = true } }
-        );
-
-        Assert.IsTrue(vm.Sidebar.IsQuickCommandsVisible);
     }
 
     /// <summary>
@@ -693,49 +672,6 @@ public class MainWindowViewModelTests
 
         Assert.IsNotNull(vm.NotificationsCommand);
         Assert.IsNotNull(vm.RecentConnections);
-    }
-
-    [TestMethod]
-    [TestCategory("Sidebar")]
-    public async Task InitializeAsync_RestoresAndPersistsSidebarLayoutState()
-    {
-        ISettingsService settingsService = Substitute.For<ISettingsService>();
-        settingsService.GetSettingsAsync().Returns(new AppSettings());
-        settingsService
-            .GetStateAsync()
-            .Returns(
-                new AppState
-                {
-                    SidebarQuickCommandsExpanded = false,
-                    SidebarQuickCommandsHeight = 245,
-                    SidebarRecentConnectionsExpanded = true,
-                    SidebarRecentConnectionsHeight = 275,
-                }
-            );
-        var vm = new MainWindowViewModel(settingsService: settingsService);
-
-        await vm.InitializeAsync();
-
-        Assert.IsFalse(vm.Sidebar.QuickCommandsExpanded);
-        Assert.AreEqual(245, vm.Sidebar.QuickCommandsHeight);
-        Assert.IsTrue(vm.Sidebar.RecentConnectionsExpanded);
-        Assert.AreEqual(275, vm.Sidebar.RecentConnectionsHeight);
-
-        vm.Sidebar.QuickCommandsExpanded = true;
-        vm.Sidebar.QuickCommandsHeight = 310;
-        vm.Sidebar.RecentConnectionsExpanded = false;
-        await vm.PersistSidebarStateAsync();
-
-        await settingsService
-            .Received()
-            .SaveStateAsync(
-                Arg.Is<AppState>(state =>
-                    state.SidebarQuickCommandsExpanded
-                    && state.SidebarQuickCommandsHeight == 310
-                    && !state.SidebarRecentConnectionsExpanded
-                    && state.SidebarRecentConnectionsHeight == 275
-                )
-            );
     }
 
     /// <summary>构造带设置桩的 VM 并完成初始化,用于验证 SFTP 面板按设置决定新标签初始状态。</summary>

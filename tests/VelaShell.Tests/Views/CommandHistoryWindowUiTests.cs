@@ -122,15 +122,15 @@ public sealed class CommandHistoryWindowUiTests
     public Task Window_ShowsTheFilteredRows_AndMarksFailures() => Session.RunOnUiAsync(() =>
     {
         var vm = new CommandHistoryViewModel(Sample(), () => null, _ => true);
-        var window = new CommandHistoryWindow { DataContext = vm };
+        var window = new ToolTestWindow<CommandHistoryWindow> { DataContext = vm };
         window.Show();
         try
         {
             Dispatcher.UIThread.RunJobs();
-            ListBox list = window.FindControl<ListBox>("HistoryList")!;
+            ListBox list = window.Pane.FindControl<ListBox>("HistoryList")!;
             Assert.AreEqual(4, list.ItemCount);
 
-            window.FindControl<TextBox>("SearchBox")!.Text = "nginx -T";
+            window.Pane.FindControl<TextBox>("SearchBox")!.Text = "nginx -T";
             Dispatcher.UIThread.RunJobs();
 
             Assert.AreEqual("nginx -T", vm.SearchText, "搜索框双向绑定到视图模型");

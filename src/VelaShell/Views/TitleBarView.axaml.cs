@@ -116,7 +116,7 @@ public partial class TitleBarView : UserControl
     private void Bar_PointerPressed(object? sender, PointerPressedEventArgs e)
     {
         // 按钮自行消费点击;源头在任何按钮内都不启动拖动,以免吞掉 Click。
-        if (e.Source is Control source && source.FindAncestorOfType<Button>(includeSelf: true) is not null)
+        if (e.Source is Control source && (source.FindAncestorOfType<Button>(includeSelf: true) is not null || source.FindAncestorOfType<Menu>(includeSelf: true) is not null))
         {
             return;
         }
@@ -182,14 +182,6 @@ public partial class TitleBarView : UserControl
     }
 
     private void Maximize_Click(object? sender, RoutedEventArgs e) => ToggleMaximize();
-
-    private void LayoutTemplates_Click(object? sender, RoutedEventArgs e)
-    {
-        if (DataContext is ViewModels.MainWindowViewModel viewModel)
-        {
-            LayoutTemplatesMenu.ShowFor(sender, viewModel, e);
-        }
-    }
 
     /// <summary>关闭走 Window.Close():托盘化/退出确认逻辑在 MainWindow.OnClosing 统一处理。</summary>
     private void Close_Click(object? sender, RoutedEventArgs e) => HostWindow?.Close();

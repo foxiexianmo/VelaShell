@@ -80,8 +80,7 @@
       </Grid>
     </Border>
 
-    <!-- 第 2 行:终端内搜索栏(spec §5.3,Ctrl+F)——停靠在本标签页底部(按标签作用域,
-         只搜索本标签的缓冲区)。 -->
+    <!-- 打开搜索时将此区域移入工具窗口，搜索范围始终是本标签的缓冲区。 -->
     <Border Grid.Row="2"
               x:Name="SearchBar"
               IsVisible="False"
@@ -108,7 +107,7 @@
                          Data="{StaticResource Icon.search}"
                          Foreground="{DynamicResource VelaTextTertiary}"
                          VerticalAlignment="Center" />
-          <TextBox x:Name="SearchBox" Grid.Column="2"
+          <TextBox x:Name="SearchBox" Grid.Column="2" Height="28" VerticalAlignment="Center"
                    MinHeight="24" Padding="8,2" CornerRadius="3"
                    FontFamily="{DynamicResource VelaUiMonoFont}" FontSize="{DynamicResource VelaFontSize11}"
                    Background="{DynamicResource VelaBgInput}"

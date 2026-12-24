@@ -16,7 +16,6 @@ using VelaShell.Core.Credentials;
 using VelaShell.Core.Data;
 using VelaShell.Core.Diagnostics;
 using VelaShell.Core.Ftp;
-using VelaShell.Core.Layouts;
 using VelaShell.Core.Localization;
 using VelaShell.Core.Logging;
 using VelaShell.Core.Models;
@@ -45,7 +44,6 @@ using VelaShell.Presentation.Commands;
 using VelaShell.Presentation.Services;
 using VelaShell.Presentation.ViewModels;
 using VelaShell.Services;
-using VelaShell.Services.Layouts;
 using VelaShell.Terminal;
 using VelaShell.Terminal.Emulation;
 using VelaShell.Terminal.Rendering;
@@ -223,10 +221,6 @@ public partial class MainWindowViewModel : ReactiveObject, Services.Plugins.ITer
     private FileTransferViewModel _fileTransfer;
 
     private AppSettings? _latestSettings;
-    private AppState _appState = new();
-    private bool _startupStatePrepared;
-    private bool _isApplyingSidebarState;
-    private CancellationTokenSource? _sidebarStateSaveDebounce;
 
     private Dictionary<Guid, string> _paletteGroupNames = [];
 
@@ -291,7 +285,6 @@ public partial class MainWindowViewModel : ReactiveObject, Services.Plugins.ITer
         ISharedCredentialRepository? sharedCredentials = null,
         BackgroundUpdateDownload? backgroundUpdateDownload = null,
         IMasterKeyStatusSource? masterKeyStatus = null,
-        LayoutTemplateStore? layoutTemplateStore = null,
         IMasterPasswordGate? masterPassword = null,
         Services.Plugins.CommandBlockActionRegistry? commandBlockActions = null
     )
@@ -414,31 +407,6 @@ public partial class MainWindowViewModel : ReactiveObject, Services.Plugins.ITer
         Layout.CloseInterceptor = ConfirmCloseDocumentsAsync;
         // 标签右键菜单里切了「多行显示标签页」:写回设置,设置页与下次启动都认这一个值。
         Layout.PropertyChanged += OnLayoutPropertyChanged;
-        // 命名布局模板(以及「恢复会话」按上次的分屏还原):开标签一律走下面这几条既有的连接路径,
-        // 缺凭据弹框、认证重试、证书确认都在它们里面,模板这边一处不重写。
-        LayoutTemplates = new(
-            // DI 里与云同步共用一个实例(本机改动推得出去、拉下来的界面看得见);单测不给时按文档库现建。
-            layoutTemplateStore ?? new LayoutTemplateStore(appDataStore),
-            Layout,
-            new LayoutDocumentOpener(
-                FindProfileForLayoutAsync,
-                shellId => LocalShellCatalog.DetectShells().FirstOrDefault(shell => shell.Id == shellId),
-                new LayoutOpenActions(
-                    profile => TryConnectProfileAsync(profile),
-                    profile => OpenSftpDocumentForProfileAsync(profile),
-                    profile => OpenFtpDocumentForProfileAsync(profile),
-                    profile => OpenPluginDocumentForProfileAsync(profile),
-                    profile => OpenWorkspaceDocumentForProfileAsync(profile),
-                    (left, right) => OpenDualSftpDocumentAsync(left, right),
-                    // 管理员终端还原成「需要管理员授权」,不在启动时替用户弹 UAC(#854);普通 shell 不受影响。
-                    shell => OpenLocalTerminalAsync(shell, workingDirectory: null, deferElevation: true)),
-                shellId => ElevatedLocalShells.FirstOrDefault(shell => shell.Id == shellId)),
-            document => LayoutDocumentDescriber.Describe(
-                document,
-                profile => _protocolRegistry?.KindOf(profile.PluginProtocolId) == PluginConnectionKind.Workspace),
-            async profileId => await FindProfileForLayoutAsync(profileId).ConfigureAwait(true) is not null,
-            Toasts);
-
         // 网络恢复 / 睡眠唤醒沿用已安排的重连，不延长这一轮的截止时间。
         if (connectivityMonitor is { } connectivity)
         {
@@ -446,7 +414,6 @@ public partial class MainWindowViewModel : ReactiveObject, Services.Plugins.ITer
                 RxSchedulers.MainThreadScheduler.Schedule(ReconnectAllAfterResume);
         }
         _sidebar = new(recentConnectionService, _quickCommandRunner);
-        _sidebar.PropertyChanged += OnSidebarStateChanged;
         if (sessionRepository is not null)
         {
             // 设置服务一并传进去:会话树要据此决定分组的初始展开态(#474)。
@@ -546,9 +513,6 @@ public partial class MainWindowViewModel : ReactiveObject, Services.Plugins.ITer
         );
         XServer = new(localXServer, Toasts,
             () => SettingsSectionRequested?.Invoke(this, SettingsSectionKey.XServer));
-        // X Server 浮层与隧道面板默认都在菜单栏下方右侧:开一个就收起另一个,免得叠在一起(隧道面板拖开了也照样,简单起见)。
-        XServer.WhenAnyValue(x => x.IsPanelOpen).Where(open => open).Subscribe(_ => IsTunnelPanelOpen = false);
-        this.WhenAnyValue(x => x.IsTunnelPanelOpen).Where(open => open).Subscribe(_ => XServer.IsPanelOpen = false);
         // 面板开着才每秒刷速率与连接列表(见 TunnelPanelViewModel.IsOpen);面板总是先建好再打开。
         this.WhenAnyValue(x => x.IsTunnelPanelOpen).Subscribe(open =>
         {
@@ -617,9 +581,10 @@ public partial class MainWindowViewModel : ReactiveObject, Services.Plugins.ITer
     private void RefreshLocalizedText()
     {
         WindowTitle = BuildWindowTitle();
-        this.RaisePropertyChanged(nameof(WindowTitle));
-        // 按 id 重新注册即替换,顺序不变
+
+        // 菜单刷新之前先更新命令标题。
         RegisterCommands();
+        this.RaisePropertyChanged(nameof(WindowTitle));
         XServer.RefreshLocalizedText();
         Sidebar.SessionTree?.RefreshLocalizedText();
         Sidebar.RecentConnections.RefreshLocalizedText();
@@ -711,15 +676,16 @@ public partial class MainWindowViewModel : ReactiveObject, Services.Plugins.ITer
     /// <summary>显示或隐藏当前 SSH 会话的远程文件面板。</summary>
     public ReactiveCommand<RxVoid, RxVoid> ToggleFileBrowserCommand { get; }
 
-    /// <summary>把左侧资源管理器折叠成 40px 图标细条,或还原成完整侧栏(Ctrl+B / 命令面板)。</summary>
+    /// <summary>切换连接资源管理器。</summary>
     public ReactiveCommand<RxVoid, RxVoid> ToggleSidebarCommand { get; }
 
-    /// <summary>
-    /// 折叠/展开左侧资源管理器。列宽的收放在 <see cref="Views.MainWindow" /> 里做,
-    /// 这里只翻状态位 —— Ctrl+B 与命令面板走这条;侧栏工具栏的折叠按钮与细条顶部的
-    /// 展开按钮各自直接置位(它们只出现在其中一态,取反反而绕)。
-    /// </summary>
-    public void ToggleSidebar() => Sidebar.IsCollapsed = !Sidebar.IsCollapsed;
+    /// <summary>在主窗口打开或切换指定工具。</summary>
+    public event Action<string>? ToolRequested;
+
+    internal event Action? WordColorsChanged;
+
+    /// <summary>切换资源管理器，保留原有的自定义快捷键。</summary>
+    public void ToggleSidebar() => ToolRequested?.Invoke("explorer");
 
     /// <summary>当前活动标签是否支持打开远程文件面板。</summary>
     public bool CanToggleFileBrowser =>
@@ -974,13 +940,6 @@ public partial class MainWindowViewModel : ReactiveObject, Services.Plugins.ITer
     /// <summary>右侧 AI 专属区,独立于文档标签与终端分屏。</summary>
     public AiAssistantRegionViewModel AiAssistant { get; } = new();
 
-    /// <summary>命名布局模板:把当前分屏存成模板、打开模板,以及「恢复会话」按上次的分屏还原。</summary>
-    public LayoutTemplatesViewModel LayoutTemplates { get; }
-
-    /// <summary>还原布局时按 Id 从库里取配置(取最新的那份,不用模板保存时的旧副本);没有仓储(无界面单测)时一律取不到。</summary>
-    private Task<SessionProfile?> FindProfileForLayoutAsync(Guid profileId) =>
-        _sessionRepository?.GetSessionAsync(profileId) ?? Task.FromResult<SessionProfile?>(null);
-
     /// <summary>当前会话的 SFTP 文件浏览面板(按会话缓存,随活动标签切换重绑)。</summary>
     public FileBrowserViewModel FileBrowser
     {
@@ -1056,6 +1015,7 @@ public partial class MainWindowViewModel : ReactiveObject, Services.Plugins.ITer
 
     private void RegisterCommands()
     {
+        RegisterToolCommands();
         Commands.Register(
             new(
                 "session.new",
@@ -1357,7 +1317,7 @@ public partial class MainWindowViewModel : ReactiveObject, Services.Plugins.ITer
         Commands.Register(
             new(
                 "view.sidebar",
-                Strings.Get("Cmd_ToggleSidebar"),
+                Strings.Get("Sidebar_Explorer"),
                 Strings.Get("CmdCat_Actions"),
                 ToggleSidebar,
                 Icon: "Icon.panel-left"
@@ -1481,27 +1441,6 @@ public partial class MainWindowViewModel : ReactiveObject, Services.Plugins.ITer
                 Layout.EqualizePanes,
                 () => Layout.HasMultipleGroups,
                 Icon: "Icon.layout-grid"
-            )
-        );
-        // 布局模板:把当前分屏存成模板 / 打开管理窗口。每个模板本身另作一条可直接打开的条目
-        // 出现在命令面板里(见 BuildPaletteItems)。
-        Commands.Register(
-            new(
-                "layout.save",
-                Strings.Get("LayoutTemplate_SaveCurrent"),
-                Strings.Get("CmdCat_Actions"),
-                () => _ = LayoutTemplates.SaveCurrentAsync(),
-                () => Layout.AllDocuments().Any(),
-                Icon: "Icon.layout-template"
-            )
-        );
-        Commands.Register(
-            new(
-                "layout.manage",
-                Strings.Get("LayoutTemplate_Manage"),
-                Strings.Get("CmdCat_Actions"),
-                LayoutTemplates.OpenManager,
-                Icon: "Icon.layout-template"
             )
         );
         // 本地终端(§12 P1-1):按本机安装情况动态注册默认入口及 PowerShell/CMD/WSL/Git Bash 入口。
@@ -2682,17 +2621,10 @@ public partial class MainWindowViewModel : ReactiveObject, Services.Plugins.ITer
         }
         if (_settingsService is not null)
         {
-            bool stateAlreadyPrepared = _startupStatePrepared;
-            if (!stateAlreadyPrepared)
-            {
-                _appState = await _settingsService.GetStateAsync();
-                ApplySidebarState(_appState);
-            }
-            ApplyShellPreferences(await LoadSettingsSnapshotAsync());
-            _startupStatePrepared = false;
+            var settings = await LoadSettingsSnapshotAsync();
+            ApplyShellPreferences(settings);
         }
         await Sidebar.RecentConnections.RefreshAsync();
-        await LayoutTemplates.LoadAsync();
         RevealActiveSessionInSidebar();
         // 隧道的启停状态不落盘:重启后一律是已停止,只有勾了「程序启动时自动建立」的在这里替用户建好。
         // 不等它 —— 拨号可能要好几秒、还可能弹凭据提示,不该拖住启动。
@@ -2700,32 +2632,17 @@ public partial class MainWindowViewModel : ReactiveObject, Services.Plugins.ITer
     }
 
     /// <summary>
-    /// 在主窗口显示前回填会影响布局的持久化状态。若等到 <see cref="InitializeAsync" />
-    /// 的首帧之后才读取，侧栏折叠状态和多行标签设置会把整棵布局树再排一次，启动时就会闪动。
+    /// 在主窗口显示前回填影响布局的设置。
+    /// 多行标签与标签栏位置在首帧就应生效。
     /// </summary>
     public void PrepareForStartup(AppSettings settings)
     {
         ArgumentNullException.ThrowIfNull(settings);
-        if (_settingsService is not null)
-        {
-            try
-            {
-                _appState = _settingsService.GetStateAsync().GetAwaiter().GetResult();
-                ApplySidebarState(_appState);
-            }
-            catch
-            {
-                // 状态文档损坏或暂时不可读时沿用默认布局，不能让启动准备阶段阻断窗口显示。
-            }
-        }
         ApplyShellPreferences(settings);
-        _startupStatePrepared = true;
     }
 
     private void ApplyShellPreferences(AppSettings settings)
     {
-        Sidebar.IsQuickCommandsVisible =
-            _quickCommandRunner is not null && settings.Appearance.ShowQuickCommandsPanel;
         Layout.MultiRowTabs = settings.Appearance.MultiRowTabs;
         ApplyTabBarPosition(settings.Appearance);
         EmptyWorkspace.ApplyDefaultShell(settings.TerminalBehavior.DefaultLocalShellId);
@@ -2833,102 +2750,6 @@ public partial class MainWindowViewModel : ReactiveObject, Services.Plugins.ITer
                 // 写回失败只影响下次启动的初始值,界面上已经切过去了。
             }
         });
-    }
-
-    private void ApplySidebarState(AppState state)
-    {
-        _isApplyingSidebarState = true;
-        try
-        {
-            Sidebar.QuickCommandsExpanded = state.SidebarQuickCommandsExpanded;
-            Sidebar.QuickCommandsHeight = NormalizeSidebarHeight(
-                state.SidebarQuickCommandsHeight,
-                160
-            );
-            Sidebar.RecentConnectionsExpanded = state.SidebarRecentConnectionsExpanded;
-            Sidebar.RecentConnectionsHeight = NormalizeSidebarHeight(
-                state.SidebarRecentConnectionsHeight,
-                180
-            );
-            Sidebar.IsCollapsed = state.SidebarCollapsed;
-        }
-        finally
-        {
-            _isApplyingSidebarState = false;
-        }
-        CaptureSidebarState();
-    }
-
-    private static double NormalizeSidebarHeight(double height, double fallback) =>
-        double.IsFinite(height) ? Math.Clamp(height, 100, 1200) : fallback;
-
-    private void OnSidebarStateChanged(object? sender, PropertyChangedEventArgs e)
-    {
-        if (
-            _isApplyingSidebarState
-            || _settingsService is null
-            || e.PropertyName
-                is not (
-                    nameof(SidebarViewModel.QuickCommandsExpanded)
-                    or nameof(SidebarViewModel.QuickCommandsHeight)
-                    or nameof(SidebarViewModel.RecentConnectionsExpanded)
-                    or nameof(SidebarViewModel.RecentConnectionsHeight)
-                    or nameof(SidebarViewModel.IsCollapsed)
-                )
-        )
-        {
-            return;
-        }
-        CaptureSidebarState();
-        CancellationTokenSource next = new();
-        _sidebarStateSaveDebounce?.Cancel();
-        _sidebarStateSaveDebounce = next;
-        _ = SaveSidebarStateAfterDelayAsync(next.Token);
-    }
-
-    private void CaptureSidebarState()
-    {
-        _appState.SidebarQuickCommandsExpanded = Sidebar.QuickCommandsExpanded;
-        _appState.SidebarQuickCommandsHeight = NormalizeSidebarHeight(
-            Sidebar.QuickCommandsHeight,
-            160
-        );
-        _appState.SidebarRecentConnectionsExpanded = Sidebar.RecentConnectionsExpanded;
-        _appState.SidebarRecentConnectionsHeight = NormalizeSidebarHeight(
-            Sidebar.RecentConnectionsHeight,
-            180
-        );
-        _appState.SidebarCollapsed = Sidebar.IsCollapsed;
-    }
-
-    private async Task SaveSidebarStateAfterDelayAsync(CancellationToken cancellationToken)
-    {
-        try
-        {
-            await Task.Delay(200, cancellationToken).ConfigureAwait(false);
-            if (_settingsService is not null)
-            {
-                await _settingsService.SaveStateAsync(_appState).ConfigureAwait(false);
-            }
-        }
-        catch (OperationCanceledException)
-        {
-            // 被更晚的折叠或拖动结果替代。
-        }
-        catch
-        {
-            // 布局状态保存失败不影响当前交互;关闭窗口时还会再尝试一次。
-        }
-    }
-
-    internal async Task PersistSidebarStateAsync()
-    {
-        _sidebarStateSaveDebounce?.Cancel();
-        CaptureSidebarState();
-        if (_settingsService is not null)
-        {
-            await _settingsService.SaveStateAsync(_appState).ConfigureAwait(false);
-        }
     }
 
     private void RevealActiveSessionInSidebar(TerminalTabViewModel? tab = null)
@@ -3232,6 +3053,7 @@ public partial class MainWindowViewModel : ReactiveObject, Services.Plugins.ITer
                 await tree.LoadCommand.Execute().FirstAsync();
                 _paletteGroupNames = tree.GroupNodes.Where(g => g.Id != Guid.Empty).ToDictionary(g => g.Id, g => g.Name);
                 _paletteProfiles = [.. tree.LoadedSessions.OrderBy(p => p.Name, StringComparer.OrdinalIgnoreCase)];
+                WordColorsChanged?.Invoke();
             }
             catch
             {
@@ -3417,22 +3239,6 @@ public partial class MainWindowViewModel : ReactiveObject, Services.Plugins.ITer
                 )
             );
         }
-
-        // 布局模板:Enter 直接按模板开出这一组连接、排好分屏。
-        foreach (LayoutTemplateItemViewModel template in LayoutTemplates.Templates)
-        {
-            LayoutTemplateItemViewModel captured = template;
-            items.Add(
-                new(
-                    Strings.Get("LayoutTemplate_Title"),
-                    captured.Name,
-                    () => _ = LayoutTemplates.OpenAsync(captured),
-                    Strings.Get("LayoutTemplate_EnterToOpen"),
-                    id: $"layout:{captured.Template.Id}"
-                )
-            );
-        }
-
         // 全局操作来自共享命令注册表(菜单/面板/快捷键一致)。右侧的键位提示归键位表管的
         // 取当前生效的那一个(改过键、解绑都跟着变),其余用命令注册时自带的提示。
         ShortcutKeymap keymap = _shortcutKeymap?.Current ?? ShortcutKeymap.Default;
@@ -7514,6 +7320,7 @@ public partial class MainWindowViewModel : ReactiveObject, Services.Plugins.ITer
             {
                 ApplyShellPreferences(settings);
                 ApplyLiveSettingsToOpenTabs(settings);
+                WordColorsChanged?.Invoke();
                 // 采样间隔改了要当场生效,而不是等下次启动 —— 用户调它多半正是因为
                 // 现在这个频率让远端不好受。
                 StatusMetrics.ConfiguredIntervalSeconds = settings.General.StatusMetricsIntervalSeconds;

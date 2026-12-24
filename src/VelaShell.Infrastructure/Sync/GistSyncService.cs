@@ -25,9 +25,7 @@ public sealed partial class GistSyncService(
     IQuickCommandRepository quickCommandRepository,
     ISecretProtector secretProtector,
     Core.Services.IBackgroundActivityService? backgroundActivity = null,
-    ISharedCredentialRepository? sharedCredentials = null,
-    // 布局模板单独一个文件同步,整块逻辑在 GistSyncService.LayoutTemplates.cs。
-    Core.Layouts.LayoutTemplateStore? layoutTemplates = null
+    ISharedCredentialRepository? sharedCredentials = null
 ) : IGistSyncService
 {
     private static readonly ILogger Log = AppLog.For("Sync");
@@ -184,11 +182,11 @@ public sealed partial class GistSyncService(
             {
                 return await PushCoreAsync(config, token, cancellationToken).ConfigureAwait(false);
             }
-            (string? content, string remoteVersion, string? remoteLayouts) =
-                await ReadGistAsync(token, config.GistId, revision: null, cancellationToken).ConfigureAwait(false);
+            (string? content, string remoteVersion) =
+                await GistApiClient.GetFileAsync(token, config.GistId, GistFileName, cancellationToken).ConfigureAwait(false);
             if (content is null)
             {
-                return await PushCoreAsync(config, token, cancellationToken, (content, remoteLayouts)).ConfigureAwait(false);
+                return await PushCoreAsync(config, token, cancellationToken, content).ConfigureAwait(false);
             }
             bool localChanged =
                 config.LastLocalChangeAtUtc is not null
@@ -203,20 +201,16 @@ public sealed partial class GistSyncService(
             );
             if (!localChanged && !remoteChanged)
             {
-                return await ReconcileLayoutTemplatesAsync(config, token, remoteLayouts,
-                    new(SyncAction.UpToDate, true, Strings.Get("SyncSvc_UpToDate")), allowUpload: true, cancellationToken)
-                    .ConfigureAwait(false);
+                return new(SyncAction.UpToDate, true, Strings.Get("SyncSvc_UpToDate"));
             }
             if (localChanged && !remoteChanged)
             {
-                return await PushCoreAsync(config, token, cancellationToken, (content, remoteLayouts)).ConfigureAwait(false);
+                return await PushCoreAsync(config, token, cancellationToken, content).ConfigureAwait(false);
             }
             SyncEnvelope envelope = ParseEnvelope(content);
             if (!localChanged)
             {
-                return await ReconcileLayoutTemplatesAsync(config, token, remoteLayouts,
-                    await ApplyRemoteAsync(config, envelope, remoteVersion, cancellationToken).ConfigureAwait(false),
-                    allowUpload: true, cancellationToken).ConfigureAwait(false);
+                return await ApplyRemoteAsync(config, envelope, remoteVersion, cancellationToken).ConfigureAwait(false);
             }
 
             // 双端都有改动:较新者胜(LWW);被覆盖的内容在 Gist 修订历史中可随时找回。
@@ -229,15 +223,12 @@ public sealed partial class GistSyncService(
                         cancellationToken
                     )
                     .ConfigureAwait(false);
-                // 主载荷云端赢了,模板照样逐条合并:本机这一轮的模板改动不跟着输掉。
-                pulled = await ReconcileLayoutTemplatesAsync(config, token, remoteLayouts, pulled, allowUpload: true, cancellationToken)
-                    .ConfigureAwait(false);
                 return pulled with
                 {
                     Message = pulled.Message + Strings.Get("SyncSvc_BothChangedRemoteWins"),
                 };
             }
-            SyncResult pushed = await PushCoreAsync(config, token, cancellationToken, (content, remoteLayouts))
+            SyncResult pushed = await PushCoreAsync(config, token, cancellationToken, content)
                 .ConfigureAwait(false);
             return pushed with
             {
@@ -306,8 +297,8 @@ public sealed partial class GistSyncService(
                 return SyncResult.Fail(Strings.Get("SyncSvc_NoGistBound"));
             }
             string token = Token(config);
-            (string? content, string version, string? layouts) =
-                await ReadGistAsync(token, config.GistId, revision: null, cancellationToken).ConfigureAwait(false);
+            (string? content, string version) =
+                await GistApiClient.GetFileAsync(token, config.GistId, GistFileName, cancellationToken).ConfigureAwait(false);
             if (content is null)
             {
                 return SyncResult.Fail(Strings.Get("SyncSvc_NoRemoteFile"));
@@ -319,9 +310,7 @@ public sealed partial class GistSyncService(
                     cancellationToken
                 )
                 .ConfigureAwait(false);
-            // 「仅拉取」不推:本机多出来的模板改动留给下一次同步。
-            return await ReconcileLayoutTemplatesAsync(config, token, layouts, applied, allowUpload: false, cancellationToken)
-                .ConfigureAwait(false);
+            return applied;
         }
         catch (OperationCanceledException)
         {
@@ -429,8 +418,8 @@ public sealed partial class GistSyncService(
                 return SyncResult.Fail(Strings.Get("SyncSvc_NoGistNoRestore"));
             }
             string token = Token(config);
-            (string? content, _, string? layouts) =
-                await ReadGistAsync(token, config.GistId, version, cancellationToken).ConfigureAwait(false);
+            (string? content, _) =
+                await GistApiClient.GetFileAtRevisionAsync(token, config.GistId, version, GistFileName, cancellationToken).ConfigureAwait(false);
             if (content is null)
             {
                 return SyncResult.Fail(Strings.Get("SyncSvc_RevisionNoFile"));
@@ -446,9 +435,6 @@ public sealed partial class GistSyncService(
             {
                 return applied;
             }
-            // 那个版本里的布局模板一并找回(删过、改过的也回来),随下面这次推送写回云端。
-            string? layoutsNote = await RestoreLayoutTemplatesAsync(config, layouts).ConfigureAwait(false);
-
             // 恢复即把该历史内容作为最新状态重新推送:版本链保持线性,任何一步都可再恢复。
             config = await GetSyncSettingsAsync(cancellationToken).ConfigureAwait(false);
             SyncResult pushed = await PushCoreAsync(config, token, cancellationToken)
@@ -460,7 +446,7 @@ public sealed partial class GistSyncService(
                     Strings.Format(
                         "SyncSvc_RestoredAndPushed",
                         version[..Math.Min(7, version.Length)]
-                    ) + layoutsNote
+                    )
                 )
                 : pushed;
         }
@@ -484,24 +470,13 @@ public sealed partial class GistSyncService(
         SyncSettings config,
         string token,
         CancellationToken cancellationToken,
-        (string? Content, string? Layouts)? currentFiles = null
+        string? current = null
     )
     {
-        string? remoteLayouts = null;
         if (!string.IsNullOrEmpty(config.GistId))
         {
             // A newly bound device can force-push before its first pull. Read the current schema even for history restore.
-            string? current;
-            if (currentFiles is { } alreadyRead)
-            {
-                (current, remoteLayouts) = alreadyRead;
-            }
-            else if (LayoutTemplatesInScope(config))
-            {
-                (current, _, remoteLayouts) = await ReadGistAsync(token, config.GistId, revision: null, cancellationToken)
-                    .ConfigureAwait(false);
-            }
-            else
+            if (current is null)
             {
                 (current, _) = await GistApiClient.GetFileAsync(token, config.GistId, GistFileName, cancellationToken)
                     .ConfigureAwait(false);
@@ -521,8 +496,7 @@ public sealed partial class GistSyncService(
         }
         SyncEnvelope envelope = await BuildEnvelopeAsync(config, cancellationToken).ConfigureAwait(false);
         string content = JsonSerializer.Serialize(envelope, JsonOptions);
-        Dictionary<string, string> files = await BuildUploadFilesAsync(config, content, remoteLayouts, cancellationToken)
-            .ConfigureAwait(false);
+        var files = new Dictionary<string, string>(StringComparer.Ordinal) { [GistFileName] = content };
         string version;
         if (string.IsNullOrEmpty(config.GistId))
         {
