@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using VelaShell.Core.Models;
 using VelaShell.Core.Services;
+using VelaShell.Core.Data;
 using VelaShell.Core.Ssh;
 
 namespace VelaShell.Infrastructure.Ssh;
@@ -31,11 +32,15 @@ public sealed class SessionMetricsService : ISessionMetricsService, IDisposable
     /// 磁盘型号、网卡属性)和最多五份采样,连开关几十次就再也不掉下去了。
     /// </remarks>
     /// <param name="connectionService">SSH 连接服务(探测在其现有连接上执行)。</param>
-    public SessionMetricsService(ISshConnectionService connectionService)
+    /// <param name="settings">读取最近保存的命令提权设置。</param>
+    public SessionMetricsService(ISshConnectionService connectionService, ISettingsService? settings = null)
     {
+        _settings = settings;
         _connectionService = connectionService ?? throw new ArgumentNullException(nameof(connectionService));
         _connectionService.SessionDisconnected += OnSessionDisconnected;
     }
+
+    private readonly ISettingsService? _settings;
 
     /// <summary>取消订阅。本服务是单例,与宿主同寿,这里只为不在测试之间互相拖住对方。</summary>
     public void Dispose() => _connectionService.SessionDisconnected -= OnSessionDisconnected;
@@ -89,7 +94,7 @@ public sealed class SessionMetricsService : ISessionMetricsService, IDisposable
         }
         try
         {
-            string output = await client.RunCommandAsync(SessionMetrics.BuildCommand(scope), cancellationToken).ConfigureAwait(false);
+            string output = await client.RunCommandAsync(SudoCommand.Background(_settings, SessionMetrics.BuildCommand(scope), script: true), cancellationToken).ConfigureAwait(false);
             var metrics = SessionMetrics.Parse(output);
             if (metrics is not null)
             {
@@ -129,7 +134,7 @@ public sealed class SessionMetricsService : ISessionMetricsService, IDisposable
         }
         try
         {
-            string output = await client.RunCommandAsync(SessionMetrics.StaticCommand, cancellationToken).ConfigureAwait(false);
+            string output = await client.RunCommandAsync(SudoCommand.Background(_settings, SessionMetrics.StaticCommand, script: true), cancellationToken).ConfigureAwait(false);
             SessionStaticInfo info = SessionMetrics.ParseStatic(output);
             lock (_cacheGate)
             {

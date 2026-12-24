@@ -851,6 +851,13 @@ public class TerminalBehaviorOptions : ObservableOptions
         set => Set(ref field, value);
     }
 
+    /// <summary>为可提权的 SSH 命令添加 sudo。文件栏局部开关和登录 shell 提权与它互斥。</summary>
+    public bool RunCommandsWithSudo
+    {
+        get;
+        set => Set(ref field, value);
+    } = true;
+
     /// <summary>
     /// 新连接的远程会话是否自动打开 SFTP 文件浏览器。只决定标签首次连接时面板的
     /// 初始状态,保存后即对之后的新连接生效;本项只由用户在设置页改动,标签上手动

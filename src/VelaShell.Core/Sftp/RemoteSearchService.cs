@@ -1,5 +1,6 @@
 using System.Text;
 using VelaShell.Core.Models;
+using VelaShell.Core.Data;
 using VelaShell.Core.Ssh;
 
 namespace VelaShell.Core.Sftp;
@@ -76,7 +77,8 @@ public interface IRemoteSearchService
 /// </remarks>
 /// <param name="connections">SSH 连接服务。</param>
 /// <param name="timeLimit">时间上限;null = <see cref="DefaultTimeLimit" />(测试里调短)。</param>
-public sealed class RemoteSearchService(ISshConnectionService connections, TimeSpan? timeLimit = null) : IRemoteSearchService
+/// <param name="settings">读取最近保存的命令提权设置。</param>
+public sealed class RemoteSearchService(ISshConnectionService connections, TimeSpan? timeLimit = null, ISettingsService? settings = null) : IRemoteSearchService
 {
     /// <summary>一次搜索最多跑多久。</summary>
     public static readonly TimeSpan DefaultTimeLimit = TimeSpan.FromMinutes(2);
@@ -130,7 +132,7 @@ public sealed class RemoteSearchService(ISshConnectionService connections, TimeS
         {
             // 按原始字节、只以换行分记录:按行解码会按 UTF-8 解、还把名字里的 \r 当成行尾(见 RemoteSearch 的类型说明)。
             RemoteCommandStreamResult result = await client.StreamCommandRecordsAsync(
-                command,
+                SudoCommand.Background(settings, command),
                 (byte)'\n',
                 async bytes =>
                 {

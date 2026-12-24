@@ -68,7 +68,7 @@ public static class ChangeDirectoryCommand
         {
             return $"begin; set -l vela_program {program}; $vela_program; end";
         }
-        return sudo ? "sudo -- " + program : program;
+        return sudo ? "sudo " + program : program;
     }
 
     private static string PathArgument(RemoteShellKind shell, string path, Encoding encoding)

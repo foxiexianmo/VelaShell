@@ -15,6 +15,26 @@ namespace VelaShell.Tests.ViewModels;
 [TestClass]
 public sealed class ConnectionProfileViewModelTests
 {
+    [TestMethod]
+    [DataRow(" sudo   -i ")]
+    [DataRow("sudo --login")]
+    [DataRow("cd /tmp && sudo -iu root")]
+    [DataRow("/usr/bin/sudo -u root -i")]
+    public async Task GlobalSudo_BlocksNewLoginCommand_PreservesExistingValue(string command)
+    {
+        var vm = new ConnectionProfileViewModel { Host = "h", Username = "u", PostAuthCommand = command };
+        Assert.IsTrue(vm.LoginConflict);
+        SessionProfile? blocked = await vm.SaveCommand.Execute().FirstAsync();
+        Assert.IsNull(blocked);
+        Assert.IsNotNull(vm.ErrorMessage);
+        vm = new ConnectionProfileViewModel(globalSudo: false) { Host = "h", Username = "u", PostAuthCommand = command };
+        var saved = await vm.SaveCommand.Execute().FirstAsync();
+        Assert.AreEqual(command.Trim(), saved?.PostAuthCommand);
+        var edit = new ConnectionProfileViewModel(saved);
+        var preserved = await edit.SaveCommand.Execute().FirstAsync();
+        Assert.AreEqual(command.Trim(), preserved?.PostAuthCommand);
+    }
+
     // 密码 ASCII 过滤已从 ViewModel 下沉到 SecurePasswordBox 输入行为。
     [TestMethod]
     [DataRow("pä中文ss123", "pss123")]

@@ -19,7 +19,7 @@
             <StackPanel Orientation="Horizontal" Spacing="8" Margin="12,0" VerticalAlignment="Center">
               <pc:LucideIcon Width="15" Height="15" Data="{StaticResource Icon.folder}"
                              Foreground="{DynamicResource VelaAccent}" />
-              <TextBlock Text="{loc:Localize Sftp_CopyDirectoryTitle}" FontSize="{DynamicResource VelaFontSize13}"
+              <TextBlock Text="{Binding $parent[Window].Title}" FontSize="{DynamicResource VelaFontSize13}"
                          FontWeight="SemiBold" Foreground="{DynamicResource VelaTextPrimary}" />
             </StackPanel>
             <Button Grid.Column="1" Classes="caption-close" Width="27" Height="27" Padding="0"
@@ -80,10 +80,16 @@
                      FontFamily="{DynamicResource VelaUiMonoFont}" FontSize="{DynamicResource VelaFontSize10}"
                      Foreground="{DynamicResource VelaTextSecondary}" />
           <StackPanel Grid.Row="5" Spacing="4" Margin="0,4,0,0">
-            <TextBlock Name="NoticeText" IsVisible="False" TextWrapping="Wrap"
-                       FontSize="{DynamicResource VelaFontSize11}" Foreground="{DynamicResource VelaWarning}" />
-            <TextBlock Text="{Binding ErrorMessage}" TextWrapping="Wrap"
-                       FontSize="{DynamicResource VelaFontSize11}" Foreground="{DynamicResource VelaError}" />
+            <Border IsVisible="{Binding #NoticeText.IsVisible}" BorderBrush="{DynamicResource VelaError}"
+                    BorderThickness="1" Padding="6,3">
+              <TextBlock Name="NoticeText" IsVisible="False" TextWrapping="Wrap" FontWeight="SemiBold"
+                         FontSize="{DynamicResource VelaFontSize12}" Foreground="{DynamicResource VelaErrorText}" />
+            </Border>
+            <Border IsVisible="{Binding ErrorMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                    BorderBrush="{DynamicResource VelaError}" BorderThickness="1" Padding="6,3">
+              <TextBlock Text="{Binding ErrorMessage}" TextWrapping="Wrap" FontWeight="SemiBold"
+                         FontSize="{DynamicResource VelaFontSize12}" Foreground="{DynamicResource VelaErrorText}" />
+            </Border>
           </StackPanel>
         </Grid>
       </DockPanel>

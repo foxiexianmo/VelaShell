@@ -19,24 +19,22 @@ internal sealed class DirectoryNavigationPane(
     private long _version;
     private bool _disposed;
 
+    internal static async Task<string> ResolveRemotePathAsync(ISftpService service, Guid sessionId,
+        string input, string current, CancellationToken ct)
+    {
+        if (string.IsNullOrWhiteSpace(input) || input.IndexOf('\0') >= 0)
+            throw new IOException(Core.Resources.Strings.Get("Sftp_UploadMappingInvalidRemote"));
+        if (input.StartsWith('~'))
+            input = await service.ExpandPathAsync(sessionId, input, ct)
+                ?? throw new IOException(Core.Resources.Strings.Get("Sftp_UploadMappingInvalidRemote"));
+        if (!input.StartsWith('/')) input = current.TrimEnd('/') + "/" + input;
+        return RemoteDirectoryBookmark.NormalizeRemotePath(input);
+    }
+
     internal static DirectoryNavigationPane CreateRemote(ISftpService service, Guid sessionId, CancellationToken lifetime = default) =>
         new(async (input, current, ct) =>
         {
-            if (string.IsNullOrWhiteSpace(input))
-            {
-                throw new IOException(Core.Resources.Strings.Get("Sftp_UploadMappingInvalidRemote"));
-            }
-            string path = input;
-            if (path.StartsWith('~'))
-            {
-                path = await service.ExpandPathAsync(sessionId, path, ct)
-                    ?? throw new IOException(Core.Resources.Strings.Get("Sftp_UploadMappingInvalidRemote"));
-            }
-            if (!path.StartsWith('/'))
-            {
-                path = current.TrimEnd('/') + "/" + path;
-            }
-            path = RemoteDirectoryBookmark.NormalizeRemotePath(path);
+            string path = await ResolveRemotePathAsync(service, sessionId, input, current, ct);
             List<RemoteFileInfo> entries = await service.ListDirectoryAsync(sessionId, path, ct);
             return new(path, [.. entries.Where(item => item.IsDirectory && item.Name is not "." and not "..")
                 .Select(item => new DirectoryNavigationItem(item.Name, item.FullPath))]);

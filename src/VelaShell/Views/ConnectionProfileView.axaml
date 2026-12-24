@@ -1267,6 +1267,8 @@
                     </StackPanel>
                   </Grid>
                   <TextBlock Classes="field-hint" Text="{loc:Localize Profile_PostAuthCommandHint}" />
+                  <TextBlock Text="{loc:Localize Sudo_LoginConflict}" IsVisible="{Binding LoginConflict}"
+                             TextWrapping="Wrap" Foreground="{DynamicResource VelaErrorText}" />
                 </StackPanel>
 
                 <!-- 会话级终端覆盖(F-06):全局设置只能有一套,但机器不是一样的 ——

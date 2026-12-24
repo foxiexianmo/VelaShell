@@ -1336,10 +1336,7 @@
     <value>移動到</value>
   </data>
   <data name="MoveToPrompt" xml:space="preserve">
-    <value>移動到(目的地完整路徑)</value>
-  </data>
-  <data name="MoveSelectedToPrompt" xml:space="preserve">
-    <value>將選取項目移動到(目標資料夾)</value>
+    <value>移至資料夾</value>
   </data>
   <data name="BatchOpPartialFailure" xml:space="preserve">
     <value>{0} 項失敗,首個錯誤:{1}</value>
@@ -10903,7 +10900,7 @@ Windows 填 exe 完整路徑或命令名稱(如 notepad);Linux 填命令名稱(�
     <value>複製到目錄</value>
   </data>
   <data name="Sftp_CopyDirectoryPath" xml:space="preserve">
-    <value>目標目錄</value>
+    <value>目標目錄（確認後自動建立不存在的目錄）</value>
   </data>
   <data name="Sftp_CopyDirectoryConfirm" xml:space="preserve">
     <value>選擇此目錄</value>
@@ -10912,10 +10909,10 @@ Windows 填 exe 完整路徑或命令名稱(如 notepad);Linux 填命令名稱(�
     <value>無法開啟 {0}，已顯示 {1}。</value>
   </data>
   <data name="Sftp_CopyDirectoryInsideSource" xml:space="preserve">
-    <value>不能將資料夾複製到自身或其子目錄中。</value>
+    <value>無法將資料夾複製或移至自身或其子目錄。</value>
   </data>
   <data name="Sftp_CopyDirectorySameSource" xml:space="preserve">
-    <value>所選目錄與來源目錄相同，未執行複製。</value>
+    <value>此名稱已存在，請重新命名。</value>
   </data>
   <data name="AppWindowTitleFormat" xml:space="preserve">
     <value>{0} - {1}</value>
@@ -10967,5 +10964,41 @@ Windows 填 exe 完整路徑或命令名稱(如 notepad);Linux 填命令名稱(�
   </data>
   <data name="Workbench_AutoHide" xml:space="preserve">
     <value>自動隱藏</value>
+  </data>
+  <data name="Sftp_NoCopyName" xml:space="preserve">
+    <value>找不到可用的新名稱。</value>
+  </data>
+  <data name="Sftp_TargetRename" xml:space="preserve">
+    <value>目標目錄已有「{0}」，請重新命名。</value>
+  </data>
+  <data name="Sftp_CopyIncomplete" xml:space="preserve">
+    <value>複製未全部完成。</value>
+  </data>
+  <data name="Sftp_CopyCompleted" xml:space="preserve">
+    <value>已成功複製 {0} 個項目至 {1}。</value>
+  </data>
+  <data name="Sftp_MoveCompleted" xml:space="preserve">
+    <value>已成功移動 {0} 個項目至 {1}。</value>
+  </data>
+  <data name="Sftp_DropCopyHere" xml:space="preserve">
+    <value>是否複製到目前目錄？</value>
+  </data>
+  <data name="Sftp_DropCopyTo" xml:space="preserve">
+    <value>是否複製到「{0}」？</value>
+  </data>
+  <data name="Sftp_CreateAfterConfirm" xml:space="preserve">
+    <value>確認後將自動建立目錄「{0}」。</value>
+  </data>
+  <data name="SetTerm_GlobalSudo" xml:space="preserve">
+    <value>所有命令以 sudo 身分執行</value>
+  </data>
+  <data name="SetTerm_GlobalSudoHint" xml:space="preserve">
+    <value>適用於支援 sudo 的 SSH 命令。啟用後隱藏檔案列的 S，並略過已儲存的 sudo -i 命令。伺服器可能會要求輸入密碼。</value>
+  </data>
+  <data name="Sudo_LoginConflict" xml:space="preserve">
+    <value>若要設定 sudo -i，請先在終端設定中關閉「所有命令以 sudo 身分執行」。</value>
+  </data>
+  <data name="Sftp_InvalidTargetName" xml:space="preserve">
+    <value>請輸入檔案或資料夾名稱，不要包含路徑。</value>
   </data>
 </root>

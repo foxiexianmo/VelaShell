@@ -10,7 +10,7 @@ using VelaShell.ViewModels;
 
 namespace VelaShell.Views;
 
-/// <summary>当前连接内的复制目标目录选择;只有确认后才保存最近目录。</summary>
+/// <summary>复制和移动共用的目录选择器。目录创建留给操作方在检查源路径和重名之后执行。</summary>
 public partial class RemoteDirectoryPickerDialog : Window
 {
     private readonly DirectoryNavigationPane? _pane;
@@ -18,6 +18,7 @@ public partial class RemoteDirectoryPickerDialog : Window
     private bool _confirming;
     private bool _closing;
     private bool _closed;
+    private Func<string, Task<string?>>? _resolveNewDirectory;
 
     /// <summary>设计期与窗口外框检查使用。</summary>
     public RemoteDirectoryPickerDialog()
@@ -35,11 +36,19 @@ public partial class RemoteDirectoryPickerDialog : Window
     }
 
     internal static async Task<string?> PickAsync(Window owner, ISftpService service, Guid sessionId,
-        string currentPath, Guid? profileId, RemoteDirectoryPickerStateStore store, CancellationToken ct)
+        string currentPath, Guid? profileId, RemoteDirectoryPickerStateStore store, CancellationToken ct, bool move = false)
     {
         ct.ThrowIfCancellationRequested();
         using var loading = CancellationTokenSource.CreateLinkedTokenSource(ct);
         var dialog = new RemoteDirectoryPickerDialog(DirectoryNavigationPane.CreateRemote(service, sessionId, loading.Token));
+        if (move) dialog.Title = Strings.MoveToPrompt;
+        dialog._resolveNewDirectory = async input =>
+        {
+            string path = await DirectoryNavigationPane.ResolveRemotePathAsync(service, sessionId, input,
+                dialog._pane!.CurrentPath, loading.Token);
+            bool exists = await service.ExistsAsync(sessionId, path, loading.Token);
+            return exists ? null : path;
+        };
         dialog.Closed += (_, _) => loading.Cancel();
         dialog.Opened += (_, _) => FireAndForget.Run(async () =>
         {
@@ -53,10 +62,7 @@ public partial class RemoteDirectoryPickerDialog : Window
         using CancellationTokenRegistration cancellation = ct.Register(() => Dispatcher.UIThread.Post(dialog.Cancel));
         string? selected = await dialog.ShowDialog<string?>(owner);
         ct.ThrowIfCancellationRequested();
-        if (selected is not null)
-        {
-            await store.SaveAsync(profileId, sessionId, selected, ct);
-        }
+        // 可能还要确认重命名，目录记忆由调用方在所有确认完成后更新。
         return selected;
     }
 
@@ -102,7 +108,32 @@ public partial class RemoteDirectoryPickerDialog : Window
     private void OnOpenPath(object? sender, RoutedEventArgs e) => NavigateInput();
     private void NavigateInput()
     {
-        if (CanBrowse && _pane is { } pane) { FireAndForget.Run(async () => { await pane.NavigateAsync(pane.InputPath); }); }
+        if (!CanBrowse || _pane is not { } pane) return;
+        FireAndForget.Run(async () =>
+        {
+            _confirming = true;
+            UpdateState();
+            try
+            {
+                string? missing = _resolveNewDirectory is null ? null : await _resolveNewDirectory(pane.InputPath);
+                if (_closing || _closed) return;
+                if (missing is null)
+                    await pane.NavigateAsync(pane.InputPath);
+                else
+                {
+                    pane.InputPath = missing;
+                    pane.SelectedItem = null;
+                    pane.ReportError(Strings.Format("Sftp_CreateAfterConfirm", missing));
+                }
+            }
+            catch (OperationCanceledException) { }
+            catch (Exception ex) when (ex is not OutOfMemoryException) { pane.ReportError(ex.Message); }
+            finally
+            {
+                _confirming = false;
+                if (!_closed) UpdateState();
+            }
+        });
     }
     private void OnPathKeyDown(object? sender, KeyEventArgs e)
     {
@@ -138,13 +169,18 @@ public partial class RemoteDirectoryPickerDialog : Window
         {
             // 未按回车的输入优先;否则采用选中子目录,没有选择时采用当前目录。
             string target = pane.InputPath != pane.CurrentPath ? pane.InputPath : pane.SelectedPath;
-            bool valid = await pane.NavigateAsync(target);
+            string? newPath = pane.InputPath != pane.CurrentPath && _resolveNewDirectory is not null
+                ? await _resolveNewDirectory(target) : null;
+            if (_closed || _closing) return;
+            bool valid = newPath is not null || await pane.NavigateAsync(target);
             if (!_closed && !_closing && valid)
             {
                 _closing = true;
-                this.PostClose(pane.CurrentPath);
+                this.PostClose(newPath ?? pane.CurrentPath);
             }
         }
+        catch (OperationCanceledException) { }
+        catch (Exception ex) when (ex is not OutOfMemoryException) { pane.ReportError(ex.Message); }
         finally
         {
             _confirming = false;

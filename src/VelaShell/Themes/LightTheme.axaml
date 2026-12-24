@@ -13,6 +13,7 @@
     <!-- 语义标记 -->
     <SolidColorBrush x:Key="VelaWarning" Color="#846E15" />
     <SolidColorBrush x:Key="VelaError" Color="#CB3A2A" />
+    <StaticResource x:Key="VelaErrorText" ResourceKey="VelaError" />
     <SolidColorBrush x:Key="VelaInfo" Color="#036A96" />
 
     <!-- 压在实心语义色上的字/图标(与暗色同义,亮色这边语义色是深色,故取奶白)。

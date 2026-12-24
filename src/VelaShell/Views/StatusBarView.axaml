@@ -64,7 +64,7 @@
                            Foreground="{DynamicResource VelaWarning}" VerticalAlignment="Center"
                            IsVisible="{Binding IsMasterPasswordLocked}" />
             <pc:LucideIcon Width="13" Height="13" Data="{StaticResource Icon.lock-open}"
-                           Foreground="{DynamicResource VelaTextMuted}" VerticalAlignment="Center"
+                           Foreground="{DynamicResource VelaTextSecondary}" VerticalAlignment="Center"
                            IsVisible="{Binding !IsMasterPasswordLocked}" />
           </Panel>
         </Button>        <ctl:CapCenteredTextBlock Text="{Binding ConnectionInfo}"
@@ -144,7 +144,7 @@
                                      TextTrimming="CharacterEllipsis"
                                      FontFamily="{DynamicResource VelaUiMonoFont}"
                                      FontSize="{DynamicResource VelaFontSize10}"
-                                     Foreground="{DynamicResource VelaTextMuted}" />
+                                     Foreground="{DynamicResource VelaTextSecondary}" />
                         </StackPanel>
                         <TextBlock Grid.Column="3" Margin="12,0,0,0"
                                    Text="{Binding Progress}"
@@ -192,10 +192,10 @@
         </Button>
         <Border Classes="divider" />
         <ctl:CapCenteredTextBlock Text="{Binding TerminalType}"
-                                  Foreground="{DynamicResource VelaTextMuted}" />
+                                  Foreground="{DynamicResource VelaTextSecondary}" />
         <Border Classes="divider" />
         <ctl:CapCenteredTextBlock Text="{Binding WindowSize}"
-                                  Foreground="{DynamicResource VelaTextMuted}" />
+                                  Foreground="{DynamicResource VelaTextSecondary}" />
         <Border Classes="divider" />
         <!-- 编码可点:弹出菜单当场切当前会话的编码。远端 locale 与本地不一致时,
              一屏乱码到底是 GBK 还是 UTF-8,试一下比翻设置快得多;只影响本会话,不写回设置。 -->
@@ -216,7 +216,7 @@
             </MenuFlyout>
           </Button.Flyout>
           <ctl:CapCenteredTextBlock Text="{Binding Encoding}"
-                                    Foreground="{DynamicResource VelaTextMuted}" />
+                                    Foreground="{DynamicResource VelaTextSecondary}" />
         </Button>
         <!-- 选区字符数:只有真的选中了东西才占位。 -->
         <Border Classes="divider" IsVisible="{Binding HasSelection}" />
@@ -240,7 +240,7 @@
             <pc:LucideIcon Width="13" Height="13" Data="{StaticResource Icon.bug}"
                            Foreground="{DynamicResource VelaAccent}" VerticalAlignment="Center" />
             <ctl:CapCenteredTextBlock Text="{loc:Localize StatusBar_IssuesLink}"
-                                      Foreground="{DynamicResource VelaTextMuted}" />
+                                      Foreground="{DynamicResource VelaTextSecondary}" />
           </StackPanel>
         </Button>
       </StackPanel>

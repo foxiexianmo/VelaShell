@@ -84,7 +84,7 @@
           <ColumnDefinition Width="*" MinWidth="280" />
         </Grid.ColumnDefinitions>
         <views:LocalFilePaneView Grid.Column="0" DataContext="{Binding LocalFiles}" />
-        <GridSplitter x:Name="PaneSplitter" Grid.Column="1" Background="{DynamicResource VelaBorderPrimary}"
+        <GridSplitter x:Name="PaneSplitter" Classes="workspace" Grid.Column="1" Background="{DynamicResource VelaBorderPrimary}"
                       ResizeDirection="Columns" ResizeBehavior="PreviousAndNext" />
         <views:FileBrowserView Grid.Column="2" DataContext="{Binding RemoteFiles}" />
       </Grid>

@@ -277,9 +277,9 @@ public static class InfrastructureServiceCollectionExtensions
             // 共享凭据随连接配置一起同步,否则另一台设备上的引用全是悬空的。
             sp.GetRequiredService<ISharedCredentialRepository>()));
         services.AddSingleton<ISessionMetricsService>(sp =>
-            new SessionMetricsService(sp.GetRequiredService<ISshConnectionService>()));
+            new SessionMetricsService(sp.GetRequiredService<ISshConnectionService>(), sp.GetRequiredService<ISettingsService>()));
         services.AddSingleton<IRemoteProcessService>(sp =>
-            new RemoteProcessService(sp.GetRequiredService<ISshConnectionService>()));
+            new RemoteProcessService(sp.GetRequiredService<ISshConnectionService>(), sp.GetRequiredService<ISettingsService>()));
         services.AddSingleton<ITraceRouteService, PingTraceRouteService>();
         services.AddSingleton<IIpGeolocationService>(sp =>
         {

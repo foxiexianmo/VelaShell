@@ -67,7 +67,7 @@ internal static class DialogTitleBarAssert
     private static bool IsRed((byte R, byte G, byte B, byte A) pixel) =>
         pixel.A > 128 && pixel.R > pixel.G + 60 && pixel.R > pixel.B + 60;
 
-    private static (byte R, byte G, byte B, byte A) Pixel(WriteableBitmap frame, Point at)
+    internal static (byte R, byte G, byte B, byte A) Pixel(WriteableBitmap frame, Point at)
     {
         uint[] pixel = new uint[1];
         var pin = GCHandle.Alloc(pixel, GCHandleType.Pinned);

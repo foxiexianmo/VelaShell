@@ -264,7 +264,7 @@ public sealed class FileBrowserTerminalDirectoryTests
             CaptureToolbar(window, $"file-browser-terminal-{themeId}-{scale:0.0}");
             Feed(scenario.Control, "\e]7;file://test.invalid/srv/app/\a$ ");
             Click(window, run);
-            Assert.AreEqual("sudo -- './program'\r", Sent(scenario));
+            Assert.AreEqual("sudo './program'\r", Sent(scenario));
             Assert.IsTrue(scenario.Pane.RunWithSudo, "运行后仍选中同一文件。");
 
             scenario.Pane.CurrentPath = "/srv/projects/application/releases/testing/packages/current/startup/bin";
@@ -279,6 +279,23 @@ public sealed class FileBrowserTerminalDirectoryTests
             Assert.AreEqual(true, sudo.IsChecked);
             Click(window, (ListBoxItem)list.ContainerFromItem(program)!);
             Assert.IsTrue(run.IsEffectivelyVisible && sudo.IsEffectivelyVisible && sudo.IsChecked == true);
+            scenario.Pane.GlobalSudo = true;
+            scenario.Pane.RunWithSudo = true;
+            Dispatcher.UIThread.RunJobs(); window.UpdateLayout();
+            Assert.IsTrue(run.IsEffectivelyVisible);
+            Assert.IsFalse(sudo.IsEffectivelyVisible);
+            Assert.AreEqual(false, sudo.IsChecked);
+            if (scale == 1)
+            {
+                scenario.Pane.ErrorMessage = Strings.Get("Sftp_CopyDirectorySameSource");
+                Dispatcher.UIThread.RunJobs(); window.UpdateLayout();
+                CaptureToolbar(window, $"global-sudo-{themeId}");
+                scenario.Pane.ErrorMessage = null;
+            }
+            scenario.Pane.GlobalSudo = false;
+            Dispatcher.UIThread.RunJobs(); window.UpdateLayout();
+            Assert.IsTrue(sudo.IsEffectivelyVisible);
+            Assert.AreEqual(false, sudo.IsChecked);
             Click(window, (ListBoxItem)list.ContainerFromItem(notes)!);
             scenario.Pane.CurrentPath = "/srv/app";
             window.Width = 1200;
@@ -333,7 +350,7 @@ public sealed class FileBrowserTerminalDirectoryTests
             Assert.AreEqual(cd, Sent(scenario));
             Feed(scenario.Control, receipt[10..] + "$ ");
             Feed(scenario.Control, receipt);
-            Assert.AreEqual(cd + (sudo ? "sudo -- " : "") + "'./start me'\r", Sent(scenario));
+            Assert.AreEqual(cd + (sudo ? "sudo " : "") + "'./start me'\r", Sent(scenario));
             Assert.AreSequenceEqual([true, true, true, true], flags);
             Assert.AreSame(scenario.Tab, scenario.Host.ActiveTerminalTab);
             Assert.AreEqual(2, scenario.Host.TerminalTabs.Count());
@@ -478,6 +495,72 @@ public sealed class FileBrowserTerminalDirectoryTests
     });
 
     [TestMethod]
+    public Task GlobalSudo_ClearsLatePreferences_AndLeavesCdReceiptUnprivileged() => Session.RunOnUiAsync(async () =>
+    {
+        Scenario scenario = Create();
+        try
+        {
+            var preference = new FileRunPreference(new UploadMemoryStore(), Guid.NewGuid());
+            preference.Set(true);
+            scenario.Tab.GlobalSudo = scenario.Pane.GlobalSudo = true;
+            scenario.Pane.BindSudo(preference);
+            await preference.Pending;
+            Assert.IsFalse(preference.Enabled || scenario.Pane.RunWithSudo);
+            SelectProgram(scenario.Pane, "-demo");
+            Feed(scenario.Control, "$ ");
+            await scenario.Pane.RunSelectedFileCommand.Execute().FirstAsync();
+            string cd = Sent(scenario);
+            Assert.StartsWith("cd '/srv/app'; printf ", cd);
+            Assert.DoesNotContain("sudo", cd);
+            Feed(scenario.Control, cd + "\r\n" + Receipt(scenario) + "$ ");
+            Assert.AreEqual(cd + "sudo './-demo'\r", Sent(scenario));
+        }
+        finally { await scenario.Tab.DisposeAsync(); }
+    });
+
+    [TestMethod]
+    public Task GlobalSudo_QuickCommandsAndReruns_AreElevatedOnlyOnSsh() => Session.RunOnUiAsync(async () =>
+    {
+        Scenario scenario = Create();
+        try
+        {
+            scenario.Tab.GlobalSudo = true;
+            scenario.Tab.TrySendCommandText("id", true);
+            scenario.Tab.TryRerunCommand("sudo whoami");
+            scenario.Tab.TryRerunCommand("ls");
+            scenario.Tab.RemoteShellKind = RemoteShellKind.NonPosix;
+            scenario.Tab.TryRerunCommand("dir");
+            scenario.Tab.GlobalSudo = false;
+            scenario.Tab.RemoteShellKind = RemoteShellKind.Bash;
+            scenario.Tab.TryRerunCommand("id");
+            Assert.AreEqual("sudo id\rsudo whoami\rsudo ls\rdir\rid\r", Sent(scenario));
+        }
+        finally { await scenario.Tab.DisposeAsync(); }
+    });
+
+    [TestMethod]
+    [DataRow("$ id", "id", true)]
+    [DataRow("$ cd /tmp", "cd /tmp", false)]
+    [DataRow("Password: ", "secret", false)]
+    [DataRow("$ sudo id", "sudo id", false)]
+    [DataRow("$ id", "different", false)]
+    public Task GlobalSudo_TypedLineRequiresMatchingPromptEcho(string line, string input, bool insert) =>
+        Session.RunOnUiAsync(async () =>
+    {
+        Scenario scenario = Create();
+        try
+        {
+            scenario.Tab.GlobalSudo = true;
+            Feed(scenario.Control, line);
+            scenario.Control.WriteInput(Encoding.UTF8.GetBytes(input));
+            scenario.Sent.Clear();
+            scenario.Tab.PrefixTypedCommand(scenario.Control);
+            Assert.AreEqual(insert ? "\u0001sudo \u0005" : "", Sent(scenario));
+        }
+        finally { await scenario.Tab.DisposeAsync(); }
+    });
+
+    [TestMethod]
     public async Task SudoAndRetryDefaultsSurviveReopeningSonnetDb()
     {
         string root = Path.Combine(AppContext.BaseDirectory, "file-run-tests", Guid.NewGuid().ToString("N"));
@@ -491,6 +574,8 @@ public sealed class FileBrowserTerminalDirectoryTests
                 await preference.Pending;
                 var service = new SonnetDbSettingsService(engine);
                 AppSettings options = await service.GetSettingsAsync();
+                Assert.IsTrue(options.TerminalBehavior.RunCommandsWithSudo);
+                options.TerminalBehavior.RunCommandsWithSudo = false;
                 await service.SaveSettingsAsync(options);
             }
             using (SonnetDbEngine engine = SonnetDbTestTemplate.Open(root))
@@ -499,6 +584,7 @@ public sealed class FileBrowserTerminalDirectoryTests
                 Assert.IsTrue(preference.Enabled);
                 var service = new SonnetDbSettingsService(engine);
                 AppSettings options = service.GetStartupSnapshot();
+                Assert.IsFalse(options.TerminalBehavior.RunCommandsWithSudo);
                 Assert.AreEqual(60, options.General.MaxRetries);
                 Assert.AreEqual(2, options.General.ReconnectIntervalSeconds);
                 Assert.IsTrue(options.General.FixedReconnectIntervalMigrated);

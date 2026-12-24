@@ -58,6 +58,7 @@
       <!-- 关闭钮悬停红 / 错误浅底 / 会话树拖放高亮 / 会话强调色板 / 同步通道徽章:
            编译期默认值,运行时由 ThemeTokenApplier 按当前主题的种子色整体替换。 -->
       <SolidColorBrush x:Key="VelaDangerHover" Color="#E6FF5555" />
+      <StaticResource x:Key="VelaSuccessText" ResourceKey="VelaStatusConnected" />
       <SolidColorBrush x:Key="VelaErrorSurface" Color="#26FF5555" />
       <SolidColorBrush x:Key="VelaDropTargetGroup" Color="#20F1FA8C" />
       <SolidColorBrush x:Key="VelaDropTargetRemove" Color="#20FF5555" />
@@ -115,6 +116,7 @@
       <SolidColorBrush x:Key="VelaStatusDisconnected" Color="#CB3A2A" />
       <!-- 同上,亮色(Alucard)一侧的编译期默认值。 -->
       <SolidColorBrush x:Key="VelaDangerHover" Color="#E6CB3A2A" />
+      <StaticResource x:Key="VelaSuccessText" ResourceKey="VelaStatusConnected" />
       <SolidColorBrush x:Key="VelaErrorSurface" Color="#26CB3A2A" />
       <SolidColorBrush x:Key="VelaDropTargetGroup" Color="#20846E15" />
       <SolidColorBrush x:Key="VelaDropTargetRemove" Color="#20CB3A2A" />

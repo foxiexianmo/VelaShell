@@ -935,7 +935,7 @@ public class SftpService : ISftpService
         RemoteCommandResult result;
         try
         {
-            result = await client.RunCommandDetailedAsync(RemoteSha256.BuildCommand(passable), cancellationToken).ConfigureAwait(false);
+            result = await client.RunCommandDetailedAsync(SudoCommand.Background(_settingsService, RemoteSha256.BuildCommand(passable)), cancellationToken).ConfigureAwait(false);
         }
         catch (OperationCanceledException)
         {
@@ -1310,7 +1310,7 @@ public class SftpService : ISftpService
             // 0 / 0 = 不确定态:这条路上没有逐条进度,界面据此显示转圈而不是一根不动的进度条。
             progress?.Report(new(0, 0, remotePath));
             RemoteCommandResult result = await ssh
-                .RunCommandDetailedAsync($"rm -rf -- {QuoteForShell(remotePath)}", cancellationToken)
+                .RunCommandDetailedAsync(SudoCommand.Background(_settingsService, $"rm -rf -- {QuoteForShell(remotePath)}"), cancellationToken)
                 .ConfigureAwait(false);
             return result.ExitCode == 0;
         }

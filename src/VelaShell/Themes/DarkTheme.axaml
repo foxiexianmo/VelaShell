@@ -22,6 +22,7 @@
     <!-- 语义标记 -->
     <SolidColorBrush x:Key="VelaWarning" Color="#FFB86C" />
     <SolidColorBrush x:Key="VelaError"   Color="#FF5555" />
+    <StaticResource x:Key="VelaErrorText" ResourceKey="VelaError" />
     <SolidColorBrush x:Key="VelaInfo"    Color="#8BE9FD" />
 
     <!-- 压在实心语义色上的字/图标。暗色主题的语义色本身是**亮**色,白字压上去只有 3:1

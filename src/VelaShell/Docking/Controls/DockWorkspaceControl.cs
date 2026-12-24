@@ -3,7 +3,6 @@ using System.ComponentModel;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Layout;
-using Avalonia.Media;
 using VelaShell.Docking.Model;
 
 namespace VelaShell.Docking.Controls;
@@ -355,7 +354,7 @@ public sealed class DockWorkspaceControl : Panel
         line.Bind(Border.BackgroundProperty, line.GetResourceObservable("VelaBorderPrimary"));
         var splitter = new GridSplitter
         {
-            Background = Brushes.Transparent,
+            Classes = { "workspace" },
             HorizontalAlignment = HorizontalAlignment.Stretch,
             VerticalAlignment = VerticalAlignment.Stretch,
             ResizeDirection = horizontal ? GridResizeDirection.Columns : GridResizeDirection.Rows

@@ -1272,10 +1272,7 @@
     <value>Move To</value>
   </data>
   <data name="MoveToPrompt" xml:space="preserve">
-    <value>Move to (full destination path)</value>
-  </data>
-  <data name="MoveSelectedToPrompt" xml:space="preserve">
-    <value>Move selected items to (destination folder)</value>
+    <value>Move to Folder</value>
   </data>
   <data name="BatchOpPartialFailure" xml:space="preserve">
     <value>{0} item(s) failed. First error — {1}</value>
@@ -10424,7 +10421,7 @@ Open About and check for an update?</value></data>
     <value>Copy to folder</value>
   </data>
   <data name="Sftp_CopyDirectoryPath" xml:space="preserve">
-    <value>Destination directory</value>
+    <value>Destination folder (missing folders are created on confirmation)</value>
   </data>
   <data name="Sftp_CopyDirectoryConfirm" xml:space="preserve">
     <value>Select folder</value>
@@ -10433,10 +10430,10 @@ Open About and check for an update?</value></data>
     <value>Cannot open {0}. Showing {1} instead.</value>
   </data>
   <data name="Sftp_CopyDirectoryInsideSource" xml:space="preserve">
-    <value>A folder cannot be copied into itself or one of its subfolders.</value>
+    <value>A folder cannot be copied or moved into itself or a subfolder.</value>
   </data>
   <data name="Sftp_CopyDirectorySameSource" xml:space="preserve">
-    <value>The selected directory is the source directory. Nothing was copied.</value>
+    <value>The name is already in use. Enter a different name.</value>
   </data>
   <data name="AppWindowTitleFormat" xml:space="preserve">
     <value>{0} - {1}</value>
@@ -10488,5 +10485,41 @@ Open About and check for an update?</value></data>
   </data>
   <data name="Workbench_AutoHide" xml:space="preserve">
     <value>Auto Hide</value>
+  </data>
+  <data name="Sftp_NoCopyName" xml:space="preserve">
+    <value>No available name was found.</value>
+  </data>
+  <data name="Sftp_TargetRename" xml:space="preserve">
+    <value>“{0}” already exists in the destination. Enter a new name.</value>
+  </data>
+  <data name="Sftp_CopyIncomplete" xml:space="preserve">
+    <value>Copy did not finish.</value>
+  </data>
+  <data name="Sftp_CopyCompleted" xml:space="preserve">
+    <value>Copied {0} item(s) to {1}.</value>
+  </data>
+  <data name="Sftp_MoveCompleted" xml:space="preserve">
+    <value>Moved {0} item(s) to {1}.</value>
+  </data>
+  <data name="Sftp_DropCopyHere" xml:space="preserve">
+    <value>Copy to the current directory?</value>
+  </data>
+  <data name="Sftp_DropCopyTo" xml:space="preserve">
+    <value>Copy to “{0}”?</value>
+  </data>
+  <data name="Sftp_CreateAfterConfirm" xml:space="preserve">
+    <value>“{0}” will be created when you confirm.</value>
+  </data>
+  <data name="SetTerm_GlobalSudo" xml:space="preserve">
+    <value>Run all commands with sudo</value>
+  </data>
+  <data name="SetTerm_GlobalSudoHint" xml:space="preserve">
+    <value>Applies to supported SSH commands. Hides S in the file browser and skips saved sudo -i commands. The server may ask for a password.</value>
+  </data>
+  <data name="Sudo_LoginConflict" xml:space="preserve">
+    <value>To configure sudo -i, turn off “Run all commands with sudo” in Terminal settings.</value>
+  </data>
+  <data name="Sftp_InvalidTargetName" xml:space="preserve">
+    <value>Enter a file or folder name without a path.</value>
   </data>
 </root>

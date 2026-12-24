@@ -1116,13 +1116,34 @@ public class TerminalTabViewModel : TabViewModel, IAsyncDisposable, INestedShell
     /// <returns>已发送时为 true;终端未连接或命令为空时为 false。</returns>
     public bool TryRerunCommand(string command) => SendCommand(command, submit: true);
 
-    private bool SendCommand(string command, bool submit)
+    internal bool GlobalSudo { get; set; }
+
+    private bool CanElevate => GlobalSudo && Profile?.ConnectionType == ConnectionType.SSH
+        && RemoteShellKind is RemoteShellKind.Bash or RemoteShellKind.Zsh or RemoteShellKind.Fish or RemoteShellKind.PosixSh;
+
+    // 不从屏幕取可执行文本。用户键入的整行与提示符回显一致时，才用行编辑键插入固定前缀。
+    internal void PrefixTypedCommand(VelaTerminalControl control)
+    {
+        if (!IsConnected || !CanElevate || RemoteShellKind == RemoteShellKind.PosixSh
+            || control.IsAlternateScreenActive || (!control.IsAtShellPrompt && !control.CanAcceptDirectoryChange)
+            || InputTracker.CurrentInput is not { Length: > 0 } input
+            || input != input.TrimStart() || SudoCommand.Prepare(input) != "sudo " + input) return;
+        string line = control.GetLogicalLineEndingAt(control.CursorRow);
+        if (!string.Equals(ExtractCommandAfterPrompt(line), input.TrimEnd(), StringComparison.Ordinal)) return;
+        TerminalEmulator.WriteInput(TerminalEmulator.SessionEncoding.GetBytes("\u0001sudo \u0005"));
+    }
+
+    // 文件栏已按全局/单栏设置构造命令。切目录回执的 printf 必须和 cd 在同一 shell 直接执行。
+    internal bool TrySendFileBrowserCommand(string command) => SendCommand(command, submit: true, prepared: true);
+
+    private bool SendCommand(string command, bool submit, bool prepared = false)
     {
         if (!IsConnected || string.IsNullOrWhiteSpace(command))
         {
             return false;
         }
-        SendProgrammatic(command.TrimEnd('\r', '\n'), submit, forwardToSyncChannel: false, background: false);
+        string payload = command.TrimEnd('\r', '\n');
+        SendProgrammatic(!prepared && CanElevate ? SudoCommand.Prepare(payload) : payload, submit, forwardToSyncChannel: false, background: false);
         return true;
     }
 
@@ -1259,7 +1280,11 @@ public class TerminalTabViewModel : TabViewModel, IAsyncDisposable, INestedShell
     /// </para>
     /// </summary>
     /// <param name="command">要静默执行的整条命令;空白则什么都不发。</param>
-    public void SendSilentCommand(string command) => SendInjection(null, command);
+    public void SendSilentCommand(string command)
+    {
+        if (GlobalSudo && IsSshTerminal && SudoCommand.RequestsLogin(command)) return;
+        SendInjection(null, CanElevate ? SudoCommand.Prepare(command) : command);
+    }
 
     /// <summary>
     /// 注入目录上报脚本:<paramref name="installScript" /> 连输出带报错一起藏掉,

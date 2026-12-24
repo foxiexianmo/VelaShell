@@ -46,6 +46,12 @@
       </StackPanel>
       <ToggleSwitch Grid.Column="1" IsChecked="{Binding TerminalBehavior.AutoOpenFileBrowser}" VerticalAlignment="Center" />
     </Grid>
+    <StackPanel Spacing="2">
+      <CheckBox x:Name="GlobalSudoCheckBox" Content="{loc:Localize SetTerm_GlobalSudo}"
+                Theme="{StaticResource VelaCompactCheckBoxTheme}" MinHeight="26" Foreground="{DynamicResource VelaTextPrimary}"
+                IsChecked="{Binding TerminalBehavior.RunCommandsWithSudo, Mode=TwoWay}" />
+      <TextBlock Classes="row-desc" TextWrapping="Wrap" Text="{loc:Localize SetTerm_GlobalSudoHint}" />
+    </StackPanel>
     <Grid ColumnDefinitions="*,Auto">
       <StackPanel Spacing="2">
         <TextBlock Classes="row-label" Text="{loc:Localize SetTerm_ShowLineTimestamp}" />

@@ -38,9 +38,9 @@ public sealed class ChangeDirectoryCommandTests
 
     [TestMethod]
     [DataRow(RemoteShellKind.Bash, false, "'./it'\\''s $x;$(id)'")]
-    [DataRow(RemoteShellKind.Unknown, true, "sudo -- './it'\\''s $x;$(id)'")]
+    [DataRow(RemoteShellKind.Unknown, true, "sudo './it'\\''s $x;$(id)'")]
     [DataRow(RemoteShellKind.Fish, false, "'./it\\'s $x;$(id)'")]
-    [DataRow(RemoteShellKind.Fish, true, "sudo -- './it\\'s $x;$(id)'")]
+    [DataRow(RemoteShellKind.Fish, true, "sudo './it\\'s $x;$(id)'")]
     public void Run_QuotesTheEntireNameWithoutCd(RemoteShellKind shell, bool sudo, string expected)
     {
         string command = ChangeDirectoryCommand.BuildRun(shell, "it's $x;$(id)", sudo, Encoding.UTF8);
@@ -49,8 +49,8 @@ public sealed class ChangeDirectoryCommandTests
 
     [TestMethod]
     [DataRow(RemoteShellKind.Bash, "gbk", false, "\"$(printf './\\261\\250')\"")]
-    [DataRow(RemoteShellKind.PosixSh, "utf-8", true, "sudo -- \"$(printf './\\346\\212\\245')\"")]
-    [DataRow(RemoteShellKind.Fish, "gbk", true, "sudo -- (printf './\\261\\250')")]
+    [DataRow(RemoteShellKind.PosixSh, "utf-8", true, "sudo \"$(printf './\\346\\212\\245')\"")]
+    [DataRow(RemoteShellKind.Fish, "gbk", true, "sudo (printf './\\261\\250')")]
     [DataRow(RemoteShellKind.Fish, "gbk", false, "begin; set -l vela_program (printf './\\261\\250'); $vela_program; end")]
     public void Run_UsesSessionEncoding(RemoteShellKind shell, string encoding, bool sudo, string expected)
     {

@@ -2203,7 +2203,10 @@ public partial class SettingsViewModel : ReactiveObject
         TerminalEncoding = settings.TerminalEncoding;
         General = settings.General;
         Appearance = settings.Appearance;
+        TerminalBehavior.PropertyChanged -= OnSudoSettingsChanged;
         TerminalBehavior = settings.TerminalBehavior;
+        TerminalBehavior.PropertyChanged += OnSudoSettingsChanged;
+        this.RaisePropertyChanged(nameof(LoginConflict));
         OutputRules.Load(settings.TerminalBehavior.OutputRules);
         Transfer = settings.Transfer;
         Security = settings.Security;
@@ -2452,8 +2455,18 @@ public partial class SettingsViewModel : ReactiveObject
         target.Shortcuts = Shortcuts;
     }
 
+    /// <summary>保留以前保存的启动命令。全局提权期间不执行登录 shell 命令。</summary>
+    public bool LoginConflict => TerminalBehavior.RunCommandsWithSudo && SudoCommand.RequestsLogin(TerminalBehavior.StartupCommand);
+
+    private void OnSudoSettingsChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName is nameof(TerminalBehavior.RunCommandsWithSudo) or nameof(TerminalBehavior.StartupCommand))
+            this.RaisePropertyChanged(nameof(LoginConflict));
+    }
+
     private async Task SaveAsync()
     {
+        if (LoginConflict && TerminalBehavior.StartupCommand != _baseline.TerminalBehavior.StartupCommand) return;
         WriteViewModelTo(_loaded);
         // 语言先于落盘切换:落盘触发的 SettingsSaved 会把设置重新下发到已打开的终端,
         // 其中行号栏右键菜单等文案是下发时现取的 —— 晚一步换语言,它们就停在旧语言。

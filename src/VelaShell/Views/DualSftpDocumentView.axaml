@@ -66,7 +66,7 @@
           <ColumnDefinition Width="*" MinWidth="280" />
         </Grid.ColumnDefinitions>
         <views:FileBrowserView x:Name="LeftPane" Grid.Column="0" DataContext="{Binding LeftFiles}" />
-        <GridSplitter x:Name="PaneSplitter" Grid.Column="1" Background="{DynamicResource VelaBorderPrimary}"
+        <GridSplitter x:Name="PaneSplitter" Classes="workspace" Grid.Column="1" Background="{DynamicResource VelaBorderPrimary}"
                       ResizeDirection="Columns" ResizeBehavior="PreviousAndNext" />
         <views:FileBrowserView x:Name="RightPane" Grid.Column="2" DataContext="{Binding RightFiles}" />
       </Grid>

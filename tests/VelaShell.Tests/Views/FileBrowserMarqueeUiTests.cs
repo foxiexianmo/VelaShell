@@ -11,6 +11,7 @@ using ReactiveUI.Primitives;
 using VelaShell.Core.Localization;
 using VelaShell.Core.Models;
 using VelaShell.Core.Sftp;
+using VelaShell.Core.Resources;
 using VelaShell.Localization;
 using VelaShell.ViewModels;
 using VelaShell.Views;
@@ -190,7 +191,7 @@ public sealed class FileBrowserMarqueeUiTests
             Pump(window);
             Control source = list.ContainerFromIndex(2)!;
             Point start = source.TranslatePoint(new(x, source.Bounds.Height / 2), window)!.Value;
-            Point end = new(start.X + 30, start.Y + 30);
+            Point end = new(start.X, 8);
             window.MouseDown(start, MouseButton.Left);
             window.MouseMove(end, RawInputModifiers.LeftMouseButton);
             PumpUntil(() => exported.Length > 0 || vm.ErrorMessage is not null);
@@ -240,7 +241,7 @@ public sealed class FileBrowserMarqueeUiTests
         RunWithBrowser(false, (window, list, vm) =>
         {
             RemoteFileInfo info = vm.Files[1].Model;
-            Drag(window, list, 1, 2);
+            DragOutside(window, list);
             delayed.SetResult(info);
             PumpUntil(() => !vm.IsLoading);
             for (int i = 0; i < 10; i++) { Dispatcher.UIThread.RunJobs(); Thread.Sleep(1); }
@@ -264,11 +265,11 @@ public sealed class FileBrowserMarqueeUiTests
             window.MouseDown(first, MouseButton.Left);
             window.MouseUp(first, MouseButton.Left);
             window.MouseDown(third, MouseButton.Left, modifier);
-            window.MouseMove(third + new Point(20, 12), modifier | RawInputModifiers.LeftMouseButton);
+            window.MouseMove(new Point(third.X, 8), modifier | RawInputModifiers.LeftMouseButton);
             PumpUntil(() => exported.Length > 0);
             Assert.AreSequenceEqual(modifier == RawInputModifiers.Control ? new[] { "f1.txt", "f3.txt" }
                 : new[] { "f1.txt", "f2.txt", "f3.txt" }, exported);
-            window.MouseUp(third + new Point(20, 12), MouseButton.Left, modifier);
+            window.MouseUp(new Point(third.X, 8), MouseButton.Left, modifier);
         }, external: true, configure: (view, _) => view.StartExternalDrag = (download, _) =>
         {
             exported = [.. download.Entries.Select(entry => entry.RelativeName)];
@@ -309,7 +310,7 @@ public sealed class FileBrowserMarqueeUiTests
         bool checkedPeer = false;
         RunWithBrowser(true, (window, list, _) =>
         {
-            Drag(window, list, 1, 2);
+            DragOutside(window, list);
             PumpUntil(() => checkedPeer);
         }, external: true, configure: (view, _) => view.StartExternalDrag = (download, text) =>
         {
@@ -341,13 +342,73 @@ public sealed class FileBrowserMarqueeUiTests
                 Point own = sourceList.TranslatePoint(new(40, sourceList.Bounds.Height / 2), sourceWindow)!.Value;
                 sourceWindow.DragDrop(own, RawDragEventType.DragEnter, data, DragDropEffects.Copy, RawInputModifiers.None);
                 sourceWindow.DragDrop(own, RawDragEventType.DragOver, data, DragDropEffects.Copy, RawInputModifiers.None);
-                Assert.AreEqual(DragDropEffects.None, effect);
+                Assert.AreEqual(DragDropEffects.Copy, effect);
                 Assert.IsFalse(Directory.Exists(download.CacheDirectory));
                 checkedPeer = true;
             }
             finally { peerWindow.Close(); download.Dispose(); }
             return Task.CompletedTask;
         });
+    }
+
+    [TestMethod]
+    [DataRow(true, true, false)]
+    [DataRow(true, false, false)]
+    [DataRow(false, true, false)]
+    [DataRow(false, true, true)]
+    public void DropInside_ConfirmsBeforeCopyAndNeverExports(bool ontoFolder, bool confirm, bool dragFolder)
+    {
+        string? question = null;
+        bool exported = false;
+        ISftpService? service = null;
+        RunWithBrowser(true, (window, list, vm) =>
+        {
+            var icon = window.GetVisualDescendants().OfType<Border>().Single(b => b.Name == "CopyDragIcon");
+            vm.PromptForText = (_, suggestion) => Task.FromResult<string?>(suggestion);
+            var start = RowCenter(window, list, dragFolder ? 1 : 2);
+            var end = ontoFolder ? RowCenter(window, list, 1)
+                : list.TranslatePoint(new Point(20, list.Bounds.Height - 25), window)!.Value;
+            window.MouseDown(start, MouseButton.Left);
+            window.MouseMove(end, RawInputModifiers.LeftMouseButton);
+            Pump(window);
+            Assert.IsTrue(icon.IsVisible);
+            Assert.IsNull(question);
+            window.MouseUp(end, MouseButton.Left);
+            PumpUntil(() => question is not null);
+            Assert.IsFalse(icon.IsVisible);
+            Assert.IsFalse(exported);
+            Assert.AreEqual(ontoFolder ? Strings.Format("Sftp_DropCopyTo", "/home/user/f1.txt")
+                : Strings.Get("Sftp_DropCopyHere"), question);
+            var target = ontoFolder ? "/home/user/f1.txt/f2.txt" : dragFolder ? "/home/user/f1.txt (1)" : "/home/user/f2 (1).txt";
+            if (confirm) PumpUntil(() => vm.SuccessMessage is not null || vm.ErrorMessage is not null);
+            Assert.IsNull(vm.ErrorMessage);
+            var copies = service!.ReceivedCalls().Where(c => c.GetMethodInfo().Name == nameof(ISftpService.CopyAsync)).ToList();
+            Assert.HasCount(confirm ? 1 : 0, copies);
+            if (confirm) Assert.AreEqual(target, copies[0].GetArguments()[2]);
+            Pump(window);
+            var success = window.GetVisualDescendants().OfType<Border>().Single(b => b.Name == "SuccessNotice");
+            var error = window.GetVisualDescendants().OfType<Border>().Single(b => b.Name == "ErrorNotice");
+            Assert.AreEqual(confirm, success.IsVisible);
+            vm.ErrorMessage = "denied";
+            Pump(window);
+            Assert.IsFalse(success.IsVisible);
+            Assert.IsTrue(error.IsVisible);
+            Assert.AreEqual(new Thickness(1), error.BorderThickness);
+        }, external: true, configure: (view, sftp) =>
+        {
+            service = sftp;
+            view.ConfirmDropCopy = text => { question = text; return Task.FromResult(confirm); };
+            view.StartExternalDrag = (download, _) => { exported = true; download.Dispose(); return Task.CompletedTask; };
+        }, withFolder: true);
+    }
+
+    private static void DragOutside(Window window, ListBox list)
+    {
+        var start = RowCenter(window, list, 1);
+        window.MouseDown(start, MouseButton.Left);
+        window.MouseMove(new(start.X, 8), RawInputModifiers.LeftMouseButton);
+        Pump(window);
+        window.MouseUp(new(start.X, 8), MouseButton.Left);
     }
 
     private static void Drag(Window window, ListBox list, int fromRow, int toRow, Action? midDrag = null)
@@ -385,7 +446,7 @@ public sealed class FileBrowserMarqueeUiTests
     }
 
     private static void RunWithBrowser(bool dragEnabled, Action<Window, ListBox, FileBrowserViewModel> body,
-        bool external = false, Action<FileBrowserView, ISftpService>? configure = null) =>
+        bool external = false, Action<FileBrowserView, ISftpService>? configure = null, bool withFolder = false) =>
         OnUi(() =>
         {
             ISftpService sftp = Substitute.For<ISftpService>();
@@ -398,7 +459,7 @@ public sealed class FileBrowserMarqueeUiTests
                     FullPath = $"/home/user/f{i}.txt",
                     Size = i * 10,
                     Permissions = "-rw-r--r--",
-                    IsDirectory = false,
+                    IsDirectory = withFolder && i == 1,
                     LastModified = DateTime.UtcNow,
                     Owner = "user",
                     Group = "user",
@@ -419,7 +480,7 @@ public sealed class FileBrowserMarqueeUiTests
             vm.RefreshCommand.Execute().Subscribe();
             PumpUntil(() => vm.Files.Count > 0);
 
-            var view = new FileBrowserView { ExternalDragEnabled = external, DataContext = vm };
+            var view = new FileBrowserView { ExternalDragEnabled = external, DataContext = vm, ConfirmDropCopy = _ => Task.FromResult(false) };
             configure?.Invoke(view, sftp);
             var window = new Window { Width = 900, Height = 600, Content = view };
             try

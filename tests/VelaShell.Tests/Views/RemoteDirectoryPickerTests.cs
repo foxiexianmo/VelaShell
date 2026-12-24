@@ -8,6 +8,7 @@ using Avalonia.Styling;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using NSubstitute;
+using ReactiveUI.Primitives;
 using VelaShell.Core.Localization;
 using VelaShell.Core.Models;
 using VelaShell.Core.Resources;
@@ -74,6 +75,45 @@ public sealed class RemoteDirectoryPickerTests
     });
 
     [TestMethod]
+    [DataRow(false)]
+    [DataRow(true)]
+    public Task TypedMissingPath_IsCreatedOnlyAfterConfirmation(bool move) => _session.RunOnUiAsync(async () =>
+    {
+        ISftpService service = Service();
+        service.ExistsAsync(Arg.Any<Guid>(), "/source", Arg.Any<CancellationToken>()).Returns(true);
+        var vm = new FileBrowserViewModel(service, Guid.NewGuid()) { CurrentPath = "/source", IsVisible = true };
+        var row = new RemoteFileInfoViewModel(Entry("file.txt", "/source/file.txt", false));
+        vm.Files.Add(row);
+        var owner = new Window { Width = 960, Height = 480, Content = new FileBrowserView { DataContext = vm } };
+        try
+        {
+            owner.Show(); Pump(owner);
+            (move ? vm.MoveCommand : vm.CopyToCommand).Execute(row).Subscribe();
+            var dialog = await OpenedAsync(owner);
+            var pane = (DirectoryNavigationPane)dialog.DataContext!;
+            pane.InputPath = "new/sub";
+            if (move)
+            {
+                dialog.PathBox.RaiseEvent(new KeyEventArgs { RoutedEvent = InputElement.KeyDownEvent, Key = Key.Enter });
+                await UntilAsync(dialog, () => pane.InputPath == "/source/new/sub");
+                Assert.AreEqual(Strings.Format("Sftp_CreateAfterConfirm", pane.InputPath), pane.ErrorMessage);
+            }
+            await service.DidNotReceive().EnsureDirectoryAsync(vm.SessionId, Arg.Any<string>(), Arg.Any<CancellationToken>());
+            Click(dialog, dialog.ConfirmButton);
+            await UntilAsync(owner, () => vm.SuccessMessage is not null || vm.ErrorMessage is not null);
+            Assert.IsNull(vm.ErrorMessage);
+            await service.Received(1).EnsureDirectoryAsync(vm.SessionId, "/source/new", Arg.Any<CancellationToken>());
+            await service.Received(1).EnsureDirectoryAsync(vm.SessionId, "/source/new/sub", Arg.Any<CancellationToken>());
+            if (move)
+                await service.Received(1).RenameAsync(vm.SessionId, row.FullPath, "/source/new/sub/file.txt", Arg.Any<CancellationToken>());
+            else
+                await service.Received(1).CopyAsync(vm.SessionId, row.FullPath, "/source/new/sub/file.txt",
+                    Arg.Any<IProgress<TransferProgress>?>(), Arg.Any<CancellationToken>());
+        }
+        finally { Close(owner); vm.Detach(); }
+    });
+
+    [TestMethod]
     public Task ConfirmationRestoresAcrossWindows_AndCancelNeverChangesTheRememberedDirectory() => _session.RunOnUiAsync(async () =>
     {
         ISftpService service = Service();
@@ -82,14 +122,20 @@ public sealed class RemoteDirectoryPickerTests
         var owner = new Window(); owner.Show();
         try
         {
-            Task<string?> first = RemoteDirectoryPickerDialog.PickAsync(owner, service, Guid.NewGuid(), "/source", profile,
-                new RemoteDirectoryPickerStateStore(disk), CancellationToken.None);
+            var store = new RemoteDirectoryPickerStateStore(disk);
+            var vm = new FileBrowserViewModel(service, Guid.NewGuid()) { CurrentPath = "/source" };
+            vm.PickRemoteDirectory = (current, ct) => RemoteDirectoryPickerDialog.PickAsync(
+                owner, service, vm.SessionId, current, profile, store, ct);
+            vm.RememberTransferDirectory = (path, ct) => store.SaveAsync(profile, vm.SessionId, path, ct);
+            async Task CopyAsync() => await vm.CopyToCommand.Execute(new(Entry("sample", "/source/sample", false))).FirstAsync();
+            Task first = CopyAsync();
             RemoteDirectoryPickerDialog dialog = await OpenedAsync(owner);
             ((DirectoryNavigationPane)dialog.DataContext!).InputPath = "/confirmed ";
             dialog.ConfirmButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             await UntilAsync(owner, () => first.IsCompleted);
-            string? confirmed = await first;
-            Assert.AreEqual("/confirmed ", confirmed);
+            await first;
+            Assert.IsNull(vm.ErrorMessage);
+            vm.Detach();
 
             var restarted = new RemoteDirectoryPickerStateStore(disk);
             Task<string?> second = RemoteDirectoryPickerDialog.PickAsync(owner, service, Guid.NewGuid(), "/elsewhere", profile,

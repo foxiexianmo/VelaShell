@@ -130,6 +130,10 @@ public partial class ConnectionProfileViewModel : ReactiveObject, IDisposable
     private int _port = 22;
     private string? _privateKeyPassphrase;
     private string? _privateKeyPath;
+    private readonly bool _globalSudo;
+    private readonly string? _savedPostAuthCommand;
+    /// <summary>全局 sudo 和认证后登录 shell 互斥。</summary>
+    public bool LoginConflict => _globalSudo && SupportsPostAuthCommand && SudoCommand.RequestsLogin(PostAuthCommand);
     private string? _postAuthCommand;
     private int _postAuthCommandDelaySeconds = new SessionProfile().PostAuthCommandDelaySeconds;
     private bool _rememberPassword = true;
@@ -209,10 +213,13 @@ public partial class ConnectionProfileViewModel : ReactiveObject, IDisposable
         PluginProtocolRegistry? protocolRegistry = null,
         ISshKeyService? keyService = null,
         ISharedCredentialRepository? sharedCredentials = null,
-        ISystemKeyStore? systemKeyStore = null)
+        ISystemKeyStore? systemKeyStore = null,
+        bool globalSudo = true)
     {
         // 最先定:编辑态下构造函数末尾那次表单装载可能同步跑完(插件已注册时没有真正的让出点),
         // 装载完成时定步骤(T1)要读它。
+        _globalSudo = globalSudo;
+        _savedPostAuthCommand = existing?.PostAuthCommand;
         IsEditing = existing is not null;
         _protocolRegistry = protocolRegistry;
         _systemKeyStore = systemKeyStore;
@@ -1737,7 +1744,11 @@ public partial class ConnectionProfileViewModel : ReactiveObject, IDisposable
     public string? PostAuthCommand
     {
         get => _postAuthCommand;
-        set => this.RaiseAndSetIfChanged(ref _postAuthCommand, value);
+        set
+        {
+            this.RaiseAndSetIfChanged(ref _postAuthCommand, value);
+            this.RaisePropertyChanged(nameof(LoginConflict));
+        }
     }
 
     /// <summary>注入上面那条命令前的等待秒数(0~60)。</summary>
@@ -2563,6 +2574,8 @@ public partial class ConnectionProfileViewModel : ReactiveObject, IDisposable
         {
             BeginBusy();
             ErrorMessage = null;
+            if (LoginConflict && PostAuthCommand != _savedPostAuthCommand)
+                throw new InvalidOperationException(Strings.Get("Sudo_LoginConflict"));
             await ResolveGroupFromTextAsync();
             if (NeedsTerminalCompressionConfirmation)
             {

@@ -149,8 +149,16 @@ internal sealed class ToolWorkspace : IDisposable
 
     private void RegisterTemplates(Control host)
     {
-        host.DataTemplates.Add(new FuncDataTemplate<WorkspaceDocument>((doc, _) => new ReparentingHost { Target = doc.View }));
-        host.DataTemplates.Add(new FuncDataTemplate<Pane>((pane, _) => new ReparentingHost { Target = pane.View }));
+        // 模板也参与后代控件的查找。欢迎页清空、文件行回收时内容为 null，
+        // Avalonia 的引用类型模板会匹配它，必须把匹配范围限定为实际的停靠项。
+        host.DataTemplates.Add(new FuncDataTemplate(
+            static item => item is WorkspaceDocument or Pane,
+            static (item, _) => item switch
+            {
+                WorkspaceDocument document => new ReparentingHost { Target = document.View },
+                Pane pane => new ReparentingHost { Target = pane.View },
+                _ => null
+            }));
         host.AddHandler(InputElement.PointerPressedEvent, GripPressed, RoutingStrategies.Tunnel);
     }
 

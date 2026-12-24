@@ -1,5 +1,6 @@
 using System.Text;
 using VelaShell.Core.Models;
+using VelaShell.Core.Data;
 using VelaShell.Core.Ssh;
 
 namespace VelaShell.Core.Sftp;
@@ -84,7 +85,8 @@ public interface IRemoteArchiveService
 /// 不设时间上限:压一个大目录要多久是数据量的事,界面上有「取消」。
 /// </remarks>
 /// <param name="connections">SSH 连接服务。</param>
-public sealed class RemoteArchiveService(ISshConnectionService connections) : IRemoteArchiveService
+/// <param name="settings">读取最近保存的命令提权设置。</param>
+public sealed class RemoteArchiveService(ISshConnectionService connections, ISettingsService? settings = null) : IRemoteArchiveService
 {
     /// <summary>失败时最多带回几行标准错误(压一万个读不了的文件时不把内存撑大)。</summary>
     private const int MaxErrorLines = 20;
@@ -160,7 +162,7 @@ public sealed class RemoteArchiveService(ISshConnectionService connections) : IR
         try
         {
             RemoteCommandStreamResult result = await client.StreamCommandAsync(
-                command,
+                SudoCommand.Background(settings, command),
                 includeStandardError: true,
                 (isError, line) =>
                 {

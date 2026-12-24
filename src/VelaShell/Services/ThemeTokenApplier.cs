@@ -127,7 +127,7 @@ internal static class ThemeTokenApplier
         ("DockBorderSubtleBrush", "VelaBorderPrimary"),
         ("DockBorderStrongBrush", "VelaBorderSecondary"),
         ("DockSplitterIdleBrush", "VelaBgPage"),
-        ("DockSplitterHoverBrush", "VelaAccentDim"),
+        ("DockSplitterHoverBrush", "VelaAccent"),
         ("DockSplitterDragBrush", "VelaAccent"),
         ("DockSeparatorBrush", "VelaBorderPrimary"),
         ("ComboBoxDropDownBackground", "VelaBgSurface"),
@@ -223,6 +223,9 @@ internal static class ThemeTokenApplier
 
             // ——— 状态与语义 ———
             ["VelaStatusConnected"] = success,
+            // 小字号通知文字与表面底色的对比度至少为 4.5，保留主题的错误色和成功色。
+            ["VelaErrorText"] = Color.FromUInt32(TextSelectionContrast.ReadableForeground(error.ToUInt32(), Parse(p.BgSurface).ToUInt32())),
+            ["VelaSuccessText"] = Color.FromUInt32(TextSelectionContrast.ReadableForeground(success.ToUInt32(), Parse(p.BgSurface).ToUInt32())),
             ["VelaStatusConnecting"] = yellow,
             ["VelaStatusDisconnected"] = error,
             ["VelaWarning"] = warning,

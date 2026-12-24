@@ -127,7 +127,7 @@ public partial class FileBrowserViewModel : ReactiveObject
         {
             if (_selectedProgram is { } file)
             {
-                RunFileInTerminal?.Invoke(file, RunWithSudo);
+                RunFileInTerminal?.Invoke(file, EffectiveSudo);
             }
         });
         NewFolderCommand = ReactiveCommand.CreateFromTask(NewFolderAsync);
@@ -437,10 +437,30 @@ public partial class FileBrowserViewModel : ReactiveObject
 
     private RemoteFileInfoViewModel? _selectedProgram;
 
-    /// <summary>仅单选无后缀且带执行位的普通文件时显示运行与 sudo。</summary>
+    /// <summary>仅单选无后缀且带执行位的普通文件时显示运行。</summary>
     public bool CanRunSelectedFile => _selectedProgram is not null;
 
     private FileRunPreference? _sudoPreference;
+    private bool _globalSudo;
+    internal bool GlobalSudo
+    {
+        get => _globalSudo;
+        set
+        {
+            if (_globalSudo == value) return;
+            _globalSudo = value;
+            if (value)
+            {
+                _sudoChanged = true;
+                RunWithSudo = false;
+            }
+            this.RaisePropertyChanged(nameof(ShowRunSudo));
+        }
+    }
+
+    /// <summary>全局提权时保留运行按钮，隐藏局部开关。</summary>
+    public bool ShowRunSudo => CanRunSelectedFile && !GlobalSudo;
+    internal bool EffectiveSudo => GlobalSudo || RunWithSudo;
     private bool _sudoChanged;
     private bool _runWithSudo;
 
@@ -450,19 +470,19 @@ public partial class FileBrowserViewModel : ReactiveObject
         get => _runWithSudo;
         set
         {
-            if (_runWithSudo == value) return;
+            if ((GlobalSudo && value) || _runWithSudo == value) return;
             _sudoChanged = true;
             ApplySudo(value);
             _sudoPreference?.Set(value);
         }
     }
 
-    private void ApplySudo(bool value) => this.RaiseAndSetIfChanged(ref _runWithSudo, value, nameof(RunWithSudo));
+    private void ApplySudo(bool value) => this.RaiseAndSetIfChanged(ref _runWithSudo, value && !GlobalSudo, nameof(RunWithSudo));
 
     internal void BindSudo(FileRunPreference preference)
     {
         // 查连接和读取状态期间用户可能已经操作过，不能用旧值覆盖。
-        if (_sudoChanged) preference.Set(_runWithSudo);
+        if (_sudoChanged && preference.Enabled != _runWithSudo) preference.Set(_runWithSudo);
         if (_lifetime.IsCancellationRequested) return;
         _sudoPreference = preference;
         preference.Changed += ApplySudo;
@@ -484,6 +504,7 @@ public partial class FileBrowserViewModel : ReactiveObject
         }
         _selectedProgram = next;
         this.RaisePropertyChanged(nameof(CanRunSelectedFile));
+        this.RaisePropertyChanged(nameof(ShowRunSudo));
     }
 
     private static bool HasFileSuffix(string name)
@@ -852,7 +873,18 @@ public partial class FileBrowserViewModel : ReactiveObject
     public string? ErrorMessage
     {
         get;
-        set => this.RaiseAndSetIfChanged(ref field, value);
+        set
+        {
+            SuccessMessage = null;
+            this.RaiseAndSetIfChanged(ref field, value);
+        }
+    }
+
+    /// <summary>仅在整批复制或移动成功后展示。</summary>
+    public string? SuccessMessage
+    {
+        get;
+        private set => this.RaiseAndSetIfChanged(ref field, value);
     }
 
     /// <summary>
@@ -1401,6 +1433,9 @@ public partial class FileBrowserViewModel : ReactiveObject
 
     /// <summary>由视图设置:在当前连接中选择复制目标目录;参数是当前目录与面板生命周期。</summary>
     public Func<string, CancellationToken, Task<string?>>? PickRemoteDirectory { get; set; }
+    /// <summary>移动目标目录选择器，与复制共享浏览位置。</summary>
+    public Func<string, CancellationToken, Task<string?>>? PickMoveDirectory { get; set; }
+    internal Func<string, CancellationToken, Task>? RememberTransferDirectory { get; set; }
 
     /// <summary>由视图设置:将文本写入系统剪贴板(复制路径 / 复制名称)。</summary>
     public Func<string, Task>? CopyToClipboard { get; set; }
@@ -4144,128 +4179,147 @@ public partial class FileBrowserViewModel : ReactiveObject
         return targets;
     }
 
-    private async Task MoveAsync(RemoteFileInfoViewModel? file, CancellationToken ct = default)
-    {
-        if (PromptForText is null)
-        {
-            return;
-        }
-        List<RemoteFileInfoViewModel> targets = SelectionOrRow(file);
-        if (targets.Count == 0)
-        {
-            return;
-        }
-
-        // 单个:仍按"完整目标路径"提示 —— 顺手改个名是这个入口的老用法,不该因为支持批量就丢掉。
-        if (targets.Count == 1)
-        {
-            RemoteFileInfoViewModel only = targets[0];
-            string? destination = await PromptForText(Strings.MoveToPrompt, only.FullPath);
-            if (string.IsNullOrWhiteSpace(destination) || destination.Trim() == only.FullPath)
-            {
-                return;
-            }
-            try
-            {
-                ErrorMessage = null;
-                await UploadDirectoryService.RenameAsync(_sessionId, only.FullPath, destination.Trim(), ct);
-                await RefreshAsync(ct);
-            }
-            catch (Exception ex)
-            {
-                ErrorMessage = ex.Message;
-            }
-            return;
-        }
-
-        // 多个:只问一次目标目录,各自按原名落进去(逐个问完整路径没法用)。
-        string? directory = await PromptForText(Strings.Get("MoveSelectedToPrompt"), CurrentPath);
-        if (string.IsNullOrWhiteSpace(directory))
-        {
-            return;
-        }
-        string destDir = directory.Trim();
-        ErrorMessage = null;
-        var failures = new List<string>();
-        foreach (RemoteFileInfoViewModel item in targets)
-        {
-            string dest = RemotePath.Combine(destDir, item.Name);
-            if (dest == item.FullPath)
-            {
-                continue;
-            }
-            try
-            {
-                await UploadDirectoryService.RenameAsync(_sessionId, item.FullPath, dest, ct);
-            }
-            catch (Exception ex)
-            {
-                // 一条失败不该把剩下的也拦住:批量操作半途而废比"跑完再报告"更难收拾。
-                failures.Add($"{item.Name}: {ex.Message}");
-            }
-        }
-        // 先刷新再报告:RefreshAsync 会把 ErrorMessage 清掉,反过来写就等于什么都没报。
-        await RefreshAsync(ct);
-        ReportBatchFailures(failures);
-    }
-
-    /// <summary>把批量操作里失败的那几条汇总到错误条上(全成功则清空)。</summary>
     private void ReportBatchFailures(List<string> failures) =>
-        ErrorMessage = failures.Count == 0
-            ? null
-            : Strings.Format("BatchOpPartialFailure", failures.Count, failures[0]);
+        ErrorMessage = failures.Count == 0 ? null : Strings.Format("BatchOpPartialFailure", failures.Count, failures[0]);
 
-    private async Task CopyToAsync(RemoteFileInfoViewModel? file, CancellationToken ct = default)
+    private Task MoveAsync(RemoteFileInfoViewModel? file, CancellationToken ct = default) =>
+        TransferEntriesAsync(SelectionOrRow(file), move: true, null, ct);
+
+    private Task CopyToAsync(RemoteFileInfoViewModel? file, CancellationToken ct = default) =>
+        TransferEntriesAsync(SelectionOrRow(file), move: false, null, ct);
+
+    internal Task CopyDroppedAsync(IReadOnlyList<RemoteFileInfoViewModel> entries, string destination) =>
+        TransferEntriesAsync(entries, move: false, destination, default);
+
+    private async Task TransferEntriesAsync(IReadOnlyList<RemoteFileInfoViewModel> entries, bool move,
+        string? dropDirectory, CancellationToken ct)
     {
-        if (PickRemoteDirectory is null)
-        {
-            return;
-        }
-        var targets = SelectionOrRow(file).Select(item => (item.Name, item.FullPath, item.IsDirectory)).ToArray();
-        if (targets.Length == 0)
-        {
-            return;
-        }
+        SuccessMessage = null;
+        var pick = move ? PickMoveDirectory ?? PickRemoteDirectory : PickRemoteDirectory;
+        if (dropDirectory is null && pick is null) return;
+        var targets = entries.Where(item => !item.IsParentEntry).ToArray();
+        if (targets.Length == 0) return;
         using LifetimeScope lifetime = LinkToLifetime(ct);
         ct = lifetime.Token;
         try
         {
             ct.ThrowIfCancellationRequested();
-            string? directory = await PickRemoteDirectory(CurrentPath, ct);
+            string? directory = dropDirectory ?? await pick!(CurrentPath, ct);
             ct.ThrowIfCancellationRequested();
-            if (string.IsNullOrWhiteSpace(directory)) { return; }
+            if (string.IsNullOrWhiteSpace(directory)) return;
             string destDir = RemoteDirectoryBookmark.NormalizeRemotePath(directory);
-            if (targets.Any(item => item.IsDirectory && (destDir == RemoteDirectoryBookmark.NormalizeRemotePath(item.FullPath)
-                || destDir.StartsWith(RemoteDirectoryBookmark.NormalizeRemotePath(item.FullPath).TrimEnd('/') + "/", StringComparison.Ordinal))))
+            foreach (var item in targets.Where(item => item.IsDirectory))
             {
-                ErrorMessage = Strings.Get("Sftp_CopyDirectoryInsideSource");
-                return;
+                string source = RemoteDirectoryBookmark.NormalizeRemotePath(item.FullPath);
+                if (destDir == source || destDir.StartsWith(source.TrimEnd('/') + "/", StringComparison.Ordinal))
+                {
+                    ErrorMessage = Strings.Get("Sftp_CopyDirectoryInsideSource");
+                    return;
+                }
             }
-            List<PlannedFileTransfer> plan = [.. targets
-                .Select(item => new PlannedFileTransfer(TransferType.Copy, item.FullPath, RemotePath.Combine(destDir, item.Name)))
-                .Where(item => RemoteDirectoryBookmark.NormalizeRemotePath(item.RemotePath) != RemoteDirectoryBookmark.NormalizeRemotePath(item.LocalPath))];
-            if (plan.Count == 0)
-            {
-                ErrorMessage = Strings.Get("Sftp_CopyDirectorySameSource");
-                return;
-            }
-            ErrorMessage = null;
 
-            // 走统一的传输管线:进度、取消、失败状态与浮窗生命周期都是现成的。
-            bool ok = await RunTransferBatchAsync(plan, ct);
-            if (ok)
+            // 先问完所有新名字再写入。即使取消最后一项，前面的文件也不会被移动。
+            var plan = new List<PlannedFileTransfer>();
+            var reserved = new HashSet<string>(StringComparer.Ordinal);
+            HashSet<string>? existingNames = null;
+            foreach (var item in targets)
             {
+                string name = item.Name;
+                string path = RemotePath.Combine(destDir, name);
+                bool same = RemoteDirectoryBookmark.NormalizeRemotePath(item.FullPath) == path;
+                if (same || reserved.Contains(name) || await UploadDirectoryService.ExistsAsync(_sessionId, path, ct))
+                {
+                    if (PromptForText is not { } prompt)
+                    {
+                        ErrorMessage = Strings.Get("Sftp_CopyDirectorySameSource");
+                        return;
+                    }
+                    var candidates = item.IsDirectory
+                        ? Enumerable.Range(1, UniqueNames.MaxAttempts).Select(i => $"{item.Name} ({i})")
+                        : UniqueNames.Candidates(name);
+                    // 目录中的重名副本可能很多。一次列举推荐名称，最终写入前再单独检查用户输入。
+                    if (existingNames is null)
+                    {
+                        var listing = await UploadDirectoryService.ListDirectoryAsync(_sessionId, destDir, ct);
+                        existingNames = new HashSet<string>(listing.Select(entry => entry.Name), StringComparer.Ordinal);
+                    }
+                    string? suggestion = candidates.FirstOrDefault(candidate =>
+                        !reserved.Contains(candidate) && !existingNames.Contains(candidate));
+                    if (suggestion is null) throw new IOException(Strings.Get("Sftp_NoCopyName"));
+                    string? renamed = await prompt(Strings.Format("Sftp_TargetRename", item.Name), suggestion);
+                    ct.ThrowIfCancellationRequested();
+                    if (string.IsNullOrWhiteSpace(renamed)) return;
+                    name = renamed.Trim();
+                    if (name is "." or ".." || name.IndexOfAny(['/', '\\', '\0']) >= 0)
+                    {
+                        ErrorMessage = Strings.Get("Sftp_InvalidTargetName");
+                        return;
+                    }
+                    path = RemotePath.Combine(destDir, name);
+                    if (reserved.Contains(name) || path == RemoteDirectoryBookmark.NormalizeRemotePath(item.FullPath)
+                        || await UploadDirectoryService.ExistsAsync(_sessionId, path, ct))
+                    {
+                        ErrorMessage = Strings.Get("Sftp_CopyDirectorySameSource");
+                        return;
+                    }
+                }
+                reserved.Add(name);
+                plan.Add(new(TransferType.Copy, item.FullPath, path));
+            }
+            ct.ThrowIfCancellationRequested();
+            ErrorMessage = null;
+            // 手输路径可能缺几级。先找现有的父目录，再从上往下逐级建立。
+            if (dropDirectory is null)
+            {
+                var missing = new Stack<string>();
+                for (string path = destDir; path != "/"; path = RemotePath.Parent(path))
+                {
+                    if (await UploadDirectoryService.ExistsAsync(_sessionId, path, ct)) break;
+                    missing.Push(path);
+                }
+                foreach (string path in missing)
+                    await UploadDirectoryService.EnsureDirectoryAsync(_sessionId, path, ct);
+                if (RememberTransferDirectory is { } remember)
+                    await remember(destDir, ct);
+            }
+
+            if (move)
+            {
+                var failures = new List<string>();
+                foreach (var item in plan)
+                {
+                    ct.ThrowIfCancellationRequested();
+                    try { await UploadDirectoryService.RenameAsync(_sessionId, item.LocalPath, item.RemotePath, ct); }
+                    catch (Exception ex) when (ex is not OperationCanceledException)
+                    {
+                        failures.Add($"{NameOf(item.LocalPath)}: {ex.Message}");
+                    }
+                }
+                await RefreshAsync(ct);
+                if (failures.Count > 0) ReportBatchFailures(failures);
+            }
+            else
+            {
+                // 批次结束也可能包含失败或取消的条目。全部成功才显示成功提示。
+                int completed = 0;
+                bool finished = await RunTransferBatchAsync(plan, ct, onItemSettled: (_, status) =>
+                {
+                    if (status == TransferStatus.Completed) Interlocked.Increment(ref completed);
+                    return Task.CompletedTask;
+                });
+                if (!finished || completed != plan.Count)
+                {
+                    ErrorMessage ??= Strings.Get("Sftp_CopyIncomplete");
+                    return;
+                }
                 await RefreshAsync(ct);
             }
+            if (string.IsNullOrEmpty(ErrorMessage))
+                SuccessMessage = move ? Strings.Format("Sftp_MoveCompleted", plan.Count, destDir)
+                                      : Strings.Format("Sftp_CopyCompleted", plan.Count, destDir);
         }
-        catch (OperationCanceledException)
-        {
-            // User cancelled.
-        }
-        catch (Exception ex)
-        {
-            ErrorMessage = ex.Message;
-        }
+        catch (OperationCanceledException) { }
+        catch (Exception ex) { ErrorMessage = ex.Message; }
     }
 
     private async Task CopyPathAsync(RemoteFileInfoViewModel? file, CancellationToken ct = default)

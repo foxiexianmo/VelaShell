@@ -944,9 +944,9 @@ public class FileBrowserViewModelTests
 
     [TestMethod]
     [TestCategory("FileBrowser")]
-    public async Task Move_RenamesToDestinationPath()
+    public async Task Move_KeepsNameInPickedDirectory()
     {
-        _vm.PromptForText = (_, _) => Task.FromResult<string?>("/tmp/moved.txt");
+        _vm.PickMoveDirectory = (_, _) => Task.FromResult<string?>("/tmp");
         _sftpService
             .ListDirectoryAsync(_sessionId, Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Returns(Task.FromResult(new List<RemoteFileInfo>()));
@@ -957,7 +957,7 @@ public class FileBrowserViewModelTests
             .RenameAsync(
                 _sessionId,
                 "/home/user/readme.txt",
-                "/tmp/moved.txt",
+                "/tmp/readme.txt",
                 Arg.Any<CancellationToken>()
             );
     }
@@ -968,7 +968,7 @@ public class FileBrowserViewModelTests
     {
         // 框选一片再"移动到":逐个问完整路径没法用,只问一次目标目录,各自按原名落进去。
         int prompts = 0;
-        _vm.PromptForText = (_, _) =>
+        _vm.PickMoveDirectory = (_, _) =>
         {
             prompts++;
             return Task.FromResult<string?>("/srv/archive");
@@ -994,7 +994,7 @@ public class FileBrowserViewModelTests
     public async Task Move_WhenOneItemFails_StillMovesTheRestAndReportsTheFailure()
     {
         // 批量半途中断比"跑完再报告"更难收拾:一条失败不该把剩下的也拦住。
-        _vm.PromptForText = (_, _) => Task.FromResult<string?>("/srv/archive");
+        _vm.PickMoveDirectory = (_, _) => Task.FromResult<string?>("/srv/archive");
         _sftpService
             .ListDirectoryAsync(_sessionId, Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Returns(Task.FromResult(new List<RemoteFileInfo>()));
@@ -1016,26 +1016,69 @@ public class FileBrowserViewModelTests
 
     [TestMethod]
     [TestCategory("FileBrowser")]
-    public async Task Move_WithASingleItem_KeepsTheFullPathPromptSoRenamingStillWorks()
+    [DataRow(true, 0, "documents (1)")]
+    [DataRow(false, 0, "documents (1)")]
+    [DataRow(true, 1, "readme (1).txt")]
+    [DataRow(false, 1, "readme (1).txt")]
+    public async Task SameDirectory_PromptsBeforeWriting(bool move, int index, string suggested)
     {
-        // n=1 时保留老用法:提示的是完整目标路径,可以顺手改名。
+        var file = CreateTestFiles()[index];
+        _vm.PickRemoteDirectory = (_, _) => Task.FromResult<string?>("/home/user/./");
         string? prompted = null;
         _vm.PromptForText = (_, initial) =>
         {
             prompted = initial;
-            return Task.FromResult<string?>("/tmp/renamed.txt");
+            return Task.FromResult<string?>("new name");
         };
-        _sftpService
-            .ListDirectoryAsync(_sessionId, Arg.Any<string>(), Arg.Any<CancellationToken>())
-            .Returns(Task.FromResult(new List<RemoteFileInfo>()));
-        List<RemoteFileInfo> files = CreateTestFiles();
+        _sftpService.ListDirectoryAsync(_sessionId, Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(CreateTestFiles());
+        _sftpService.ExistsAsync(_sessionId, "/home/user", Arg.Any<CancellationToken>()).Returns(true);
+        await (move ? _vm.MoveCommand : _vm.CopyToCommand).Execute(new(file)).FirstAsync();
+        Assert.AreEqual(suggested, prompted);
+        Assert.IsNull(_vm.ErrorMessage);
+        Assert.IsNotNull(_vm.SuccessMessage);
+        if (move)
+            await _sftpService.Received(1).RenameAsync(_sessionId, file.FullPath, "/home/user/new name", Arg.Any<CancellationToken>());
+        else
+            await _sftpService.Received(1).CopyAsync(_sessionId, file.FullPath, "/home/user/new name",
+                Arg.Any<IProgress<TransferProgress>?>(), Arg.Any<CancellationToken>());
+    }
+
+    [TestMethod]
+    [DataRow(true)]
+    [DataRow(false)]
+    public async Task MissingDirectory_IsCreatedInParentOrder(bool move)
+    {
+        _vm.PickRemoteDirectory = (_, _) => Task.FromResult<string?>("/home/user/new/sub");
+        _sftpService.ExistsAsync(_sessionId, "/home/user", Arg.Any<CancellationToken>()).Returns(true);
+        _sftpService.ListDirectoryAsync(_sessionId, Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(CreateTestFiles());
+        await (move ? _vm.MoveCommand : _vm.CopyToCommand).Execute(new(CreateTestFiles()[1])).FirstAsync();
+        var writes = _sftpService.ReceivedCalls().Where(c => c.GetMethodInfo().Name is
+            nameof(ISftpService.EnsureDirectoryAsync) or nameof(ISftpService.CopyAsync) or nameof(ISftpService.RenameAsync))
+            .Select(c => (string)c.GetArguments()[c.GetMethodInfo().Name == nameof(ISftpService.EnsureDirectoryAsync) ? 1 : 2]!).ToArray();
+        Assert.AreSequenceEqual(["/home/user/new", "/home/user/new/sub", "/home/user/new/sub/readme.txt"], writes);
+        Assert.IsNotNull(_vm.SuccessMessage);
+    }
+
+    [TestMethod]
+    [DataRow(true)]
+    [DataRow(false)]
+    public async Task CancellingLastRename_WritesNothing(bool move)
+    {
+        _vm.PickRemoteDirectory = (_, _) => Task.FromResult<string?>("/home/user");
+        _sftpService.ListDirectoryAsync(_sessionId, "/home/user", Arg.Any<CancellationToken>()).Returns(CreateTestFiles());
+        bool remembered = false;
+        _vm.RememberTransferDirectory = (_, _) => { remembered = true; return Task.CompletedTask; };
+        int count = 0;
+        _vm.PromptForText = (_, initial) => Task.FromResult(++count == 1 ? initial : null);
+        var files = CreateTestFiles();
+        _vm.SelectedFiles.Add(new(files[0]));
         _vm.SelectedFiles.Add(new(files[1]));
-
-        await _vm.MoveCommand.Execute(new(files[1])).FirstAsync();
-
-        Assert.AreEqual(files[1].FullPath, prompted, "单个移动应预填完整路径,而不是目录。");
-        await _sftpService.Received(1).RenameAsync(
-            _sessionId, files[1].FullPath, "/tmp/renamed.txt", Arg.Any<CancellationToken>());
+        await (move ? _vm.MoveCommand : _vm.CopyToCommand).Execute(new(files[0])).FirstAsync();
+        Assert.AreEqual(2, count);
+        Assert.IsFalse(remembered);
+        Assert.IsNull(_vm.SuccessMessage);
+        Assert.IsFalse(_sftpService.ReceivedCalls().Any(c => c.GetMethodInfo().Name is
+            nameof(ISftpService.EnsureDirectoryAsync) or nameof(ISftpService.CopyAsync) or nameof(ISftpService.RenameAsync)));
     }
 
     [TestMethod]
@@ -1064,6 +1107,33 @@ public class FileBrowserViewModelTests
         await _sftpService.Received(1).CopyAsync(
             _sessionId, files[2].FullPath, $"/srv/backup/{files[2].Name}",
             Arg.Any<IProgress<TransferProgress>?>(), Arg.Any<CancellationToken>());
+    }
+
+    [TestMethod]
+    public async Task CopyTo_FailedItemCannotReportSuccess()
+    {
+        _vm.PickRemoteDirectory = (_, _) => Task.FromResult<string?>("/tmp");
+        _sftpService.CopyAsync(_sessionId, Arg.Any<string>(), Arg.Any<string>(), Arg.Any<IProgress<TransferProgress>?>(),
+            Arg.Any<CancellationToken>()).Returns(Task.FromException(new IOException("denied")));
+        await _vm.CopyToCommand.Execute(new(CreateTestFiles()[1])).FirstAsync();
+        Assert.IsNull(_vm.SuccessMessage);
+        Assert.IsNotNull(_vm.ErrorMessage);
+    }
+
+    [TestMethod]
+    [DataRow("../other")]
+    [DataRow("readme.txt")]
+    [DataRow("photo.jpg")]
+    public async Task SameDirectory_InvalidOrOccupiedNameCannotOverwrite(string input)
+    {
+        _vm.PickRemoteDirectory = (_, _) => Task.FromResult<string?>("/home/user");
+        _vm.PromptForText = (_, _) => Task.FromResult<string?>(input);
+        _sftpService.ListDirectoryAsync(_sessionId, "/home/user", Arg.Any<CancellationToken>()).Returns(CreateTestFiles());
+        _sftpService.ExistsAsync(_sessionId, "/home/user/photo.jpg", Arg.Any<CancellationToken>()).Returns(true);
+        await _vm.CopyToCommand.Execute(new(CreateTestFiles()[1])).FirstAsync();
+        Assert.IsNull(_vm.SuccessMessage);
+        Assert.IsNotNull(_vm.ErrorMessage);
+        Assert.IsFalse(_sftpService.ReceivedCalls().Any(c => c.GetMethodInfo().Name == nameof(ISftpService.CopyAsync)));
     }
 
     [TestMethod]
@@ -1134,7 +1204,7 @@ public class FileBrowserViewModelTests
     }
 
     [TestMethod]
-    public async Task CopyTo_SourceDirectoryIsANoOp_ButSimilarPrefixIsAllowed()
+    public async Task CopyTo_MissingRenameDialogBlocksOverwrite_ButSimilarPrefixIsAllowed()
     {
         RemoteFileInfo file = CreateTestFiles().First(item => !item.IsDirectory);
         _vm.PickRemoteDirectory = (_, _) => Task.FromResult<string?>("/home/user");

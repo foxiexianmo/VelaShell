@@ -588,6 +588,9 @@ public partial class TerminalTabView : UserControl
         }
         if (vm.ConnectionStatus != SessionStatus.Disconnected)
         {
+            if (e is { Key: Key.Enter, KeyModifiers: Avalonia.Input.KeyModifiers.None }
+                && _termControl is { IsFocused: true } control && !IsInteractivePromptLine())
+                vm.PrefixTypedCommand(control);
             return;
         }
         bool reconnect =

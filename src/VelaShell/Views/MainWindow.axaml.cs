@@ -1023,7 +1023,8 @@ public partial class MainWindow : Window
             // 「凭据来源」下拉的候选(#550)。
             app.Services.GetService<ISharedCredentialRepository>(),
             // 「系统密钥库」认证的选钥列表(Windows 的证书存储、TPM、智能卡)。
-            app.Services.GetService<ISystemKeyStore>()
+            app.Services.GetService<ISystemKeyStore>(),
+            globalSudo: _settings?.TerminalBehavior.RunCommandsWithSudo ?? true
         )
         {
             // 协议栏底部「获取更多协议…」:插件管理器是非模态的,在那边启用的协议经注册表的

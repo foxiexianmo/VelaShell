@@ -7,6 +7,10 @@ using Avalonia.Headless;
 using Avalonia.Input;
 using Avalonia.Styling;
 using Avalonia.Media.Imaging;
+using Avalonia.Media;
+using Dock.Controls.ProportionalStackPanel;
+using VelaShell.Core.Resources;
+using VelaShell.Services;
 using VelaShell.Terminal.Rendering;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
@@ -17,10 +21,13 @@ using ReactiveUI.Primitives.Concurrency;
 using VelaShell.Core.Data;
 using VelaShell.Core.Localization;
 using VelaShell.Core.Models;
+using VelaShell.Core.Sftp;
+using VelaShell.Core.Ssh;
 using VelaShell.Docking;
 using VelaShell.Docking.Controls;
 using VelaShell.Localization;
 using VelaShell.Infrastructure.Persistence;
+using VelaShell.Presentation.Services;
 using VelaShell.Presentation.ViewModels;
 using VelaShell.Tests.TestSupport;
 using VelaShell.ViewModels;
@@ -32,6 +39,171 @@ namespace VelaShell.Tests.Views;
 public sealed class WorkbenchTests
 {
     private static HeadlessUnitTestSession Session => HeadlessUnitTestSession.GetOrStartForAssembly(typeof(WorkbenchTests).Assembly);
+
+    [TestMethod]
+    public Task ExplorerDoubleClickFromEmptyWorkspaceStartsBothSessionsAndShowsTheirTerminals() => Session.RunOnUiAsync(async () =>
+    {
+        var previous = RxSchedulers.MainThreadScheduler;
+        RxSchedulers.MainThreadScheduler = new AvaloniaScheduler(Dispatcher.UIThread);
+        var profile = new SessionProfile
+        {
+            Name = "test-device", Host = "test.invalid", Username = "user", AuthMethod = AuthMethod.Password, Password = "test"
+        };
+        var sessions = Substitute.For<ISessionRepository>();
+        sessions.GetAllGroupsAsync().Returns(new List<ServerGroup>());
+        sessions.GetAllSessionsAsync().Returns(new List<SessionProfile> { profile });
+        sessions.GetSessionAsync(profile.Id).Returns(profile);
+        var ssh = Substitute.For<ISshConnectionService>();
+        var workflow = Substitute.For<IConnectionWorkflowService>();
+        var handshakes = new List<TaskCompletionSource<SshSession>>();
+        workflow.ConnectProfileAsync(Arg.Is<SessionProfile>(p => p.Id == profile.Id), Arg.Any<CancellationToken>())
+            .Returns(_ =>
+            {
+                var gate = new TaskCompletionSource<SshSession>(TaskCreationOptions.RunContinuationsAsynchronously);
+                handshakes.Add(gate);
+                return gate.Task;
+            });
+        var model = new MainWindowViewModel(workflow, ssh, () => new VelaTerminalControl { CursorBlink = false },
+            sessionRepository: sessions, sftpService: FileService());
+        var window = new MainWindow { DataContext = model, Width = 1200, Height = 760 };
+        try
+        {
+            window.Show();
+            for (int index = 0; index < 2; index++)
+            {
+                await WaitForUi(window, () => SessionRow() is not null);
+                Click(window, SessionRow()!, 2, 40 + 20 * index);
+                await WaitForUi(window, () => model.TerminalTabs.Count() == index + 1);
+                var tab = model.TerminalTabs.Last();
+                Assert.AreSame(tab, model.ActiveTerminalTab);
+                Assert.AreEqual(index + 1, handshakes.Count);
+                AssertTerminal(window, tab, connecting: true);
+                Frame(window, $"connecting-{index + 1}");
+
+                var session = new SshSession
+                {
+                    ConnectionInfo = new() { Host = profile.Host, Username = profile.Username, AuthMethod = profile.AuthMethod },
+                    Status = SessionStatus.Connected
+                };
+                var shell = Substitute.For<IShellStreamWrapper>();
+                shell.CanRead.Returns(true);
+                shell.CanWrite.Returns(true);
+                shell.ReadAsync(Arg.Any<byte[]>(), Arg.Any<int>(), Arg.Any<int>(), Arg.Any<CancellationToken>())
+                    .Returns(FakeShellReads.PromptThenUntilCancelled($"shell-{index + 1}$ "));
+                var client = Substitute.For<ISshClientWrapper>();
+                client.CreateShellStreamAsync(Arg.Any<string>(), 120, 32, 0, 0, 4096,
+                    Arg.Any<IReadOnlyDictionary<TerminalMode, uint>?>(), Arg.Any<CancellationToken>()).Returns(shell);
+                ssh.GetClient(session.SessionId).Returns(client);
+                handshakes[index].SetResult(session);
+                await WaitForUi(window, () => tab.IsConnected && model.FileBrowser.Files.Count > 0
+                    && ((VelaTerminalControl)tab.TerminalEmulator).GetBufferLine(0).Contains($"shell-{index + 1}"));
+                Assert.AreEqual(session.SessionId, model.FileBrowser.SessionId);
+                AssertTerminal(window, tab, connecting: false);
+                Frame(window, $"connected-{index + 1}");
+            }
+            var tabs = model.TerminalTabs.ToArray();
+            Assert.AreNotEqual(tabs[0].SessionId, tabs[1].SessionId);
+            foreach (var tab in tabs)
+            {
+                SelectTab(window, tab);
+                Assert.AreSame(tab, model.ActiveTerminalTab);
+                Assert.AreEqual(tab.SessionId, model.FileBrowser.SessionId);
+                AssertTerminal(window, tab, connecting: false);
+            }
+            Assert.IsTrue(tabs.All(t => t.IsConnected));
+        }
+        finally
+        {
+            foreach (var gate in handshakes) gate.TrySetCanceled();
+            window.ForceClose();
+            RxSchedulers.MainThreadScheduler = previous;
+        }
+
+        Border? SessionRow() => window.GetVisualDescendants().OfType<Border>()
+            .FirstOrDefault(b => b.Classes.Contains("session") && b.IsEffectivelyVisible
+                && b.DataContext is SessionTreeNodeViewModel node && node.Id == profile.Id);
+    });
+
+    [TestMethod]
+    public Task SwitchingFromPopulatedFileListToPendingTabClearsRowsWithoutCrashing() => Session.RunOnUiAsync(async () =>
+    {
+        var model = new MainWindowViewModel(sftpService: FileService());
+        var profile = new SessionProfile { Name = "test-device", Host = "test.invalid" };
+        var pending = new TerminalTabViewModel(new VelaTerminalControl()) { Profile = profile, ConnectionStatus = SessionStatus.Connecting };
+        var connected = new TerminalTabViewModel(new VelaTerminalControl())
+        {
+            Profile = profile, SessionId = Guid.NewGuid(), ConnectionStatus = SessionStatus.Connected
+        };
+        model.Layout.AddDocument(new TerminalDocument(pending));
+        model.Layout.AddDocument(new TerminalDocument(connected));
+        var window = new MainWindow { DataContext = model, Width = 1200, Height = 760 };
+        try
+        {
+            window.Show();
+            await WaitForUi(window, () => window.GetVisualDescendants().OfType<ListBox>()
+                .Any(list => list.Name == "FileList" && list.ContainerFromIndex(0) is not null));
+            SelectTab(window, pending);
+            Assert.IsFalse(model.FileBrowser.IsVisible);
+            AssertTerminal(window, pending, connecting: true);
+            SelectTab(window, connected);
+            Assert.AreEqual(connected.SessionId, model.FileBrowser.SessionId);
+            Assert.IsTrue(model.FileBrowser.IsVisible);
+            AssertTerminal(window, connected, connecting: false);
+        }
+        finally { window.ForceClose(); }
+    });
+
+    private static ISftpService FileService()
+    {
+        var sftp = Substitute.For<ISftpService>();
+        sftp.GetWorkingDirectoryAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns("/home/user");
+        sftp.ListDirectoryAsync(Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns(new List<RemoteFileInfo>
+            {
+                new() { Name = "file.txt", FullPath = "/home/user/file.txt", Size = 12, Permissions = "-rw-r--r--",
+                    IsDirectory = false, LastModified = DateTime.UtcNow, Owner = "user", Group = "user" }
+            });
+        return sftp;
+    }
+
+    private static async Task WaitForUi(Window window, Func<bool> ready,
+        [System.Runtime.CompilerServices.CallerArgumentExpression(nameof(ready))] string? condition = null)
+    {
+        var timeout = System.Diagnostics.Stopwatch.StartNew();
+        do
+        {
+            Pump(window);
+            if (ready()) return;
+            await Task.Delay(15);
+        } while (timeout.Elapsed < TimeSpan.FromSeconds(5));
+        Assert.Fail(condition);
+    }
+
+    private static void AssertTerminal(Window window, TerminalTabViewModel tab, bool connecting)
+    {
+        var view = window.GetVisualDescendants().OfType<TerminalTabView>().Single(v => v.IsEffectivelyVisible);
+        Assert.AreSame(tab, view.DataContext);
+        Assert.IsTrue(view.Bounds.Width > 0 && view.Bounds.Height > 0);
+        Assert.AreEqual(connecting, tab.ShowConnectingOverlay);
+        Assert.AreEqual(connecting, view.GetVisualDescendants().OfType<TextBlock>()
+            .Any(t => t.Text == tab.ConnectingOverlayTitle && t.IsEffectivelyVisible));
+    }
+
+    private static void SelectTab(Window window, TerminalTabViewModel tab) =>
+        Click(window, window.GetVisualDescendants().OfType<DockTabItem>()
+            .Single(t => t.DataContext is TerminalDocument doc && doc.Terminal == tab), 1, 20);
+
+    private static void Click(Window window, Control control, int count, int x)
+    {
+        var point = control.TranslatePoint(new Point(x, control.Bounds.Height / 2), window)!.Value;
+        window.MouseMove(point);
+        for (int i = 0; i < count; i++)
+        {
+            window.MouseDown(point, MouseButton.Left);
+            window.MouseUp(point, MouseButton.Left);
+        }
+        Pump(window);
+    }
 
     [TestMethod]
     [DataRow(1.0, false)]
@@ -378,6 +550,162 @@ public sealed class WorkbenchTests
             window.Close();
             RxSchedulers.MainThreadScheduler = previous;
             if (Directory.Exists(root)) Directory.Delete(root, recursive: true);
+        }
+    });
+
+    [TestMethod]
+    public Task AllThemeSplittersAndFileNotices() => Session.RunOnUiAsync(async () =>
+    {
+        Application app = Application.Current!;
+        var saved = app.RequestedThemeVariant;
+        app.Resources.ThemeDictionaries.TryGetValue(ThemeVariant.Dark, out var dark);
+        app.Resources.ThemeDictionaries.TryGetValue(ThemeVariant.Light, out var light);
+        var loc = new LocalizationService();
+        LocalizedStrings.Instance.Attach(loc);
+        loc.SetLanguage("zh-CN");
+        var files = FileService();
+        var repository = Substitute.For<ISessionRepository>();
+        var profile = new SessionProfile { Name = "build-linux", Host = "test.invalid" };
+        repository.GetAllSessionsAsync().Returns(new List<SessionProfile> { profile });
+        var service = Substitute.For<ISettingsService>();
+        var settings = new AppSettings();
+        settings.TerminalBehavior.OutputRules =
+        [
+            new() { Scope = OutputRuleScopes.Profile, ScopeId = profile.Id, Pattern = "ERROR", Foreground = 9 }
+        ];
+        service.GetSettingsAsync().Returns(settings);
+        service.GetStateAsync().Returns(new AppState());
+        var model = new MainWindowViewModel(sftpService: files, sessionRepository: repository, settingsService: service,
+            quickCommands: new QuickCommandsViewModel(Substitute.For<IQuickCommandRepository>()));
+        var tree = model.Sidebar.SessionTree = new SessionTreeViewModel(repository);
+        tree.Nodes.Add(new(Guid.NewGuid(), "Production", true) { IsExpanded = true });
+        var terminal = new VelaTerminalControl { CursorBlink = false };
+        var tab = new TerminalTabViewModel(terminal)
+        {
+            Profile = profile, Title = profile.Name, SessionId = Guid.NewGuid(), ConnectionStatus = SessionStatus.Connected,
+            GlobalSudo = true, RemoteShellKind = RemoteShellKind.Bash
+        };
+        model.Layout.AddDocument(new TerminalDocument(tab));
+        var window = new MainWindow { DataContext = model, Width = 1180, Height = 740 };
+        var options = new SettingsViewModel(service, Substitute.For<VelaShell.Core.Services.IThemeService>())
+            { SelectedSectionIndex = (int)SettingsSectionKey.Terminal };
+        var settingsView = new SettingsView { DataContext = options };
+        using var pane = DirectoryNavigationPane.CreateRemote(files, tab.SessionId);
+        var dialog = new RemoteDirectoryPickerDialog(pane);
+        var failures = new List<string>();
+        try
+        {
+            window.Show();
+            await WaitForUi(window, () => model.FileBrowser.Files.Count > 0);
+            terminal.Feed("user@build-linux:~$ ls\r\nbuild  program  file.txt\r\nuser@build-linux:~$ "u8.ToArray());
+            model.Commands.Execute("tools.words");
+            Pump(window);
+            var colors = window.GetVisualDescendants().OfType<WordColorsView>().Single();
+            var connections = colors.GetVisualDescendants().OfType<TreeView>().Single();
+            ((TreeViewItem)connections.Items[0]!).IsExpanded = true;
+            var browser = model.FileBrowser;
+            browser.TransferSink = null;
+            browser.IsVisible = true;
+            await WaitForUi(window, () => window.GetVisualDescendants().OfType<FileBrowserView>().Any());
+            var program = new RemoteFileInfoViewModel(new RemoteFileInfo
+            {
+                Name = "program", FullPath = "/home/user/program", Size = 4096, Permissions = "-rwxr-xr-x",
+                IsExecutableFile = true, IsDirectory = false, Owner = "user", Group = "user", LastModified = DateTime.UnixEpoch
+            });
+            settingsView.Show();
+            dialog.Show();
+            await dialog.InitializeAsync(null, "/home/user");
+            pane.InputPath = "/home/user/new/sub";
+            pane.ReportError(Strings.Format("Sftp_CreateAfterConfirm", pane.InputPath));
+            foreach (var theme in UiThemeCatalog.All)
+            {
+                ThemeTokenApplier.Apply(app, theme);
+                app.RequestedThemeVariant = theme.IsDark ? ThemeVariant.Dark : ThemeVariant.Light;
+                TerminalSettingsApplier.Apply(terminal, settings, theme);
+                double scale = theme.Id switch { "nord" => 1.25, "sakura" => 1.5, "one-dark" => 2, _ => 1 };
+                window.SetRenderScaling(scale);
+                settingsView.SetRenderScaling(scale);
+                dialog.SetRenderScaling(scale);
+                Pump(settingsView);
+                Pump(dialog);
+                var toggle = settingsView.GetVisualDescendants().OfType<CheckBox>().Single(c => c.Name == "GlobalSudoCheckBox");
+                Assert.IsTrue(toggle.IsEffectivelyVisible && toggle.IsChecked == true);
+                Assert.AreEqual(Strings.Get("SetTerm_GlobalSudo"), toggle.Content);
+                Assert.IsTrue(dialog.ConfirmButton.IsEnabled);
+                Frame(settingsView, theme.Id + "-settings");
+                Frame(dialog, theme.Id + "-picker");
+                await browser.CopyDroppedAsync([program], "/home/user/build");
+                browser.SelectedFiles.Clear();
+                if (!browser.Files.Contains(program)) browser.Files.Add(program);
+                browser.SelectedFiles.Add(program);
+                Pump(window);
+                Frame(window, theme.Id + "-success");
+                var view = window.GetVisualDescendants().OfType<FileBrowserView>().Single();
+                Assert.IsTrue(view.FindControl<Button>("RunSelectedFileButton")!.IsEffectivelyVisible);
+                Assert.IsFalse(view.FindControl<CheckBox>("RunWithSudoCheckBox")!.IsEffectivelyVisible);
+                CheckNotice("SuccessNotice");
+                browser.ErrorMessage = Strings.Get("Sftp_CopyDirectorySameSource");
+                Pump(window);
+                CheckNotice("ErrorNotice");
+                var bars = window.GetVisualDescendants().OfType<ProportionalStackPanelSplitter>()
+                    .Where(bar => bar.IsEffectivelyVisible && bar.Bounds.Width > 0 && bar.Bounds.Height > 0).ToArray();
+                Assert.IsTrue(bars.Any(b => b.Bounds.Width > b.Bounds.Height));
+                Assert.IsTrue(bars.Any(b => b.Bounds.Width < b.Bounds.Height));
+                foreach (var bar in bars)
+                {
+                    bool vertical = bar.Bounds.Height > bar.Bounds.Width;
+                    Point Middle() => bar.TranslatePoint(new Point(bar.Bounds.Width / 2, bar.Bounds.Height / 2), window)!.Value;
+                    var start = Middle();
+                    var idle = Sample();
+                    window.MouseMove(start);
+                    Pump(window);
+                    var hover = Sample();
+                    bool over = bar.IsPointerOver;
+                    if (vertical && bar.Bounds.Height == bars.Max(b => b.Bounds.Height)) Frame(window, theme.Id + "-hover");
+                    var end = start + (vertical ? new Point(8, 0) : new Point(0, 8));
+                    window.MouseDown(start, MouseButton.Left);
+                    window.MouseMove(end, RawInputModifiers.LeftMouseButton);
+                    Pump(window);
+                    var drag = Sample();
+                    if (bar == bars[0]) Frame(window, theme.Id + "-drag");
+                    var moved = Middle();
+                    window.MouseMove(start, RawInputModifiers.LeftMouseButton);
+                    window.MouseUp(start, MouseButton.Left);
+                    window.MouseMove(new Point(100, 100));
+                    Pump(window);
+                    var released = Sample();
+                    if (!over || idle == hover || hover == drag || drag != Color.Parse(theme.Palette.Accent) || idle != released || moved == start)
+                        failures.Add($"{theme.Id} {bar.Bounds} over={over} moved={moved != start} {idle} -> {hover} -> {drag} -> {released} {bar.Classes}");
+                    Color Sample()
+                    {
+                        using var frame = window.CaptureRenderedFrame()!;
+                        var (r, g, b, a) = DialogTitleBarAssert.Pixel(frame, Middle() * scale);
+                        return Color.FromArgb(a, r, g, b);
+                    }
+                }
+                void CheckNotice(string name)
+                {
+                    var notice = view.FindControl<Border>(name)!;
+                    Assert.IsTrue(notice.IsEffectivelyVisible);
+                    var fg = ((ISolidColorBrush)((TextBlock)notice.Child!).Foreground!).Color;
+                    var bg = ((ISolidColorBrush)notice.Background!).Color;
+                    double ratio = TextSelectionContrast.Ratio(fg.ToUInt32(), bg.ToUInt32());
+                    if (ratio < TextSelectionContrast.MinimumContrast)
+                        failures.Add($"{theme.Id} {name} {fg} on {bg} {ratio:F2}");
+                }
+            }
+            Assert.IsEmpty(failures, string.Join(Environment.NewLine, failures));
+        }
+        finally
+        {
+            dialog.Close();
+            settingsView.Close();
+            window.ForceClose();
+            if (dark is not null) app.Resources.ThemeDictionaries[ThemeVariant.Dark] = dark;
+            else app.Resources.ThemeDictionaries.Remove(ThemeVariant.Dark);
+            if (light is not null) app.Resources.ThemeDictionaries[ThemeVariant.Light] = light;
+            else app.Resources.ThemeDictionaries.Remove(ThemeVariant.Light);
+            app.RequestedThemeVariant = saved;
         }
     });
 

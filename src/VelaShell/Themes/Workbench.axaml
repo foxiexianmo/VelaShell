@@ -1,4 +1,5 @@
-<Styles xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+<Styles xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:split="using:Dock.Controls.ProportionalStackPanel">
   <Styles.Resources>
     <x:Boolean x:Key="DockDocumentControlTabStripVisible">False</x:Boolean>
     <x:Double x:Key="DockChromeGripHeight">6</x:Double>
@@ -12,6 +13,34 @@
     <Thickness x:Key="DockToolTabItemPadding">7,2</Thickness>
     <Thickness x:Key="DockToolTabItemSelectedPadding">7,2</Thickness>
   </Styles.Resources>
+  <!-- Dock 的默认分割条模板只有透明背景。工作区和分屏共用同一组主题状态。 -->
+  <Style Selector="split|ProportionalStackPanelSplitter">
+    <Setter Property="Thickness" Value="5" />
+    <Setter Property="Background" Value="{DynamicResource DockSplitterIdleBrush}" />
+    <Setter Property="PreviewBackground" Value="{DynamicResource DockSplitterDragBrush}" />
+  </Style>
+  <Style Selector="GridSplitter.workspace, GridSplitter#PART_PinnedDockSplitter">
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Border Name="SplitterSurface" Background="{TemplateBinding Background}" />
+      </ControlTemplate>
+    </Setter>
+  </Style>
+  <Style Selector="GridSplitter.workspace">
+    <Setter Property="Background" Value="Transparent" />
+  </Style>
+  <Style Selector="split|ProportionalStackPanelSplitter[IsResizingEnabled=True]:pointerover /template/ Border,
+                   GridSplitter.workspace:pointerover /template/ Border#SplitterSurface,
+                   GridSplitter#PART_PinnedDockSplitter:pointerover /template/ Border#SplitterSurface">
+    <Setter Property="Background" Value="{DynamicResource DockSplitterHoverBrush}" />
+    <Setter Property="Opacity" Value="0.78" />
+  </Style>
+  <Style Selector="split|ProportionalStackPanelSplitter[IsResizingEnabled=True]:pressed /template/ Border,
+                   GridSplitter.workspace:pressed /template/ Border#SplitterSurface,
+                   GridSplitter#PART_PinnedDockSplitter:pressed /template/ Border#SplitterSurface">
+    <Setter Property="Background" Value="{DynamicResource DockSplitterDragBrush}" />
+    <Setter Property="Opacity" Value="1" />
+  </Style>
   <Style Selector="Menu.workbench > MenuItem">
     <Setter Property="FontFamily" Value="{DynamicResource VelaUiFont}" />
     <Setter Property="FontSize" Value="{DynamicResource VelaUiFontSize}" />

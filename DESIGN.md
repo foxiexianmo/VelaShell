@@ -242,6 +242,8 @@ ToolWorkspace (Dock.Avalonia, 4px margin)
 StatusBar (24px, bg-sidebar)
 ```
 
+Tool dividers occupy 5 logical pixels. Bind the splitter surface to the current theme and accent. Use 78% opacity on hover and full opacity during a drag. Restore the idle surface after pointer exit. Terminal splits and two-pane file managers use the same hover and drag states.
+
 ### 4.2 Standard Row Heights
 
 | Element | Height | Notes |
@@ -532,21 +534,24 @@ The existing SFTP file browser is the primary reusable component for the dual-pa
 
 **Structure:**
 - Outer `Border`: `VelaBgTerminal` background, top 1px `VelaBorderPrimary`
-- The 36px header keeps Edit and Copy beside the breadcrumb path. An attached SSH terminal adds Change directory, then a compact `S` (sudo) check box and a `play` button for a single executable regular file without an extension. Leave 10 logical pixels between the two controls. The tooltip and accessible name spell out sudo. Short paths keep the buttons close. Long paths yield room to the actions and the right-hand upload and navigation controls.
+- The 36px header keeps Edit and Copy beside the breadcrumb path. An SSH terminal adds Change directory and a play button for one executable regular file without an extension. Global sudo clears and hides the compact `S` checkbox. When available, it sits 10 logical pixels before play and retains sudo in its tooltip and accessible name. Long paths yield room to actions.
+- Remote list drags show a copy glyph and ask before copying to the current folder or the folder under the pointer. Cross-pane and external drops retain their platform handling.
+- File notices use a 1px semantic border on `VelaBgSurface`. Use `VelaSuccessText` only after a whole batch succeeds. Otherwise use `VelaErrorText`. Both derive from the current palette with a minimum text contrast of 4.5∶1.
 - Column header (26px, `VelaBgSurface`): resizable columns with splitter handles
 - File list (`ListBox`): 28px rows, multi-select, context menu
 
 **Row anatomy (28px):**
 - Icon (13px): `VelaFileFolderIcon` for directories, `VelaTextTertiary` for files, `VelaTextTertiary` corner-left-up for `..`
 - Name: `VelaUiMonoFont` 11px, `VelaFileDirName` for dirs, `VelaTextSecondary` for files, `VelaTextSecondary` for parent
-- Metadata columns: `VelaUiMonoFont` 11px, `VelaTextTertiary`
+- Metadata columns: `VelaUiMonoFont` 11px, `VelaTextSecondary`
 
 **Selection:** `VelaBgHover` replaces default theme blue (style on `ListBoxItem:selected`)
 
-**Remote row gestures on Windows:** dragging anywhere in a file or directory row exports a copy to Explorer;
-only genuinely empty list space starts marquee selection. Preserve Ctrl/Shift multi-selection and exclude `..`,
-scrollbars and column splitters. Internal pane transfers keep their original source snapshot. Local lists and
-the upload picker retain their existing marquee policy; other platforms retain their existing remote gestures.
+**Remote row gestures on Windows:** start dragging from anywhere in a file or directory row. A drop within the same
+list asks for copy confirmation. Leaving the list starts the existing platform drag for Explorer and other panes.
+Only empty list space starts marquee selection. Preserve Ctrl/Shift multi-selection and exclude `..`, scrollbars
+and column splitters. Keep the original source snapshot across panes. Local lists and the upload picker retain
+their existing marquee policy.
 
 **Inline filename editor:** Name labels in file panes and upload-picker rows/tiles share `InlineFileNameEditor`. Slow repeated name clicks, F2 and Rename enter the same input. The 22px input fits a 28px row, uses `VelaBgInput`, `VelaTextPrimary`, `VelaAccent`, `VelaUiMonoFont` and `VelaFontSize11`, and stays within the name column or tile. Only Enter commits, once. Focus loss, an empty-list-space click, Esc, or any other exit from editing cancels the draft and preserves the original name. Invalid drafts remain editable. Text editing is excluded from file activation, marquee selection, type-ahead and drag initiation. Fast double-click activation keeps its original meaning.
 

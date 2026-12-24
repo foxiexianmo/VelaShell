@@ -1605,10 +1605,7 @@
     <value>グループへ移動</value>
   </data>
   <data name="MoveToPrompt" xml:space="preserve">
-    <value>移動先(完全パス)</value>
-  </data>
-  <data name="MoveSelectedToPrompt" xml:space="preserve">
-    <value>選択項目の移動先(フォルダー)</value>
+    <value>フォルダーに移動</value>
   </data>
   <data name="BatchOpPartialFailure" xml:space="preserve">
     <value>{0} 件が失敗しました。最初のエラー: {1}</value>
@@ -10418,7 +10415,7 @@ Windows は exe のフルパスまたはコマンド名(例: notepad)、Linux �
     <value>フォルダーにコピー</value>
   </data>
   <data name="Sftp_CopyDirectoryPath" xml:space="preserve">
-    <value>コピー先ディレクトリ</value>
+    <value>保存先（確認時に存在しないフォルダーを作成）</value>
   </data>
   <data name="Sftp_CopyDirectoryConfirm" xml:space="preserve">
     <value>このフォルダーを選択</value>
@@ -10427,10 +10424,10 @@ Windows は exe のフルパスまたはコマンド名(例: notepad)、Linux �
     <value>{0} を開けません。代わりに {1} を表示しています。</value>
   </data>
   <data name="Sftp_CopyDirectoryInsideSource" xml:space="preserve">
-    <value>フォルダーをそのフォルダー自身またはサブフォルダー内にコピーすることはできません。</value>
+    <value>フォルダーを自分自身やその配下にコピーまたは移動できません。</value>
   </data>
   <data name="Sftp_CopyDirectorySameSource" xml:space="preserve">
-    <value>選択したディレクトリはコピー元と同じです。コピーは行われませんでした。</value>
+    <value>同じ名前が存在します。別の名前を入力してください。</value>
   </data>
   <data name="AppWindowTitleFormat" xml:space="preserve">
     <value>{0} - {1}</value>
@@ -10482,5 +10479,41 @@ Windows は exe のフルパスまたはコマンド名(例: notepad)、Linux �
   </data>
   <data name="Workbench_AutoHide" xml:space="preserve">
     <value>自動的に隠す</value>
+  </data>
+  <data name="Sftp_NoCopyName" xml:space="preserve">
+    <value>使用できる名前が見つかりません。</value>
+  </data>
+  <data name="Sftp_TargetRename" xml:space="preserve">
+    <value>移動・コピー先に「{0}」があります。新しい名前を入力してください。</value>
+  </data>
+  <data name="Sftp_CopyIncomplete" xml:space="preserve">
+    <value>コピーが完了しませんでした。</value>
+  </data>
+  <data name="Sftp_CopyCompleted" xml:space="preserve">
+    <value>{0} 件を {1} にコピーしました。</value>
+  </data>
+  <data name="Sftp_MoveCompleted" xml:space="preserve">
+    <value>{0} 件を {1} に移動しました。</value>
+  </data>
+  <data name="Sftp_DropCopyHere" xml:space="preserve">
+    <value>現在のディレクトリにコピーしますか？</value>
+  </data>
+  <data name="Sftp_DropCopyTo" xml:space="preserve">
+    <value>「{0}」にコピーしますか？</value>
+  </data>
+  <data name="Sftp_CreateAfterConfirm" xml:space="preserve">
+    <value>確定すると「{0}」を作成します。</value>
+  </data>
+  <data name="SetTerm_GlobalSudo" xml:space="preserve">
+    <value>すべてのコマンドを sudo で実行</value>
+  </data>
+  <data name="SetTerm_GlobalSudoHint" xml:space="preserve">
+    <value>対応する SSH コマンドに適用します。ファイル欄の S を非表示にし、保存済みの sudo -i をスキップします。サーバーがパスワードを求める場合があります。</value>
+  </data>
+  <data name="Sudo_LoginConflict" xml:space="preserve">
+    <value>sudo -i を設定するには、端末設定で「すべてのコマンドを sudo で実行」をオフにしてください。</value>
+  </data>
+  <data name="Sftp_InvalidTargetName" xml:space="preserve">
+    <value>パスを含めずにファイル名またはフォルダー名を入力してください。</value>
   </data>
 </root>

@@ -321,8 +321,8 @@ public partial class MainWindowViewModel : ReactiveObject, Services.Plugins.ITer
         _suggestionProvider = new(CommandHistory, quickCommandRepository);
         _connectionWorkflowService = connectionWorkflowService;
         _sshConnectionService = sshConnectionService;
-        _remoteSearch = sshConnectionService is null ? null : new RemoteSearchService(sshConnectionService);
-        _remoteArchive = sshConnectionService is null ? null : new RemoteArchiveService(sshConnectionService);
+        _remoteSearch = sshConnectionService is null ? null : new RemoteSearchService(sshConnectionService, settings: settingsService);
+        _remoteArchive = sshConnectionService is null ? null : new RemoteArchiveService(sshConnectionService, settingsService);
         _themeService = themeService;
         // 切主题 → 终端画面跟着换整套配色。不能只靠控件自己听 ThemeVariant:
         // 具名主题里有多套暗色,VelaDark 换到 Tokyo Night 时变体压根没变(#主题目录)。
@@ -1857,6 +1857,8 @@ public partial class MainWindowViewModel : ReactiveObject, Services.Plugins.ITer
             : tab.Title;
         var browser = new FileBrowserViewModel(_sftpService, tab.SessionId)
         {
+            IsDragEnabled = true,
+            GlobalSudo = tab.GlobalSudo,
             TransferSink = FileTransfer,
             // 上传 / 下载批次记进传输队列,断线或退出时没传完的按这条配置找回连接接着传。
             QueueOrigin = tab.Profile is { } origin ? new(origin.Id, serverName) : null,
@@ -3359,6 +3361,7 @@ public partial class MainWindowViewModel : ReactiveObject, Services.Plugins.ITer
             // 全局只能配一个,另一边就是满屏乱码。
             EncodingName = SessionTerminalSettings.Encoding(profile, settings),
             Profile = profile,
+            GlobalSudo = settings.TerminalBehavior.RunCommandsWithSudo,
         };
         terminalTab.ReconnectRequested += (_, _) => _ = ReconnectTabAsync(terminalTab);
         terminalTab.Disconnected += (_, _) => OnTabDisconnected(terminalTab);
@@ -3789,6 +3792,7 @@ public partial class MainWindowViewModel : ReactiveObject, Services.Plugins.ITer
             FeedShellStreamNotices(tab, shellStream);
             tab.ResetReconnectAttempts();
             StartSessionLogging(tab, settings);
+            tab.GlobalSudo = (_latestSettings ?? settings).TerminalBehavior.RunCommandsWithSudo;
             tab.RemoteShellKind = shellKind; // 同 RunHandshakeAsync:注入前先落结论
             ArmNestedShellFollow(tab, client, settings, shellKind);
             // 重连也要跑:配置里那条命令描述的是"每次登进这台机器要做什么"
@@ -4156,7 +4160,7 @@ public partial class MainWindowViewModel : ReactiveObject, Services.Plugins.ITer
     /// <summary>
     /// 探一句对端是<b>哪一种</b> shell(#305),据此决定注入
     /// <see cref="ShellIntegrationScript" /> 里的哪一段目录上报脚本,或者干脆不注入。
-    /// 「上报终端工作目录」关着、也没有给 X 程序的环境变量要注入(见 <see cref="X11EnvironmentScript" />)时直接返回
+    /// 目录上报、全局 sudo 和 X 程序环境变量注入均关闭时直接返回
     /// <see cref="RemoteShellKind.Unknown" /> —— 连探针那条 exec 通道都不开,守住"关掉就一个字节都不发"的承诺(#286)。
     /// 结果按主机缓存,只有每台机器的首次连接付这次往返。
     /// </summary>
@@ -4171,7 +4175,8 @@ public partial class MainWindowViewModel : ReactiveObject, Services.Plugins.ITer
         AppSettings settings,
         CancellationToken cancellationToken
     ) =>
-        settings.TerminalBehavior.ReportWorkingDirectory || WantsInputMethodEnvironment(settings, profile) || WantsRendererEnvironment(profile)
+        settings.TerminalBehavior.ReportWorkingDirectory || settings.TerminalBehavior.RunCommandsWithSudo
+            || WantsInputMethodEnvironment(settings, profile) || WantsRendererEnvironment(profile)
             ? RemoteShellProbe.DetectAsync(
                 client,
                 RemoteShellProbe.CacheKey(profile?.Host, profile?.Port ?? 22, profile?.Username),
@@ -7320,6 +7325,8 @@ public partial class MainWindowViewModel : ReactiveObject, Services.Plugins.ITer
             {
                 ApplyShellPreferences(settings);
                 ApplyLiveSettingsToOpenTabs(settings);
+                foreach (TerminalTabViewModel tab in TerminalTabs)
+                    tab.GlobalSudo = settings.TerminalBehavior.RunCommandsWithSudo;
                 WordColorsChanged?.Invoke();
                 // 采样间隔改了要当场生效,而不是等下次启动 —— 用户调它多半正是因为
                 // 现在这个频率让远端不好受。
@@ -7332,6 +7339,7 @@ public partial class MainWindowViewModel : ReactiveObject, Services.Plugins.ITer
                 FileBrowser.ApplyDisplayOptions(settings.Transfer);
                 foreach (FileBrowserViewModel browser in _fileBrowserCache.Values)
                 {
+                    browser.GlobalSudo = settings.TerminalBehavior.RunCommandsWithSudo;
                     browser.TransferOptions = settings.Transfer;
                     browser.ApplyDisplayOptions(settings.Transfer);
                 }
@@ -7581,13 +7589,13 @@ public partial class MainWindowViewModel : ReactiveObject, Services.Plugins.ITer
         bool sent;
         if (program is null)
         {
-            sent = tab.TrySendCommandText(ChangeDirectoryCommand.Build(tab.RemoteShellKind, directory, encoding), true);
+            sent = tab.TrySendFileBrowserCommand(ChangeDirectoryCommand.Build(tab.RemoteShellKind, directory, encoding));
         }
         else
         {
             string run = ChangeDirectoryCommand.BuildRun(tab.RemoteShellKind, program.Name, sudo, encoding);
             sent = tab.IsCurrentDirectory(directory)
-                ? tab.TrySendCommandText(run, true)
+                ? tab.TrySendFileBrowserCommand(run)
                 : ChangeDirectoryBeforeRun(pane, tab, program, sudo, directory, run);
         }
         if (sent)
@@ -7647,7 +7655,7 @@ public partial class MainWindowViewModel : ReactiveObject, Services.Plugins.ITer
                 || tab.InputGeneration != generation || tab.InputTracker.CurrentInput is not ""
                 || control.IsAlternateScreenActive || tab.RemoteShellKind != shell || !encoding.Equals(control.SessionEncoding)
                 || !pane.CanRunSelectedFile || pane.SelectedFiles is not [var selected] || selected != program
-                || pane.RunWithSudo != sudo || FindDocument(tab) is null)
+                || pane.EffectiveSudo != sudo || FindDocument(tab) is null)
             {
                 Stop();
                 return;
@@ -7661,14 +7669,14 @@ public partial class MainWindowViewModel : ReactiveObject, Services.Plugins.ITer
             // 带提示符标记的 shell 可能下一批才发出新的输入起点。
             if (!confirmed || !control.CanAcceptDirectoryChange) return;
             Stop();
-            tab.TrySendCommandText(run, true);
+            tab.TrySendFileBrowserCommand(run);
         }
 
         _pendingFileRuns.Add(pane);
         control.DirectoryChangeReceipt += Receive;
         tab.Disconnected += Cancel;
         pane.Detached += Cancel;
-        if (!tab.TrySendCommandText(cd, true))
+        if (!tab.TrySendFileBrowserCommand(cd))
         {
             Stop();
             return false;

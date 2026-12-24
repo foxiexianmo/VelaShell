@@ -37,7 +37,7 @@
          (内容区只有纵向滚动条,横向没有可以救)。放在【左列】的说明才会真的换行 ——
          横向 StackPanel 里的短标注(如 "MB/s")按无限宽度量,这条设置对它们是空操作。 -->
     <Style Selector="TextBlock.row-desc">
-      <Setter Property="Foreground" Value="{DynamicResource VelaTextTertiary}" />
+      <Setter Property="Foreground" Value="{DynamicResource VelaTextSecondary}" />
       <Setter Property="FontFamily" Value="{DynamicResource VelaUiMonoFont}" />
       <Setter Property="FontSize" Value="{DynamicResource VelaFontSizeDesc}" />
       <Setter Property="TextWrapping" Value="Wrap" />
@@ -49,7 +49,7 @@
       <Setter Property="FontWeight" Value="SemiBold" />
     </Style>
     <Style Selector="TextBlock.page-subtitle">
-      <Setter Property="Foreground" Value="{DynamicResource VelaTextTertiary}" />
+      <Setter Property="Foreground" Value="{DynamicResource VelaTextSecondary}" />
       <Setter Property="FontFamily" Value="{DynamicResource VelaUiMonoFont}" />
       <Setter Property="FontSize" Value="{DynamicResource VelaFontSize11}" />
       <!-- 副标题也必须换行。原先漏了这条:一句长副标题(网络代理页)按自身宽度量,
@@ -143,7 +143,7 @@
       <Setter Property="Foreground" Value="{DynamicResource VelaTextSecondary}" />
     </Style>
     <Style Selector="ListBox.nav ListBoxItem PathIcon">
-      <Setter Property="Foreground" Value="{DynamicResource VelaTextTertiary}" />
+      <Setter Property="Foreground" Value="{DynamicResource VelaTextSecondary}" />
     </Style>
     <Style Selector="ListBox.nav ListBoxItem:selected TextBlock">
       <Setter Property="Foreground" Value="{DynamicResource VelaAccent}" />
@@ -223,6 +223,9 @@
             <!-- 破坏性操作:点击后先弹确认框(代码后置),确认才执行 ResetCommand(设置审计 C-11)。 -->
             <Button Grid.Column="0" Classes="dlg-outline" Content="{loc:Localize Settings_RestoreDefaults}"
                     Click="ResetToDefaults_Click" VerticalAlignment="Center" />
+            <TextBlock Grid.Column="1" Margin="10,0" VerticalAlignment="Center" TextWrapping="Wrap"
+                       Text="{loc:Localize Sudo_LoginConflict}" IsVisible="{Binding LoginConflict}"
+                       Foreground="{DynamicResource VelaErrorText}" />
             <UniformGrid Grid.Column="2" Rows="1" ColumnSpacing="8" VerticalAlignment="Center"
                          behaviors:DialogButtonOrder.UseMacOS="{Binding General.UseMacOSButtonOrder}">
               <Button Classes="dlg-primary" HorizontalAlignment="Stretch"
