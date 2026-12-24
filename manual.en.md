@@ -148,7 +148,7 @@ At startup or during a refresh, the connection list in Explorer shows a “Loadi
 
 **Result and how it works:** The profile is stored locally; connecting creates the appropriate protocol session. SSH/SFTP targets may be host names, IPv4, or IPv6. Where one field contains both IPv6 and a port, use `[2001:db8::10]:2222`, rather than treating the last numeric segment as the port. If you type `192.168.1.1:22`, `example.com:2222`, or `[2001:db8::10]:2222` into the host field, leaving the field (or saving directly) moves the port into the Port field and leaves only the IP or domain in the host field; unbracketed IPv6 is never split.
 
-**Caution:** Cloning creates another profile/session; later edits do not automatically propagate. Authentication material is shared only through an explicit shared-credential reference. Changing a host while keeping an old password is particularly sensitive: verify that the new target should receive that password.
+**Caution:** Duplicating a profile in Explorer creates a separate record. Authentication material is shared only through an explicit shared-credential reference. Changing a host while keeping an old password is particularly sensitive: verify that the new target should receive that password.
 
 ### 4.2 Groups, Multiple Selection, and Bulk Actions
 
@@ -388,7 +388,9 @@ Like `sudo`, an administrator terminal needs your UAC approval every time. Once 
 
 ### 8.1 Tabs and Splits
 
-**Entry point and steps:** Open multiple tabs and drag one to a docking edge to split at the indicated target. Alternatively, `Ctrl+Shift+D` splits horizontally and `Ctrl+Shift+S` vertically. `Alt+arrow` moves focus between panes (with focus in a file pane, `Alt+←` / `Alt+→` go back / forward there instead); `Ctrl+Shift+X` maximizes/restores the current pane. Drag dividers to resize or double-click to equalize. Tab context menus offer tab-strip display/order options and pinning; middle-click closes unpinned tabs. The `+` at the end of each tab strip opens a new connection in that pane (the same new-connection dialog as `Ctrl+T`; the resulting tab lands in the pane whose `+` you clicked, even when another pane is empty). Tabs opened with `Ctrl+T` or from other entry points still fill an empty pane first, and otherwise land in the pane you are using.
+**Entry point and steps:** Open multiple tabs and drag one to a docking edge to split at the indicated target. Alternatively, `Ctrl+Shift+D` splits horizontally and `Ctrl+Shift+S` vertically. `Alt+arrow` moves focus between panes (with focus in a file pane, `Alt+←` / `Alt+→` go back / forward there instead); `Ctrl+Shift+X` maximizes/restores the current pane. Drag dividers to resize or double-click to equalize. Tab context menus offer tab-strip display/order options and pinning; middle-click closes unpinned tabs. The `+` at the end of each tab strip opens a new connection in that pane (the same new-connection dialog as `Ctrl+T`; the resulting tab lands in the pane whose `+` you clicked, even when another pane is empty). Tabs opened with `Ctrl+T` still fill an empty pane first, and otherwise land in the pane you are using.
+
+Right-click a terminal tab title to open its menu without switching sessions. Choose **Clone Session** to open and select a new tab at the end of that tab’s pane. The new tab connects independently using the same profile. You can also clone a disconnected session. The new session starts in the configured directory and prompts for authentication when needed. The original screen, command line and running programs stay in the source tab. Explorer keeps a single profile.
 
 Each pane has a tab strip. Number shortcuts apply to the current strip. Use the scroll buttons or All Tabs list at the end of the strip to reach overflow tabs. Pinning a document protects it from some close actions.
 

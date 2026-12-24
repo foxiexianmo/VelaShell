@@ -2676,6 +2676,18 @@ public partial class MainWindowViewModel : ReactiveObject, Services.Plugins.ITer
         Layout.TabsAtBottom = appearance.TabBarPosition == "bottom";
     }
 
+    /// <summary>右键克隆时只认来源标签及其所在窗格，凭据对话框期间切换焦点也不改变目标。</summary>
+    internal async Task<TerminalTabViewModel?> CloneSessionInPaneAsync(TerminalTabViewModel source)
+    {
+        if (!source.CanCloneSession || source.Profile is not { } profile
+            || FindDocument(source) is not { } document || Layout.FindGroup(document) is not { } pane)
+        {
+            return null;
+        }
+        using IDisposable target = Layout.TargetNewDocumentsAt(pane);
+        return await TryConnectProfileAsync(profile.Clone()).ConfigureAwait(true);
+    }
+
     /// <summary>
     /// 标签条上的「+」(<c>DockWorkspaceControl.NewTabRequested</c>):在那一格里新开会话。
     /// </summary>
@@ -3365,6 +3377,7 @@ public partial class MainWindowViewModel : ReactiveObject, Services.Plugins.ITer
         };
         terminalTab.ReconnectRequested += (_, _) => _ = ReconnectTabAsync(terminalTab);
         terminalTab.Disconnected += (_, _) => OnTabDisconnected(terminalTab);
+        terminalTab.CloneSessionRequested += (_, _) => FireAndForget.Run(() => CloneSessionInPaneAsync(terminalTab));
         // 标签右键「连接信息」。
         terminalTab.ConnectionInfoRequested += (_, _) => OpenConnectionInfo(terminalTab);
         // 失败覆盖层上的「放开这几个算法并重连」。

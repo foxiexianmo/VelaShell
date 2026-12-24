@@ -1048,6 +1048,19 @@ public class TerminalTabViewModel : TabViewModel, IAsyncDisposable, INestedShell
     /// <summary>标签页内失败/断开覆盖层(设计 yxjmg)的“关闭标签页”触发,由宿主移除该标签。</summary>
     public event EventHandler? CloseRequested;
 
+    /// <summary>有连接配置的终端可以克隆，断开连接后也可用。</summary>
+    public bool CanCloneSession => LocalShell is null && Profile is not null;
+
+    internal event EventHandler? CloneSessionRequested;
+
+    internal void RequestCloneSession()
+    {
+        if (CanCloneSession)
+        {
+            CloneSessionRequested?.Invoke(this, EventArgs.Empty);
+        }
+    }
+
     /// <summary>标签右键「连接信息」:请求宿主打开这条 SSH 会话的连接信息窗口。</summary>
     public event EventHandler? ConnectionInfoRequested;
 

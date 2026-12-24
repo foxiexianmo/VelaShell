@@ -80,20 +80,7 @@ public sealed class WorkbenchTests
                 AssertTerminal(window, tab, connecting: true);
                 Frame(window, $"connecting-{index + 1}");
 
-                var session = new SshSession
-                {
-                    ConnectionInfo = new() { Host = profile.Host, Username = profile.Username, AuthMethod = profile.AuthMethod },
-                    Status = SessionStatus.Connected
-                };
-                var shell = Substitute.For<IShellStreamWrapper>();
-                shell.CanRead.Returns(true);
-                shell.CanWrite.Returns(true);
-                shell.ReadAsync(Arg.Any<byte[]>(), Arg.Any<int>(), Arg.Any<int>(), Arg.Any<CancellationToken>())
-                    .Returns(FakeShellReads.PromptThenUntilCancelled($"shell-{index + 1}$ "));
-                var client = Substitute.For<ISshClientWrapper>();
-                client.CreateShellStreamAsync(Arg.Any<string>(), 120, 32, 0, 0, 4096,
-                    Arg.Any<IReadOnlyDictionary<TerminalMode, uint>?>(), Arg.Any<CancellationToken>()).Returns(shell);
-                ssh.GetClient(session.SessionId).Returns(client);
+                var session = ConnectedSession(ssh, profile, $"shell-{index + 1}$ ");
                 handshakes[index].SetResult(session);
                 await WaitForUi(window, () => tab.IsConnected && model.FileBrowser.Files.Count > 0
                     && ((VelaTerminalControl)tab.TerminalEmulator).GetBufferLine(0).Contains($"shell-{index + 1}"));
@@ -122,6 +109,120 @@ public sealed class WorkbenchTests
         Border? SessionRow() => window.GetVisualDescendants().OfType<Border>()
             .FirstOrDefault(b => b.Classes.Contains("session") && b.IsEffectivelyVisible
                 && b.DataContext is SessionTreeNodeViewModel node && node.Id == profile.Id);
+    });
+
+    private static SshSession ConnectedSession(ISshConnectionService ssh, SessionProfile profile, string prompt)
+    {
+        var session = new SshSession
+        {
+            ConnectionInfo = new() { Host = profile.Host, Username = profile.Username, AuthMethod = profile.AuthMethod },
+            Status = SessionStatus.Connected
+        };
+        var shell = Substitute.For<IShellStreamWrapper>();
+        shell.CanRead.Returns(true);
+        shell.CanWrite.Returns(true);
+        shell.ReadAsync(Arg.Any<byte[]>(), Arg.Any<int>(), Arg.Any<int>(), Arg.Any<CancellationToken>())
+            .Returns(FakeShellReads.PromptThenUntilCancelled(prompt));
+        var client = Substitute.For<ISshClientWrapper>();
+        client.CreateShellStreamAsync(Arg.Any<string>(), 120, 32, 0, 0, 4096,
+            Arg.Any<IReadOnlyDictionary<TerminalMode, uint>?>(), Arg.Any<CancellationToken>()).Returns(shell);
+        ssh.GetClient(session.SessionId).Returns(client);
+        return session;
+    }
+
+    [TestMethod]
+    [DataRow(false, false)]
+    [DataRow(true, true)]
+    public Task CloneSessionMenu_ConnectsAnIndependentTabFromTheClickedTitle(bool light, bool split) => Session.RunOnUiAsync(async () =>
+    {
+        var loc = new LocalizationService();
+        LocalizedStrings.Instance.Attach(loc);
+        loc.SetLanguage("zh-CN");
+        var profile = new SessionProfile { Name = "build-linux", Host = "test.invalid", Username = "user", Password = "test" };
+        var ssh = Substitute.For<ISshConnectionService>();
+        var workflow = Substitute.For<IConnectionWorkflowService>();
+        var first = ConnectedSession(ssh, profile, "original$ ");
+        var second = ConnectedSession(ssh, profile, "clone$ ");
+        workflow.ConnectProfileAsync(Arg.Is<SessionProfile>(p => p.Id == profile.Id), Arg.Any<CancellationToken>())
+            .Returns(first, second);
+        var model = new MainWindowViewModel(workflow, ssh, () => new VelaTerminalControl { CursorBlink = false },
+            sftpService: FileService());
+        var window = new MainWindow { DataContext = model, Width = 1200, Height = 760,
+            RequestedThemeVariant = light ? ThemeVariant.Light : ThemeVariant.Dark };
+        try
+        {
+            window.Show();
+            var source = await model.TryConnectProfileAsync(profile);
+            Assert.IsNotNull(source);
+            await WaitForUi(window, () => ((VelaTerminalControl)source.TerminalEmulator).GetBufferLine(0).Contains("original$"));
+            var shell = new VelaTerminalControl { CursorBlink = false };
+            shell.Feed("PS C:\\> "u8.ToArray());
+            var local = new TerminalTabViewModel(shell)
+            {
+                Title = "pwsh", LocalShell = new("pwsh", "PowerShell", "pwsh.exe"),
+                SessionId = Guid.NewGuid(), ConnectionStatus = SessionStatus.Connected
+            };
+            var localDocument = new TerminalDocument(local);
+            model.Layout.AddDocument(localDocument);
+            if (split) model.Layout.SplitDocument(localDocument, VelaShell.Docking.Model.DockOrientation.Horizontal);
+            Pump(window);
+            var localMenu = OpenMenu(local);
+            Assert.IsFalse(CloneItem(localMenu).IsVisible);
+            localMenu.Close();
+            Pump(window);
+            Assert.AreSame(local, model.ActiveTerminalTab);
+
+            var menu = OpenMenu(source);
+            Assert.AreSame(local, model.ActiveTerminalTab);
+            var clone = CloneItem(menu);
+            Assert.AreSame(clone, menu.Items[0]);
+            Assert.IsTrue(clone.IsEffectivelyVisible && clone.IsEnabled);
+            Assert.IsTrue(clone.Icon is VelaShell.Controls.Controls.LucideIcon { Data: not null });
+            Assert.AreEqual(Strings.Get("SshInfo_Menu"), ((MenuItem)menu.Items[1]!).Header);
+            var popup = TopLevel.GetTopLevel(clone)!;
+            var center = clone.TranslatePoint(new Point(clone.Bounds.Width / 2, clone.Bounds.Height / 2), popup)!.Value;
+            popup.MouseMove(center);
+            Pump(window);
+            Assert.IsTrue(clone.IsPointerOver);
+            Frame(popup, light ? "clone-light" : "clone-dark");
+            popup.MouseDown(center, MouseButton.Left);
+            popup.MouseUp(center, MouseButton.Left);
+            await WaitForUi(window, () => model.ActiveTerminalTab is { IsConnected: true } tab
+                && tab.SessionId == second.SessionId && ((VelaTerminalControl)tab.TerminalEmulator).GetBufferLine(0).Contains("clone$"));
+            var copy = model.ActiveTerminalTab!;
+            Assert.AreEqual(3, model.TerminalTabs.Count());
+            var sourcePane = model.Layout.AllGroups().Single(g => g.Documents.OfType<TerminalDocument>().Any(d => d.Terminal == source));
+            Assert.AreSame(copy, ((TerminalDocument)sourcePane.Documents.Last()).Terminal);
+            Assert.IsTrue(source.IsConnected);
+            Assert.AreEqual(first.SessionId, source.SessionId);
+            Assert.AreNotEqual(source.SessionId, copy.SessionId);
+            Assert.AreNotSame(source.TerminalEmulator, copy.TerminalEmulator);
+            Assert.AreNotSame(source.InputTracker, copy.InputTracker);
+            Assert.AreNotSame(source.Profile, copy.Profile);
+            Assert.AreEqual(profile.Id, copy.Profile!.Id);
+            Assert.IsFalse(menu.IsOpen);
+            Frame(window, light ? "cloned-light" : "cloned-dark");
+            SelectTab(window, source);
+            Assert.AreSame(source, model.ActiveTerminalTab);
+            Assert.IsTrue(((VelaTerminalControl)source.TerminalEmulator).GetBufferLine(0).Contains("original$"));
+        }
+        finally { window.ForceClose(); }
+
+        ContextMenu OpenMenu(TerminalTabViewModel tab)
+        {
+            var item = window.GetVisualDescendants().OfType<DockTabItem>()
+                .Single(t => t.DataContext is TerminalDocument doc && doc.Terminal == tab);
+            var point = item.TranslatePoint(new Point(20, item.Bounds.Height / 2), window)!.Value;
+            window.MouseMove(point);
+            Pump(window);
+            window.MouseDown(point, MouseButton.Right);
+            window.MouseUp(point, MouseButton.Right);
+            Pump(window);
+            Assert.IsTrue(item.ContextMenu!.IsOpen);
+            return item.ContextMenu;
+        }
+        static MenuItem CloneItem(ContextMenu menu) =>
+            menu.Items.OfType<MenuItem>().Single(item => Equals(item.Header, Strings.Get("Cmd_CloneSession")));
     });
 
     [TestMethod]
@@ -731,7 +832,7 @@ public sealed class WorkbenchTests
         Dispatcher.UIThread.RunJobs();
     }
 
-    private static void Frame(Window window, string name)
+    private static void Frame(TopLevel window, string name)
     {
         using var frame = window.CaptureRenderedFrame();
         Assert.IsNotNull(frame);

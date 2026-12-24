@@ -517,6 +517,86 @@ public class MainWindowViewModelTests
     /// 票据顺着异步上下文传到连接流程里建标签的那一下。
     /// </summary>
     [TestMethod]
+    public async Task CloneSessionInPane_DisconnectedSourceWinsOverActiveAndEmptyPanes()
+    {
+        var workflow = Substitute.For<IConnectionWorkflowService>();
+        workflow.ConnectProfileAsync(Arg.Any<SessionProfile>(), Arg.Any<CancellationToken>())
+            .Returns(Task.FromException<SshSession>(new Core.Ssh.VelaSshConnectionException("offline")));
+        var vm = new MainWindowViewModel(workflow, Substitute.For<Core.Ssh.ISshConnectionService>(), FakeTerminal.Emulator);
+        var profile = new SessionProfile
+        {
+            Name = "build", Host = "build.invalid", Username = "user", JumpHostProfileId = Guid.NewGuid(),
+            Terminal = new() { Encoding = "UTF-8" }
+        };
+        var source = new TerminalTabViewModel(FakeTerminal.Emulator())
+        {
+            Profile = profile, ConnectionStatus = SessionStatus.Disconnected, StartupDirectoryOverride = "/tmp"
+        };
+        var original = new TerminalDocument(source);
+        var other = new TerminalDocument(new TerminalTabViewModel(FakeTerminal.Emulator()));
+        vm.Layout.AddDocument(original);
+        vm.Layout.AddDocument(other);
+        vm.Layout.SplitDocument(other, DockOrientation.Horizontal);
+        vm.Layout.SplitDocument(other, DockOrientation.Vertical);
+        var pane = vm.Layout.FindGroup(original)!;
+        var empty = vm.Layout.AllGroups().Single(g => g.Documents.Count == 0);
+        vm.InteractiveAuthenticator = async input =>
+        {
+            await Task.Yield();
+            vm.Layout.ActivateDocument(other);
+            input.Password = "new";
+            return input;
+        };
+
+        var copy = await vm.CloneSessionInPaneAsync(source);
+
+        Assert.IsNotNull(copy);
+        Assert.AreSame(copy, vm.ActiveTerminalTab);
+        Assert.AreSame(copy, ((TerminalDocument)pane.Documents.Last()).Terminal);
+        Assert.IsEmpty(empty.Documents);
+        Assert.AreEqual(SessionStatus.Disconnected, copy.ConnectionStatus);
+        Assert.AreEqual(SessionStatus.Disconnected, source.ConnectionStatus);
+        Assert.IsNull(copy.StartupDirectoryOverride);
+        Assert.AreEqual(profile.Id, copy.Profile!.Id);
+        Assert.AreEqual(profile.JumpHostProfileId, copy.Profile.JumpHostProfileId);
+        Assert.AreEqual(profile.Terminal.Encoding, copy.Profile.Terminal!.Encoding);
+        Assert.AreNotSame(profile.Terminal, copy.Profile.Terminal);
+        Assert.IsTrue(string.IsNullOrEmpty(profile.Password));
+        Assert.AreEqual("new", copy.Profile.Password);
+        Assert.IsTrue(pane.Documents.Contains(original));
+    }
+
+    [TestMethod]
+    [DataRow(false)]
+    [DataRow(true)]
+    public async Task CloneSessionInPane_AuthenticationFailureOrCancellationLeavesSourceConnected(bool cancelled)
+    {
+        var workflow = Substitute.For<IConnectionWorkflowService>();
+        Exception error = cancelled
+            ? new Core.Ssh.VelaSshAuthenticationCancelledException("cancelled")
+            : new Core.Ssh.VelaSshAuthenticationException("rejected");
+        workflow.ConnectProfileAsync(Arg.Any<SessionProfile>(), Arg.Any<CancellationToken>())
+            .Returns(Task.FromException<SshSession>(error));
+        var vm = new MainWindowViewModel(workflow, Substitute.For<Core.Ssh.ISshConnectionService>(), FakeTerminal.Emulator);
+        var sessionId = Guid.NewGuid();
+        var source = new TerminalTabViewModel(FakeTerminal.Emulator())
+        {
+            Profile = new() { Host = "test.invalid", Username = "user", Password = "test" },
+            SessionId = sessionId, ConnectionStatus = SessionStatus.Connected
+        };
+        vm.Layout.AddDocument(new TerminalDocument(source));
+
+        var copy = await vm.CloneSessionInPaneAsync(source);
+
+        Assert.IsNull(copy);
+        Assert.AreSame(source, vm.TerminalTabs.Single());
+        Assert.AreSame(source, vm.ActiveTerminalTab);
+        Assert.IsTrue(source.IsConnected);
+        Assert.AreEqual(sessionId, source.SessionId);
+        Assert.AreEqual(cancelled, string.IsNullOrEmpty(vm.LastConnectionError));
+    }
+
+    [TestMethod]
     public async Task OpenNewTabInPane_TheNewTabLandsInThePressedPane_EvenWithAnEmptyPaneElsewhere()
     {
         IConnectionWorkflowService workflow = Substitute.For<IConnectionWorkflowService>();

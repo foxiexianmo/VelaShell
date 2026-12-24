@@ -29,5 +29,6 @@ public partial class DockTabItem : DockTabItemBase
     }
 
     private void LeaveSyncChannel_Click(object? sender, RoutedEventArgs e) => Terminal?.LeaveSyncChannel();
+    private void CloneSession_Click(object? sender, RoutedEventArgs e) => Terminal?.RequestCloneSession();
     private void ConnectionInfo_Click(object? sender, RoutedEventArgs e) => Terminal?.RequestConnectionInfo();
 }

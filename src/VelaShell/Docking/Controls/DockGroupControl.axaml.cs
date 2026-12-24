@@ -9,6 +9,7 @@ using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Media.Transformation;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using VelaShell.Converters;
 using VelaShell.Core.Resources;
 using VelaShell.Docking.Model;
@@ -96,6 +97,12 @@ public partial class DockGroupControl : UserControl
 
     private void OnAnyPointerPressed(object? sender, PointerPressedEventArgs e)
     {
+        // 终端标签右键只打开所属标签的菜单。先切换窗格会触发文件栏重新停靠，打断这次右键。
+        if (e.GetCurrentPoint(this).Properties.IsRightButtonPressed
+            && e.Source is Visual source && source.FindAncestorOfType<DockTabItem>(includeSelf: true) is not null)
+        {
+            return;
+        }
         if (Workspace is { } workspace && Group is { ActiveDocument: { } active } && !ReferenceEquals(workspace.ActiveDocument, active))
         {
             workspace.ActivateDocument(active);
