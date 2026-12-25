@@ -1,5 +1,6 @@
 <Styles xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:split="using:Dock.Controls.ProportionalStackPanel">
+        xmlns:split="using:Dock.Controls.ProportionalStackPanel"
+        xmlns:tool="using:VelaShell.Docking.Controls">
   <Styles.Resources>
     <x:Boolean x:Key="DockDocumentControlTabStripVisible">False</x:Boolean>
     <x:Double x:Key="DockChromeGripHeight">6</x:Double>
@@ -13,6 +14,102 @@
     <Thickness x:Key="DockToolTabItemPadding">7,2</Thickness>
     <Thickness x:Key="DockToolTabItemSelectedPadding">7,2</Thickness>
   </Styles.Resources>
+  <!-- 保留 Dock 的选择器与指示器契约，几何、命中和可用方向由同一次拖放计算提供。 -->
+  <Style Selector="tool|ToolDockGuide">
+    <Setter Property="MaxWidth" Value="44" />
+    <Setter Property="MaxHeight" Value="44" />
+    <Setter Property="Opacity" Value="0" />
+    <Setter Property="Background" Value="{DynamicResource VelaBgSurface}" />
+    <Setter Property="Foreground" Value="{DynamicResource VelaAccent}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource VelaBorderSecondary}" />
+  </Style>
+  <Style Selector=":is(DockTargetBase) /template/ Panel.dock-preview">
+    <Setter Property="Opacity" Value="0" />
+    <Setter Property="IsHitTestVisible" Value="False" />
+  </Style>
+  <Style Selector=":is(DockTargetBase) /template/ Canvas.projected">
+    <Setter Property="IsVisible" Value="False" />
+  </Style>
+  <Style Selector=":is(DockTargetBase):preview /template/ Canvas.projected">
+    <Setter Property="IsVisible" Value="True" />
+  </Style>
+  <Style Selector=":is(DockTargetBase):preview /template/ Panel.dock-preview">
+    <Setter Property="IsVisible" Value="False" />
+  </Style>
+  <Style Selector=":is(DockTargetBase) /template/ Border.projected">
+    <Setter Property="BorderBrush" Value="{DynamicResource VelaAccent}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="Background" Value="{DynamicResource VelaAccentDim}" />
+  </Style>
+  <Style Selector="DockTarget">
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Panel>
+          <Grid RowDefinitions="*,*" ColumnDefinitions="*,*">
+            <Panel Name="PART_LeftIndicator" Classes="dock-preview" Grid.RowSpan="2" DockProperties.IndicatorDockOperation="Left"><Border Classes="projected" /></Panel>
+            <Panel Name="PART_RightIndicator" Classes="dock-preview" Grid.RowSpan="2" Grid.Column="1" DockProperties.IndicatorDockOperation="Right"><Border Classes="projected" /></Panel>
+            <Panel Name="PART_TopIndicator" Classes="dock-preview" Grid.ColumnSpan="2" DockProperties.IndicatorDockOperation="Top"><Border Classes="projected" /></Panel>
+            <Panel Name="PART_BottomIndicator" Classes="dock-preview" Grid.ColumnSpan="2" Grid.Row="1" DockProperties.IndicatorDockOperation="Bottom"><Border Classes="projected" /></Panel>
+            <Panel Name="PART_CenterIndicator" Classes="dock-preview" Grid.RowSpan="2" Grid.ColumnSpan="2" DockProperties.IndicatorDockOperation="Fill"><Border Classes="projected" /></Panel>
+          </Grid>
+          <Canvas Classes="projected" IsHitTestVisible="False">
+            <Border Classes="projected" Canvas.Left="{TemplateBinding PreviewX}" Canvas.Top="{TemplateBinding PreviewY}"
+                    Width="{TemplateBinding PreviewWidth}" Height="{TemplateBinding PreviewHeight}" />
+          </Canvas>
+          <tool:ToolDockCross IsVisible="{Binding !ShowIndicatorsOnly, RelativeSource={RelativeSource TemplatedParent}}">
+            <Grid RowDefinitions="*,*,*" ColumnDefinitions="*,*,*">
+              <tool:ToolDockGuide Name="PART_LeftSelector" Grid.Row="1" DockProperties.IndicatorDockOperation="Left"
+                                  PreviewOpacity="{Binding #PART_LeftIndicator.Opacity}" />
+              <tool:ToolDockGuide Name="PART_RightSelector" Grid.Row="1" Grid.Column="2" DockProperties.IndicatorDockOperation="Right"
+                                  PreviewOpacity="{Binding #PART_RightIndicator.Opacity}" />
+              <tool:ToolDockGuide Name="PART_TopSelector" Grid.Column="1" DockProperties.IndicatorDockOperation="Top"
+                                  PreviewOpacity="{Binding #PART_TopIndicator.Opacity}" />
+              <tool:ToolDockGuide Name="PART_BottomSelector" Grid.Row="2" Grid.Column="1" DockProperties.IndicatorDockOperation="Bottom"
+                                  PreviewOpacity="{Binding #PART_BottomIndicator.Opacity}" />
+              <tool:ToolDockGuide Name="PART_CenterSelector" Grid.Row="1" Grid.Column="1" DockProperties.IndicatorDockOperation="Fill"
+                                  PreviewOpacity="{Binding #PART_CenterIndicator.Opacity}" />
+            </Grid>
+          </tool:ToolDockCross>
+        </Panel>
+      </ControlTemplate>
+    </Setter>
+  </Style>
+  <Style Selector="GlobalDockTarget">
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Panel>
+          <split:ProportionalStackPanel Orientation="Horizontal">
+            <Panel Name="PART_LeftIndicator" Classes="dock-preview" DockProperties.IndicatorDockOperation="Left"
+                    split:ProportionalStackPanel.Proportion="{x:Static DockSettings.GlobalDockingProportion}"><Border Classes="projected" /></Panel>
+            <Border />
+            <Panel Name="PART_RightIndicator" Classes="dock-preview" DockProperties.IndicatorDockOperation="Right"
+                    split:ProportionalStackPanel.Proportion="{x:Static DockSettings.GlobalDockingProportion}"><Border Classes="projected" /></Panel>
+          </split:ProportionalStackPanel>
+          <split:ProportionalStackPanel Orientation="Vertical">
+            <Panel Name="PART_TopIndicator" Classes="dock-preview" DockProperties.IndicatorDockOperation="Top"
+                    split:ProportionalStackPanel.Proportion="{x:Static DockSettings.GlobalDockingProportion}"><Border Classes="projected" /></Panel>
+            <Border />
+            <Panel Name="PART_BottomIndicator" Classes="dock-preview" DockProperties.IndicatorDockOperation="Bottom"
+                    split:ProportionalStackPanel.Proportion="{x:Static DockSettings.GlobalDockingProportion}"><Border Classes="projected" /></Panel>
+          </split:ProportionalStackPanel>
+          <Canvas Classes="projected" IsHitTestVisible="False">
+            <Border Classes="projected" Canvas.Left="{TemplateBinding PreviewX}" Canvas.Top="{TemplateBinding PreviewY}"
+                    Width="{TemplateBinding PreviewWidth}" Height="{TemplateBinding PreviewHeight}" />
+          </Canvas>
+          <Panel Margin="8" IsVisible="{Binding !ShowIndicatorsOnly, RelativeSource={RelativeSource TemplatedParent}}">
+            <tool:ToolDockGuide Name="PART_LeftSelector" HorizontalAlignment="Left" Width="44" DockProperties.IndicatorDockOperation="Left"
+                                PreviewOpacity="{Binding #PART_LeftIndicator.Opacity}" />
+            <tool:ToolDockGuide Name="PART_RightSelector" HorizontalAlignment="Right" Width="44" DockProperties.IndicatorDockOperation="Right"
+                                PreviewOpacity="{Binding #PART_RightIndicator.Opacity}" />
+            <tool:ToolDockGuide Name="PART_TopSelector" VerticalAlignment="Top" Height="44" DockProperties.IndicatorDockOperation="Top"
+                                PreviewOpacity="{Binding #PART_TopIndicator.Opacity}" />
+            <tool:ToolDockGuide Name="PART_BottomSelector" VerticalAlignment="Bottom" Height="44" DockProperties.IndicatorDockOperation="Bottom"
+                                PreviewOpacity="{Binding #PART_BottomIndicator.Opacity}" />
+          </Panel>
+        </Panel>
+      </ControlTemplate>
+    </Setter>
+  </Style>
   <!-- Dock 的默认分割条模板只有透明背景。工作区和分屏共用同一组主题状态。 -->
   <Style Selector="split|ProportionalStackPanelSplitter">
     <Setter Property="Thickness" Value="5" />
@@ -76,13 +173,35 @@
   <Style Selector="ToolChromeControl:active /template/ TextBlock#PART_Title">
     <Setter Property="Foreground" Value="{DynamicResource VelaTextPrimary}" />
   </Style>
+  <!-- 工具标签后的空白也属于停靠组。上下边界跨过整条空白，自动隐藏区单独描边。 -->
+  <Style Selector="ToolTabStrip">
+    <Setter Property="BorderBrush" Value="{DynamicResource VelaBorderSecondary}" />
+    <Setter Property="BorderThickness" Value="1,0,1,1" />
+    <Setter Property="Background" Value="{DynamicResource VelaBgPage}" />
+  </Style>
+  <Style Selector="ToolTabStrip /template/ Border#PART_BorderFill">
+    <Setter Property="BorderThickness" Value="0,1,0,0" />
+    <Setter Property="BorderBrush" Value="{DynamicResource VelaBorderSecondary}" />
+  </Style>
+  <Style Selector="ToolPinnedControl">
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Border Name="PinnedRail" BorderBrush="{DynamicResource VelaBorderSecondary}"
+                Background="{DynamicResource VelaBgSidebar}" BorderThickness="1">
+          <ItemsPresenter ItemsPanel="{TemplateBinding ItemsPanel}" />
+        </Border>
+      </ControlTemplate>
+    </Setter>
+  </Style>
   <Style Selector="ToolTabStripItem">
+    <Setter Property="BorderThickness" Value="0,1,1,0" />
     <Setter Property="FontSize" Value="{DynamicResource VelaFontSize12}" />
     <Setter Property="Foreground" Value="{DynamicResource VelaTextSecondary}" />
     <Setter Property="BorderBrush" Value="{DynamicResource VelaBorderPrimary}" />
     <Setter Property="Background" Value="{DynamicResource VelaBgPage}" />
   </Style>
   <Style Selector="ToolTabStripItem:selected">
+    <Setter Property="BorderThickness" Value="0,0,1,0" />
     <Setter Property="Foreground" Value="{DynamicResource VelaAccentText}" />
     <Setter Property="Background" Value="{DynamicResource VelaBgSidebar}" />
     <Setter Property="BorderBrush" Value="{DynamicResource VelaBorderSecondary}" />

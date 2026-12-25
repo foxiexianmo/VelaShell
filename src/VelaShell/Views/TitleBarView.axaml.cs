@@ -115,9 +115,12 @@ public partial class TitleBarView : UserControl
 
     private void Bar_PointerPressed(object? sender, PointerPressedEventArgs e)
     {
-        // 按钮自行消费点击;源头在任何按钮内都不启动拖动,以免吞掉 Click。
-        if (e.Source is Control source && (source.FindAncestorOfType<Button>(includeSelf: true) is not null || source.FindAncestorOfType<Menu>(includeSelf: true) is not null))
+        // 子菜单在另一个 PopupRoot 中，事件仍沿逻辑树冒泡到标题栏。
+        // 只允许本标题栏内的空白区启动移动，不能在菜单松键前进入 Win32 移动循环。
+        if (e.Source is not Visual source || !this.IsVisualAncestorOf(source)
+            || source.GetSelfAndVisualAncestors().Any(v => v is Button or Menu or MenuItem))
         {
+            _pendingMaximizedDrag = null;
             return;
         }
         if (!e.GetCurrentPoint(this).Properties.IsLeftButtonPressed)

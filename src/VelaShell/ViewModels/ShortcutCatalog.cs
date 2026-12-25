@@ -310,6 +310,7 @@ public static class ShortcutCatalog
                     Item("Sc_AppendBlockSelection", [Ctrl, Shift, Alt, K("Sc_KeyDrag")]),
                     Item("Sc_BypassMouseReport", [Shift, K("Sc_KeyDrag")], "Sc_NoteMouseReporting"),
                     Item("Sc_RightClickPaste", [K("Sc_KeyRightClick")], "Sc_NoteOptional"),
+                    Item("Sc_ColorSelection", [Shift, K("Sc_KeyRightClick")]),
                     Item("Sc_ZoomFont", [Ctrl, K("Sc_KeyWheel")]),
                     Item("Sc_FastScroll", [Alt, K("Sc_KeyWheel")]),
                     // 停靠区的三个鼠标手势:不写进来就只有读过源码的人知道它们存在。

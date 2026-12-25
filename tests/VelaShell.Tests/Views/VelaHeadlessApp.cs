@@ -27,6 +27,7 @@ public class VelaHeadlessApp : Application
     {
         RequestedThemeVariant = ThemeVariant.Dark;
         Styles.Add(new FluentTheme());
+        Styles.Add(LoadStyles("avares://Avalonia.Controls.ColorPicker/Themes/Fluent/Fluent.xaml"));
         Styles.Add(new global::Dock.Avalonia.Themes.Fluent.DockFluentTheme());
         Styles.Add(LoadStyles("avares://VelaShell/Themes/Workbench.axaml"));
         Resources.MergedDictionaries.Add(LoadDictionary("avares://Dock.Avalonia.Themes.Fluent/Presets/Ide/Default.axaml"));

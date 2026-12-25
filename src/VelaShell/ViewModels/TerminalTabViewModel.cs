@@ -177,6 +177,8 @@ public class TerminalTabViewModel : TabViewModel, IAsyncDisposable, INestedShell
     /// <summary>本标签连接所用的配置,用于就地重连(#19)。</summary>
     public SessionProfile? Profile { get; set; }
 
+    internal List<OutputRule> TemporaryWordColors { get; } = [];
+
     /// <summary>
     /// 该连接的稳定标识色(标签页色条与 SFTP 面板同色联动,防多标签误操作)。
     /// 本地终端/无配置标签返回透明。Profile 在标签创建时就已赋值,绑定一次性读取即可。

@@ -10474,6 +10474,21 @@ Windows는 exe 전체 경로 또는 명령 이름(예: notepad), Linux는 명령
   <data name="Workbench_Float" xml:space="preserve">
     <value>부동</value>
   </data>
+  <data name="Sc_ColorSelection" xml:space="preserve">
+    <value>선택한 터미널 텍스트에 색상 지정</value>
+  </data>
+  <data name="Workbench_ConnectionColors" xml:space="preserve">
+    <value>단어 색상 · 현재 연결</value>
+  </data>
+  <data name="Workbench_TemporaryColors" xml:space="preserve">
+    <value>단어 색상 · 현재 탭만</value>
+  </data>
+  <data name="Workbench_SelectOneLine" xml:space="preserve">
+    <value>색상을 지정할 텍스트를 한 줄에서 선택하세요.</value>
+  </data>
+  <data name="Workbench_RestoreDock" xml:space="preserve">
+    <value>원래 도킹 위치로 복원</value>
+  </data>
   <data name="Workbench_Dock" xml:space="preserve">
     <value>도킹</value>
   </data>

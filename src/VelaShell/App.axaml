@@ -5,6 +5,7 @@
 
     <Application.Styles>
         <FluentTheme />
+        <StyleInclude Source="avares://Avalonia.Controls.ColorPicker/Themes/Fluent/Fluent.xaml" />
         <DockFluentTheme />
         <StyleInclude Source="avares://VelaShell/Themes/Workbench.axaml" />
         <StyleInclude Source="avares://VelaShell.Controls/Themes/TextSelectionStyles.axaml" />

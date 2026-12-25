@@ -7777,6 +7777,7 @@ public partial class MainWindowViewModel : ReactiveObject, Services.Plugins.ITer
         foreach (TerminalTabViewModel tab in TerminalTabs)
         {
             ApplyLiveTerminalSettings(tab.TerminalEmulator, settings, tab.LocalShell is not null, tab.Profile);
+            if (tab.TemporaryWordColors.Count != 0) ApplyWordColors(tab, settings);
         }
     }
 

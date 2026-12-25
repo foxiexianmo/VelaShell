@@ -303,16 +303,26 @@ public partial class MainWindow
                     Command = command,
                     IsEnabled = command is not null || action?.IsEnabled == true
                 };
-                if (command is null)
-                    item.Click += (_, _) => vm.Commands.Execute(id);
                 var hint = (_keymapService?.Current ?? ShortcutKeymap.Default).HintFor(id, action?.Shortcut);
                 if (!string.IsNullOrWhiteSpace(hint) && ShortcutGestures.TryParse(hint, out var gesture))
                     item.InputGesture = gesture;
                 string tool = id switch
                 {
                     "view.sidebar" => "explorer", "app.palette" => "palette", "velashell.ai.chat" => "ai",
+                    "tools.processes" => $"processes.{vm.ActiveTerminalTab?.SessionId}",
+                    "tools.monitor" => $"monitor.{vm.ActiveTerminalTab?.SessionId}",
+                    "tools.trace" => $"trace.{vm.ActiveTerminalTab?.Profile?.Host.ToUpperInvariant()}",
                     "search.terminal" => "search", _ => id[(id.LastIndexOf('.') + 1)..]
                 };
+                if (command is null)
+                    item.Click += (_, _) =>
+                    {
+                        // 菜单再点已显示的工具即收起。后台标签先选中，命令面板仍只负责打开。
+                        if (id is "tools.words" or "tools.processes" or "tools.monitor" or "tools.trace"
+                            && _tools?.View(tool) is { IsEffectivelyVisible: true } view && TopLevel.GetTopLevel(view) is not null)
+                            _tools.Close(tool);
+                        else vm.Commands.Execute(id);
+                    };
                 if (_tools?.IsOpen(tool) == true)
                     item.Icon = new TextBlock { Text = "\u2713" };
                 parent.Items.Add(item);

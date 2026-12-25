@@ -1,6 +1,7 @@
 using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Markup.Xaml.MarkupExtensions;
@@ -73,39 +74,46 @@ internal sealed class WordColorsView : UserControl
     {
         int? selected = foreground ? rule.Foreground : rule.Background;
         string label = foreground ? Strings.Get("OutRule_Foreground") : Strings.Get("OutRule_Background");
-        var choices = new Grid { ColumnDefinitions = new("*,*,*,*"), RowDefinitions = new("Auto,Auto,Auto,Auto,Auto") };
-        var flyout = new Flyout { Content = choices };
+        var flyout = new Flyout();
         var trigger = ColorButton(_model.Palette.FirstOrDefault(c => c.Index == selected) ?? _model.Palette[0], label);
         trigger.Flyout = flyout;
-        foreach (var color in _model.Palette)
+        // 大量连接展开时也只为用户点开的色块创建 ColorView。
+        flyout.Opening += (_, _) => flyout.Content = PalettePicker(_model.Palette, color => FireAndForget.Run(async () =>
         {
-            Button button = ColorButton(color, color.Name);
-            if (color.Index is { } index)
+            flyout.Hide();
+            try
             {
-                Grid.SetRow(button, index / 4);
-                Grid.SetColumn(button, index % 4);
+                bool changed = await _model.ChangeAsync(profile, rule.Id, foreground, color.Index);
+                Refresh();
+                if (!changed) Log.LogInformation("The selected output rule is no longer available");
             }
-            else
-            {
-                Grid.SetRow(button, 4);
-                Grid.SetColumnSpan(button, 4);
-                button.Width = double.NaN;
-                button.Content = color.Name;
-            }
-            button.Click += (_, _) => FireAndForget.Run(async () =>
-            {
-                flyout.Hide();
-                try
-                {
-                    bool changed = await _model.ChangeAsync(profile, rule.Id, foreground, color.Index);
-                    Refresh();
-                    if (!changed) Log.LogInformation("The selected output rule is no longer available");
-                }
-                catch (Exception ex) { Error(ex); }
-            });
-            choices.Children.Add(button);
-        }
+            catch (Exception ex) { Error(ex); }
+        }));
         return trigger;
+    }
+
+    internal static Control PalettePicker(IReadOnlyList<OutputRulePaletteChoice> palette, Action<OutputRulePaletteChoice> choose)
+    {
+        var slots = palette.Where(p => p.Index.HasValue && p.Swatch is ISolidColorBrush).ToArray();
+        var picker = new ColorView
+        {
+            Palette = null, Color = default, PaletteColumnCount = 4,
+            PaletteColors = slots.Select(p => ((ISolidColorBrush)p.Swatch!).Color).ToArray(),
+            SelectedIndex = (int)ColorViewTab.Palette,
+            IsColorPaletteVisible = true, IsColorSpectrumVisible = false, IsColorComponentsVisible = false,
+            IsColorPreviewVisible = false, IsHexInputVisible = false, IsAlphaVisible = false
+        };
+        // ANSI 槽位可能同色。按内置色板实际选中项取下标，避免由 RGB 反查时丢失亮色索引。
+        picker.AddHandler(SelectingItemsControl.SelectionChangedEvent, (_, e) =>
+        {
+            if (e.Source is ListBox { SelectedIndex: >= 0 } list && list.SelectedIndex < slots.Length)
+                choose(slots[list.SelectedIndex]);
+        }, handledEventsToo: true);
+        // Fluent 的 ColorView 模板有固定宽度，等比缩放整个面板，保留两侧色块和命中区域。
+        var view = new Viewbox { Child = picker, Width = 168 };
+        var clear = new Button { Content = Strings.Get("SetGeneral_Clear"), HorizontalAlignment = HorizontalAlignment.Stretch };
+        clear.Click += (_, _) => choose(palette[0]);
+        return new StackPanel { Spacing = 4, Children = { view, clear } };
     }
 
     private static Button ColorButton(OutputRulePaletteChoice choice, string label)

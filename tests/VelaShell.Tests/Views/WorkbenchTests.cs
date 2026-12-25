@@ -384,9 +384,10 @@ public sealed class WorkbenchTests
             var flyout = (Flyout)swatches[0].Flyout!;
             flyout.ShowAt(swatches[0]);
             Pump(window);
-            var choices = ((Grid)flyout.Content!).Children.OfType<Button>().ToArray();
-            Assert.HasCount(17, choices);
-            choices[6].RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            var picker = ((Control)flyout.Content!).GetVisualDescendants().OfType<ColorView>().Single();
+            var choices = picker.GetVisualDescendants().OfType<ListBox>().Single();
+            Assert.AreEqual(16, choices.ItemCount);
+            choices.SelectedIndex = 5;
             Pump(window);
             var rules = snapshot.TerminalBehavior.OutputRules;
             Assert.AreEqual(5, rules[0].Foreground);

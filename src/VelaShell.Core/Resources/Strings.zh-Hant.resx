@@ -10959,6 +10959,21 @@ Windows 填 exe 完整路徑或命令名稱(如 notepad);Linux 填命令名稱(�
   <data name="Workbench_Float" xml:space="preserve">
     <value>浮動</value>
   </data>
+  <data name="Sc_ColorSelection" xml:space="preserve">
+    <value>為選取的終端機文字著色</value>
+  </data>
+  <data name="Workbench_ConnectionColors" xml:space="preserve">
+    <value>單字著色 · 目前連線</value>
+  </data>
+  <data name="Workbench_TemporaryColors" xml:space="preserve">
+    <value>單字著色 · 僅目前分頁</value>
+  </data>
+  <data name="Workbench_SelectOneLine" xml:space="preserve">
+    <value>請選取同一行內的文字進行著色。</value>
+  </data>
+  <data name="Workbench_RestoreDock" xml:space="preserve">
+    <value>還原至原停駐位置</value>
+  </data>
   <data name="Workbench_Dock" xml:space="preserve">
     <value>停駐</value>
   </data>

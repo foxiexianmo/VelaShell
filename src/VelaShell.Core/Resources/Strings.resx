@@ -10480,6 +10480,21 @@ Open About and check for an update?</value></data>
   <data name="Workbench_Float" xml:space="preserve">
     <value>Float</value>
   </data>
+  <data name="Sc_ColorSelection" xml:space="preserve">
+    <value>Color selected terminal text</value>
+  </data>
+  <data name="Workbench_ConnectionColors" xml:space="preserve">
+    <value>Word colors · This connection</value>
+  </data>
+  <data name="Workbench_TemporaryColors" xml:space="preserve">
+    <value>Word colors · This tab only</value>
+  </data>
+  <data name="Workbench_SelectOneLine" xml:space="preserve">
+    <value>Select text on a single line to apply a color.</value>
+  </data>
+  <data name="Workbench_RestoreDock" xml:space="preserve">
+    <value>Restore to original dock position</value>
+  </data>
   <data name="Workbench_Dock" xml:space="preserve">
     <value>Dock</value>
   </data>

@@ -1458,6 +1458,8 @@ public partial class TerminalTabView : UserControl
             _termControl.ScrollChanged -= OnTerminalScrollChanged;
             _termControl.LostFocus -= OnTerminalLostFocus;
             _termControl.LayoutPaddingChanged -= OnTerminalPaddingChanged;
+            _termControl.SelectionMenuRequested -= ShowSelectionColors;
+            CloseSelectionColors();
         }
         _termControl = null;
     }
@@ -1498,6 +1500,8 @@ public partial class TerminalTabView : UserControl
             _termControl.ScrollChanged -= OnTerminalScrollChanged;
             _termControl.LostFocus -= OnTerminalLostFocus;
             _termControl.LayoutPaddingChanged -= OnTerminalPaddingChanged;
+            _termControl.SelectionMenuRequested -= ShowSelectionColors;
+            CloseSelectionColors();
             // 幽灵是画在控件上的覆盖层:换出的旧控件若在别的面板仍可见,
             // 不清会把幽灵永久残留在旧光标处。
             _termControl.ClearGhostSuggestion();
@@ -1511,6 +1515,7 @@ public partial class TerminalTabView : UserControl
             _termControl.ScrollChanged += OnTerminalScrollChanged;
             _termControl.LostFocus += OnTerminalLostFocus;
             _termControl.LayoutPaddingChanged += OnTerminalPaddingChanged;
+            _termControl.SelectionMenuRequested += ShowSelectionColors;
             SyncScrollBarGeometry();
         }
         SyncScrollBar();

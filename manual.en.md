@@ -428,9 +428,13 @@ Use the count chips (All, Not joined, A–F) to filter, or press **Ctrl+F** to s
 
 Choose View for Explorer, Quick Commands, Recent Connections, files, transfers and notifications. Terminal includes history and channels. Tools includes tunnels, processes, monitoring, route tracing and Settings. Settings opens as a dialog.
 
-Drag a tool title onto a docking guide to dock on any edge or join another tool in a tab group. Double-click the title to float or dock it. Use the pin to toggle auto-hide and drag dividers to resize. Reopen closed tools from the menu.
+Drag the title of a docked or floating tool into the workspace. The four outer guides dock it along the edges of the workspace. The cross over a tool group lets you split on any side or join that group at the center. Hover over a guide to see a translucent preview. Release to dock or press `Esc` to cancel.
+
+Double-click a title to float the active tool or return it. Use **Restore to original dock position** on the floating title bar to return all tools in that window while keeping changes to other groups. If the original group has closed, the tool returns next to a surviving neighbor or to its default position. Use the pin to toggle auto-hide and drag dividers to resize. Reopen closed tools from the menu. The Tools menu can show or hide Word Colorizer in both normal and maximized windows.
 
 The app saves tool positions, proportions, groups, active tabs, floating windows and auto-hide state locally. Session tools open on demand. **Window → Save Current Layout** writes the current arrangement immediately. Later changes still save automatically. **Window → Reset Default Layout** immediately restores and saves the default arrangement while keeping terminal sessions and running tasks. Previous named templates remain stored. Opening, importing, exporting and syncing them is no longer available.
+
+Select text on one line of the terminal and **Shift+right-click** in the terminal to choose a foreground or background color. Repeat to set the other color or clear a color. New rules match the exact text with case sensitivity, including punctuation such as periods and brackets. For saved connections, the rule is stored in Settings and applies to all tabs for that connection. Local and unsaved sessions keep the color in the current tab only. Plain right-click still follows the paste setting. Avoid saving passwords or other sensitive text as rules.
 
 Choose **Tools → Word Colorizer**. Expand a saved terminal connection, even while offline, to see its highlights. Click the left or right swatch to change foreground or background. Choose one of the 16 terminal colors or clear the selection. Changes save immediately and apply to all open tabs for that connection. Other fields and enabled states stay intact. Manage global, group and response rules in Settings.
 
@@ -1394,6 +1398,7 @@ These are factory defaults; customized bindings in Settings take precedence. Glo
 | Add selection / rectangle | Ctrl+Shift+drag / Ctrl+Shift+Alt+drag | Discontiguous selection |
 | Bypass mouse reporting | Shift+drag | Remote full-screen mouse reporting |
 | Right-click paste | Right-click | Configurable |
+| Color selected terminal text | Shift+right-click | Select text on one line first |
 | Font size / fast scroll | Ctrl+wheel / Alt+wheel | Fast scroll is fivefold |
 | Close tab / scroll strip | Middle-click tab / wheel over strip | Pinned tabs resist middle-click |
 | Equalize panes | Double-click divider | Split layout |

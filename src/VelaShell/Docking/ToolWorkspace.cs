@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using Avalonia;
+using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Controls.Templates;
 using Avalonia.Input;
@@ -14,6 +15,7 @@ using Dock.Model.Mvvm;
 using Dock.Model.Mvvm.Controls;
 using Microsoft.Extensions.Logging;
 using VelaShell.Controls;
+using VelaShell.Controls.Controls;
 using VelaShell.Core.Data;
 using VelaShell.Core.Logging;
 using VelaShell.Views;
@@ -33,6 +35,7 @@ internal sealed record ToolLayout
     public List<ToolLayout> Children { get; init; } = [];
     public List<ToolFloat> Windows { get; set; } = [];
     public Dictionary<string, ToolPosition> Positions { get; set; } = [];
+    public Dictionary<string, ToolHome> Homes { get; set; } = [];
     public List<ToolPin> Pins { get; set; } = [];
 }
 
@@ -42,12 +45,12 @@ internal sealed record ToolPin(string Id, Alignment Edge, double? Width, double?
 internal sealed record ToolFloat(ToolLayout Layout, double X, double Y, double Width, double Height);
 
 /// <summary>外层只管理工具。唯一的文档区始终指向同一 VelaDock 实例。</summary>
-internal sealed class ToolWorkspace : IDisposable
+internal sealed partial class ToolWorkspace : IDisposable
 {
     private const string Collection = "windowLayout";
     private const string LayoutKey = "toolWorkspace.v1";
     private static readonly ILogger Log = AppLog.For("ToolWorkspace");
-    private readonly Factory _factory = new();
+    private readonly Factory _factory;
     private readonly DockControl _host;
     private readonly IAppDataStore? _store;
     private readonly Control _documents;
@@ -77,6 +80,7 @@ internal sealed class ToolWorkspace : IDisposable
 
     internal ToolWorkspace(DockControl host, Control documents, IAppDataStore? store)
     {
+        _factory = new ToolFactory(this);
         _host = host;
         _documents = documents;
         _store = store;
@@ -84,7 +88,15 @@ internal sealed class ToolWorkspace : IDisposable
         RegisterTemplates(host);
         _factory.DefaultHostWindowLocator = () =>
         {
-            var window = new HostWindow();
+            var window = new ToolWindow(this);
+            // Win32 的“移动时仅显示轮廓”直到松手才通知 PositionChanged。
+            // 让浮窗拖柄也走 DockControl 的指针拖放，仍用现有工具标题栏和系统缩放边。
+            if (OperatingSystem.IsWindows())
+            {
+                window.ToolChromeControlsWholeWindow = false;
+                window.WindowDecorations = WindowDecorations.BorderOnly;
+                window.ExtendClientAreaToDecorationsHint = true;
+            }
             RegisterTemplates(window);
             window.PositionChanged += (_, _) => Changed();
             window.SizeChanged += (_, _) => Changed();
@@ -119,6 +131,20 @@ internal sealed class ToolWorkspace : IDisposable
         {
             if (chrome.GetVisualDescendants().OfType<Grid>().FirstOrDefault(g => g.Name == "PART_Grid")
                 is not { Parent: Grid header } || header.ColumnDefinitions.Count != 3) return;
+            if (TopLevel.GetTopLevel(chrome) is ToolWindow window &&
+                header.Children.OfType<StackPanel>().FirstOrDefault() is { } actions &&
+                !actions.Children.Any(c => c.Name == "RestoreDockButton"))
+            {
+                var icon = new LucideIcon { Width = 15, Height = 15 };
+                icon.Bind(LucideIcon.DataProperty, new DynamicResourceExtension("Icon.restore-dock"));
+                icon.Bind(LucideIcon.ForegroundProperty, new DynamicResourceExtension("VelaTextPrimary"));
+                var button = new Button { Name = "RestoreDockButton", Content = icon, Width = 20, Height = 20 };
+                button.Bind(Button.ThemeProperty, new DynamicResourceExtension("VelaTitleActionButtonTheme"));
+                button.Bind(ToolTip.TipProperty, new DynamicResourceExtension("WorkbenchRestoreDockString"));
+                button.Bind(AutomationProperties.NameProperty, new DynamicResourceExtension("WorkbenchRestoreDockString"));
+                button.Click += (_, _) => window.RestoreTools();
+                actions.Children.Insert(0, button);
+            }
             if (header.ColumnDefinitions[0].Width.IsAuto) return;
             if (header.Parent is Grid grip)
                 grip.Bind(Panel.BackgroundProperty, new DynamicResourceExtension("VelaBgSidebar"));
@@ -128,7 +154,9 @@ internal sealed class ToolWorkspace : IDisposable
             header.ColumnDefinitions[1].Width = new(1, GridUnitType.Star);
             if (header.Children.OfType<Panel>().FirstOrDefault() is { } title)
             {
-                void ConstrainTitle() => title.MaxWidth = Math.Max(0, header.Bounds.Width - 82);
+                var buttons = header.Children.OfType<StackPanel>().FirstOrDefault();
+                void ConstrainTitle() => title.MaxWidth = Math.Max(0, header.Bounds.Width - (buttons?.Bounds.Width ?? 60) - 22);
+                if (buttons is not null) buttons.SizeChanged += (_, _) => ConstrainTitle();
                 header.SizeChanged += (_, _) => ConstrainTitle();
                 ConstrainTitle();
             }
@@ -138,6 +166,7 @@ internal sealed class ToolWorkspace : IDisposable
     internal static void LocalizeDock()
     {
         if (Application.Current is not { } app) return;
+        app.Resources["WorkbenchRestoreDockString"] = Strings.Get("Workbench_RestoreDock");
         foreach (var prefix in new[] { "ToolChromeControl", "ToolTabStripItem" })
         {
             app.Resources[prefix + "FloatString"] = Strings.Get("Workbench_Float");
@@ -176,11 +205,7 @@ internal sealed class ToolWorkspace : IDisposable
             if (_disposed || Item(pane.Id) != pane) return;
             if (_factory.FindRoot(dock, _ => true) == _root)
                 _factory.FloatDockable(pane);
-            else
-            {
-                _factory.RemoveDockable(pane, true);
-                Place(pane);
-            }
+            else RestoreTools([pane]);
         });
     }
 
@@ -269,8 +294,14 @@ internal sealed class ToolWorkspace : IDisposable
                 if (saved.Frame is { } frame && pane.Owner is IDock owner)
                 {
                     var position = OnScreen(frame.X, frame.Y);
-                    _factory.SplitToWindow(owner, pane, position.X, position.Y,
-                        Math.Clamp(frame.Width, 200, 8192), Math.Clamp(frame.Height, 100, 8192));
+                    // Place 只在重建浮窗前临时挂载，不能覆盖真正的停靠位置。
+                    _changing = true;
+                    try
+                    {
+                        _factory.SplitToWindow(owner, pane, position.X, position.Y,
+                            Math.Clamp(frame.Width, 200, 8192), Math.Clamp(frame.Height, 100, 8192));
+                    }
+                    finally { _changing = false; }
                 }
                 else if (saved.AutoHide)
                     _factory.PinDockable(pane);
@@ -316,7 +347,7 @@ internal sealed class ToolWorkspace : IDisposable
 
     private void Place(Pane pane, ToolPosition? saved = null)
     {
-        if (saved?.Peer is { } id && Item(id)?.Owner is IToolDock peer)
+        if (saved?.Peer is { } id && DockedGroup(id) is { } peer)
         {
             _factory.AddDockable(peer, pane);
             return;
@@ -329,11 +360,6 @@ internal sealed class ToolWorkspace : IDisposable
             _factory.AddDockable(group, pane);
             return;
         }
-        group = new ToolDock
-        {
-            Alignment = side, Proportion = side == Alignment.Left ? .21 : .34,
-            VisibleDockables = _factory.CreateList<IDockable>(pane), ActiveDockable = pane
-        };
         IDock anchor = _center;
         if (side is Alignment.Left or Alignment.Right)
         {
@@ -345,6 +371,15 @@ internal sealed class ToolWorkspace : IDisposable
             Alignment.Left => .23, Alignment.Right => .32, _ => pane.Id == "search" ? .15 : .38
         };
         if (saved?.Size is > .05 and < .9) fraction = saved.Size.Value;
+        SplitBeside(pane, anchor, side, side, fraction);
+    }
+
+    private void SplitBeside(Pane pane, IDock anchor, Alignment side, Alignment edge, double fraction)
+    {
+        var group = new ToolDock
+        {
+            Alignment = edge, VisibleDockables = _factory.CreateList<IDockable>(pane), ActiveDockable = pane
+        };
         _factory.SplitToDock(anchor, group, side switch
         {
             Alignment.Left => DockOperation.Left, Alignment.Bottom => DockOperation.Bottom,
@@ -438,7 +473,9 @@ internal sealed class ToolWorkspace : IDisposable
     {
         if (layout is not { Tabs: not null, Children: not null, Windows: not null, Pins: not null, Positions: not null }
             || layout.Tabs.Any(string.IsNullOrEmpty) || layout.Pins.Any(pin => string.IsNullOrEmpty(pin?.Id))
-            || layout.Positions.Values.Any(value => value is null))
+            || layout.Positions.Values.Any(value => value is null)
+            || layout.Homes?.Values.Any(home => home?.Tabs is null || home.Tabs.Any(string.IsNullOrEmpty)
+                || home.Neighbors is null || home.Neighbors.Any(n => n?.Anchors is null || n.Anchors.Any(string.IsNullOrEmpty))) == true)
             throw new InvalidDataException("Invalid tool layout");
         foreach (var frame in layout.Windows)
             if (Validate(frame.Layout) != 0) throw new InvalidDataException("Floating document area");
@@ -484,6 +521,7 @@ internal sealed class ToolWorkspace : IDisposable
             _factory.InitLayout(root);
             _host.Layout = root;
             _positions = new(layout.Positions);
+            _homes = layout.Homes is null ? [] : new(layout.Homes);
             foreach (var old in _open.Values.Where(p => !used.Contains(p.Id)).ToArray()) Forget(old, resetting);
         }
         finally { _changing = false; }
@@ -569,6 +607,7 @@ internal sealed class ToolWorkspace : IDisposable
         foreach (var pane in _open.Values) RememberPosition(pane);
         var snapshot = CaptureRoot(_root);
         snapshot.Positions = new(_positions);
+        snapshot.Homes = PersistentHomes();
         return snapshot;
     }
 

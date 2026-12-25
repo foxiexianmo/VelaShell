@@ -244,6 +244,12 @@ StatusBar (24px, bg-sidebar)
 
 Tool dividers occupy 5 logical pixels. Bind the splitter surface to the current theme and accent. Use 78% opacity on hover and full opacity during a drag. Restore the idle surface after pointer exit. Terminal splits and two-pane file managers use the same hover and drag states.
 
+Docked and floating tools share the same 23px header and drag grip. Floating headers provide a 20px restore button with a 15px icon, a localized tooltip and an accessible name. Use a continuous 1px `VelaBorderSecondary` along the tool strip, its empty stretch and the auto-hide rail. The active tab joins the content above it.
+
+Use four workspace edge guides and a five-way cross for eligible tool groups. Each guide is at most 44 logical pixels wide. Reduce the cross in narrow groups. Use `VelaBgSurface` and `VelaAccent` for the icons, with `VelaAccentDim` and a 1px accent outline for the drop preview. Hover and drop use the same Dock.Avalonia target.
+
+Terminal selection colors and Word Colorizer share the palette tab of Avalonia's `ColorView`. Display the 16 ANSI slots of the active terminal scheme and keep the slot index when a theme changes. The separate clear action resets only the chosen channel.
+
 ### 4.2 Standard Row Heights
 
 | Element | Height | Notes |

@@ -10474,6 +10474,21 @@ Windows は exe のフルパスまたはコマンド名(例: notepad)、Linux �
   <data name="Workbench_Float" xml:space="preserve">
     <value>フロート</value>
   </data>
+  <data name="Sc_ColorSelection" xml:space="preserve">
+    <value>選択したターミナルのテキストに色を付ける</value>
+  </data>
+  <data name="Workbench_ConnectionColors" xml:space="preserve">
+    <value>単語の色 · この接続</value>
+  </data>
+  <data name="Workbench_TemporaryColors" xml:space="preserve">
+    <value>単語の色 · このタブのみ</value>
+  </data>
+  <data name="Workbench_SelectOneLine" xml:space="preserve">
+    <value>同じ行のテキストを選択してください。</value>
+  </data>
+  <data name="Workbench_RestoreDock" xml:space="preserve">
+    <value>元のドッキング位置に戻す</value>
+  </data>
   <data name="Workbench_Dock" xml:space="preserve">
     <value>ドッキング</value>
   </data>

@@ -573,6 +573,9 @@ public sealed partial class VelaTerminalControl : Control, ITerminalEmulator
     /// <summary>右键粘贴剪贴板(关闭 = 右键无动作)。</summary>
     public bool RightClickPaste { get; set; } = true;
 
+    /// <summary>正文有选区时 Shift+右键请求宿主显示选区操作。侧栏仍走自己的菜单。</summary>
+    public event Action<string>? SelectionMenuRequested;
+
     /// <summary>有候选时由宿主优先使用 Tab 导航幽灵补全。</summary>
     public bool TabPrioritizesGhostCompletion { get; set; }
 
@@ -4409,6 +4412,15 @@ public sealed partial class VelaTerminalControl : Control, ITerminalEmulator
                 e.Handled = true;
                 return;
             }
+        }
+
+        if (props.PointerUpdateKind == PointerUpdateKind.RightButtonPressed
+            && e.KeyModifiers.HasFlag(KeyModifiers.Shift) && HasSelectionAnchor
+            && SelectionMenuRequested is { } request && GetSelectedText() is { Length: > 0 } selected)
+        {
+            e.Handled = true;
+            request(selected);
+            return;
         }
 
         // 在检测到的 URL 上 Ctrl+点击会用默认浏览器打开它(#9)。
