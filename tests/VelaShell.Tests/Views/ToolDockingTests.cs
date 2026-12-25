@@ -412,6 +412,138 @@ public sealed class ToolDockingTests
     });
 
     [TestMethod]
+    [DataRow("quick", true, "Bottom", 1d)]
+    [DataRow("recent", true, "Left", 1.25)]
+    [DataRow("quick", false, "Right", 1.5)]
+    [DataRow("explorer", false, "Top", 1d)]
+    [DataRow("files", false, "Right", 1d)]
+    [DataRow("transfers", true, "Top", 1.5)]
+    [DataRow("words", false, "Left", 1d)]
+    [DataRow("above", false, "Bottom", 1d)]
+    public Task FirstDragFloatsThenSplitsBesideTerminal(string id, bool tab, string side, double scale) => Session.RunOnUiAsync(() =>
+    {
+        if (!OperatingSystem.IsWindows()) Assert.Inconclusive("Windows tool window movement");
+        using var w = new Workbench();
+        var main = w.Main;
+        main.SetRenderScaling(scale);
+        w.Tools.Register("transfers", () => "Transfers", () => new TextBox(), Alignment.Bottom);
+        w.Tools.Register("above", () => "Above", () => new TextBox(), Alignment.Top);
+        if (!w.Tools.IsOpen(id)) w.Tools.Show(id);
+        Pump(main);
+        var pane = w.Tools.Item(id)!;
+        var original = (IDock)pane.Owner!;
+        var tabs = original.VisibleDockables!.ToArray();
+        var view = w.Tools.View(id)!;
+        Control source = tab
+            ? main.GetVisualDescendants().OfType<ToolTabStripItem>().Single(t => t.DataContext == pane)
+            : Grip(view);
+        var start = Center(source, main);
+        var first = Center(w.Terminal, main);
+        bool ghost = false;
+        using var opened = Window.WindowOpenedEvent.AddClassHandler<DragPreviewWindow>((_, _) => ghost = true);
+        main.MouseMove(start);
+        main.MouseDown(start, MouseButton.Left);
+        main.MouseMove(first, RawInputModifiers.LeftMouseButton);
+        Pump(main);
+        var floating = (Window)w.Tools.Root.Windows!.Single().Host!;
+        Assert.AreSame(floating, TopLevel.GetTopLevel(view));
+        Assert.AreEqual(.6, floating.Opacity);
+        if (tab)
+            CollectionAssert.AreEqual(tabs.Where(t => t != pane).ToArray(), original.VisibleDockables!.ToArray());
+        else
+            CollectionAssert.AreEqual(tabs, ((IDock)pane.Owner!).VisibleDockables!.ToArray());
+        var origin = floating.Position;
+        var guides = main.GetVisualDescendants().OfType<ToolDockGuide>().Where(g => g.Opacity > 0).ToArray();
+        Assert.AreEqual(8, guides.Length);
+        Assert.IsFalse(guides.Any(g => g.Name == "PART_CenterSelector"));
+        var target = guides.Single(g => g.Name == $"PART_{side}Selector" && g.TemplatedParent is DockTarget);
+        var finish = Center(target, main);
+        main.MouseMove(finish, RawInputModifiers.LeftMouseButton);
+        Pump(main);
+        Assert.AreEqual(origin + (main.PointToScreen(finish) - main.PointToScreen(first)), floating.Position);
+        Assert.IsGreaterThan(0d, target.PreviewOpacity);
+        Assert.IsFalse(ghost);
+        main.MouseUp(finish, MouseButton.Left);
+        Pump(main);
+        Assert.AreSame(pane, ((IDock)pane.Owner!).ActiveDockable);
+        if (!tab) CollectionAssert.AreEqual(tabs, ((IDock)pane.Owner!).VisibleDockables!.ToArray());
+        Assert.AreSame(main, TopLevel.GetTopLevel(view));
+        Assert.AreSame(main, TopLevel.GetTopLevel(w.Terminal));
+        Assert.IsEmpty(w.Tools.Capture().Windows);
+        Assert.IsFalse(main.GetVisualDescendants().OfType<ToolDockGuide>().Any());
+        var p = Center(view, main);
+        var terminal = Center(w.Terminal, main);
+        Assert.IsTrue(side switch
+        {
+            "Left" => p.X < terminal.X, "Right" => p.X > terminal.X,
+            "Top" => p.Y < terminal.Y, _ => p.Y > terminal.Y
+        }, $"{side} {p} {terminal}");
+    });
+
+    [TestMethod]
+    [DataRow(true, "Escape")]
+    [DataRow(false, "Escape")]
+    [DataRow(true, "CaptureLost")]
+    [DataRow(false, "CaptureLost")]
+    [DataRow(true, "Blank")]
+    [DataRow(false, "Blank")]
+    public Task TearOffWithoutDocking(bool tab, string outcome) => Session.RunOnUiAsync(() =>
+    {
+        if (!OperatingSystem.IsWindows()) Assert.Inconclusive("Windows tool window movement");
+        using var w = new Workbench();
+        var main = w.Main;
+        var pane = w.Tools.Item("quick")!;
+        var group = (IDock)pane.Owner!;
+        var view = w.Tools.View("quick")!;
+        var original = JsonSerializer.Serialize(w.Tools.Capture().Children);
+        IPointer? pointer = null;
+        main.AddHandler(InputElement.PointerPressedEvent, (_, e) => pointer = e.Pointer, RoutingStrategies.Tunnel);
+        Control source = tab
+            ? main.GetVisualDescendants().OfType<ToolTabStripItem>().Single(t => t.DataContext == pane)
+            : Grip(view);
+        var finish = Center(w.Terminal, main);
+        BeginDrag(main, Center(source, main), finish);
+        var floating = (Window)w.Tools.Root.Windows!.Single().Host!;
+        Assert.AreSame(floating, TopLevel.GetTopLevel(view));
+        var position = floating.Position;
+        Assert.AreEqual(8, main.GetVisualDescendants().OfType<ToolDockGuide>().Count(g => g.Opacity > 0));
+        if (outcome == "Blank")
+        {
+            // 最后一次移动命中指示器，松手已经离开。不能按上一次预览提交停靠。
+            var guide = main.GetVisualDescendants().OfType<ToolDockGuide>()
+                .Single(g => g.Name == "PART_LeftSelector" && g.TemplatedParent is DockTarget);
+            main.MouseMove(Center(guide, main), RawInputModifiers.LeftMouseButton);
+            Pump(main);
+            Assert.IsGreaterThan(0d, guide.PreviewOpacity);
+        }
+        if (outcome == "CaptureLost") pointer!.Capture(null);
+        if (outcome == "Escape")
+        {
+            main.KeyPressQwerty(PhysicalKey.Escape, RawInputModifiers.None);
+            main.KeyReleaseQwerty(PhysicalKey.Escape, RawInputModifiers.None);
+        }
+        main.MouseUp(finish + new Vector(1, 0), MouseButton.Left);
+        Pump(main);
+        Assert.IsFalse(main.GetVisualDescendants().OfType<ToolDockGuide>().Any());
+        Assert.AreEqual(1d, floating.Opacity);
+        if (outcome == "Blank")
+        {
+            Assert.AreSame(floating, TopLevel.GetTopLevel(view));
+            Assert.AreEqual(position, floating.Position);
+            var frame = w.Tools.Capture().Windows.Single();
+            Assert.AreEqual((double)position.X, frame.X, 1);
+            Assert.AreEqual((double)position.Y, frame.Y, 1);
+        }
+        else
+        {
+            Assert.IsEmpty(w.Tools.Capture().Windows);
+            Assert.AreSame(group, pane.Owner);
+            Assert.AreSame(main, TopLevel.GetTopLevel(view));
+            Assert.AreEqual(original, JsonSerializer.Serialize(w.Tools.Capture().Children));
+        }
+    });
+
+    [TestMethod]
     [DataRow(false, "Left")]
     [DataRow(false, "Top")]
     [DataRow(false, "Right")]
@@ -537,6 +669,28 @@ public sealed class ToolDockingTests
             var tool = ((IDock)Grip(explorer).DataContext!).ActiveDockable!;
             int gripOffset = 8;
             terminal.Feed("user@build-linux:~$ ls -l\r\nproject  bin  src\r\nuser@build-linux:~$ "u8.ToArray());
+            if (OperatingSystem.IsWindows())
+            {
+                var quickPane = ((IDock)Grip(quick).DataContext!).ActiveDockable;
+                var tab = main.GetVisualDescendants().OfType<ToolTabStripItem>().Single(t => t.DataContext == quickPane);
+                BeginDrag(main, Center(tab, main), Center(terminal, main));
+                var floating = (Window)TopLevel.GetTopLevel(quick)!;
+                Assert.AreNotSame(main, floating);
+                Assert.AreSame(main, TopLevel.GetTopLevel(terminal));
+                var guides = main.GetVisualDescendants().OfType<ToolDockGuide>().Where(g => g.Opacity > 0).ToArray();
+                Assert.AreEqual(8, guides.Length);
+                var bottom = guides.Single(g => g.Name == "PART_BottomSelector" && g.TemplatedParent is DockTarget);
+                var point = Center(bottom, main);
+                main.MouseMove(point, RawInputModifiers.LeftMouseButton);
+                Frame(main, "quick-over-terminal");
+                Frame(floating, "quick-moving");
+                Assert.IsGreaterThan(0d, bottom.PreviewOpacity);
+                main.KeyPressQwerty(PhysicalKey.Escape, RawInputModifiers.None);
+                main.KeyReleaseQwerty(PhysicalKey.Escape, RawInputModifiers.None);
+                main.MouseUp(point, MouseButton.Left);
+                Pump(main);
+                Assert.AreSame(main, TopLevel.GetTopLevel(quick));
+            }
             foreach (var theme in UiThemeCatalog.All)
             {
                 ThemeTokenApplier.Apply(app, theme);

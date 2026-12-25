@@ -89,9 +89,10 @@ internal sealed partial class ToolWorkspace : IDisposable
         _factory.DefaultHostWindowLocator = () =>
         {
             var window = new ToolWindow(this);
-            // Win32 的系统移动循环可能只绘制轮廓。标题随指针移动，停靠命中交给 DockControl。
+            // 拖出时保持原窗口的指针捕获，直到本次手势结束。
             if (OperatingSystem.IsWindows())
             {
+                if (_drag?.Detaching == true) window.ShowActivated = false;
                 window.ToolChromeControlsWholeWindow = false;
                 window.WindowDecorations = WindowDecorations.BorderOnly;
                 window.ExtendClientAreaToDecorationsHint = true;
@@ -202,7 +203,8 @@ internal sealed partial class ToolWorkspace : IDisposable
             if (node == host || node is Button) return;
             if (node is ToolTabStripItem { DataContext: Pane { Owner: IToolDock group } tab })
             {
-                if (e.ClickCount == 1) _drag = new ToolDrag(this, host, e, group, tab);
+                if (e.ClickCount == 1 && TopLevel.GetTopLevel(host) is Window owner)
+                    _drag = new ToolDrag(this, owner, e, group, tab, node.FindAncestorOfType<ToolTabStrip>());
                 return;
             }
             if (node is Grid { Name: "PART_Grip" }) grip = true;
@@ -219,8 +221,9 @@ internal sealed partial class ToolWorkspace : IDisposable
                     else RestoreTools([pane]);
                 });
             }
-            else if (OperatingSystem.IsWindows() && e.ClickCount == 1 && host is ToolWindow { WindowState: WindowState.Normal })
-                _drag = new ToolDrag(this, host, e, dock, null);
+            else if (OperatingSystem.IsWindows() && e.ClickCount == 1 && TopLevel.GetTopLevel(host) is Window window
+                && window is not ToolWindow { WindowState: not WindowState.Normal } && dock != _root.PinnedDock)
+                _drag = new ToolDrag(this, window, e, dock, null, null);
             return;
         }
     }
@@ -684,7 +687,7 @@ internal sealed partial class ToolWorkspace : IDisposable
     public void Flush()
     {
         _save.Stop();
-        if (!_canSave || _disposed || _store is null || _root is null) return;
+        if (!_canSave || _disposed || _store is null || _root is null || _drag?.Moving == true) return;
         try { _writing = WriteAsync(_writing, Capture()); }
         catch (Exception ex) { Log.LogWarning(ex, "Could not capture tool windows"); }
     }

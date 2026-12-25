@@ -70,7 +70,7 @@ internal sealed partial class ToolWorkspace
         public override void SplitToWindow(IDock dock, IDockable item, double x, double y,
             double width, double height, DockWindowOptions? options)
         {
-            if (workspace._drag is { } drag && item == drag.Group)
+            if (workspace._drag is { Detaching: false } drag && item == drag.Group)
             {
                 // 已经在移动原浮窗，空白处松手不应再拆出一个新窗口。
                 if (drag.Tab is not { } tab || tab.Owner != drag.Group || drag.Group.VisibleDockables?.Contains(tab) != true)

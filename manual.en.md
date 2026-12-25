@@ -430,9 +430,11 @@ Choose View for Explorer, Quick Commands, Recent Connections, files, transfers a
 
 **Move one tool** by dragging its tab at the bottom of the group. Drag within the strip to reorder tabs, or out of the strip to float the tool or dock it elsewhere. For example, dragging out Transfers leaves File Manager in place.
 
-**Move the whole group** by dragging its title bar or dotted grip. A floating window follows the pointer. Release where there is no docking preview to leave the window there.
+**Move the whole group** by dragging its title bar or dotted grip. The group keeps its tab order and selected tool.
 
-**Dock a tool or group** by moving the pointer into the workspace. The four outer guides dock it along the workspace edges. The cross over a tool group lets you split on any side or join that group at the center. Release when the translucent preview shows the desired position, or press `Esc` to cancel the drag.
+**Float or dock a tool** on Windows by dragging out a tab or group. The tool window floats immediately and follows the pointer. Drag an existing floating window by its title bar to move it. Release over a guide when the translucent preview shows the desired position. Release away from the guides to leave the window floating there. Press `Esc` to return to the starting position.
+
+For example, drag the Quick Commands tab directly onto the lower guide in the terminal area and release to place it below the terminal. The terminal area offers four directions. Other tool groups also have a center guide for merging tabs. The four outer guides dock tools along the edges of the entire workspace.
 
 Double-click a title to float the active tool or return it. Use **Restore to original dock position** on the floating title bar to return all tools in that window while keeping changes to other groups. If the original group has closed, the tool returns next to a surviving neighbor or to its default position. Use the pin to toggle auto-hide and drag dividers to resize. Reopen closed tools from the menu. The Tools menu can show or hide Text Colorizer in both normal and maximized windows.
 
