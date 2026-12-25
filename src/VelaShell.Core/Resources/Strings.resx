@@ -10073,7 +10073,19 @@ Send anyway?</value>
   <data name="Sftp_UploadMappingLocal" xml:space="preserve"><value>Local directory</value></data>
   <data name="Sftp_UploadMappingTipRemote" xml:space="preserve"><value>Remote directory: </value></data>
   <data name="Sftp_UploadMappingTipLocal" xml:space="preserve"><value>Local directory: </value></data>
-  <data name="Sftp_UploadMappingDirectoryName" xml:space="preserve"><value>Directory name: </value></data>
+  <data name="Sftp_UploadRemoteName" xml:space="preserve"><value>Remote: </value></data>
+  <data name="Sftp_UploadLocalName" xml:space="preserve"><value>Local: </value></data>
+  <data name="Sftp_UploadAddChild" xml:space="preserve"><value>Add child mapping</value></data>
+  <data name="Sftp_UploadRecheck" xml:space="preserve"><value>Recheck directories</value></data>
+  <data name="Sftp_UploadChecking" xml:space="preserve"><value>Checking the remote directory…</value></data>
+  <data name="Sftp_UploadMissing" xml:space="preserve"><value>The remote directory does not exist.</value></data>
+  <data name="Sftp_UploadNotDirectory" xml:space="preserve"><value>The remote path is not a directory.</value></data>
+  <data name="Sftp_UploadCheckFailed" xml:space="preserve"><value>Unable to check the remote directory. {0}</value></data>
+  <data name="Sftp_UploadRebind" xml:space="preserve"><value>Bind</value></data>
+  <data name="Sftp_UploadRebindPrompt" xml:space="preserve"><value>Update the mapped directory?&#10;&#10;Remote directory: {0}&#10;Original local directory: {1}&#10;New local directory: {2}</value></data>
+  <data name="Sftp_UploadRebindDuplicate" xml:space="preserve"><value>This pair of directories is already mapped. The original mapping is unchanged.</value></data>
+  <data name="Sftp_UploadRebindStale" xml:space="preserve"><value>This mapping changed or was deleted. Reopen the upload window.</value></data>
+  <data name="Sftp_UploadRebindFailed" xml:space="preserve"><value>Could not save the new directory. The original mapping is unchanged.</value></data>
   <data name="Sftp_UploadMappingPath" xml:space="preserve"><value>Directory path</value></data>
   <data name="Sftp_UploadMappingOpen" xml:space="preserve"><value>Open directory</value></data>
   <data name="Sftp_UploadMappingChoose" xml:space="preserve"><value>Select</value></data>

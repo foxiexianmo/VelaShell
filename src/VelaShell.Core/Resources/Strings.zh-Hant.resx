@@ -10552,7 +10552,19 @@ Windows 填 exe 完整路徑或命令名稱(如 notepad);Linux 填命令名稱(�
   <data name="Sftp_UploadMappingLocal" xml:space="preserve"><value>本機目錄</value></data>
   <data name="Sftp_UploadMappingTipRemote" xml:space="preserve"><value>遠端目錄:</value></data>
   <data name="Sftp_UploadMappingTipLocal" xml:space="preserve"><value>本機目錄:</value></data>
-  <data name="Sftp_UploadMappingDirectoryName" xml:space="preserve"><value>目錄名:</value></data>
+  <data name="Sftp_UploadRemoteName" xml:space="preserve"><value>遠端: </value></data>
+  <data name="Sftp_UploadLocalName" xml:space="preserve"><value>本機: </value></data>
+  <data name="Sftp_UploadAddChild" xml:space="preserve"><value>新增子項</value></data>
+  <data name="Sftp_UploadRecheck" xml:space="preserve"><value>重新檢測</value></data>
+  <data name="Sftp_UploadChecking" xml:space="preserve"><value>正在檢測遠端目錄…</value></data>
+  <data name="Sftp_UploadMissing" xml:space="preserve"><value>遠端目錄不存在。</value></data>
+  <data name="Sftp_UploadNotDirectory" xml:space="preserve"><value>遠端路徑不是目錄。</value></data>
+  <data name="Sftp_UploadCheckFailed" xml:space="preserve"><value>無法檢測遠端目錄。{0}</value></data>
+  <data name="Sftp_UploadRebind" xml:space="preserve"><value>繫結</value></data>
+  <data name="Sftp_UploadRebindPrompt" xml:space="preserve"><value>是否更新對應目錄？&#10;&#10;遠端目錄: {0}&#10;原本機目錄: {1}&#10;新本機目錄: {2}</value></data>
+  <data name="Sftp_UploadRebindDuplicate" xml:space="preserve"><value>已有相同的目錄對應，原繫結保持不變。</value></data>
+  <data name="Sftp_UploadRebindStale" xml:space="preserve"><value>目錄對應已變更或刪除，請重新開啟上傳視窗。</value></data>
+  <data name="Sftp_UploadRebindFailed" xml:space="preserve"><value>儲存失敗，原繫結保持不變，請重試。</value></data>
   <data name="Sftp_UploadMappingPath" xml:space="preserve"><value>目錄路徑</value></data>
   <data name="Sftp_UploadMappingOpen" xml:space="preserve"><value>開啟目錄</value></data>
   <data name="Sftp_UploadMappingChoose" xml:space="preserve"><value>選擇</value></data>

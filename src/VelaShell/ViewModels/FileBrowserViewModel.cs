@@ -1415,6 +1415,7 @@ public partial class FileBrowserViewModel : ReactiveObject
 
     // 绑定窗口使用文档已有的串行目录服务,但不借用主面板的导航状态。
     internal ISftpService UploadDirectoryService { get; }
+    internal CancellationToken UploadLifetime => _lifetime.Token;
 
     /// <summary>
     /// 由视图设置:询问下载保存位置(参数 = 建议的文件名)。选了已有的文件时,由对话框自己问「要替换吗」——

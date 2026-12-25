@@ -553,7 +553,7 @@ public partial class FileBrowserView : UserControl
         Guid? profileId = await GetSavedProfileIdAsync(vm);
         return await LocalPathPickerDialog.PickAsync(owner, vm.TransferOptions,
             new UploadPickerContext(profileId, destination, vm.ServerDisplayName),
-            vm.UploadDirectoryService, vm.SessionId, vm.NavigateForUploadMappingAsync);
+            vm.UploadDirectoryService, vm.SessionId, vm.NavigateForUploadMappingAsync, vm.UploadLifetime);
     }
 
     /// <summary>

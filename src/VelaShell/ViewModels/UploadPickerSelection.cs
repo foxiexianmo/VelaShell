@@ -5,18 +5,20 @@ using ReactiveUI;
 using ReactiveUI.Primitives;
 using VelaShell.Core.Models;
 using VelaShell.Core.Resources;
+using VelaShell.Core.Sftp;
 using VelaShell.Services;
 
 namespace VelaShell.ViewModels;
 
 /// <summary>按 Id 复用的映射条目,更新标记不重建或移动列表中的控件。</summary>
-internal sealed class UploadMappingItem(UploadDirectoryMapping mapping, bool isCurrent) : ReactiveObject
+internal sealed class UploadMappingItem(UploadDirectoryMapping mapping, bool isCurrent, UploadRemoteDirectory? directory = null) : ReactiveObject
 {
+    public UploadRemoteDirectory Directory { get; } = directory ?? new(mapping.RemotePath, false);
     public UploadDirectoryMapping Mapping { get; private set; } = mapping;
     public bool IsCurrent { get; private set => this.RaiseAndSetIfChanged(ref field, value); } = isCurrent;
     public string RemotePath => Mapping.RemotePath;
     public string LocalPath => Mapping.LocalPath;
-    public string RemoteName => DirectoryName(RemotePath);
+    public string RemoteName => RemotePath.TrimEnd('/') is { Length: > 0 } path ? path[(path.LastIndexOf('/') + 1)..] : "/";
     public string LocalName => DirectoryName(LocalPath);
 
     private static string DirectoryName(string path)
@@ -49,7 +51,7 @@ internal sealed class UploadMappingItem(UploadDirectoryMapping mapping, bool isC
 }
 
 /// <summary>上传专用勾选与映射状态,独立于文件列表的高亮和定位。</summary>
-internal sealed class UploadPickerSelection : IDisposable
+internal sealed partial class UploadPickerSelection : IDisposable
 {
     private static readonly StringComparer PathComparer = OperatingSystem.IsWindows()
         ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal;
@@ -67,8 +69,12 @@ internal sealed class UploadPickerSelection : IDisposable
     private bool _stopping;
     private Task? _closeSave;
 
-    public UploadPickerSelection(LocalFilePaneViewModel browser, UploadPickerStateStore store, UploadPickerContext? context)
+    public UploadPickerSelection(LocalFilePaneViewModel browser, UploadPickerStateStore store, UploadPickerContext? context,
+        ISftpService? service = null, Guid sessionId = default, CancellationToken lifetime = default)
     {
+        _service = service;
+        _session = sessionId;
+        _lifetime = CancellationTokenSource.CreateLinkedTokenSource(lifetime);
         _browser = browser;
         _store = store;
         _context = context is null ? null : context with
@@ -83,6 +89,11 @@ internal sealed class UploadPickerSelection : IDisposable
 
     public event EventHandler? Changed;
     public ObservableCollection<UploadMappingItem> Mappings { get; } = [];
+    public UploadMappingTree Tree { get; } = new();
+    private bool _browsed;
+    public UploadMappingItem? ActiveMapping => Mappings.FirstOrDefault(m => m.Mapping.Id == ActiveMappingId);
+    public bool CanRebind => _browsed && !IsRestoring && !IsSubmitting && !_browser.IsDirectoryLoading
+        && TargetAvailable && ActiveMapping is { } item && !PathComparer.Equals(item.LocalPath, NormalizeDirectory(_browser.CurrentPath));
     public string? ErrorMessage { get; private set; }
     public string TargetRemotePath { get; private set; }
     public string ServerName => _context?.ServerName ?? string.Empty;
@@ -99,7 +110,7 @@ internal sealed class UploadPickerSelection : IDisposable
 
     public void SetChecked(LocalFileEntry entry, bool value)
     {
-        if (_disposed || _stopping || IsRestoring || entry.IsParentEntry || !_browser.Entries.Contains(entry))
+        if (_disposed || _stopping || IsRestoring || IsSubmitting || entry.IsParentEntry || !_browser.Entries.Contains(entry))
         {
             return;
         }
@@ -114,7 +125,7 @@ internal sealed class UploadPickerSelection : IDisposable
 
     public void SetAll(bool value)
     {
-        if (_disposed || _stopping || IsRestoring)
+        if (_disposed || _stopping || IsRestoring || IsSubmitting)
         {
             return;
         }
@@ -141,8 +152,15 @@ internal sealed class UploadPickerSelection : IDisposable
                 return;
             }
             SetMappings(state);
+            if (CanCheckRemote)
+            {
+                UploadRemoteDirectory entry = DirectoryFor(TargetRemotePath);
+                await CheckAsync(entry, entry.Start(), _lifetime.Token);
+                if (!IsCurrent(version)) { return; }
+                FireAndForget.Run(() => ScanAsync(includeTarget: false));
+            }
             UploadDirectoryMapping? exact = state.Mappings.Where(item => item.ProfileId == _context?.ProfileId
-                && item.RemotePath == _context?.RemotePath).OrderByDescending(item => item.SavedOrder).FirstOrDefault();
+                && item.RemotePath == _context?.RemotePath && TargetAvailable).OrderByDescending(item => item.SavedOrder).FirstOrDefault();
             UploadDirectoryMapping? mapping = exact;
             if (exact is not null && _context?.ProfileId is { } profile
                 && state.LastUploadedMappings.TryGetValue(profile, out Guid last))
@@ -182,7 +200,7 @@ internal sealed class UploadPickerSelection : IDisposable
                 return;
             }
             _directory = _browser.CurrentPath;
-            if (mapping is null && CanManageMappings && _browser.CurrentPath.Length > 0 && _browser.ErrorMessage is null)
+            if (mapping is null && CanManageMappings && TargetAvailable && _browser.CurrentPath.Length > 0 && _browser.ErrorMessage is null)
             {
                 (UploadPickerState addedState, bool saved, Guid mappingId) = await _store.AddMappingAsync(_context!, _browser.CurrentPath);
                 if (!IsCurrent(version))
@@ -210,9 +228,9 @@ internal sealed class UploadPickerSelection : IDisposable
 
     private async Task ApplyMappingCoreAsync(UploadMappingItem item, Func<string, CancellationToken, Task<bool>>? navigateRemote)
     {
-        if (_disposed || _stopping) { return; }
+        if (_disposed || _stopping || IsSubmitting || !item.Directory.Available || _lifetime.IsCancellationRequested) { return; }
         CancelMappingNavigation();
-        using var navigation = new CancellationTokenSource();
+        using var navigation = CancellationTokenSource.CreateLinkedTokenSource(_lifetime.Token);
         _mappingNavigation = navigation;
         long version = ++_restoreVersion;
         ++_saveVersion;
@@ -252,6 +270,7 @@ internal sealed class UploadPickerSelection : IDisposable
                 if (!opened)
                 {
                     ErrorMessage = Strings.Format("Sftp_UploadMappingRemoteUnavailable", mapping.RemotePath);
+                    if (CanCheckRemote) { item.Directory.Complete(ErrorMessage); }
                     return;
                 }
             }
@@ -260,10 +279,12 @@ internal sealed class UploadPickerSelection : IDisposable
                 _browser.CommitPreparedDirectory(prepared, navigation.Token);
                 ActiveMappingId = mapping.Id;
                 TargetRemotePath = mapping.RemotePath;
+                _browsed = false;
                 RestoreChecks(mapping.CheckedPaths);
                 _directory = _browser.CurrentPath;
                 ErrorMessage = null;
                 SetMappings(state);
+                Tree.Reveal(mapping.Id);
                 applied = true;
             }
         }
@@ -287,16 +308,51 @@ internal sealed class UploadPickerSelection : IDisposable
 
     private async Task AddMappingCoreAsync(string remotePath, string localPath)
     {
-        if (_disposed || _stopping || !CanManageMappings || IsRestoring)
+        if (_disposed || _stopping || !CanManageMappings || IsRestoring || IsSubmitting)
         {
             return;
         }
         (UploadPickerState state, bool saved, Guid mappingId) = await _store.AddMappingAsync(_context! with { RemotePath = remotePath }, localPath);
         if (!_disposed && !_stopping)
         {
+            // 绑定对话框确认时已重新列举两侧目录,该结果比之前发出的后台检查更新。
+            DirectoryFor(RemoteDirectoryBookmark.NormalizeRemotePath(remotePath)).Complete(null);
             AcceptState(state, saved);
             await ApplyMappingAsync(Mappings.Single(item => item.Mapping.Id == mappingId));
         }
+    }
+
+    public async Task RebindAsync(bool confirmed)
+    {
+        if (!CanRebind || ActiveMapping is not { } item || _context?.ProfileId is not { } profile) { return; }
+        if (!confirmed)
+        {
+            await ApplyMappingAsync(item);
+            return;
+        }
+        long version = ++_restoreVersion;
+        ++_saveVersion;
+        IsRestoring = true;
+        RaiseChanged();
+        try
+        {
+            (UploadPickerState state, UploadRebindResult result) = await _store.RebindAsync(
+                profile, item.Mapping.Id, item.LocalPath, _browser.CurrentPath, [.. CheckedEntries.Select(e => e.FullPath)]);
+            if (!IsCurrent(version)) { return; }
+            if (result == UploadRebindResult.Saved)
+            {
+                _browsed = false;
+                SetMappings(state);
+            }
+            ErrorMessage = result switch
+            {
+                UploadRebindResult.Saved => null,
+                UploadRebindResult.Duplicate => Strings.Get("Sftp_UploadRebindDuplicate"),
+                UploadRebindResult.Stale => Strings.Get("Sftp_UploadRebindStale"),
+                _ => Strings.Get("Sftp_UploadRebindFailed"),
+            };
+        }
+        finally { FinishRestore(version, save: false); }
     }
 
     public Task DeleteMappingAsync(UploadMappingItem item)
@@ -308,7 +364,7 @@ internal sealed class UploadPickerSelection : IDisposable
 
     private async Task DeleteMappingCoreAsync(UploadMappingItem item)
     {
-        if (_disposed || _stopping || _context?.ProfileId is not { } profile)
+        if (_disposed || _stopping || IsSubmitting || _context?.ProfileId is not { } profile)
         {
             return;
         }
@@ -344,7 +400,7 @@ internal sealed class UploadPickerSelection : IDisposable
 
     public UploadSelectionResult? Submit()
     {
-        if (_disposed || _stopping || IsRestoring || _browser.IsDirectoryLoading || CheckedEntries.Count == 0)
+        if (_disposed || _stopping || !TargetAvailable || IsRestoring || _browser.IsDirectoryLoading || CheckedEntries.Count == 0)
         {
             return null;
         }
@@ -381,6 +437,7 @@ internal sealed class UploadPickerSelection : IDisposable
     {
         if (_closeSave is not null) { return _closeSave; }
         _stopping = true;
+        _lifetime.Cancel();
         CancelMappingNavigation();
         ++_restoreVersion;
         ++_saveVersion;
@@ -401,7 +458,7 @@ internal sealed class UploadPickerSelection : IDisposable
         previous?.Cancel();
     }
     public void ReportError(string message) { ErrorMessage = message; RaiseChanged(); }
-    private bool IsCurrent(long version) => !_disposed && !_stopping && version == _restoreVersion;
+    private bool IsCurrent(long version) => !_disposed && !_stopping && !_lifetime.IsCancellationRequested && version == _restoreVersion;
 
     private void FinishRestore(long version, bool save = true)
     {
@@ -444,6 +501,7 @@ internal sealed class UploadPickerSelection : IDisposable
             && !PathComparer.Equals(NormalizeDirectory(_directory), NormalizeDirectory(_browser.CurrentPath)))
         {
             _directory = _browser.CurrentPath;
+            _browsed = true;
             _checked.Clear();
             ErrorMessage = null;
         }
@@ -495,10 +553,15 @@ internal sealed class UploadPickerSelection : IDisposable
     private void SetMappings(UploadPickerState state)
     {
         UploadDirectoryMapping[] incoming = [.. state.Mappings.Where(item => item.ProfileId == _context?.ProfileId)];
+        var branches = new HashSet<string>(StringComparer.Ordinal);
         var ids = incoming.Select(item => item.Id).ToHashSet();
         for (int i = Mappings.Count - 1; i >= 0; i--)
         {
-            if (!ids.Contains(Mappings[i].Mapping.Id)) { Mappings.RemoveAt(i); }
+            if (!ids.Contains(Mappings[i].Mapping.Id))
+            {
+                branches.Add(UploadMappingTree.Branch(Mappings[i].RemotePath));
+                Mappings.RemoveAt(i);
+            }
         }
         var existing = Mappings.ToDictionary(item => item.Mapping.Id);
         foreach (UploadDirectoryMapping mapping in incoming)
@@ -509,9 +572,11 @@ internal sealed class UploadPickerSelection : IDisposable
             }
             else
             {
-                Mappings.Add(new(mapping.Clone(), mapping.Id == ActiveMappingId));
+                branches.Add(UploadMappingTree.Branch(mapping.RemotePath));
+                Mappings.Add(new(mapping.Clone(), mapping.Id == ActiveMappingId, DirectoryFor(mapping.RemotePath)));
             }
         }
+        if (branches.Count > 0) { Tree.Update(Mappings, branches); }
     }
 
     private void UpdateMarkers()
@@ -529,8 +594,11 @@ internal sealed class UploadPickerSelection : IDisposable
 
     public void Dispose()
     {
+        if (_disposed) { return; }
         _disposed = true;
         _stopping = true;
+        _lifetime.Cancel();
+        _lifetime.Dispose();
         CancelMappingNavigation();
         ++_restoreVersion;
         _browser.PropertyChanged -= OnBrowserPropertyChanged;

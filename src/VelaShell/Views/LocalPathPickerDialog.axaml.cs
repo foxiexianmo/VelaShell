@@ -54,19 +54,22 @@ public partial class LocalPathPickerDialog : Window
         : this(viewModel, loadInitial, new UploadPickerStateStore(null), null) { }
 
     internal LocalPathPickerDialog(LocalFilePaneViewModel viewModel, bool loadInitial,
-        UploadPickerStateStore store, UploadPickerContext? context)
+        UploadPickerStateStore store, UploadPickerContext? context, ISftpService? remoteDirectories = null,
+        Guid sessionId = default, CancellationToken lifetime = default)
     {
         InitializeComponent();
         WindowChrome.Apply(this, WindowChromeKind.Dialog, ResizeGrips);
         ViewModel = viewModel;
         DataContext = ViewModel;
-        Picker = new(viewModel, store, context);
+        _remoteDirectories = remoteDirectories;
+        _sessionId = sessionId;
+        Picker = new(viewModel, store, context, remoteDirectories, sessionId, lifetime);
         _rename = new(this, FileList,
             entry => entry is { IsParentEntry: false } && ViewModel.Entries.Contains(entry) && ViewModel.SelectedEntries.Count == 1,
             CommitRenameAsync);
         ViewModel.RenameRequested += OnRenameRequested;
         ViewModel.PropertyChanged += OnRenameContextChanged;
-        MappingList.ItemsSource = Picker.Mappings;
+        MappingList.ItemsSource = Picker.Tree.Rows;
         Picker.Changed += OnPickerChanged;
         UploadTargetText.Text = context is null ? string.Empty
             : Strings.Format("Sftp_UploadTarget", context.ServerName, context.RemotePath);
@@ -90,10 +93,7 @@ public partial class LocalPathPickerDialog : Window
         // 所以这里连已处理的也收 —— 否则定位到文件之后还得伸手去点按钮。
         FileList.AddHandler(KeyDownEvent, OnFileListKeyDown, RoutingStrategies.Bubble, handledEventsToo: true);
 
-        // 手动输入路径(路径栏见 LocalPathBar)。Ctrl+L 走隧道,免得先被文件列表的键盘导航吃掉;
-        // 输入框收起后焦点回到列表。
         AddHandler(KeyDownEvent, OnDialogKeyDownTunnel, RoutingStrategies.Tunnel);
-        PathBar.EditFinished += (_, _) => FocusList();
         OnPickerChanged(this, EventArgs.Empty);
 
         if (loadInitial)
@@ -113,8 +113,8 @@ public partial class LocalPathPickerDialog : Window
     private bool _closing;
     private bool _closed;
     private object? _closeResult;
-    private ISftpService? _remoteDirectories;
-    private Guid _sessionId;
+    private readonly ISftpService? _remoteDirectories;
+    private readonly Guid _sessionId;
     private bool _bindingOpen;
     private bool _returnSelection;
     private bool _opened;
@@ -227,18 +227,16 @@ public partial class LocalPathPickerDialog : Window
 
     internal static async Task<UploadSelectionResult?> PickAsync(Window owner, TransferOptions transferOptions,
         UploadPickerContext? context, ISftpService? remoteDirectories, Guid sessionId,
-        Func<string, CancellationToken, Task<bool>>? navigateRemote = null)
+        Func<string, CancellationToken, Task<bool>>? navigateRemote = null, CancellationToken lifetime = default)
     {
         IServiceProvider? services = (Application.Current as App)?.Services;
         UploadPickerStateStore store = services?.GetService<UploadPickerStateStore>() ?? new(null);
-        var dialog = new LocalPathPickerDialog(new LocalFilePaneViewModel(transferOptions), false, store, context)
+        var dialog = new LocalPathPickerDialog(new LocalFilePaneViewModel(transferOptions), false, store, context,
+            remoteDirectories, sessionId, lifetime)
         {
-            _remoteDirectories = remoteDirectories,
-            _sessionId = sessionId,
             _returnSelection = true,
             NavigateRemoteForMapping = navigateRemote
         };
-        await dialog.Picker.InitializeAsync();
         if ((Application.Current as App)?.Services?.GetService<WindowLayoutStore>() is { } layoutStore)
         {
             WindowLayout? layout = await layoutStore.LoadAsync(LayoutKey);
@@ -250,6 +248,12 @@ public partial class LocalPathPickerDialog : Window
             }
             dialog.Closing += (_, _) => _ = layoutStore.SaveAsync(LayoutKey, dialog, dialog.View.ToString());
         }
+        // 后台检查不阻塞窗口显示。会话面板拆除后不允许继续向旧会话提交。
+        using var registration = lifetime.Register(() => Dispatcher.UIThread.Post(() =>
+        {
+            if (!dialog._closed) { _ = dialog.CloseAfterSaveAsync(null); }
+        }));
+        FireAndForget.Run(dialog.Picker.InitializeAsync);
         return await dialog.ShowDialog<UploadSelectionResult?>(owner);
     }
 
@@ -291,7 +295,7 @@ public partial class LocalPathPickerDialog : Window
             : Strings.Format("Sftp_PickUploadSelected", picked.Count - folders, folders);
 
         // 没选东西时不给按,免得开一个空批次。
-        ConfirmButton?.IsEnabled = picked.Count > 0 && !Picker.IsRestoring && !ViewModel.IsDirectoryLoading;
+        ConfirmButton?.IsEnabled = picked.Count > 0 && Picker.TargetAvailable && !Picker.IsSubmitting && !Picker.IsRestoring && !ViewModel.IsDirectoryLoading;
     }
 
     /// <summary>双击目录进入;双击文件只切换勾选。</summary>
@@ -340,11 +344,13 @@ public partial class LocalPathPickerDialog : Window
         UpdateSelectionSummary();
         // 删掉当前映射后照常可以上传,目标沿用窗口显示的远端目录,只是不再记到任何映射上。
         UploadTargetText.Text = Strings.Format("Sftp_UploadTarget", Picker.ServerName, Picker.TargetRemotePath);
-        BrowserArea.IsEnabled = !Picker.IsRestoring;
+        BrowserArea.IsEnabled = !Picker.IsRestoring && !Picker.IsSubmitting;
+        RebindButton.IsEnabled = Picker.CanRebind && !_bindingOpen;
+        MappingList.IsEnabled = !Picker.IsSubmitting;
         // 映射仍可点击:用户的新选择取消上一笔在飞读取,内容区则等待成功后整体提交。
         MappingEmptyHint.IsVisible = Picker.Mappings.Count == 0;
         QueueInitialMappingLocation();
-        string? error = Picker.ErrorMessage ?? ViewModel.ErrorMessage;
+        string? error = Picker.ErrorMessage ?? ViewModel.ErrorMessage ?? Picker.TargetProblem;
         PickerErrorText.Text = error;
         PickerErrorBanner.IsVisible = !string.IsNullOrEmpty(error);
         RefreshCheckboxes();
@@ -399,9 +405,14 @@ public partial class LocalPathPickerDialog : Window
 
     private void OnSelectAllClick(object? sender, RoutedEventArgs e) => Picker.SetAll(Picker.AllChecked != true);
 
+    private void OnMappingGroupClick(object? sender, RoutedEventArgs e)
+    {
+        if (sender is Button { DataContext: UploadMappingGroup group }) { Picker.Tree.Toggle(group); }
+    }
+
     private void OnMappingClick(object? sender, RoutedEventArgs e) => FireAndForget.Run(async () =>
     {
-        if (!_closed && sender is Button { DataContext: UploadMappingItem item })
+        if (!_closed && !_bindingOpen && sender is Button { DataContext: UploadMappingItem { Directory.Available: true } item })
         {
             await Picker.ApplyMappingAsync(item, NavigateRemoteForMapping);
             if (!_closed)
@@ -415,32 +426,45 @@ public partial class LocalPathPickerDialog : Window
 
     private void OnMappingsContextRequested(object? sender, ContextRequestedEventArgs e)
     {
-        Button? row = (e.Source as Visual)?.FindAncestorOfType<Button>(includeSelf: true);
+        Control? row = (e.Source as Visual)?.GetSelfAndVisualAncestors().OfType<Control>()
+            .FirstOrDefault(c => c.DataContext is UploadMappingItem or UploadMappingGroup);
         var item = row?.DataContext as UploadMappingItem;
-        var action = new MenuItem
+        var group = row?.DataContext as UploadMappingGroup;
+        bool enabled = !Picker.IsRestoring && !Picker.IsSubmitting && !_bindingOpen && Picker.CanManageMappings;
+        var actions = new List<MenuItem>();
+        if (item is null || item.Directory.Available)
         {
-            Header = Strings.Get(item is null ? "Sftp_UploadMappingAdd" : "Sftp_UploadMappingDelete"),
-            IsEnabled = !Picker.IsRestoring && !_bindingOpen && Picker.CanManageMappings
-                && (item is not null || BindMapping is not null || _remoteDirectories is not null),
-        };
-        if (item is null)
-        {
-            action.Click += (_, _) => FireAndForget.Run(AddMappingAsync);
+            string start = item?.RemotePath ?? group?.Path ?? Picker.TargetRemotePath;
+            var add = new MenuItem
+            {
+                Header = Strings.Get(row is null ? "Sftp_UploadMappingAdd" : "Sftp_UploadAddChild"),
+                IsEnabled = enabled && (BindMapping is not null || _remoteDirectories is not null),
+            };
+            add.Click += (_, _) => FireAndForget.Run(() => AddMappingAsync(start));
+            actions.Add(add);
         }
-        else
+        if (group is null && (item is null || !item.Directory.Available))
         {
+            var refresh = new MenuItem { Header = Strings.Get("Sftp_UploadRecheck"), IsEnabled = enabled && Picker.CanCheckRemote };
+            refresh.Click += (_, _) => FireAndForget.Run(Picker.RefreshRemoteAsync);
+            actions.Add(refresh);
+        }
+        if (item is not null)
+        {
+            var action = new MenuItem { Header = Strings.Get("Sftp_UploadMappingDelete"), IsEnabled = enabled };
             action.Classes.Add("danger");
             action.Bind(ForegroundProperty, this.GetResourceObservable("VelaError"));
             action.Click += (_, _) => FireAndForget.Run(() => Picker.DeleteMappingAsync(item));
+            actions.Add(action);
         }
-        var menu = new ContextMenu { ItemsSource = new[] { action } };
+        var menu = new ContextMenu { ItemsSource = actions };
         MappingContextMenu?.Close();
         MappingContextMenu = menu;
         menu.Open((Control?)row ?? MappingArea);
         e.Handled = true;
     }
 
-    private async Task AddMappingAsync()
+    private async Task AddMappingAsync(string start)
     {
         if (_bindingOpen || _closed || !Picker.CanManageMappings || Picker.IsRestoring)
         {
@@ -450,10 +474,10 @@ public partial class LocalPathPickerDialog : Window
         try
         {
             UploadMappingBinding? binding = BindMapping is { } bind
-                ? await bind(Picker.TargetRemotePath, ViewModel.CurrentPath)
+                ? await bind(start, ViewModel.CurrentPath)
                 : _remoteDirectories is not null
                     ? await UploadMappingDialog.BindAsync(this, _remoteDirectories, _sessionId,
-                        Picker.TargetRemotePath, ViewModel.CurrentPath)
+                        start, ViewModel.CurrentPath)
                     : null;
             if (!_closed && binding is not null)
             {
@@ -470,8 +494,30 @@ public partial class LocalPathPickerDialog : Window
         finally
         {
             _bindingOpen = false;
+            if (!_closed) { RebindButton.IsEnabled = Picker.CanRebind; }
         }
     }
+
+    private void OnRebindClick(object? sender, RoutedEventArgs e) => FireAndForget.Run(async () =>
+    {
+        if (_bindingOpen || _closed || !Picker.CanRebind || Picker.ActiveMapping is not { } item) { return; }
+        _bindingOpen = true;
+        RebindButton.IsEnabled = false;
+        try
+        {
+            string path = ViewModel.CurrentPath;
+            string message = Strings.Format("Sftp_UploadRebindPrompt", item.RemotePath, item.LocalPath, path);
+            bool confirmed = await MessageDialog.ConfirmAsync(this, Strings.Get("Sftp_UploadRebind"), message,
+                Strings.Get("SshInfo_Yes"), Strings.Get("SshInfo_No"));
+            if (!_closed && !_closing && Picker.ActiveMapping == item && ViewModel.CurrentPath == path)
+                await Picker.RebindAsync(confirmed);
+        }
+        finally
+        {
+            _bindingOpen = false;
+            if (!_closed) { RebindButton.IsEnabled = Picker.CanRebind; }
+        }
+    });
 
     internal Func<Task<string?>>? PickDirectory { get; set; }
 
@@ -521,18 +567,16 @@ public partial class LocalPathPickerDialog : Window
 
     // 推迟关闭:同步 Close 会让本轮点击/按键的后续路由打到已销毁的窗口刷
     // "PlatformImpl is null" 警告(见 WindowCloseExtensions)。
-    private void Confirm()
+    private void Confirm() => FireAndForget.Run(async () =>
     {
-        if (!_closing && Picker.Submit() is { } result)
+        if (!_closing && !_bindingOpen && await Picker.SubmitAsync() is { } result)
         {
             // 保留不带连接上下文的纯路径选择器对话框返回类型。
-            _ = CloseAfterSaveAsync(_returnSelection ? result : result.LocalPaths);
+            await CloseAfterSaveAsync(_returnSelection ? result : result.LocalPaths);
         }
-    }
+    });
 
     private void OnCancelClick(object? sender, RoutedEventArgs e) => _ = CloseAfterSaveAsync(null);
-
-    // ---- 手动输入路径 ----
 
     private void OnDialogKeyDownTunnel(object? sender, KeyEventArgs e)
     {
@@ -544,11 +588,6 @@ public partial class LocalPathPickerDialog : Window
             ViewModel.RenameCommand.Execute(entry).Subscribe(_ => { }, _ => { });
             e.Handled = true;
             return;
-        }
-        if (e.Key == Key.L && e.KeyModifiers.HasFlag(KeyModifiers.Control))
-        {
-            ViewModel.BeginPathEdit();
-            e.Handled = true;
         }
     }
 

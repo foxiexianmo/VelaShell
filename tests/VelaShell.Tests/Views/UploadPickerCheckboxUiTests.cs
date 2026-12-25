@@ -140,8 +140,8 @@ public sealed class UploadPickerCheckboxUiTests
             Assert.IsTrue(ToolTip.GetIsOpen(mapping));
             Assert.IsInstanceOfType<StackPanel>(ToolTip.GetTip(mapping));
             var mappingTip = (StackPanel)ToolTip.GetTip(mapping)!;
-            AssertMappingRows(mappingTip, ["/web", "web", local, "sub"]);
-            AssertMappingRows(mapping, ["/web", "web", local, "sub"]);
+            AssertMappingRows(mappingTip, ["/web", local], tip: true);
+            AssertMappingRows(mapping, ["web", "sub"]);
             ToolTip.SetIsOpen(mapping, false);
             Click(dialog, mapping);
             await WaitForAsync(dialog, () => dialog.Picker.IsRestoring);
@@ -251,7 +251,7 @@ public sealed class UploadPickerCheckboxUiTests
             Pump(dialog);
             Assert.HasCount(1, dialog.Picker.Mappings);
 
-            Button current = dialog.MappingList.GetVisualDescendants().OfType<Button>().Single();
+            Button current = dialog.MappingList.GetVisualDescendants().OfType<Button>().Single(b => b.DataContext is UploadMappingItem);
             delete = RightClickMenu(dialog, current, new(50, current.Bounds.Height / 2));
             delete.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
             dialog.MappingContextMenu!.Close();
@@ -526,7 +526,7 @@ public sealed class UploadPickerCheckboxUiTests
     [DataRow(true, 1.0, 800)]
     [DataRow(true, 1.5, 1160)]
     [DataRow(true, 2.0, 800)]
-    public Task MappingRowsAndTooltip_ShowFourLinesAndBoldNames_WithAWiderSidebar(bool light, double scale, double width) => RunAsync(async (_, _, root) =>
+    public Task MappingTree_ShowsNamesAndFullPathTooltip_WithWrappedGroupAndLocalLabel(bool light, double scale, double width) => RunAsync(async (_, _, root) =>
     {
         string local = Path.Combine(root, "sub");
         string remote = "/srv/远端业务目录/" + new string('r', 70) + "/remote-name";
@@ -545,17 +545,24 @@ public sealed class UploadPickerCheckboxUiTests
             dialog.Show();
             dialog.SetRenderScaling(scale);
             Pump(dialog);
-            Button mapping = dialog.MappingList.GetVisualDescendants().OfType<Button>().Single();
+            Button mapping = dialog.MappingList.GetVisualDescendants().OfType<Button>().Single(b => b.DataContext is UploadMappingItem);
             Assert.AreEqual(360, dialog.FindControl<Border>("MappingArea")!.Bounds.Width);
             Assert.IsGreaterThan(350, dialog.FindControl<DockPanel>("BrowserArea")!.Bounds.Width);
-            Assert.IsGreaterThan(100, mapping.Bounds.Height, "长路径换行后条目应随内容增高。");
-            AssertMappingRows(mapping, [remote, "remote-name", local, "sub"]);
+            Button group = dialog.MappingList.GetVisualDescendants().OfType<Button>().Single(b => b.DataContext is UploadMappingGroup);
+            Assert.IsGreaterThan(30, group.Bounds.Height);
+            Assert.IsLessThan(75, mapping.Bounds.Height);
+            Assert.AreEqual(local, dialog.LocalDirectoryText.Text);
+            Assert.IsFalse(dialog.LocalDirectoryLabel.IsEnabled);
+            Assert.AreEqual(TextWrapping.Wrap, dialog.LocalDirectoryText.TextWrapping);
+            if (width == 800) { Assert.IsGreaterThan(22d, dialog.LocalDirectoryText.Bounds.Height); }
+            Assert.IsTrue(dialog.RebindButton.Bounds.Width > 0);
+            AssertMappingRows(mapping, ["remote-name", "sub"]);
             SaveFrame(dialog, $"mapping-rows-{light}-{scale:0.0}-{width:0}.png");
             ToolTip.SetShowDelay(mapping, 0);
             dialog.MouseMove(mapping.TranslatePoint(new Point(10, mapping.Bounds.Height / 2), dialog)!.Value);
             Pump(dialog);
             Assert.IsTrue(ToolTip.GetIsOpen(mapping));
-            AssertMappingRows((Control)ToolTip.GetTip(mapping)!, [remote, "remote-name", local, "sub"]);
+            AssertMappingRows((Control)ToolTip.GetTip(mapping)!, [remote, local], tip: true);
             ToolTip.SetIsOpen(mapping, false);
         }
         finally
@@ -566,12 +573,141 @@ public sealed class UploadPickerCheckboxUiTests
         }
     });
 
-    private static void AssertMappingRows(Control source, string[] values)
+    [TestMethod]
+    public Task BindButton_RestoresOnNo_SavesCheckedItemsAndIdOnYes() => RunAsync(async (_, _, root) =>
+    {
+        var disk = new UploadMemoryStore();
+        var store = new UploadPickerStateStore(disk);
+        var context = new UploadPickerContext(Guid.NewGuid(), "/app", "server");
+        string original = Path.Combine(root, "file-000.txt");
+        string sub = Path.Combine(root, "sub");
+        string updated = Path.Combine(sub, "new.txt");
+        await File.WriteAllTextAsync(updated, "file");
+        var seed = await store.AddMappingAsync(context, root, [original]);
+        using var browser = UnwatchedLocalFileSystem.NewPane();
+        var dialog = new LocalPathPickerDialog(browser, false, store, context);
+        try
+        {
+            await dialog.Picker.InitializeAsync();
+            dialog.Show();
+            Pump(dialog);
+            Assert.IsFalse(dialog.RebindButton.IsEnabled);
+            await browser.NavigateToAsync(sub);
+            Pump(dialog);
+            Assert.IsTrue(dialog.RebindButton.IsEnabled);
+            Assert.AreEqual(sub, dialog.LocalDirectoryText.Text);
+            Click(dialog, dialog.RebindButton);
+            var question = dialog.OwnedWindows.OfType<MessageDialog>().Single();
+            Pump(question);
+            string? prompt = question.FindControl<TextBlock>("MessageText")!.Text;
+            Assert.Contains(context.RemotePath, prompt!);
+            Assert.Contains(root, prompt);
+            Assert.Contains(sub, prompt);
+            SaveFrame(question, "upload-rebind.png");
+            Button no = question.FindControl<Button>("CancelButton")!;
+            Assert.AreEqual(Strings.Get("SshInfo_No"), no.Content);
+            Click(question, no);
+            await WaitForAsync(dialog, () => dialog.Picker.IsRestoring || browser.CurrentPath != root);
+            Assert.AreEqual(root, browser.CurrentPath);
+            Assert.AreEqual(original, dialog.Picker.CheckedEntries.Single().FullPath);
+            Assert.IsFalse(dialog.RebindButton.IsEnabled);
+            dialog.PickDirectory = () => Task.FromResult<string?>(sub);
+            Click(dialog, dialog.ChooseDirectoryButton);
+            await WaitForAsync(dialog, () => browser.IsDirectoryLoading);
+            await browser.RefreshAsync();
+            dialog.Picker.SetAll(true);
+            Assert.IsTrue(dialog.RebindButton.IsEnabled);
+            Click(dialog, dialog.RebindButton);
+            question = dialog.OwnedWindows.OfType<MessageDialog>().Single();
+            Pump(question);
+            Button yes = question.FindControl<Button>("ConfirmButton")!;
+            Assert.AreEqual(Strings.Get("SshInfo_Yes"), yes.Content);
+            Click(question, yes);
+            await WaitForAsync(dialog, () => dialog.Picker.IsRestoring || dialog.Picker.ActiveMapping!.LocalPath != sub);
+            Assert.IsFalse(dialog.RebindButton.IsEnabled);
+            Assert.AreEqual("sub", dialog.Picker.ActiveMapping!.LocalName);
+            Assert.AreEqual(seed.Id, dialog.Picker.ActiveMappingId);
+            await dialog.Picker.FlushAsync();
+            var state = await new UploadPickerStateStore(disk).LoadAsync();
+            Assert.AreEqual(sub, state.Mappings.Single().LocalPath);
+            Assert.AreEqual(updated, state.Mappings.Single().CheckedPaths.Single());
+            Assert.IsEmpty(state.LastUploadedMappings);
+        }
+        finally { await dialog.Picker.PrepareCloseAsync(); dialog.Close(); Dispatcher.UIThread.RunJobs(); }
+    });
+
+    [TestMethod]
+    public Task TreeGroupAndLeaf_AddFromTheirOwnPaths_AndInvalidLeafCanOnlyRecheckOrDelete() => RunAsync(async (_, _, root) =>
+    {
+        var store = new UploadPickerStateStore(new UploadMemoryStore());
+        var context = new UploadPickerContext(Guid.NewGuid(), "/a/b/c", "server");
+        string Sub(string name) => Directory.CreateDirectory(Path.Combine(root, name)).FullName;
+        await store.AddMappingAsync(context, Sub("tes"));
+        await store.AddMappingAsync(context with { RemotePath = "/a/b/c/d" }, Sub("Debug"));
+        await store.AddMappingAsync(context with { RemotePath = "/a/b/c/d" }, Sub("Release"));
+        await store.AddMappingAsync(context with { RemotePath = "/opt/app/bin" }, Sub("bin"));
+        var service = Substitute.For<ISftpService>();
+        var session = Guid.NewGuid();
+        service.GetFileInfoAsync(session, Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(call =>
+        {
+            string path = (string)call[1];
+            return path == "/opt/app/bin" ? Task.FromException<RemoteFileInfo>(new FileNotFoundException())
+                : Task.FromResult(new RemoteFileInfo
+                {
+                    FullPath = path, Name = path, IsDirectory = true, Size = 0, Permissions = "",
+                    Owner = "", Group = "", LastModified = DateTime.UtcNow,
+                });
+        });
+        using var browser = UnwatchedLocalFileSystem.NewPane();
+        var dialog = new LocalPathPickerDialog(browser, false, store, context, service, session);
+        try
+        {
+            await dialog.Picker.InitializeAsync();
+            dialog.Show();
+            Pump(dialog);
+            Button[] Buttons() => [.. dialog.MappingList.GetVisualDescendants().OfType<Button>()];
+            Button group = Buttons().Single(b => b.DataContext is UploadMappingGroup { Path: "/a/b/" });
+            Assert.AreEqual(6, Buttons().Length);
+            SaveFrame(dialog, "upload-tree-example.png");
+            Click(dialog, group);
+            Assert.AreEqual(3, Buttons().Length);
+            Click(dialog, group);
+            Assert.AreEqual(6, Buttons().Length);
+            string? start = null;
+            dialog.BindMapping = (remote, _) => { start = remote; return Task.FromResult<UploadMappingBinding?>(null); };
+            Button leaf = Buttons().Single(b => b.DataContext is UploadMappingItem { LocalName: "Debug" });
+            foreach ((Button row, string path) in new[] { (group, "/a/b/"), (leaf, "/a/b/c/d") })
+            {
+                MenuItem child = RightClickMenu(dialog, row, new(32, 12), "Sftp_UploadAddChild");
+                child.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+                dialog.MappingContextMenu!.Close();
+                Pump(dialog);
+                Assert.AreEqual(path, start);
+            }
+            Button missing = Buttons().Single(b => b.DataContext is UploadMappingItem { LocalName: "bin" });
+            Assert.IsFalse(missing.IsEnabled);
+            ToolTip.SetShowDelay(missing, 0);
+            dialog.MouseMove(missing.TranslatePoint(new Point(10, 10), dialog)!.Value);
+            Pump(dialog);
+            Assert.IsTrue(ToolTip.GetIsOpen(missing));
+            ToolTip.SetIsOpen(missing, false);
+            Click(dialog, missing);
+            Assert.AreEqual("/a/b/c", dialog.Picker.TargetRemotePath);
+            MenuItem retry = RightClickMenu(dialog, missing, new(40, 12), "Sftp_UploadRecheck");
+            Assert.IsTrue(retry.IsEnabled);
+            Assert.HasCount(2, dialog.MappingContextMenu!.Items);
+            Assert.IsTrue(dialog.MappingContextMenu.Items.OfType<MenuItem>().Any(m => Equals(m.Header, Strings.Get("Sftp_UploadMappingDelete"))));
+        }
+        finally { await dialog.Picker.PrepareCloseAsync(); dialog.Close(); Dispatcher.UIThread.RunJobs(); }
+    });
+
+    private static void AssertMappingRows(Control source, string[] values, bool tip = false)
     {
         TextBlock[] rows = [.. source.GetVisualDescendants().OfType<TextBlock>().Where(text => text.Classes.Contains("mapping-detail-row"))];
-        Assert.HasCount(4, rows);
-        string[] labels = [Strings.Get("Sftp_UploadMappingTipRemote"), Strings.Get("Sftp_UploadMappingDirectoryName"),
-            Strings.Get("Sftp_UploadMappingTipLocal"), Strings.Get("Sftp_UploadMappingDirectoryName")];
+        Assert.HasCount(2, rows);
+        string[] labels = tip
+            ? [Strings.Get("Sftp_UploadMappingTipRemote"), Strings.Get("Sftp_UploadMappingTipLocal")]
+            : [Strings.Get("Sftp_UploadRemoteName"), Strings.Get("Sftp_UploadLocalName")];
         double previousBottom = 0;
         for (int index = 0; index < rows.Length; index++)
         {
@@ -580,16 +716,16 @@ public sealed class UploadPickerCheckboxUiTests
             Assert.AreEqual(labels[index], runs[0].Text);
             Assert.AreEqual(values[index], runs[1].Text);
             Assert.AreEqual(FontWeight.Normal, runs[0].FontWeight);
-            Assert.AreEqual(index % 2 == 1 ? FontWeight.Bold : FontWeight.Normal, runs[1].FontWeight);
+            Assert.AreEqual(tip ? FontWeight.Normal : FontWeight.Bold, runs[1].FontWeight);
             Assert.AreEqual(TextWrapping.Wrap, rows[index].TextWrapping);
             Assert.AreEqual(TextTrimming.None, rows[index].TextTrimming);
             double top = rows[index].TranslatePoint(default, source)!.Value.Y;
-            Assert.IsGreaterThanOrEqualTo(previousBottom, top, "四行按顺序布局且不重叠。");
+            Assert.IsGreaterThanOrEqualTo(previousBottom, top, "两行按顺序布局且不重叠。");
             previousBottom = top + rows[index].Bounds.Height;
         }
     }
 
-    private static MenuItem RightClickMenu(LocalPathPickerDialog dialog, Control control, Point local)
+    private static MenuItem RightClickMenu(LocalPathPickerDialog dialog, Control control, Point local, string? action = null)
     {
         Point point = control.TranslatePoint(local, dialog)!.Value;
         dialog.MouseDown(point, MouseButton.Right);
@@ -597,7 +733,8 @@ public sealed class UploadPickerCheckboxUiTests
         Pump(dialog);
         Assert.IsNotNull(dialog.MappingContextMenu);
         Assert.IsTrue(dialog.MappingContextMenu.IsOpen);
-        return dialog.MappingContextMenu.Items.OfType<MenuItem>().Single();
+        string key = action ?? (control.DataContext is UploadMappingItem ? "Sftp_UploadMappingDelete" : "Sftp_UploadMappingAdd");
+        return dialog.MappingContextMenu.Items.OfType<MenuItem>().Single(m => Equals(m.Header, Strings.Get(key)));
     }
 
     private static Task RunAsync(Func<LocalPathPickerDialog, LocalFilePaneViewModel, string, Task> body) =>

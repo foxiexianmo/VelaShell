@@ -6,6 +6,8 @@ namespace VelaShell.Services;
 /// <summary>一次上传选择的目标快照;临时连接没有可持久化的配置标识。</summary>
 internal sealed record UploadPickerContext(Guid? ProfileId, string RemotePath, string ServerName);
 
+internal enum UploadRebindResult { Saved, Duplicate, Stale, Failed }
+
 /// <summary>本机上传目录记忆,与随连接导出的目录收藏分开保存。</summary>
 internal sealed class UploadDirectoryMapping
 {
@@ -60,7 +62,7 @@ internal sealed class UploadPickerStateStore(IAppDataStore? store)
 
     /// <summary>
     /// 保存全局最近目录与勾选。映射只记录它自己目录下的勾选:当前目录就是映射的本地目录时才更新勾选;
-    /// 映射的本地 / 远端目录只由添加映射决定,在选择器里浏览别的目录不会改写绑定。
+    /// 浏览别的目录不会改写绑定。只有确认改绑时才经 RebindAsync 替换本地目录。
     /// </summary>
     public Task<(UploadPickerState State, bool Saved)> SaveSelectionAsync(
         UploadPickerContext? context, Guid? mappingId, string localPath, string[] checkedPaths, bool updateMapping)
@@ -129,6 +131,29 @@ internal sealed class UploadPickerStateStore(IAppDataStore? store)
             return (state.Clone(), await PersistAsync(state), mapping.Id);
         });
     }
+
+    // 只在用户确认后更新原记录。先写副本,失败时后续自动保存不能把失败的改绑带回去。
+    public Task<(UploadPickerState State, UploadRebindResult Result)> RebindAsync(
+        Guid profileId, Guid id, string originalPath, string localPath, string[] checkedPaths) => Enqueue(async () =>
+    {
+        UploadPickerState state = await ReadCoreAsync();
+        UploadPickerState updated = state.Clone();
+        UploadDirectoryMapping? mapping = updated.Mappings.SingleOrDefault(m => m.ProfileId == profileId && m.Id == id);
+        if (mapping is null || !SameLocalPath(mapping.LocalPath, originalPath))
+            return (updated, UploadRebindResult.Stale);
+        string local = RemoteDirectoryBookmark.NormalizeLocalPath(localPath);
+        if (updated.Mappings.Any(m => m.ProfileId == profileId && m.Id != id
+            && m.RemotePath == mapping.RemotePath && SameLocalPath(m.LocalPath, local)))
+            return (updated, UploadRebindResult.Duplicate);
+
+        mapping.LocalPath = updated.LocalPath = local;
+        mapping.CheckedPaths = [.. checkedPaths];
+        updated.CheckedPaths = [.. checkedPaths];
+        mapping.SavedOrder = ++updated.SaveOrder;
+        if (!await PersistAsync(updated)) { return (state.Clone(), UploadRebindResult.Failed); }
+        _state = updated;
+        return (updated.Clone(), UploadRebindResult.Saved);
+    });
 
     public Task<(UploadPickerState State, bool Saved)> DeleteMappingAsync(Guid profileId, Guid id) => Enqueue(async () =>
     {
@@ -211,6 +236,10 @@ internal sealed class UploadPickerStateStore(IAppDataStore? store)
     private static UploadPickerState Normalize(UploadPickerState state)
     {
         state.Mappings ??= [];
+        foreach (UploadDirectoryMapping mapping in state.Mappings)
+        {
+            mapping.RemotePath = RemoteDirectoryBookmark.NormalizeRemotePath(mapping.RemotePath);
+        }
         state.LastUploadedMappings ??= [];
         state.CheckedPaths ??= [];
         state.LocalPath ??= string.Empty;

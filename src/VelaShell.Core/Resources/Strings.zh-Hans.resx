@@ -10552,7 +10552,19 @@ Windows 填 exe 完整路径或命令名(如 notepad);Linux 填命令名(如 ged
   <data name="Sftp_UploadMappingLocal" xml:space="preserve"><value>本地目录</value></data>
   <data name="Sftp_UploadMappingTipRemote" xml:space="preserve"><value>远端目录:</value></data>
   <data name="Sftp_UploadMappingTipLocal" xml:space="preserve"><value>本地目录:</value></data>
-  <data name="Sftp_UploadMappingDirectoryName" xml:space="preserve"><value>目录名:</value></data>
+  <data name="Sftp_UploadRemoteName" xml:space="preserve"><value>远端: </value></data>
+  <data name="Sftp_UploadLocalName" xml:space="preserve"><value>本地: </value></data>
+  <data name="Sftp_UploadAddChild" xml:space="preserve"><value>添加子项</value></data>
+  <data name="Sftp_UploadRecheck" xml:space="preserve"><value>重新检测</value></data>
+  <data name="Sftp_UploadChecking" xml:space="preserve"><value>正在检测远端目录…</value></data>
+  <data name="Sftp_UploadMissing" xml:space="preserve"><value>远端目录不存在。</value></data>
+  <data name="Sftp_UploadNotDirectory" xml:space="preserve"><value>远端路径不是目录。</value></data>
+  <data name="Sftp_UploadCheckFailed" xml:space="preserve"><value>无法检测远端目录。{0}</value></data>
+  <data name="Sftp_UploadRebind" xml:space="preserve"><value>绑定</value></data>
+  <data name="Sftp_UploadRebindPrompt" xml:space="preserve"><value>是否更新映射目录？&#10;&#10;远端目录: {0}&#10;原本地目录: {1}&#10;新本地目录: {2}</value></data>
+  <data name="Sftp_UploadRebindDuplicate" xml:space="preserve"><value>已存在相同的目录映射，原绑定保持不变。</value></data>
+  <data name="Sftp_UploadRebindStale" xml:space="preserve"><value>映射已变更或删除，请重新打开上传窗口。</value></data>
+  <data name="Sftp_UploadRebindFailed" xml:space="preserve"><value>保存失败，原绑定保持不变，请重试。</value></data>
   <data name="Sftp_UploadMappingPath" xml:space="preserve"><value>目录路径</value></data>
   <data name="Sftp_UploadMappingOpen" xml:space="preserve"><value>打开目录</value></data>
   <data name="Sftp_UploadMappingChoose" xml:space="preserve"><value>选择</value></data>

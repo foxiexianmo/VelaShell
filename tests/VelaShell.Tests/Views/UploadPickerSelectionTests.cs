@@ -1,5 +1,10 @@
 using Avalonia.Headless;
+using NSubstitute;
+using VelaShell.Core.Ftp;
 using VelaShell.Core.Models;
+using VelaShell.Core.Sftp;
+using VelaShell.Infrastructure.Ftp;
+using VelaShell.Infrastructure.Tests.Ftp;
 using VelaShell.Services;
 using VelaShell.Tests.TestSupport;
 using VelaShell.ViewModels;
@@ -691,6 +696,214 @@ public sealed class UploadPickerSelectionTests
         public Task<Stream> OpenReadAsync(string path, CancellationToken cancellationToken) => throw new NotSupportedException();
         public Task<Stream> OpenWriteAsync(string path, FileMode mode, CancellationToken cancellationToken) => throw new NotSupportedException();
     }
+
+    [TestMethod]
+    [DataRow(false)]
+    [DataRow(true)]
+    public Task TreeRegroupsBySegment_InEitherOrder_PreservesIdentityAndSplitsOnDelete(bool reverse) => _session.RunOnUiAsync(async () =>
+    {
+        using var tree = new Tree();
+        var store = new UploadPickerStateStore(new UploadMemoryStore());
+        string[] paths = ["/a/b/c/d", "/a/b/c", "/a/bc/x", "/opt/app/bin", "/"];
+        if (reverse) { Array.Reverse(paths); }
+        var context = new UploadPickerContext(Guid.NewGuid(), paths[0], "server");
+        using var browser = UnwatchedLocalFileSystem.NewPane();
+        await store.AddMappingAsync(context, tree.A);
+        using var picker = new UploadPickerSelection(browser, store, context);
+        await picker.InitializeAsync();
+        foreach (string path in paths.Skip(1)) { await picker.AddMappingAsync(path, tree.A); }
+        await picker.AddMappingAsync("/a//b/c/./d/", tree.B);
+        UploadMappingGroup Group(string path) => picker.Tree.Rows.OfType<UploadMappingGroup>().Single(g => g.Path == path);
+        var group = Group("/a/b/");
+        Assert.AreSequenceEqual(["c", "d", "d"], group.Children.Select(m => m.RemoteName).ToArray());
+        Assert.AreEqual(4, picker.Tree.Rows.OfType<UploadMappingGroup>().Count());
+        Assert.HasCount(1, Group("/").Children);
+        Assert.HasCount(1, Group("/a/bc/").Children);
+        var d = group.Children[1];
+        picker.Tree.Toggle(Group("/opt/app/"));
+        await picker.AddMappingAsync("/a/b/e", tree.A);
+        Assert.AreSequenceEqual(["c", "e", "d", "d"], group.Children.Select(m => m.RemoteName).ToArray());
+        await picker.AddMappingAsync("/a/b", tree.A);
+        Assert.HasCount(6, Group("/a/").Children);
+        await picker.DeleteMappingAsync(Group("/a/").Children[0]);
+        Assert.AreSame(d, Group("/a/b/").Children[2]);
+        await picker.DeleteMappingAsync(Group("/a/b/").Children[0]);
+        await picker.DeleteMappingAsync(Group("/a/b/").Children[0]);
+        Assert.AreSame(d, Group("/a/b/c/").Children[0]);
+        Assert.IsFalse(Group("/opt/app/").Expanded);
+    });
+
+    [TestMethod]
+    public Task Rebind_RejectsDuplicateAndFailedWrite_WithoutLosingOriginalChecks() => _session.RunOnUiAsync(async () =>
+    {
+        using var tree = new Tree();
+        var disk = new UploadMemoryStore();
+        var store = new UploadPickerStateStore(disk);
+        var context = new UploadPickerContext(Guid.NewGuid(), "/app", "server");
+        await store.AddMappingAsync(context, tree.B);
+        var original = await store.AddMappingAsync(context, tree.A, [tree.FileA]);
+        using var browser = UnwatchedLocalFileSystem.NewPane();
+        using var picker = new UploadPickerSelection(browser, store, context);
+        await picker.InitializeAsync();
+        Assert.IsFalse(picker.CanRebind);
+        await browser.NavigateToAsync(tree.B);
+        Assert.IsTrue(picker.CanRebind);
+        await picker.RebindAsync(true);
+        Assert.IsNotNull(picker.ErrorMessage);
+        Assert.AreEqual(tree.A, picker.ActiveMapping!.LocalPath);
+        await browser.NavigateToAsync(Path.Combine(tree.A, "folder"));
+        await picker.FlushAsync();
+        disk.BeforeWrite = () => Task.FromException(new IOException());
+        await picker.RebindAsync(true);
+        Assert.IsTrue(picker.CanRebind);
+        Assert.IsNotNull(picker.ErrorMessage);
+        disk.BeforeWrite = null;
+        await picker.RebindAsync(false);
+        await picker.FlushAsync();
+        Assert.AreEqual(tree.A, browser.CurrentPath);
+        Assert.AreEqual(tree.FileA, picker.CheckedEntries.Single().FullPath);
+        var persisted = await new UploadPickerStateStore(disk).LoadAsync();
+        Assert.AreEqual(tree.A, persisted.Mappings.Single(m => m.Id == original.Id).LocalPath);
+    });
+
+    [TestMethod]
+    public Task RemoteCheck_LoopbackFtp_RootAndDirectoryReplacement() => _session.RunOnUiAsync(async () =>
+    {
+        using var tree = new Tree();
+        using var server = new LoopbackFtpServer(tree.B);
+        await using var ftp = new FtpFileService();
+        Guid session = await ftp.OpenSessionAsync(new FtpConnectionInfo
+        {
+            Host = "127.0.0.1", Port = server.Port, Username = "deploy", Password = "secret123",
+            Settings = new FtpSettings { EncryptionMode = FtpEncryptionMode.None, MaxConnections = 2 },
+        });
+        var context = new UploadPickerContext(Guid.NewGuid(), "/", "loopback");
+        var store = new UploadPickerStateStore(new UploadMemoryStore());
+        await store.AddMappingAsync(context, tree.A);
+        string sub = Directory.CreateDirectory(Path.Combine(tree.B, "destination")).FullName;
+        await store.AddMappingAsync(context with { RemotePath = "/destination" }, tree.A);
+        using var browser = UnwatchedLocalFileSystem.NewPane();
+        using var picker = new UploadPickerSelection(browser, store, context, ftp, session);
+        await picker.InitializeAsync();
+        await picker.RefreshRemoteAsync();
+        Assert.IsTrue(picker.TargetAvailable, picker.TargetProblem);
+        var destination = picker.Mappings[1];
+        Assert.IsTrue(destination.Directory.Available, destination.Directory.Problem);
+        Directory.Delete(sub);
+        await picker.RefreshRemoteAsync();
+        Assert.IsFalse(destination.Directory.Available);
+        await File.WriteAllTextAsync(sub, "regular file");
+        await picker.RefreshRemoteAsync();
+        Assert.IsFalse(destination.Directory.Available);
+        File.Delete(sub);
+        Directory.CreateDirectory(sub);
+        await picker.RefreshRemoteAsync();
+        Assert.IsTrue(destination.Directory.Available, destination.Directory.Problem);
+        await picker.ApplyMappingAsync(destination);
+        picker.SetChecked(browser.Entries.Single(e => e.FullPath == tree.FileA), true);
+        var selection = await picker.SubmitAsync();
+        Assert.IsNotNull(selection);
+        Assert.AreEqual("/destination", selection.RemotePath);
+        Assert.AreEqual(tree.FileA, selection.LocalPaths.Single());
+        await picker.FlushAsync();
+        var uploaded = await store.LoadAsync();
+        Assert.AreEqual(destination.Mapping.Id, uploaded.LastUploadedMappings[context.ProfileId!.Value]);
+    });
+
+    private static RemoteFileInfo RemoteEntry(string path, bool directory = true) => new()
+    {
+        Name = path, FullPath = path, IsDirectory = directory, Size = 0, Permissions = "",
+        Owner = "", Group = "", LastModified = DateTime.UtcNow,
+    };
+
+    [TestMethod]
+    public Task RemoteCheck_DeduplicatesPaths_RechecksOnSubmitAndNewSession() => _session.RunOnUiAsync(async () =>
+    {
+        using var tree = new Tree();
+        var store = new UploadPickerStateStore(new UploadMemoryStore());
+        var context = new UploadPickerContext(Guid.NewGuid(), "/app", "same-address");
+        await store.AddMappingAsync(context, tree.A, [tree.FileA]);
+        foreach (string path in new[] { "/missing", "/file", "/denied" })
+            await store.AddMappingAsync(context with { RemotePath = path }, tree.A);
+        await store.AddMappingAsync(context with { RemotePath = "/missing" }, tree.B);
+        var service = Substitute.For<ISftpService>();
+        var session = Guid.NewGuid();
+        bool changed = false;
+        var requests = new List<string>();
+        service.GetFileInfoAsync(session, Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(call =>
+        {
+            string path = (string)call[1];
+            requests.Add(path);
+            return path switch
+            {
+                "/app" when changed => Task.FromException<RemoteFileInfo>(new FileNotFoundException()),
+                "/missing" when !changed => Task.FromException<RemoteFileInfo>(new FileNotFoundException()),
+                "/denied" => Task.FromException<RemoteFileInfo>(new UnauthorizedAccessException()),
+                _ => Task.FromResult(RemoteEntry(path, path != "/file")),
+            };
+        });
+        using var browser = UnwatchedLocalFileSystem.NewPane();
+        using var picker = new UploadPickerSelection(browser, store, context, service, session);
+        await picker.InitializeAsync();
+        Assert.AreSequenceEqual(["/app", "/missing", "/file", "/denied"], requests.ToArray());
+        Assert.IsTrue(picker.TargetAvailable);
+        Assert.IsTrue(picker.Mappings.Skip(1).All(m => !m.Directory.Available));
+        await picker.ApplyMappingAsync(picker.Mappings[1]);
+        Assert.AreEqual("/app", picker.TargetRemotePath);
+        changed = true;
+        var result = await picker.SubmitAsync();
+        Assert.IsNull(result);
+        Assert.IsFalse(picker.TargetAvailable);
+        await picker.RefreshRemoteAsync();
+        Assert.IsTrue(picker.Mappings.Where(m => m.RemotePath == "/missing").All(m => m.Directory.Available));
+        var saved = await store.LoadAsync();
+        Assert.IsEmpty(saved.LastUploadedMappings);
+        var next = Guid.NewGuid();
+        service.GetFileInfoAsync(next, Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns(Task.FromException<RemoteFileInfo>(new FileNotFoundException()));
+        using var otherBrowser = UnwatchedLocalFileSystem.NewPane();
+        using var reopened = new UploadPickerSelection(otherBrowser, store, context, service, next);
+        await reopened.InitializeAsync();
+        Assert.IsNull(reopened.ActiveMappingId);
+        Assert.IsTrue(reopened.Mappings.All(m => !m.Directory.Available));
+        Assert.HasCount(5, reopened.Mappings);
+    });
+
+    [TestMethod]
+    public Task RemoteCheck_SupersededAndClosingScansDiscardLateResponses() => _session.RunOnUiAsync(async () =>
+    {
+        using var tree = new Tree();
+        var context = new UploadPickerContext(Guid.NewGuid(), "/app", "server");
+        var store = new UploadPickerStateStore(new UploadMemoryStore());
+        await store.AddMappingAsync(context, tree.A);
+        await store.AddMappingAsync(context with { RemotePath = "/slow" }, tree.B);
+        var service = Substitute.For<ISftpService>();
+        var session = Guid.NewGuid();
+        var first = new TaskCompletionSource<RemoteFileInfo>();
+        var last = new TaskCompletionSource<RemoteFileInfo>();
+        var tokens = new List<CancellationToken>();
+        service.GetFileInfoAsync(session, "/app", Arg.Any<CancellationToken>()).Returns(RemoteEntry("/app"));
+        service.GetFileInfoAsync(session, "/slow", Arg.Any<CancellationToken>()).Returns(call =>
+        {
+            tokens.Add((CancellationToken)call[2]);
+            return tokens.Count switch { 1 => first.Task, 2 => Task.FromResult(RemoteEntry("/slow")), _ => last.Task };
+        });
+        using var browser = UnwatchedLocalFileSystem.NewPane();
+        using var picker = new UploadPickerSelection(browser, store, context, service, session);
+        await picker.InitializeAsync();
+        Assert.IsFalse(picker.Mappings[1].Directory.Available);
+        await picker.RefreshRemoteAsync();
+        Assert.IsTrue(tokens[0].IsCancellationRequested);
+        first.SetResult(RemoteEntry("/slow", false));
+        await Task.Yield();
+        Assert.IsTrue(picker.Mappings[1].Directory.Available);
+        Task pending = picker.RefreshRemoteAsync();
+        await picker.PrepareCloseAsync();
+        Assert.IsTrue(tokens[^1].IsCancellationRequested);
+        last.SetResult(RemoteEntry("/slow"));
+        await pending;
+        Assert.IsFalse(picker.Mappings[1].Directory.Available);
+    });
 
     private sealed class Tree : IDisposable
     {

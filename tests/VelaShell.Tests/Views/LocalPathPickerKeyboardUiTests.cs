@@ -14,11 +14,11 @@ namespace VelaShell.Tests.Views;
 
 /// <summary>
 /// 上传选择器的键盘操作:派发真实的键入 / 按键 / 点击,验证
-/// 「直接敲文件名开头定位」与「路径栏直接输入路径」这两件事在真窗口里接得上。
+/// 文件名键入定位、目录进入以及只读路径防误触。
 /// <para>
 /// 匹配规则由 <see cref="TypeAheadSearchTests" />、路径解析由 <c>LocalFilePaneViewModelTests</c> 单独盯住;
 /// 这一层盯的是接线 —— 键入有没有到手、定位到的行有没有滚进视口、焦点有没有跟过去、
-/// 路径框里的回车 / Esc 会不会冒到窗口上把选择器整个提交或关掉。
+/// 点击路径或按 Ctrl+L 不会意外导航。
 /// </para>
 /// </summary>
 [TestClass]
@@ -123,128 +123,27 @@ public sealed class LocalPathPickerKeyboardUiTests
         });
     }
 
-    // ---- 手动输入路径 ----
-
     [TestMethod]
-    public void CtrlL_OpensThePathBox_Focused_AndTypingThereDoesNotMoveTheListSelection()
+    public void CurrentDirectoryLabel_IsReadOnlyAndCannotNavigate()
     {
-        RunWithPicker((dialog, _, vm, _) =>
+        RunWithPicker((dialog, _, vm, root) =>
         {
+            Assert.IsFalse(dialog.LocalDirectoryLabel.IsEnabled);
+            Assert.IsFalse(dialog.LocalDirectoryLabel.IsHitTestVisible);
+            Assert.AreEqual(root, dialog.LocalDirectoryText.Text);
+            Click(dialog, dialog.LocalDirectoryLabel.TranslatePoint(new(5, 5), dialog));
             Press(dialog, Key.L, PhysicalKey.L, RawInputModifiers.Control);
             Pump(dialog);
-
-            TextBox box = PathBox(dialog);
-            Assert.IsTrue(vm.IsPathEditing);
-            Assert.IsTrue(box.IsVisible);
-            Assert.IsTrue(box.IsFocused, "切出来的输入框要直接能打字。");
-
-            dialog.KeyTextInput("fx");
-            Pump(dialog);
-
-            Assert.AreEqual("fx", vm.PathEditText, "预填的路径是全选的,敲字即整条替换。");
-            Assert.IsEmpty(vm.SelectedEntries, "在路径框里打的字不是键入定位。");
-        });
-    }
-
-    [TestMethod]
-    public void EnteringAFolderPath_NavigatesThere_WithoutSubmittingTheDialog()
-    {
-        RunWithPicker((dialog, _, vm, tempRoot) =>
-        {
-            bool closed = false;
-            dialog.Closed += (_, _) => closed = true;
-
-            // 先选着一项,让「上传」按钮可按:回车要是漏到默认按钮上,窗口就会带着它关掉。
-            vm.SelectedEntries.Add(vm.Entries.Single(entry => entry.Name == "a000.txt"));
-            Press(dialog, Key.L, PhysicalKey.L, RawInputModifiers.Control);
-            Pump(dialog);
-            dialog.KeyTextInput(Path.Combine(tempRoot, "sub"));
-            Press(dialog, Key.Enter, PhysicalKey.Enter, RawInputModifiers.None);
-            PumpWhile(dialog, () => vm.IsPathEditing);
-
-            Assert.AreEqual(Path.Combine(tempRoot, "sub"), vm.CurrentPath);
             Assert.IsFalse(vm.IsPathEditing);
-            Assert.IsFalse(closed, "路径框里的回车只管跳转,不能顺带把选择器提交掉。");
-            Assert.IsTrue(dialog.FileList.IsKeyboardFocusWithin, "跳转后焦点回到列表,接着就能按方向键。");
-            Assert.IsEmpty(vm.SelectedEntries, "把焦点给行不等于选中它。");
-        });
-    }
-
-    [TestMethod]
-    public void EnteringAFilePath_OpensItsFolder_AndSelectsAndRevealsTheFile()
-    {
-        RunWithPicker((dialog, list, vm, tempRoot) =>
-        {
-            PumpUntil(vm.NavigateToAsync(Path.Combine(tempRoot, "sub")));
+            Assert.AreEqual(root, vm.CurrentPath);
+            Assert.IsNull(dialog.FindControl<TextBox>("PathEditBox"));
+            string sub = Path.Combine(root, "sub");
+            PumpUntil(vm.NavigateToAsync(sub));
             Pump(dialog);
-
-            Press(dialog, Key.L, PhysicalKey.L, RawInputModifiers.Control);
-            Pump(dialog);
-            // 资源管理器「复制为路径」拷出来的带引号。
-            dialog.KeyTextInput($"\"{Path.Combine(tempRoot, "fxyc.txt")}\"");
-            Press(dialog, Key.Enter, PhysicalKey.Enter, RawInputModifiers.None);
-            PumpWhile(dialog, () => vm.IsPathEditing || FocusedEntry(dialog) is null);
-
-            Assert.AreEqual(tempRoot, vm.CurrentPath);
-            Assert.AreSequenceEqual(["fxyc.txt"], SelectedNames(vm));
-            Assert.IsTrue(IsInViewport(list, vm.SelectedEntries.Single()), "选中的文件在列表很靠下,要滚进视口。");
-            Assert.AreEqual("fxyc.txt", FocusedEntry(dialog)?.Name);
-
-            // 路径定位只改变高亮。没有勾选时再按回车也不能上传。
-            bool closed = false;
-            dialog.Closed += (_, _) => closed = true;
-            Press(dialog, Key.Enter, PhysicalKey.Enter, RawInputModifiers.None);
-            Assert.IsFalse(closed);
-            dialog.Picker.SetChecked(vm.SelectedEntries.Single(), true);
-            dialog.KeyPress(Key.Enter, RawInputModifiers.None, PhysicalKey.Enter, null);
-            Dispatcher.UIThread.RunJobs();
-            Assert.IsTrue(closed, "勾选文件后按回车确认上传。");
-        });
-    }
-
-    [TestMethod]
-    public void EscInThePathBox_OnlyClosesTheBox_NotTheDialog()
-    {
-        RunWithPicker((dialog, _, vm, tempRoot) =>
-        {
-            bool closed = false;
-            dialog.Closed += (_, _) => closed = true;
-
-            Press(dialog, Key.L, PhysicalKey.L, RawInputModifiers.Control);
-            Pump(dialog);
-            dialog.KeyTextInput("somewhere-else");
-            Press(dialog, Key.Escape, PhysicalKey.Escape, RawInputModifiers.None);
-            Pump(dialog);
-
-            Assert.IsFalse(vm.IsPathEditing);
-            Assert.AreEqual(tempRoot, vm.CurrentPath, "Esc 是放弃,不跳转。");
-            Assert.IsFalse(closed, "路径框里的 Esc 只收起输入框;再按一次才关选择器。");
-
-            // 只按下不抬起:这一下就把窗口关了,再往已关闭的窗口送抬起会抛 ObjectDisposedException。
+            Assert.AreEqual(sub, dialog.LocalDirectoryText.Text);
             dialog.KeyPress(Key.Escape, RawInputModifiers.None, PhysicalKey.Escape, null);
             Dispatcher.UIThread.RunJobs();
-            Assert.IsTrue(closed);
-        });
-    }
-
-    [TestMethod]
-    public void ClickingTheBlankAfterTheBreadcrumbs_OpensThePathBox_ButClickingACrumbDoesNot()
-    {
-        RunWithPicker((dialog, _, vm, tempRoot) =>
-        {
-            // 退到盘根:临时目录的面包屑很长,会把整条路径栏占满,没有空白可点。
-            PumpUntil(vm.NavigateToAsync(Path.GetPathRoot(tempRoot)!));
-            Pump(dialog);
-            Border area = dialog.GetVisualDescendants().OfType<Border>().Single(b => b.Name == "PathCrumbArea");
-            Button rootCrumb = area.GetVisualDescendants().OfType<Button>()
-                .First(button => Equals(button.Content, vm.RootBreadcrumbLabel));
-
-            Click(dialog, rootCrumb.TranslatePoint(new(rootCrumb.Bounds.Width / 2, rootCrumb.Bounds.Height / 2), dialog));
-            Assert.IsFalse(vm.IsPathEditing, "面包屑按钮是导航,不该顺带切成输入框。");
-
-            Click(dialog, area.TranslatePoint(new(area.Bounds.Width - 4, area.Bounds.Height / 2), dialog));
-            Assert.IsTrue(vm.IsPathEditing, "点面包屑后面的空白应切成输入框。");
-            Assert.IsTrue(PathBox(dialog).IsFocused);
+            Assert.IsFalse(dialog.IsVisible);
         });
     }
 
@@ -252,9 +151,6 @@ public sealed class LocalPathPickerKeyboardUiTests
 
     private static string[] SelectedNames(LocalFilePaneViewModel vm) =>
         [.. vm.SelectedEntries.Select(entry => entry.Name)];
-
-    private static TextBox PathBox(Window dialog) =>
-        dialog.GetVisualDescendants().OfType<TextBox>().Single(box => box.Name == "PathEditBox");
 
     private static LocalFileEntry? FocusedEntry(Window dialog) =>
         (dialog.FocusManager?.GetFocusedElement() as Visual)

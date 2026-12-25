@@ -10067,7 +10067,19 @@ Windows は exe のフルパスまたはコマンド名(例: notepad)、Linux �
   <data name="Sftp_UploadMappingLocal" xml:space="preserve"><value>ローカルフォルダー</value></data>
   <data name="Sftp_UploadMappingTipRemote" xml:space="preserve"><value>リモートディレクトリ: </value></data>
   <data name="Sftp_UploadMappingTipLocal" xml:space="preserve"><value>ローカルディレクトリ: </value></data>
-  <data name="Sftp_UploadMappingDirectoryName" xml:space="preserve"><value>ディレクトリ名: </value></data>
+  <data name="Sftp_UploadRemoteName" xml:space="preserve"><value>リモート: </value></data>
+  <data name="Sftp_UploadLocalName" xml:space="preserve"><value>ローカル: </value></data>
+  <data name="Sftp_UploadAddChild" xml:space="preserve"><value>子項目を追加</value></data>
+  <data name="Sftp_UploadRecheck" xml:space="preserve"><value>再チェック</value></data>
+  <data name="Sftp_UploadChecking" xml:space="preserve"><value>リモートディレクトリを確認中…</value></data>
+  <data name="Sftp_UploadMissing" xml:space="preserve"><value>リモートディレクトリが存在しません。</value></data>
+  <data name="Sftp_UploadNotDirectory" xml:space="preserve"><value>リモートパスはディレクトリではありません。</value></data>
+  <data name="Sftp_UploadCheckFailed" xml:space="preserve"><value>リモートディレクトリを確認できません。{0}</value></data>
+  <data name="Sftp_UploadRebind" xml:space="preserve"><value>関連付け</value></data>
+  <data name="Sftp_UploadRebindPrompt" xml:space="preserve"><value>マッピングを更新しますか？&#10;&#10;リモートディレクトリ: {0}&#10;元のローカルディレクトリ: {1}&#10;新しいローカルディレクトリ: {2}</value></data>
+  <data name="Sftp_UploadRebindDuplicate" xml:space="preserve"><value>同じマッピングがあるため、元の設定を保持しました。</value></data>
+  <data name="Sftp_UploadRebindStale" xml:space="preserve"><value>マッピングが変更または削除されました。アップロード画面を開き直してください。</value></data>
+  <data name="Sftp_UploadRebindFailed" xml:space="preserve"><value>保存に失敗したため元の設定を保持しました。再試行してください。</value></data>
   <data name="Sftp_UploadMappingPath" xml:space="preserve"><value>フォルダーのパス</value></data>
   <data name="Sftp_UploadMappingOpen" xml:space="preserve"><value>フォルダーを開く</value></data>
   <data name="Sftp_UploadMappingChoose" xml:space="preserve"><value>選択</value></data>
