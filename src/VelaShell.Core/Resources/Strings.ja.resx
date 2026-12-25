@@ -2743,16 +2743,16 @@
     <value>リモートペインで上の階層へ</value>
   </data>
   <data name="Sftp_BackLocalPane" xml:space="preserve">
-    <value>ローカルペインで戻る (Alt+←)</value>
+    <value>ローカルペインで戻る (Alt+← / XButton1)</value>
   </data>
   <data name="Sftp_ForwardLocalPane" xml:space="preserve">
-    <value>ローカルペインで進む (Alt+→)</value>
+    <value>ローカルペインで進む (Alt+→ / XButton2)</value>
   </data>
   <data name="Sftp_BackRemotePane" xml:space="preserve">
-    <value>リモートペインで戻る (Alt+←)</value>
+    <value>リモートペインで戻る (Alt+← / XButton1)</value>
   </data>
   <data name="Sftp_ForwardRemotePane" xml:space="preserve">
-    <value>リモートペインで進む (Alt+→)</value>
+    <value>リモートペインで進む (Alt+→ / XButton2)</value>
   </data>
   <data name="RemoteForward" xml:space="preserve">
     <value>リモート転送</value>
@@ -7011,6 +7011,7 @@ Windows は exe のフルパスまたはコマンド名(例: notepad)、Linux �
   <data name="Sc_NoteSuggestOpen" xml:space="preserve"><value>候補ポップアップ表示中のみ</value></data>
   <data name="Sc_NotePasswordFillOpen" xml:space="preserve"><value>共有パスワード一覧の表示中のみ</value></data>
   <data name="Sc_NoteListFocused" xml:space="preserve"><value>一覧にフォーカスがある場合のみ</value></data>
+  <data name="Sc_NoteFilePanePointer" xml:space="preserve"><value>マウスのサイドボタンでポインターの下のペインを操作（フォーカス不要）</value></data>
   <data name="Sc_NoteFilePaneFocused" xml:space="preserve">
     <value>そのペインにフォーカスがある場合のみ(入力欄を除く)</value>
   </data>

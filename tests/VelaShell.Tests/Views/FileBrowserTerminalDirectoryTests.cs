@@ -226,10 +226,17 @@ public sealed class FileBrowserTerminalDirectoryTests
             var toolbar = (StackPanel)button.Parent!;
             int index = toolbar.Children.IndexOf(button);
             Assert.AreSame(scenario.Pane.CopyCurrentPathCommand, ((Button)toolbar.Children[index - 1]).Command);
+            Button back = view.FindControl<Button>("RemoteBackButton")!;
+            Button forward = view.FindControl<Button>("RemoteForwardButton")!;
             CheckBox sudo = view.FindControl<CheckBox>("RunWithSudoCheckBox")!;
             Button run = view.FindControl<Button>("RunSelectedFileButton")!;
-            Assert.AreSame(sudo, toolbar.Children[index + 1]);
-            Assert.AreSame(run, toolbar.Children[index + 2]);
+            Assert.AreSame(back, toolbar.Children[index + 1]);
+            Assert.AreSame(forward, toolbar.Children[index + 2]);
+            Assert.AreSame(sudo, toolbar.Children[index + 3]);
+            Assert.AreSame(run, toolbar.Children[index + 4]);
+            Assert.AreSame(scenario.Pane.GoBackCommand, back.Command);
+            Assert.AreSame(scenario.Pane.GoForwardCommand, forward.Command);
+            AssertArrows();
             Assert.IsFalse(sudo.IsEffectivelyVisible || run.IsEffectivelyVisible);
             Assert.AreEqual(24, button.Bounds.Width);
             Assert.AreEqual(24, button.Bounds.Height);
@@ -267,13 +274,16 @@ public sealed class FileBrowserTerminalDirectoryTests
             Assert.AreEqual("sudo './program'\r", Sent(scenario));
             Assert.IsTrue(scenario.Pane.RunWithSudo, "运行后仍选中同一文件。");
 
-            scenario.Pane.CurrentPath = "/srv/projects/application/releases/testing/packages/current/startup/bin";
+            const string longPath = "/srv/projects/application/releases/testing/packages/current/startup/bin";
+            scenario.Pane.CurrentPath = longPath;
             window.Width = 850;
             Dispatcher.UIThread.RunJobs(); window.UpdateLayout();
             double right = run.TranslatePoint(new Point(24, 0), window)!.Value.X;
             Assert.IsTrue(right <= upload.TranslatePoint(default, window)!.Value.X && right > 24);
             Assert.IsTrue(upload.TranslatePoint(default, window)!.Value.X < window.Bounds.Width);
-            if (scale == 1) CaptureToolbar(window, $"file-browser-long-{themeId}");
+            AssertArrows();
+            Assert.IsTrue(forward.Bounds.Right <= sudo.Bounds.X);
+            CaptureToolbar(window, $"file-browser-long-{themeId}-{scale:0.0}");
             Click(window, (ListBoxItem)list.ContainerFromItem(notes)!);
             Assert.IsFalse(run.IsEffectivelyVisible || sudo.IsEffectivelyVisible);
             Assert.AreEqual(true, sudo.IsChecked);
@@ -284,6 +294,8 @@ public sealed class FileBrowserTerminalDirectoryTests
             Dispatcher.UIThread.RunJobs(); window.UpdateLayout();
             Assert.IsTrue(run.IsEffectivelyVisible);
             Assert.IsFalse(sudo.IsEffectivelyVisible);
+            AssertArrows();
+            Assert.IsTrue(forward.Bounds.Right <= run.Bounds.X);
             Assert.AreEqual(false, sudo.IsChecked);
             if (scale == 1)
             {
@@ -306,9 +318,40 @@ public sealed class FileBrowserTerminalDirectoryTests
             Click(window, button);
             Assert.AreEqual("cd '/srv/app'\r", Sent(scenario));
 
+            // 在长路径下实际命中两个箭头，检查被裁剪的面包屑没有挡住它们。
+            window.Width = 850;
+            await scenario.Pane.NavigateToAsync("/previous");
+            await scenario.Pane.NavigateToAsync(longPath);
+            await scenario.Pane.NavigateToAsync("/next");
+            var at = list.TranslatePoint(new Point(50, 80), window)!.Value;
+            window.MouseDown(at, MouseButton.XButton1);
+            window.MouseUp(at, MouseButton.XButton1);
+            Dispatcher.UIThread.RunJobs(); window.UpdateLayout();
+            Assert.AreEqual(longPath, scenario.Pane.CurrentPath);
+            Assert.IsTrue(back.IsEffectivelyEnabled && forward.IsEffectivelyEnabled);
+            AssertArrows();
+            CaptureToolbar(window, $"file-browser-history-{themeId}-{scale:0.0}");
+            Click(window, forward);
+            Assert.AreEqual("/next", scenario.Pane.CurrentPath);
+            Click(window, back);
+            Assert.AreEqual(longPath, scenario.Pane.CurrentPath);
+
             scenario.Pane.Detach();
-            Dispatcher.UIThread.RunJobs();
+            Dispatcher.UIThread.RunJobs(); window.UpdateLayout();
             Assert.IsFalse(button.IsVisible, "未关联终端的文件面板隐藏按钮。");
+
+            void AssertArrows()
+            {
+                Assert.IsTrue(button.Bounds.Right <= back.Bounds.X && back.Bounds.Right <= forward.Bounds.X);
+                foreach (var arrow in new[] { back, forward })
+                {
+                    Assert.IsTrue(arrow.IsEffectivelyVisible);
+                    Assert.AreEqual(new Size(24, 24), arrow.Bounds.Size);
+                    var origin = arrow.TranslatePoint(default, window)!.Value;
+                    Assert.IsTrue(origin.X >= 0 && origin.X + 24 <= window.Bounds.Width);
+                    Assert.IsTrue(arrow.Classes.Contains("history-btn"));
+                }
+            }
         }
         finally
         {

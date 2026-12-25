@@ -79,6 +79,7 @@ public partial class LocalFilePaneView : UserControl
         // 登记在本地栏上,焦点在远端栏时由远端栏自己的 Ctrl+L 接。输入框收起后焦点回到列表。
         // F5 / F2 / Delete 同一个处理器(见 FilePaneKeys)。
         AddHandler(KeyDownEvent, OnLocalPaneKeyDownTunnel, RoutingStrategies.Tunnel);
+        FilePaneKeys.AttachMouseNavigation(this, () => _rename.IsEditing);
         PathBar.EditFinished += (_, _) => FileList.FocusSelectedOrFirstRow();
         AttachedToVisualTree += (_, _) => BindRename();
         DetachedFromVisualTree += (_, _) => UnbindRename();

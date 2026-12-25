@@ -156,6 +156,29 @@
                 <pc:LucideIcon Width="13" Height="13" Data="{StaticResource Icon.folder-input}"
                                Foreground="{DynamicResource VelaTextTertiary}" />
               </Button>
+              <!-- 终端联动隐藏时，后退 / 前进紧跟复制路径。 -->
+              <Button x:Name="RemoteBackButton"
+                      Classes="toolbar-btn history-btn" Classes.unavailable="{Binding !CanGoBack}"
+                      Width="24" Height="24" Padding="0"
+                      HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+                      Command="{Binding GoBackCommand}"
+                      ToolTip.Tip="{loc:Localize Sftp_BackRemotePane}"
+                      AutomationProperties.Name="{loc:Localize Sftp_BackRemotePane}">
+                <pc:LucideIcon Width="13" Height="13"
+                               Data="{StaticResource Icon.arrow-left}"
+                               Foreground="{DynamicResource VelaTextTertiary}" />
+              </Button>
+              <Button x:Name="RemoteForwardButton"
+                      Classes="toolbar-btn history-btn" Classes.unavailable="{Binding !CanGoForward}"
+                      Width="24" Height="24" Padding="0"
+                      HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+                      Command="{Binding GoForwardCommand}"
+                      ToolTip.Tip="{loc:Localize Sftp_ForwardRemotePane}"
+                      AutomationProperties.Name="{loc:Localize Sftp_ForwardRemotePane}">
+                <pc:LucideIcon Width="13" Height="13"
+                               Data="{StaticResource Icon.arrow-right}"
+                               Foreground="{DynamicResource VelaTextTertiary}" />
+              </Button>
               <CheckBox x:Name="RunWithSudoCheckBox" Theme="{StaticResource VelaCompactCheckBoxTheme}"
                         Height="24" MinHeight="0" Margin="4,0,0,0" VerticalAlignment="Center"
                         IsVisible="{Binding ShowRunSudo}" IsChecked="{Binding RunWithSudo, Mode=TwoWay}"
@@ -286,30 +309,6 @@
                                Data="{StaticResource Icon.eye-off}"
                                Foreground="{DynamicResource VelaTextTertiary}" />
               </Panel>
-            </Button>
-            <!-- 后退 / 前进(Alt+← / Alt+→):挨着上一级摆,三颗导航钮一组;没有历史可走时淡下去。
-                 提示语与读屏名照上一级、刷新的先例,与本地栏那两颗区分开。 -->
-            <Button x:Name="RemoteBackButton"
-                    Classes="toolbar-btn history-btn" Classes.unavailable="{Binding !CanGoBack}"
-                    Width="24" Height="24" Padding="0"
-                    HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
-                    Command="{Binding GoBackCommand}"
-                    ToolTip.Tip="{loc:Localize Sftp_BackRemotePane}"
-                    AutomationProperties.Name="{loc:Localize Sftp_BackRemotePane}">
-              <pc:LucideIcon Width="13" Height="13"
-                             Data="{StaticResource Icon.arrow-left}"
-                             Foreground="{DynamicResource VelaTextTertiary}" />
-            </Button>
-            <Button x:Name="RemoteForwardButton"
-                    Classes="toolbar-btn history-btn" Classes.unavailable="{Binding !CanGoForward}"
-                    Width="24" Height="24" Padding="0"
-                    HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
-                    Command="{Binding GoForwardCommand}"
-                    ToolTip.Tip="{loc:Localize Sftp_ForwardRemotePane}"
-                    AutomationProperties.Name="{loc:Localize Sftp_ForwardRemotePane}">
-              <pc:LucideIcon Width="13" Height="13"
-                             Data="{StaticResource Icon.arrow-right}"
-                             Foreground="{DynamicResource VelaTextTertiary}" />
             </Button>
             <!-- 上一级:与本地栏一样挨着刷新摆。此前远程栏只能双击「..」行回上级(差距分析 A5)。
                  提示语与读屏名同样要与本地栏那颗区分开。在 / 时命令什么也不做。 -->

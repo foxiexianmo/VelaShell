@@ -318,6 +318,184 @@ public sealed class FilePaneShortcutUiTests
     // ---- 后退 / 前进 ----
 
     [TestMethod]
+    public void SideButtons_ShareHistoryWithKeysAndToolbar_OnlyOnPress()
+    {
+        RunWithRemotePane((window, list, vm, sftp, _) =>
+        {
+            var view = list.FindAncestorOfType<FileBrowserView>()!;
+            var back = Named<Button>(view, "RemoteBackButton");
+            var forward = Named<Button>(view, "RemoteForwardButton");
+            var bar = (StackPanel)back.Parent!;
+            var visible = bar.Children.Where(c => c.IsVisible).ToList();
+            Assert.AreSame(vm.CopyCurrentPathCommand, ((Button)visible[visible.IndexOf(back) - 1]).Command);
+            Assert.AreSame(forward, visible[visible.IndexOf(back) + 1]);
+            SelectAndFocus(window, list, vm.Files.Single(f => f.Name == "b.txt"));
+            sftp.ClearReceivedCalls();
+            SideClick(window, list.ContainerFromIndex(1)!, MouseButton.XButton1);
+            SideClick(window, list, MouseButton.XButton2);
+            Assert.AreEqual("b.txt", vm.SelectedFiles.Single().Name);
+            Assert.IsEmpty(sftp.ReceivedCalls().Where(c => c.GetMethodInfo().Name == nameof(ISftpService.ListDirectoryAsync)));
+
+            PumpUntil(vm.NavigateToAsync("/b"));
+            PumpUntil(vm.NavigateToAsync("/c"));
+            Pump(window);
+            var point = Center(window, list.ContainerFromIndex(1)!);
+            window.MouseDown(point, MouseButton.XButton1);
+            PumpWhile(window, () => vm.CurrentPath != "/b");
+            Assert.AreEqual("/b", vm.CurrentPath);
+            window.MouseUp(point, MouseButton.XButton1);
+            Pump(window);
+            Assert.AreEqual("/b", vm.CurrentPath, "释放时不能再退一步。");
+            FocusRow(window, list, 0);
+            Press(window, Key.Left, RawInputModifiers.Alt);
+            PumpWhile(window, () => vm.CurrentPath != "/home/user");
+            Assert.AreEqual("/home/user", vm.CurrentPath);
+            SideClick(window, Named<Button>(view, "RemoteGoUpButton"), MouseButton.XButton2);
+            PumpWhile(window, () => vm.CurrentPath != "/b");
+            Assert.AreEqual("/b", vm.CurrentPath);
+            Click(window, forward);
+            PumpWhile(window, () => vm.CurrentPath != "/c");
+            Assert.AreEqual("/c", vm.CurrentPath);
+            Click(window, back);
+            PumpWhile(window, () => vm.CurrentPath != "/b");
+            Assert.AreEqual("/b", vm.CurrentPath);
+            FocusRow(window, list, 0);
+            Press(window, Key.Right, RawInputModifiers.Alt);
+            PumpWhile(window, () => vm.CurrentPath != "/c");
+            Assert.AreEqual("/c", vm.CurrentPath);
+        });
+    }
+
+    [TestMethod]
+    [DataRow(false)]
+    [DataRow(true)]
+    public void SideButtons_TargetHoveredPaneInBothFileDocuments(bool dualRemote) => OnUi(() =>
+    {
+        var sftp = Substitute.For<ISftpService>();
+        sftp.GetWorkingDirectoryAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns("/start");
+        sftp.ListDirectoryAsync(Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns(_ => Task.FromResult(new List<RemoteFileInfo>()));
+        static DualSftpEndpoint Endpoint(string name) =>
+            new(new SessionProfile { Name = name }, Guid.NewGuid(), null, static (_, _) => Task.CompletedTask);
+        var left = Endpoint("left");
+        var right = Endpoint("right");
+        var dual = dualRemote ? new DualSftpDocumentViewModel(left, right, sftp, new()) : null;
+        var single = dualRemote ? null : new SftpDocumentViewModel(right.Profile, right.SessionId, right.DisconnectAsync, sftp, new());
+        Control document = dualRemote ? new DualSftpDocumentView { DataContext = dual } : new SftpDocumentView { DataContext = single };
+        var window = new Window { Width = 1500, Height = 420, Content = document };
+        try
+        {
+            PumpUntil(dual?.InitialLoadTask ?? single!.InitialLoadTask);
+            var remote = dual?.RightFiles ?? single!.RemoteFiles;
+            string LeftPath() => dual?.LeftFiles.CurrentPath ?? single!.LocalFiles.CurrentPath;
+            string first = LeftPath();
+            string next = dualRemote ? "/left" : Path.TrimEndingDirectorySeparator(AppContext.BaseDirectory);
+            PumpUntil(dual?.LeftFiles.NavigateToAsync(next) ?? single!.LocalFiles.NavigateToAsync(next));
+            PumpUntil(remote.NavigateToAsync("/right"));
+            window.Show();
+            Pump(window);
+            var lists = document.GetVisualDescendants().OfType<ListBox>().Where(l => l.Name == "FileList")
+                .OrderBy(l => Center(window, l).X).ToArray();
+            Assert.AreEqual(2, lists.Length);
+            FocusRow(window, lists[1], 0);
+            SideClick(window, lists[0], MouseButton.XButton1);
+            PumpWhile(window, () => LeftPath() != first);
+            Assert.AreEqual(first, LeftPath());
+            Assert.AreEqual("/right", remote.CurrentPath);
+
+            FocusRow(window, lists[0], 0);
+            SideClick(window, lists[1], MouseButton.XButton1);
+            PumpWhile(window, () => remote.CurrentPath != "/start");
+            Assert.AreEqual("/start", remote.CurrentPath);
+            Assert.AreEqual(first, LeftPath());
+            SideClick(window, lists[0], MouseButton.XButton2);
+            PumpWhile(window, () => LeftPath() != next);
+            Assert.AreEqual(next, LeftPath());
+            Assert.AreEqual("/start", remote.CurrentPath);
+            SideClick(window, lists[1], MouseButton.XButton2);
+            PumpWhile(window, () => remote.CurrentPath != "/right");
+            Assert.AreEqual("/right", remote.CurrentPath);
+        }
+        finally
+        {
+            window.Close();
+            PumpUntil(dual?.CloseAsync() ?? single!.CloseAsync());
+        }
+    });
+
+    [TestMethod]
+    public void SideButtons_KeepEditsAndIgnoreOutsideThePane()
+    {
+        RunWithRemotePane((window, list, vm, _, _) =>
+        {
+            PumpUntil(vm.NavigateToAsync("/sub"));
+            Pump(window);
+            SelectAndFocus(window, list, vm.Files.Single(f => f.Name == "b.txt"));
+            Press(window, Key.F2);
+            var editor = list.GetVisualDescendants().OfType<VelaShell.Controls.InlineFileNameEditor>().Single(c => c.IsEditing);
+            editor.Input.Text = "draft";
+            SideClick(window, list, MouseButton.XButton1);
+            Assert.AreEqual("/sub", vm.CurrentPath);
+            Assert.IsTrue(editor.IsEditing && editor.Input.IsFocused);
+            Assert.AreEqual("draft", editor.Input.Text);
+            Press(window, Key.Escape);
+            var view = list.FindAncestorOfType<FileBrowserView>()!;
+            var other = new Button { Height = 32 };
+            window.Content = null;
+            DockPanel.SetDock(other, Avalonia.Controls.Dock.Top);
+            window.Content = new DockPanel { Children = { other, view } };
+            Pump(window);
+            FocusRow(window, list, 0);
+            bool reached = false;
+            other.PointerPressed += (_, args) => reached = !args.Handled;
+            SideClick(window, other, MouseButton.XButton1);
+            Assert.IsTrue(reached);
+            Assert.AreEqual("/sub", vm.CurrentPath);
+        });
+    }
+
+    [TestMethod]
+    public void SideButtons_IgnoreRepeatedPressWhileLoading_KeepFailedStepAndUseCurrentConnection()
+    {
+        RunWithRemotePane((window, list, vm, sftp, session) =>
+        {
+            PumpUntil(vm.NavigateToAsync("/sub"));
+            var pending = new TaskCompletionSource<List<RemoteFileInfo>>(TaskCreationOptions.RunContinuationsAsynchronously);
+            sftp.ListDirectoryAsync(session, "/home/user", Arg.Any<CancellationToken>()).Returns(pending.Task);
+            sftp.ClearReceivedCalls();
+            SideClick(window, list, MouseButton.XButton1);
+            Assert.IsTrue(vm.IsDirectoryLoading);
+            SideClick(window, list, MouseButton.XButton1);
+            SideClick(window, list, MouseButton.XButton2);
+            _ = sftp.Received(1).ListDirectoryAsync(session, "/home/user", Arg.Any<CancellationToken>());
+            pending.SetException(new IOException("No such file"));
+            PumpWhile(window, () => vm.IsDirectoryLoading);
+            Assert.AreEqual("/sub", vm.CurrentPath);
+            Assert.IsTrue(vm.CanGoBack && !vm.CanGoForward);
+            Assert.IsNotNull(vm.ErrorMessage);
+
+            var view = list.FindAncestorOfType<FileBrowserView>()!;
+            var otherId = Guid.NewGuid();
+            sftp.ListDirectoryAsync(otherId, Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(new List<RemoteFileInfo>());
+            var other = new FileBrowserViewModel(sftp, otherId) { IsVisible = true, TransferOptions = new() };
+            PumpUntil(other.NavigateToAsync("/one"));
+            PumpUntil(other.NavigateToAsync("/two"));
+            view.DataContext = other;
+            Pump(window);
+            SideClick(window, list, MouseButton.XButton1);
+            PumpWhile(window, () => other.CurrentPath != "/one");
+            Assert.AreEqual("/one", other.CurrentPath);
+            Assert.AreEqual("/sub", vm.CurrentPath);
+            view.DataContext = vm;
+            Pump(window);
+            sftp.ListDirectoryAsync(session, "/home/user", Arg.Any<CancellationToken>()).Returns(new List<RemoteFileInfo>());
+            SideClick(window, list, MouseButton.XButton1);
+            PumpWhile(window, () => vm.CurrentPath != "/home/user");
+            Assert.AreEqual("/home/user", vm.CurrentPath);
+        });
+    }
+
+    [TestMethod]
     public void RemotePane_AltLeftAndAltRight_WalkTheHistory_AndTheButtonsFollow()
     {
         RunWithRemotePane((window, list, vm, _, _) =>
@@ -356,6 +534,9 @@ public sealed class FilePaneShortcutUiTests
 
             Press(window, Key.Left, RawInputModifiers.Alt);
             Assert.AreEqual(Path.Combine(root, "sub"), vm.CurrentPath, "焦点在输入框里时 Alt+← 归输入框。");
+            SideClick(window, list, MouseButton.XButton1);
+            Assert.IsTrue(vm.IsPathEditing);
+            Assert.AreEqual(Path.Combine(root, "sub"), vm.CurrentPath);
 
             Press(window, Key.Escape);
             PumpWhile(window, () => FocusedItem(window) is null);
@@ -403,9 +584,21 @@ public sealed class FilePaneShortcutUiTests
     private static object? FocusedItem(Window window) =>
         (window.FocusManager?.GetFocusedElement() as Visual)?.FindAncestorOfType<ListBoxItem>(includeSelf: true)?.DataContext;
 
+    private static Point Center(Window window, Control target) =>
+        target.TranslatePoint(new Point(target.Bounds.Width / 2, target.Bounds.Height / 2), window)!.Value;
+
+    private static void SideClick(Window window, Control target, MouseButton side)
+    {
+        Point center = Center(window, target);
+        window.MouseMove(center);
+        window.MouseDown(center, side);
+        window.MouseUp(center, side);
+        Pump(window);
+    }
+
     private static void Click(Window window, Control target)
     {
-        Point center = target.TranslatePoint(new Point(target.Bounds.Width / 2, target.Bounds.Height / 2), window)!.Value;
+        Point center = Center(window, target);
         window.MouseDown(center, MouseButton.Left);
         window.MouseUp(center, MouseButton.Left);
         Pump(window);

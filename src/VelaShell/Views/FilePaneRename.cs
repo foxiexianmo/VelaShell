@@ -22,6 +22,8 @@ internal sealed class FilePaneRename<TEntry> where TEntry : class
     private IDisposable? _pending;
     private int _generation;
 
+    internal bool IsEditing => _active is { IsEditing: true };
+
     internal FilePaneRename(Control host, ListBox list, Func<TEntry, bool> canRename,
         Func<TEntry, string, CancellationToken, Task<bool>> commit)
     {

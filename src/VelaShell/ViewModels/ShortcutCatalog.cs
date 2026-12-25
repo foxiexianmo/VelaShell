@@ -360,6 +360,8 @@ public static class ShortcutCatalog
                     // 焦点在文件栏里时,主窗口的 Alt+方向移焦把左右两个方向让给这两条(Views/FilePaneKeys)。
                     Item("Sc_NavigateBack", [Alt, "←"], "Sc_NoteFilePaneFocused"),
                     Item("Sc_NavigateForward", [Alt, "→"], "Sc_NoteFilePaneFocused"),
+                    Item("Sc_NavigateBack", ["XButton1"], "Sc_NoteFilePanePointer"),
+                    Item("Sc_NavigateForward", ["XButton2"], "Sc_NoteFilePanePointer"),
                 ]
             ),
             Group("Sc_GroupFileOperations",

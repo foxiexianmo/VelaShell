@@ -911,16 +911,16 @@
     <value>Go up (remote pane)</value>
   </data>
   <data name="Sftp_BackLocalPane" xml:space="preserve">
-    <value>Back (local pane, Alt+←)</value>
+    <value>Back (local pane, Alt+← / XButton1)</value>
   </data>
   <data name="Sftp_ForwardLocalPane" xml:space="preserve">
-    <value>Forward (local pane, Alt+→)</value>
+    <value>Forward (local pane, Alt+→ / XButton2)</value>
   </data>
   <data name="Sftp_BackRemotePane" xml:space="preserve">
-    <value>Back (remote pane, Alt+←)</value>
+    <value>Back (remote pane, Alt+← / XButton1)</value>
   </data>
   <data name="Sftp_ForwardRemotePane" xml:space="preserve">
-    <value>Forward (remote pane, Alt+→)</value>
+    <value>Forward (remote pane, Alt+→ / XButton2)</value>
   </data>
   <data name="Sftp_SyncDirectoryToTerminal" xml:space="preserve">
     <value>Change terminal to current directory</value>
@@ -7017,6 +7017,7 @@ A routine key rotation and a hijacked publishing identity look exactly the same 
   <data name="Sc_NoteSuggestOpen" xml:space="preserve"><value>Only while the suggestion popup is open</value></data>
   <data name="Sc_NotePasswordFillOpen" xml:space="preserve"><value>Only while the shared password list is open</value></data>
   <data name="Sc_NoteListFocused" xml:space="preserve"><value>Only while the list has focus</value></data>
+  <data name="Sc_NoteFilePanePointer" xml:space="preserve"><value>Mouse side button over the pane, even without focus</value></data>
   <data name="Sc_NoteFilePaneFocused" xml:space="preserve">
     <value>Only while focus is in that file pane, outside its text boxes</value>
   </data>

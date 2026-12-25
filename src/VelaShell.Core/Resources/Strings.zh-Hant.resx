@@ -964,16 +964,16 @@
     <value>遠端欄上一層</value>
   </data>
   <data name="Sftp_BackLocalPane" xml:space="preserve">
-    <value>本機欄返回 (Alt+←)</value>
+    <value>本機欄返回 (Alt+← / XButton1)</value>
   </data>
   <data name="Sftp_ForwardLocalPane" xml:space="preserve">
-    <value>本機欄前進 (Alt+→)</value>
+    <value>本機欄前進 (Alt+→ / XButton2)</value>
   </data>
   <data name="Sftp_BackRemotePane" xml:space="preserve">
-    <value>遠端欄返回 (Alt+←)</value>
+    <value>遠端欄返回 (Alt+← / XButton1)</value>
   </data>
   <data name="Sftp_ForwardRemotePane" xml:space="preserve">
-    <value>遠端欄前進 (Alt+→)</value>
+    <value>遠端欄前進 (Alt+→ / XButton2)</value>
   </data>
   <data name="Sftp_SyncDirectoryToTerminal" xml:space="preserve">
     <value>終端進入目前目錄</value>
@@ -7469,6 +7469,7 @@ Windows 填 exe 完整路徑或命令名稱(如 notepad);Linux 填命令名稱(�
   <data name="Sc_NoteListFocused" xml:space="preserve">
     <value>僅在清單取得焦點時</value>
   </data>
+  <data name="Sc_NoteFilePanePointer" xml:space="preserve"><value>滑鼠側鍵作用於游標所在的檔案欄，無需先點選</value></data>
   <data name="Sc_NoteFilePaneFocused" xml:space="preserve">
     <value>焦點在這一欄時(輸入框除外)</value>
   </data>

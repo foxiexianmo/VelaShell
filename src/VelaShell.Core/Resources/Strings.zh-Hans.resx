@@ -964,16 +964,16 @@
     <value>远程栏上一级</value>
   </data>
   <data name="Sftp_BackLocalPane" xml:space="preserve">
-    <value>本地栏后退 (Alt+←)</value>
+    <value>本地栏后退 (Alt+← / XButton1)</value>
   </data>
   <data name="Sftp_ForwardLocalPane" xml:space="preserve">
-    <value>本地栏前进 (Alt+→)</value>
+    <value>本地栏前进 (Alt+→ / XButton2)</value>
   </data>
   <data name="Sftp_BackRemotePane" xml:space="preserve">
-    <value>远程栏后退 (Alt+←)</value>
+    <value>远程栏后退 (Alt+← / XButton1)</value>
   </data>
   <data name="Sftp_ForwardRemotePane" xml:space="preserve">
-    <value>远程栏前进 (Alt+→)</value>
+    <value>远程栏前进 (Alt+→ / XButton2)</value>
   </data>
   <data name="Sftp_SyncDirectoryToTerminal" xml:space="preserve">
     <value>终端进入当前目录</value>
@@ -7469,6 +7469,7 @@ Windows 填 exe 完整路径或命令名(如 notepad);Linux 填命令名(如 ged
   <data name="Sc_NoteListFocused" xml:space="preserve">
     <value>仅在列表获得焦点时</value>
   </data>
+  <data name="Sc_NoteFilePanePointer" xml:space="preserve"><value>鼠标侧键作用于指针所在的文件栏，无需先点击</value></data>
   <data name="Sc_NoteFilePaneFocused" xml:space="preserve">
     <value>焦点在这一栏里时(输入框除外)</value>
   </data>

@@ -187,6 +187,7 @@ public partial class FileBrowserView : UserControl
         // Ctrl+L 切到手动输入路径(浏览器/文件管理器的通用手势)。走隧道,免得先被
         // 文件列表的键盘导航吃掉。F5 / F2 / Delete 同一个处理器(见 FilePaneKeys)。
         AddHandler(KeyDownEvent, OnFileBrowserKeyDown, RoutingStrategies.Tunnel);
+        FilePaneKeys.AttachMouseNavigation(this, () => _rename.IsEditing);
         DetachedFromVisualTree += (_, _) =>
         {
             if (!_nativeDragRunning) { _dragPreparation?.Cancel(); }
