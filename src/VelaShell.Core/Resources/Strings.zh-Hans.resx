@@ -10965,16 +10965,49 @@ Windows 填 exe 完整路径或命令名(如 notepad);Linux 填命令名(如 ged
     <value>复位默认布局</value>
   </data>
   <data name="Workbench_Words" xml:space="preserve">
-    <value>单词着色器</value>
+    <value>文本着色器</value>
+  </data>
+  <data name="TextColor_Text" xml:space="preserve">
+    <value>文本</value>
+  </data>
+  <data name="TextColor_Regex" xml:space="preserve">
+    <value>正则表达式</value>
+  </data>
+  <data name="TextColor_Add" xml:space="preserve">
+    <value>添加</value>
+  </data>
+  <data name="TextColor_Edit" xml:space="preserve">
+    <value>修改</value>
+  </data>
+  <data name="TextColor_Apply" xml:space="preserve">
+    <value>应用</value>
+  </data>
+  <data name="TextColor_Profile" xml:space="preserve">
+    <value>终端连接</value>
+  </data>
+  <data name="TextColor_InvalidText" xml:space="preserve">
+    <value>请输入一行非空文本。</value>
+  </data>
+  <data name="TextColor_Changed" xml:space="preserve">
+    <value>连接或规则已变更，请重新打开着色窗口。</value>
+  </data>
+  <data name="TextColor_Duplicate" xml:space="preserve">
+    <value>该连接已存在相同文本的着色规则。</value>
+  </data>
+  <data name="TextColor_DeleteAll" xml:space="preserve">
+    <value>删除「{0}」的全部 {1} 条高亮规则？将保留终端连接。</value>
+  </data>
+  <data name="TextColor_ClearLast" xml:space="preserve">
+    <value>应用后将移除此条着色规则。</value>
   </data>
   <data name="Workbench_EmptyColors" xml:space="preserve">
-    <value>这个连接还没有着色记录</value>
+    <value>右键单击此处添加文本着色规则。</value>
   </data>
   <data name="Workbench_EmptyConnections" xml:space="preserve">
     <value>没有已保存的终端连接</value>
   </data>
   <data name="Workbench_ColorError" xml:space="preserve">
-    <value>无法读取或保存着色记录。</value>
+    <value>无法读取或保存文本着色规则。</value>
   </data>
   <data name="Workbench_Float" xml:space="preserve">
     <value>浮动</value>
@@ -10983,10 +11016,10 @@ Windows 填 exe 完整路径或命令名(如 notepad);Linux 填命令名(如 ged
     <value>为选中的终端文本着色</value>
   </data>
   <data name="Workbench_ConnectionColors" xml:space="preserve">
-    <value>单词着色 · 当前连接</value>
+    <value>文本着色 · 当前连接</value>
   </data>
   <data name="Workbench_TemporaryColors" xml:space="preserve">
-    <value>单词着色 · 仅当前标签</value>
+    <value>文本着色 · 仅当前标签</value>
   </data>
   <data name="Workbench_SelectOneLine" xml:space="preserve">
     <value>请选中同一行内的文字进行着色。</value>

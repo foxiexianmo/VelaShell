@@ -96,6 +96,15 @@ public sealed class SelectionWordColorTests
                 root.MouseDown(point, MouseButton.Left);
                 root.MouseUp(point, MouseButton.Left);
                 Dispatcher.UIThread.RunJobs();
+                Assert.IsTrue(view.SelectionColors.IsOpen);
+                var editor = (TextColorEditor)content;
+                Assert.AreEqual("a.b[1]", editor.PatternInput.Text);
+                var apply = editor.ApplyButton;
+                var center = apply.TranslatePoint(new Point(apply.Bounds.Width / 2, apply.Bounds.Height / 2), root)!.Value;
+                root.MouseMove(center);
+                root.MouseDown(center, MouseButton.Left);
+                root.MouseUp(center, MouseButton.Left);
+                Dispatcher.UIThread.RunJobs();
                 Assert.IsNull(view.SelectionColors);
                 var style = term.OutputRules.Highlights.Single().Style;
                 Assert.AreEqual((sbyte)index, column == 0 ? style.Foreground : style.Background);
@@ -142,7 +151,8 @@ public sealed class SelectionWordColorTests
         saved.Add(new() { Pattern = "ok", Action = OutputRuleActions.Respond, Response = "yes" });
         saved.Add(new() { Pattern = "ok", Foreground = 4 });
         saved.Add(new() { Pattern = "ok", Scope = OutputRuleScopes.Profile, ScopeId = profile.Id, Enabled = false, Foreground = 9 });
-        var result = await colors.ColorSelectionAsync(tab, profile.Id, "ok", true, 3);
+        var draft = await colors.SelectionAsync(tab, "ok");
+        var result = await colors.SaveAsync(draft with { Foreground = 3 });
         Assert.IsNull(result);
         Assert.HasCount(4, saved);
         Assert.AreEqual(3, saved[0].Foreground);
@@ -151,23 +161,26 @@ public sealed class SelectionWordColorTests
         Assert.AreEqual(9, saved[3].Foreground);
         Assert.IsFalse(saved[3].Enabled);
         Assert.HasCount(1, term.OutputRules.Triggers);
+        var existing = await colors.SelectionAsync(tab, "ok");
+        Assert.AreEqual(saved[0].Id, existing.RuleId);
         sessions.GetSessionAsync(profile.Id).Returns((SessionProfile?)null);
-        result = await colors.ColorSelectionAsync(tab, profile.Id, "ok", true, 7);
+        result = await colors.SaveAsync(existing with { Foreground = 7 });
         Assert.IsNotNull(result);
         Assert.AreEqual(3, saved[0].Foreground);
         foreach (var invalid in new[] { " ", "first\nsecond", new string('[', OutputRuleLimits.MaxPatternLength) })
         {
-            result = await colors.ColorSelectionAsync(tab, null, invalid, true, 6);
+            result = await colors.SaveAsync(new(null, null, invalid, 6, null, tab));
             Assert.IsNotNull(result);
         }
-        result = await colors.ColorSelectionAsync(tab, null, "temporary", false, 6);
+        result = await colors.SaveAsync(new(null, null, "temporary", null, 6, tab));
         Assert.IsNull(result);
         Assert.HasCount(1, tab.TemporaryWordColors);
-        result = await colors.ColorSelectionAsync(tab, null, "temporary", false, null);
+        var temporary = await colors.SelectionAsync(tab, "temporary");
+        result = await colors.SaveAsync(temporary with { Background = null });
         Assert.IsNull(result);
         Assert.IsEmpty(tab.TemporaryWordColors);
         while (saved.Count < OutputRuleLimits.MaxRules) saved.Add(new() { Enabled = false });
-        result = await colors.ColorSelectionAsync(tab, null, "limit", false, 6);
+        result = await colors.SaveAsync(new(null, null, "limit", null, 6, tab));
         Assert.IsNotNull(result);
         Assert.IsEmpty(tab.TemporaryWordColors);
         Assert.HasCount(1, term.OutputRules.Triggers);

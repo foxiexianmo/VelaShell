@@ -320,6 +320,7 @@ public sealed class WorkbenchTests
         var sessions = Substitute.For<ISessionRepository>();
         var settings = Substitute.For<ISettingsService>();
         var profile = new SessionProfile { Name = "api-01" };
+        sessions.GetSessionAsync(profile.Id).Returns(profile);
         sessions.GetAllSessionsAsync().Returns(new List<SessionProfile>
         {
             profile, new() { Name = "staging" }, new() { Name = "FTP", ConnectionType = ConnectionType.FTP }
@@ -356,7 +357,7 @@ public sealed class WorkbenchTests
             Assert.AreEqual(8, menu.Items.Count);
             var items = menu.Items.OfType<MenuItem>().SelectMany(i => i.Items.OfType<MenuItem>()).ToList();
             Assert.IsTrue(items.Any(i => Equals(i.Header, "复位默认布局")));
-            Assert.IsTrue(items.Any(i => Equals(i.Header, "单词着色器")));
+            Assert.IsTrue(items.Any(i => Equals(i.Header, "文本着色器")));
             var center = window.GetVisualDescendants().OfType<DockWorkspaceControl>().Single();
             Assert.IsGreaterThan(400, center.Bounds.Width);
             Assert.IsTrue(window.GetVisualDescendants().OfType<SidebarView>().Any());
@@ -366,29 +367,32 @@ public sealed class WorkbenchTests
             window.MouseUp(click, MouseButton.Left);
             Assert.IsTrue(tools.IsSubMenuOpen);
             Pump(window);
-            var words = tools.Items.OfType<MenuItem>().Single(i => Equals(i.Header, "单词着色器"));
+            var words = tools.Items.OfType<MenuItem>().Single(i => Equals(i.Header, "文本着色器"));
             words.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
             tools.IsSubMenuOpen = false;
             Pump(window);
             var widget = window.GetVisualDescendants().OfType<WordColorsView>().Single();
             var connections = widget.GetVisualDescendants().OfType<TreeView>().Single();
-            Assert.AreEqual(2, connections.Items.Count);
+            Assert.AreEqual(1, connections.Items.Count);
             var entry = (TreeViewItem)connections.Items[0]!;
-            Assert.AreEqual("api-01", entry.Header);
+            Assert.AreEqual("api-01", ((TextBlock)entry.Header!).Text);
             Assert.AreEqual(2, entry.Items.Count);
             entry.IsExpanded = true;
             Pump(window);
             Frame(window, $"words-{scale}");
             Assert.IsTrue(window.GetVisualDescendants().OfType<WordColorsView>().Any());
-            var swatches = entry.GetVisualDescendants().OfType<Button>().Where(b => b.Flyout is Flyout).ToList();
+            var swatches = entry.GetVisualDescendants().OfType<Button>().Where(b => b.Classes.Contains("toolbar-btn")).ToList();
             Assert.HasCount(4, swatches);
-            var flyout = (Flyout)swatches[0].Flyout!;
-            flyout.ShowAt(swatches[0]);
+            swatches[0].RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             Pump(window);
-            var picker = ((Control)flyout.Content!).GetVisualDescendants().OfType<ColorView>().Single();
+            var editor = (TextColorEditor)widget.Editor!.Content!;
+            var picker = editor.GetVisualDescendants().OfType<ColorView>().First();
             var choices = picker.GetVisualDescendants().OfType<ListBox>().Single();
             Assert.AreEqual(16, choices.ItemCount);
             choices.SelectedIndex = 5;
+            Pump(window);
+            Assert.AreEqual(9, snapshot.TerminalBehavior.OutputRules[0].Foreground);
+            editor.ApplyButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             Pump(window);
             var rules = snapshot.TerminalBehavior.OutputRules;
             Assert.AreEqual(5, rules[0].Foreground);
@@ -755,6 +759,7 @@ public sealed class WorkbenchTests
         string root = Path.Combine(AppContext.BaseDirectory, "workbench-tests", Guid.NewGuid().ToString("N"));
         var profile = new SessionProfile { Name = "offline" };
         var sessions = Substitute.For<ISessionRepository>();
+        sessions.GetSessionAsync(profile.Id).Returns(profile);
         sessions.GetAllSessionsAsync().Returns(new List<SessionProfile> { profile });
         var rule = new OutputRule
         {
@@ -777,12 +782,11 @@ public sealed class WorkbenchTests
                 var second = new VelaTerminalControl();
                 foreach (var terminal in new[] { first, second })
                     model.Layout.AddDocument(new TerminalDocument(new TerminalTabViewModel(terminal) { Profile = profile }));
-                var changed = await colors.ChangeAsync(profile.Id, rule.Id, true, 13);
-                Assert.IsTrue(changed);
-                changed = await colors.ChangeAsync(profile.Id, rule.Id, false, null);
-                Assert.IsTrue(changed);
-                var rejected = await colors.ChangeAsync(Guid.NewGuid(), rule.Id, true, 12);
-                Assert.IsFalse(rejected);
+                var edit = TextColorDraft.Edit(profile.Id, rule);
+                var error = await colors.SaveAsync(edit with { Foreground = 13, Background = null });
+                Assert.IsNull(error);
+                error = await colors.SaveAsync(edit with { ProfileId = Guid.NewGuid(), Foreground = 12 });
+                Assert.IsNotNull(error);
                 Pump(window);
                 foreach (var terminal in new[] { first, second })
                 {
@@ -790,6 +794,21 @@ public sealed class WorkbenchTests
                     Assert.AreEqual((sbyte)13, style.Foreground);
                     Assert.AreEqual((sbyte)-1, style.Background);
                 }
+
+                var extra = new TextColorDraft(profile.Id, null, "remove.me", 4, 7);
+                error = await colors.SaveAsync(extra);
+                Assert.IsNull(error);
+                Pump(window);
+                Assert.AreEqual(2, first.OutputRules.Highlights.Count);
+                Assert.AreEqual(2, second.OutputRules.Highlights.Count);
+                var groups = await colors.LoadAsync();
+                var profileGroup = groups.Single();
+                var toRemove = profileGroup.Rules.Single(r => r.Id == extra.RuleId);
+                error = await colors.DeleteAsync(profileGroup, toRemove);
+                Assert.IsNull(error);
+                Pump(window);
+                Assert.AreEqual(rule.Id, first.OutputRules.Highlights.Single().Id);
+                Assert.AreEqual(rule.Id, second.OutputRules.Highlights.Single().Id);
 
                 using var workspace = new ToolWorkspace(host, new TextBlock(), new SonnetDbAppDataStore(engine));
                 workspace.Register("words", () => "Words", () => new TextBlock());
@@ -804,7 +823,8 @@ public sealed class WorkbenchTests
             {
                 var settings = new SonnetDbSettingsService(engine);
                 var saved = await settings.GetSettingsAsync();
-                var stored = saved.TerminalBehavior.OutputRules.Single(r => r.Id == rule.Id);
+                var stored = saved.TerminalBehavior.OutputRules.Single();
+                Assert.AreEqual(rule.Id, stored.Id);
                 Assert.AreEqual(13, stored.Foreground);
                 Assert.IsNull(stored.Background);
                 using var workspace = new ToolWorkspace(host, new TextBlock(), new SonnetDbAppDataStore(engine));

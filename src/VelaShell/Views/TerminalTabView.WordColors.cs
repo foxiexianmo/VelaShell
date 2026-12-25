@@ -1,7 +1,4 @@
 using Avalonia.Controls;
-using Avalonia.Controls.Primitives;
-using Avalonia.Layout;
-using Avalonia.Markup.Xaml.MarkupExtensions;
 using Microsoft.Extensions.Logging;
 using VelaShell.Core.Resources;
 using VelaShell.Services;
@@ -37,40 +34,12 @@ public partial class TerminalTabView
         {
             try
             {
-                Guid? profile = await colors.SavedProfileAsync(tab);
-                if (version != _selectionRequest || _termControl != terminal || DataContext != tab ||
-                    terminal.GetSelectedText() != text || main.IsLockScreenVisible) return;
-                var palette = main.SelectionPalette();
-                var flyout = new Flyout { Placement = PlacementMode.Pointer };
-                var content = new StackPanel { Spacing = 6 };
-                var title = new TextBlock { Text = profile is null
-                    ? Strings.Get("Workbench_TemporaryColors") : Strings.Get("Workbench_ConnectionColors") };
-                title.Bind(TextBlock.ForegroundProperty, new DynamicResourceExtension("VelaTextSecondary"));
-                content.Children.Add(title);
-                var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 12 };
-                content.Children.Add(row);
-                AddColumn(true);
-                AddColumn(false);
-                void AddColumn(bool foreground)
-                {
-                    var column = new StackPanel { Spacing = 4 };
-                    var label = new TextBlock { Text = foreground ? Strings.Get("OutRule_Foreground") : Strings.Get("OutRule_Background") };
-                    label.Bind(TextBlock.ForegroundProperty, new DynamicResourceExtension("VelaTextPrimary"));
-                    column.Children.Add(label);
-                    column.Children.Add(WordColorsView.PalettePicker(palette, choice => FireAndForget.Run(async () =>
-                    {
-                        flyout.Hide();
-                        if (main.IsLockScreenVisible || DataContext != tab || _termControl != terminal) return;
-                        try
-                        {
-                            var error = await colors.ColorSelectionAsync(tab, profile, text, foreground, choice.Index);
-                            if (error is not null) main.Toasts.Warning(error);
-                        }
-                        catch (Exception ex) { ReportFailure(ex); }
-                    })));
-                    row.Children.Add(column);
-                }
-                flyout.Content = content;
+                var draft = await colors.SelectionAsync(tab, text);
+                bool IsCurrent() => version == _selectionRequest && _termControl == terminal && DataContext == tab &&
+                    !main.IsLockScreenVisible && TopLevel.GetTopLevel(this)?.DataContext == main;
+                if (!IsCurrent() || terminal.GetSelectedText() != text) return;
+                string caption = draft.ProfileId is null ? Strings.Get("Workbench_TemporaryColors") : Strings.Get("Workbench_ConnectionColors");
+                var flyout = TextColorEditor.Create(colors, draft, main.SelectionPalette(), caption, IsCurrent);
                 flyout.Closed += (_, _) =>
                 {
                     if (SelectionColors == flyout) SelectionColors = null;
@@ -83,7 +52,7 @@ public partial class TerminalTabView
 
         void ReportFailure(Exception ex)
         {
-            VelaShellLog.LogWarning(ex, "Could not apply selected word color");
+            VelaShellLog.LogWarning(ex, "Could not open the selected text color editor");
             main.Toasts.Error(Strings.Get("Workbench_ColorError"));
         }
     }

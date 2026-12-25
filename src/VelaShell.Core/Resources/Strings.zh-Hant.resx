@@ -10965,16 +10965,49 @@ Windows 填 exe 完整路徑或命令名稱(如 notepad);Linux 填命令名稱(�
     <value>重設預設版面配置</value>
   </data>
   <data name="Workbench_Words" xml:space="preserve">
-    <value>單字著色器</value>
+    <value>文字著色器</value>
+  </data>
+  <data name="TextColor_Text" xml:space="preserve">
+    <value>文字</value>
+  </data>
+  <data name="TextColor_Regex" xml:space="preserve">
+    <value>規則運算式</value>
+  </data>
+  <data name="TextColor_Add" xml:space="preserve">
+    <value>新增</value>
+  </data>
+  <data name="TextColor_Edit" xml:space="preserve">
+    <value>修改</value>
+  </data>
+  <data name="TextColor_Apply" xml:space="preserve">
+    <value>套用</value>
+  </data>
+  <data name="TextColor_Profile" xml:space="preserve">
+    <value>終端機連線</value>
+  </data>
+  <data name="TextColor_InvalidText" xml:space="preserve">
+    <value>請輸入單行非空白文字。</value>
+  </data>
+  <data name="TextColor_Changed" xml:space="preserve">
+    <value>連線或規則已變更，請重新開啟著色視窗。</value>
+  </data>
+  <data name="TextColor_Duplicate" xml:space="preserve">
+    <value>此連線已有相同文字的著色規則。</value>
+  </data>
+  <data name="TextColor_DeleteAll" xml:space="preserve">
+    <value>刪除「{0}」的全部 {1} 條醒目提示規則？將保留終端機連線。</value>
+  </data>
+  <data name="TextColor_ClearLast" xml:space="preserve">
+    <value>套用後將移除此著色規則。</value>
   </data>
   <data name="Workbench_EmptyColors" xml:space="preserve">
-    <value>此連線尚無著色記錄</value>
+    <value>在這裡按右鍵新增文字著色規則。</value>
   </data>
   <data name="Workbench_EmptyConnections" xml:space="preserve">
     <value>沒有已儲存的終端機連線</value>
   </data>
   <data name="Workbench_ColorError" xml:space="preserve">
-    <value>無法讀取或儲存著色記錄。</value>
+    <value>無法讀取或儲存文字著色規則。</value>
   </data>
   <data name="Workbench_Float" xml:space="preserve">
     <value>浮動</value>
@@ -10983,10 +11016,10 @@ Windows 填 exe 完整路徑或命令名稱(如 notepad);Linux 填命令名稱(�
     <value>為選取的終端機文字著色</value>
   </data>
   <data name="Workbench_ConnectionColors" xml:space="preserve">
-    <value>單字著色 · 目前連線</value>
+    <value>文字著色 · 目前連線</value>
   </data>
   <data name="Workbench_TemporaryColors" xml:space="preserve">
-    <value>單字著色 · 僅目前分頁</value>
+    <value>文字著色 · 僅目前分頁</value>
   </data>
   <data name="Workbench_SelectOneLine" xml:space="preserve">
     <value>請選取同一行內的文字進行著色。</value>

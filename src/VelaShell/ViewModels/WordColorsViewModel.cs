@@ -7,12 +7,30 @@ using VelaShell.Terminal.Rendering;
 
 namespace VelaShell.ViewModels;
 
-internal sealed record WordColorConnection(Guid Id, string Title, List<OutputRule> Rules);
+internal sealed record WordColorConnection(Guid Id, string Title, List<OutputRule> Rules)
+{
+    public override string ToString() => Title;
+}
+
+// 旧版选区按原文保存名称，同时保存转义后的匹配式。其余规则来自输出规则页，保留正则语义。
+internal sealed record TextColorDraft(Guid? ProfileId, OutputRule? Original, string Text,
+    int? Foreground, int? Background, TerminalTabViewModel? Tab = null)
+{
+    internal Guid RuleId { get; } = Original?.Id ?? Guid.NewGuid();
+    internal bool IsRegex => Original is not null && !IsLiteral(Original);
+
+    internal static bool IsLiteral(OutputRule rule) =>
+        rule.CaseSensitive && !string.IsNullOrWhiteSpace(rule.Name) && rule.Pattern == Regex.Escape(rule.Name);
+
+    internal static TextColorDraft Edit(Guid? profile, OutputRule rule, TerminalTabViewModel? tab = null) =>
+        new(profile, rule.Clone(), IsLiteral(rule) ? rule.Name : rule.Pattern, rule.Foreground, rule.Background, tab);
+}
 
 internal sealed class WordColorsViewModel(ISessionRepository? sessions, ISettingsService? settings,
     Func<SessionProfile, Task<bool>> opensTerminal, Func<TerminalColorScheme> theme)
 {
     private readonly SemaphoreSlim _edits = new(1, 1);
+    internal event Action<Guid, Guid>? HighlightSaved;
     public IReadOnlyList<OutputRulePaletteChoice> Palette { get; private set; } = [];
 
     internal async Task<List<WordColorConnection>> LoadAsync()
@@ -43,7 +61,7 @@ internal sealed class WordColorsViewModel(ISessionRepository? sessions, ISetting
     private static bool Matches(OutputRule rule, Guid profileId) =>
         rule.Scope == OutputRuleScopes.Profile && rule.ScopeId == profileId && rule.Action == OutputRuleActions.Highlight;
 
-    internal async Task<Guid?> SavedProfileAsync(TerminalTabViewModel tab)
+    private async Task<Guid?> SavedProfileAsync(TerminalTabViewModel tab)
     {
         if (settings is null || sessions is null || tab.LocalShell is not null || tab.Profile is not { } profile)
             return null;
@@ -51,67 +69,123 @@ internal sealed class WordColorsViewModel(ISessionRepository? sessions, ISetting
         return saved?.Id;
     }
 
-    internal async Task<string?> ColorSelectionAsync(TerminalTabViewModel tab, Guid? profile, string text,
-        bool foreground, int? index)
+    internal async Task<TextColorDraft> SelectionAsync(TerminalTabViewModel tab, string text)
     {
-        if (index is < 0 or > OutputRuleLimits.MaxPaletteIndex || string.IsNullOrWhiteSpace(text) ||
-            text.Contains('\n') || text.Contains('\r')) return Strings.Get("Workbench_SelectOneLine");
-        if (text.Length > OutputRuleLimits.MaxPatternLength)
+        var profile = await SavedProfileAsync(tab);
+        var rules = tab.TemporaryWordColors;
+        if (profile.HasValue)
+        {
+            var snapshot = await settings!.GetSnapshotAsync();
+            rules = snapshot.TerminalBehavior.OutputRules;
+        }
+        var existing = rules.FirstOrDefault(r => r.Name == text && TextColorDraft.IsLiteral(r)
+            && (profile is null || Matches(r, profile.Value)));
+        return existing is null ? new(profile, null, text, null, null, tab)
+            : TextColorDraft.Edit(profile, existing, tab);
+    }
+
+    private async Task<bool> IsTerminalAsync(Guid profileId)
+    {
+        if (sessions is null || settings is null) return false;
+        var profile = await sessions.GetSessionAsync(profileId);
+        return profile?.Id == profileId && await opensTerminal(profile);
+    }
+
+    private static string Stale => Strings.Get("TextColor_Changed");
+
+    internal async Task<string?> SaveAsync(TextColorDraft draft)
+    {
+        if (string.IsNullOrWhiteSpace(draft.Text) || draft.Text.Contains('\n') || draft.Text.Contains('\r'))
+            return Strings.Get("TextColor_InvalidText");
+        if (draft.Text.Length > OutputRuleLimits.MaxPatternLength)
             return Strings.Format("OutRule_ErrPatternTooLong", OutputRuleLimits.MaxPatternLength);
-        var pattern = Regex.Escape(text);
+        if (draft.Foreground is < 0 or > OutputRuleLimits.MaxPaletteIndex
+            || draft.Background is < 0 or > OutputRuleLimits.MaxPaletteIndex)
+            return Strings.Get("Workbench_ColorError");
+
         await _edits.WaitAsync();
         try
         {
-            if (profile.HasValue && (settings is null || tab.Profile?.Id != profile || await SavedProfileAsync(tab) != profile))
-                return Strings.Get("Workbench_ColorError");
+            Guid? profile = draft.ProfileId;
+            if (profile is { } id)
+            {
+                if (draft.Tab is { } source && (source.Profile?.Id != id || source.LocalShell is not null)) return Stale;
+                if (!await IsTerminalAsync(id)) return Stale;
+            }
+            else if (draft.Tab is null || await SavedProfileAsync(draft.Tab) is not null) return Stale;
             var current = settings is null ? new AppSettings()
                 : profile is null ? await settings.GetSnapshotAsync() : await settings.GetSettingsAsync();
             var saved = current.TerminalBehavior.OutputRules;
-            var rules = profile is null ? tab.TemporaryWordColors : saved;
-            var existing = rules.FirstOrDefault(r => r.Enabled && r.CaseSensitive && r.Pattern == pattern &&
-                (profile is null || Matches(r, profile.Value)));
-            if ((foreground ? existing?.Foreground : existing?.Background) == index) return null;
-            var rule = existing?.Clone() ?? new OutputRule
+            var rules = profile.HasValue ? saved : draft.Tab!.TemporaryWordColors;
+            bool InScope(OutputRule r) => profile is null || Matches(r, profile.Value);
+            int position = rules.FindIndex(r => r.Id == draft.RuleId && InScope(r));
+            if (draft.Original is { } original)
             {
-                Name = text, Pattern = pattern, CaseSensitive = true,
-                Scope = profile is null ? OutputRuleScopes.Global : OutputRuleScopes.Profile, ScopeId = profile
+                if (position < 0 || !SameContent(rules[position], original)) return Stale;
+            }
+            else if (saved.Count + (profile is null ? rules.Count : 0) >= OutputRuleLimits.MaxRules)
+                return Strings.Format("OutRule_LimitReached", OutputRuleLimits.MaxRules);
+
+            var rule = position >= 0 ? rules[position].Clone() : new OutputRule
+            {
+                Id = draft.RuleId, CaseSensitive = true,
+                Scope = profile.HasValue ? OutputRuleScopes.Profile : OutputRuleScopes.Global, ScopeId = profile
             };
-            if (foreground) rule.Foreground = index;
-            else rule.Background = index;
-            if (index is not null)
+            if (!draft.IsRegex)
+            {
+                if (draft.Text != draft.Original?.Name && rules.Any(r => r.Id != draft.RuleId && InScope(r)
+                        && r.Name == draft.Text && TextColorDraft.IsLiteral(r)))
+                    return Strings.Get("TextColor_Duplicate");
+                rule.Name = draft.Text;
+            }
+            rule.Pattern = draft.IsRegex ? draft.Text : Regex.Escape(draft.Text);
+            rule.Foreground = draft.Foreground;
+            rule.Background = draft.Background;
+            if (position >= 0 && !draft.IsRegex && !rule.Bold && rule.Foreground is null && rule.Background is null)
+            {
+                // 清除普通文本的最后一项颜色，避免留下无样式的空记录。
+                rules.RemoveAt(position);
+            }
+            else
             {
                 var validation = OutputRuleCompiler.Validate(rule);
                 if (!validation.IsValid) return validation.Describe();
+                if (position < 0) rules.Insert(0, rule);
+                else rules[position] = rule;
             }
-            if (existing is null)
+            if (profile.HasValue)
             {
-                if (saved.Count + (profile is null ? rules.Count : 0) >= OutputRuleLimits.MaxRules)
-                    return Strings.Format("OutRule_LimitReached", OutputRuleLimits.MaxRules);
-                rules.Insert(0, rule);
+                await settings!.SaveSettingsAsync(current);
+                // 选区与工具窗口共用这个通知，新增后也能在已打开的树中定位。
+                HighlightSaved?.Invoke(profile.Value, rule.Id);
             }
-            else if (profile is null && rule.Foreground is null && rule.Background is null) rules.Remove(existing);
-            else rules[rules.IndexOf(existing)] = rule;
-            if (profile is not null) await settings!.SaveSettingsAsync(current);
-            MainWindowViewModel.ApplyWordColors(tab, current);
+            if (draft.Tab is { } tab) MainWindowViewModel.ApplyWordColors(tab, current);
             return null;
         }
         finally { _edits.Release(); }
     }
 
-    internal async Task<bool> ChangeAsync(Guid profileId, Guid ruleId, bool foreground, int? index)
+    private static bool SameContent(OutputRule current, OutputRule original) =>
+        current.Id == original.Id && current.Pattern == original.Pattern && current.Name == original.Name &&
+        current.CaseSensitive == original.CaseSensitive && current.Enabled == original.Enabled &&
+        current.Foreground == original.Foreground && current.Background == original.Background && current.Bold == original.Bold;
+
+    internal async Task<string?> DeleteAsync(WordColorConnection group, OutputRule? item)
     {
-        if (settings is null || index is < 0 or > OutputRuleLimits.MaxPaletteIndex) return false;
         await _edits.WaitAsync();
         try
         {
-            // 每次拿可编辑副本，防止覆盖设置页刚改过的表达式、顺序或其它字段。
-            var current = await settings.GetSettingsAsync();
-            var rule = current.TerminalBehavior.OutputRules.FirstOrDefault(r => r.Id == ruleId && Matches(r, profileId));
-            if (rule is null) return false;
-            if (foreground) rule.Foreground = index;
-            else rule.Background = index;
+            if (!await IsTerminalAsync(group.Id)) return Stale;
+            var current = await settings!.GetSettingsAsync();
+            var rules = current.TerminalBehavior.OutputRules;
+            // 批量删除只作用于确认时看到的规则，不能顺带删掉确认期间新建或改动的项。
+            var matches = rules.Where(r => Matches(r, group.Id) && (item is null || r.Id == item.Id)).ToList();
+            List<OutputRule> expected = item is null ? group.Rules : [item];
+            if (matches.Count == 0 || matches.Count != expected.Count ||
+                !expected.All(old => matches.Any(r => SameContent(r, old)))) return Stale;
+            rules.RemoveAll(matches.Contains);
             await settings.SaveSettingsAsync(current);
-            return true;
+            return null;
         }
         finally { _edits.Release(); }
     }

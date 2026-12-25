@@ -248,7 +248,9 @@ Docked and floating tools share the same 23px header and drag grip. Floating hea
 
 Use four workspace edge guides and a five-way cross for eligible tool groups. Each guide is at most 44 logical pixels wide. Reduce the cross in narrow groups. Use `VelaBgSurface` and `VelaAccent` for the icons, with `VelaAccentDim` and a 1px accent outline for the drop preview. Hover and drop use the same Dock.Avalonia target.
 
-Terminal selection colors and Word Colorizer share the palette tab of Avalonia's `ColorView`. Display the 16 ANSI slots of the active terminal scheme and keep the slot index when a theme changes. The separate clear action resets only the chosen channel.
+Text Colorizer uses 28px tree rows with `VelaUiMonoFont` and `VelaFontSize11`. Highlight only the selected row with `VelaBgHover`, including on pointer hover and when focus moves to a popup. Keep both swatches aligned on the right. Truncate long labels and show full text on hover.
+
+Terminal selection, swatches and the text rule menu open the same editor with `VelaUiFont` and `VelaFontSize11`. Keep both 16-slot ANSI palettes on Avalonia’s `ColorView` palette tab. Show the current choices, clear each channel separately and keep indices across themes. Only Apply saves the draft. Cancel and Esc discard it.
 
 ### 4.2 Standard Row Heights
 

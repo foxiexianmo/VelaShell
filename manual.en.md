@@ -424,19 +424,23 @@ Use the count chips (All, Not joined, A–F) to filter, or press **Ctrl+F** to s
 
 **Saving and compatibility:** The switch is saved per command, both locally and in v2 Gist snippet sync. Older data without the field and built-in commands default to off. Changing a built-in command's switch is a restorable override; **Restore Defaults** turns it off again. Older clients may ignore the new field and drop it when saving or syncing again, so check the switch when mixing client versions.
 
-### 8.4 Tool windows and Word Colorizer
+### 8.4 Tool windows and Text Colorizer
 
 Choose View for Explorer, Quick Commands, Recent Connections, files, transfers and notifications. Terminal includes history and channels. Tools includes tunnels, processes, monitoring, route tracing and Settings. Settings opens as a dialog.
 
 Drag the title of a docked or floating tool into the workspace. The four outer guides dock it along the edges of the workspace. The cross over a tool group lets you split on any side or join that group at the center. Hover over a guide to see a translucent preview. Release to dock or press `Esc` to cancel.
 
-Double-click a title to float the active tool or return it. Use **Restore to original dock position** on the floating title bar to return all tools in that window while keeping changes to other groups. If the original group has closed, the tool returns next to a surviving neighbor or to its default position. Use the pin to toggle auto-hide and drag dividers to resize. Reopen closed tools from the menu. The Tools menu can show or hide Word Colorizer in both normal and maximized windows.
+Double-click a title to float the active tool or return it. Use **Restore to original dock position** on the floating title bar to return all tools in that window while keeping changes to other groups. If the original group has closed, the tool returns next to a surviving neighbor or to its default position. Use the pin to toggle auto-hide and drag dividers to resize. Reopen closed tools from the menu. The Tools menu can show or hide Text Colorizer in both normal and maximized windows.
 
 The app saves tool positions, proportions, groups, active tabs, floating windows and auto-hide state locally. Session tools open on demand. **Window → Save Current Layout** writes the current arrangement immediately. Later changes still save automatically. **Window → Reset Default Layout** immediately restores and saves the default arrangement while keeping terminal sessions and running tasks. Previous named templates remain stored. Opening, importing, exporting and syncing them is no longer available.
 
-Select text on one line of the terminal and **Shift+right-click** in the terminal to choose a foreground or background color. Repeat to set the other color or clear a color. New rules match the exact text with case sensitivity, including punctuation such as periods and brackets. For saved connections, the rule is stored in Settings and applies to all tabs for that connection. Local and unsaved sessions keep the color in the current tab only. Plain right-click still follows the paste setting. Avoid saving passwords or other sensitive text as rules.
+Select text on one line of the terminal and **Shift+right-click** to open the text color editor. Edit the text and pick or clear the foreground and background independently. **Apply** saves both colors together. **Cancel**, Esc or dismissing the popup discards the draft. Selecting the same text again opens its existing rule. Ordinary right-click keeps the configured paste behavior. Changes on a saved connection affect all its tabs. Local terminals and unsaved connections keep changes in the current tab only. Avoid saving passwords or other sensitive text as rules.
 
-Choose **Tools → Word Colorizer**. Expand a saved terminal connection, even while offline, to see its highlights. Click the left or right swatch to change foreground or background. Choose one of the 16 terminal colors or clear the selection. Changes save immediately and apply to all open tabs for that connection. Other fields and enabled states stay intact. Manage global, group and response rules in Settings.
+Open **Tools → Text Colorizer**. The tree lists saved terminal connections with highlight rules, including offline connections. Right-click blank space and choose **Add** to select a connection and enter text. Choosing **Add** on a connection or a child uses that connection.
+
+- Right-click a text entry and choose **Edit**, or click either swatch, to change the text and both colors. New text matches literally and is case-sensitive, including periods and brackets. If that text already exists on the connection, edit the existing entry. Existing regular expressions keep their syntax and have a **Regular expression** field.
+- Right-click an entry and choose **Delete** to remove it immediately. Clearing the last color on a literal entry and applying also removes it unless it still uses bold. Removing the last rule removes the node.
+- Right-click a connection and choose **Delete**. Check the connection name and rule count before confirming. This removes all its highlight rules and redraws existing output. The connection remains saved. Manage global rules, group rules and automatic responses in Settings.
 
 <a id="files"></a>
 ## 9. SFTP/FTP Transfers, Editing, and Directory Bookmarks

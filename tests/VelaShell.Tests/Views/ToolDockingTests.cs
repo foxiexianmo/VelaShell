@@ -74,7 +74,7 @@ public sealed class ToolDockingTests
             Main = new Window { Content = Host, Width = 1080, Height = 680, Position = new(75, 90) };
             Tools = new(Host, Terminal, null);
             foreach (var (id, title, side) in new[] { ("explorer","资源管理器",Alignment.Left), ("quick","快捷命令",Alignment.Left),
-                         ("recent","最近连接",Alignment.Left), ("files","SFTP 文件管理器",Alignment.Bottom), ("words","单词着色器",Alignment.Right) })
+                         ("recent","最近连接",Alignment.Left), ("files","SFTP 文件管理器",Alignment.Bottom), ("words","文本着色器",Alignment.Right) })
                 Tools.Register(id, () => title, () => new TextBox { Text = title }, side);
             Tools.Apply(ToolWorkspace.Default(true));
             Main.Show();
@@ -317,7 +317,7 @@ public sealed class ToolDockingTests
                 {
                     Click(menu);
                     Pump(main);
-                    var words = menu.Items.OfType<MenuItem>().Single(i => Equals(i.Header, "单词着色器"));
+                    var words = menu.Items.OfType<MenuItem>().Single(i => Equals(i.Header, "文本着色器"));
                     Click(words);
                     Pump(main);
                     Assert.AreEqual(expected, main.GetVisualDescendants().OfType<WordColorsView>().Any());
@@ -333,6 +333,7 @@ public sealed class ToolDockingTests
             var quick = main.GetVisualDescendants().OfType<QuickCommandsView>().Single();
             var explorer = main.GetVisualDescendants().OfType<SidebarView>().Single();
             var tool = ((IDock)Grip(explorer).DataContext!).ActiveDockable!;
+            int gripOffset = 8;
             terminal.Feed("user@build-linux:~$ ls -l\r\nproject  bin  src\r\nuser@build-linux:~$ "u8.ToArray());
             foreach (var theme in UiThemeCatalog.All)
             {
@@ -342,7 +343,9 @@ public sealed class ToolDockingTests
                 main.SetRenderScaling(scale);
                 TerminalSettingsApplier.Apply(terminal, new AppSettings(), theme);
                 Frame(main, theme.Id + "-before");
-                var start = Center(Grip(explorer), main);
+                // 连续主题在同一标题栏独立起拖，错开按下点以免快速执行时被识别为双击浮动。
+                var start = Center(Grip(explorer), main) + new Vector(gripOffset, 0);
+                gripOffset = -gripOffset;
                 BeginDrag(main, start, Center(wordsView, main));
                 var guides = main.GetVisualDescendants().OfType<ToolDockGuide>().Where(g => g.Opacity > 0).ToArray();
                 Assert.AreEqual(9, guides.Length, theme.Id);

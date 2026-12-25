@@ -10486,16 +10486,49 @@ Open About and check for an update?</value></data>
     <value>Reset Default Layout</value>
   </data>
   <data name="Workbench_Words" xml:space="preserve">
-    <value>Word Colorizer</value>
+    <value>Text Colorizer</value>
+  </data>
+  <data name="TextColor_Text" xml:space="preserve">
+    <value>Text</value>
+  </data>
+  <data name="TextColor_Regex" xml:space="preserve">
+    <value>Regular expression</value>
+  </data>
+  <data name="TextColor_Add" xml:space="preserve">
+    <value>Add</value>
+  </data>
+  <data name="TextColor_Edit" xml:space="preserve">
+    <value>Edit</value>
+  </data>
+  <data name="TextColor_Apply" xml:space="preserve">
+    <value>Apply</value>
+  </data>
+  <data name="TextColor_Profile" xml:space="preserve">
+    <value>Terminal connection</value>
+  </data>
+  <data name="TextColor_InvalidText" xml:space="preserve">
+    <value>Enter nonblank text on one line.</value>
+  </data>
+  <data name="TextColor_Changed" xml:space="preserve">
+    <value>The connection or rule has changed. Reopen the editor and try again.</value>
+  </data>
+  <data name="TextColor_Duplicate" xml:space="preserve">
+    <value>This text already has a color rule for this connection.</value>
+  </data>
+  <data name="TextColor_DeleteAll" xml:space="preserve">
+    <value>Delete all {1} highlight rules for “{0}”? The connection will be kept.</value>
+  </data>
+  <data name="TextColor_ClearLast" xml:space="preserve">
+    <value>Applying without colors removes this rule.</value>
   </data>
   <data name="Workbench_EmptyColors" xml:space="preserve">
-    <value>No saved highlights for this connection</value>
+    <value>Right-click here to add a text color rule.</value>
   </data>
   <data name="Workbench_EmptyConnections" xml:space="preserve">
     <value>No saved terminal connections</value>
   </data>
   <data name="Workbench_ColorError" xml:space="preserve">
-    <value>Could not load or save word colors.</value>
+    <value>Could not load or save text colors.</value>
   </data>
   <data name="Workbench_Float" xml:space="preserve">
     <value>Float</value>
@@ -10504,10 +10537,10 @@ Open About and check for an update?</value></data>
     <value>Color selected terminal text</value>
   </data>
   <data name="Workbench_ConnectionColors" xml:space="preserve">
-    <value>Word colors · This connection</value>
+    <value>Text colors · This connection</value>
   </data>
   <data name="Workbench_TemporaryColors" xml:space="preserve">
-    <value>Word colors · This tab only</value>
+    <value>Text colors · This tab only</value>
   </data>
   <data name="Workbench_SelectOneLine" xml:space="preserve">
     <value>Select text on a single line to apply a color.</value>

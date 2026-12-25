@@ -10480,16 +10480,49 @@ Windows は exe のフルパスまたはコマンド名(例: notepad)、Linux �
     <value>既定のレイアウトに戻す</value>
   </data>
   <data name="Workbench_Words" xml:space="preserve">
-    <value>単語の色分け</value>
+    <value>テキストの色付け</value>
+  </data>
+  <data name="TextColor_Text" xml:space="preserve">
+    <value>テキスト</value>
+  </data>
+  <data name="TextColor_Regex" xml:space="preserve">
+    <value>正規表現</value>
+  </data>
+  <data name="TextColor_Add" xml:space="preserve">
+    <value>追加</value>
+  </data>
+  <data name="TextColor_Edit" xml:space="preserve">
+    <value>変更</value>
+  </data>
+  <data name="TextColor_Apply" xml:space="preserve">
+    <value>適用</value>
+  </data>
+  <data name="TextColor_Profile" xml:space="preserve">
+    <value>端末接続</value>
+  </data>
+  <data name="TextColor_InvalidText" xml:space="preserve">
+    <value>空白以外のテキストを 1 行で入力してください。</value>
+  </data>
+  <data name="TextColor_Changed" xml:space="preserve">
+    <value>接続またはルールが変更されました。色付け画面を開き直してください。</value>
+  </data>
+  <data name="TextColor_Duplicate" xml:space="preserve">
+    <value>この接続には同じテキストのルールがあります。</value>
+  </data>
+  <data name="TextColor_DeleteAll" xml:space="preserve">
+    <value>「{0}」の強調表示ルール {1} 件をすべて削除しますか？接続は残ります。</value>
+  </data>
+  <data name="TextColor_ClearLast" xml:space="preserve">
+    <value>適用するとこのルールが削除されます。</value>
   </data>
   <data name="Workbench_EmptyColors" xml:space="preserve">
-    <value>この接続に保存した強調表示はありません</value>
+    <value>ここを右クリックして色付けルールを追加します。</value>
   </data>
   <data name="Workbench_EmptyConnections" xml:space="preserve">
     <value>保存した端末接続がありません</value>
   </data>
   <data name="Workbench_ColorError" xml:space="preserve">
-    <value>色設定の読み込みまたは保存に失敗しました。</value>
+    <value>色付けルールの読み込みまたは保存に失敗しました。</value>
   </data>
   <data name="Workbench_Float" xml:space="preserve">
     <value>フロート</value>
@@ -10498,10 +10531,10 @@ Windows は exe のフルパスまたはコマンド名(例: notepad)、Linux �
     <value>選択したターミナルのテキストに色を付ける</value>
   </data>
   <data name="Workbench_ConnectionColors" xml:space="preserve">
-    <value>単語の色 · この接続</value>
+    <value>テキストの色付け · 現在の接続</value>
   </data>
   <data name="Workbench_TemporaryColors" xml:space="preserve">
-    <value>単語の色 · このタブのみ</value>
+    <value>テキストの色付け · 現在のタブのみ</value>
   </data>
   <data name="Workbench_SelectOneLine" xml:space="preserve">
     <value>同じ行のテキストを選択してください。</value>
