@@ -4,6 +4,7 @@ using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Input;
+using Avalonia.Interactivity;
 using Avalonia.Media.Imaging;
 using Avalonia.Styling;
 using Avalonia.Threading;
@@ -175,7 +176,16 @@ public sealed class ToolDockingTests
     });
 
     [TestMethod]
-    public Task DragFloatingGripBackIntoAnotherTool() => Session.RunOnUiAsync(() =>
+    [DataRow("Center", false)]
+    [DataRow("Left", false)]
+    [DataRow("Top", false)]
+    [DataRow("Right", false)]
+    [DataRow("Bottom", false)]
+    [DataRow("Left", true)]
+    [DataRow("Top", true)]
+    [DataRow("Right", true)]
+    [DataRow("Bottom", true)]
+    public Task DragFloatingGripBackIntoAnotherTool(string direction, bool global) => Session.RunOnUiAsync(() =>
     {
         using var w = new Workbench();
         var origin = w.Main.Position;
@@ -184,29 +194,221 @@ public sealed class ToolDockingTests
         var grip = floating.GetVisualDescendants().OfType<Grid>().Single(g => g.Name == "PART_Grip");
         Point start = Center(grip, floating);
         var target = w.Tools.View("files")!;
-        var finish = floating.PointToClient(w.Main.PointToScreen(Center(target, w.Main)));
+        var finish = w.Main.PointToScreen(Center(target, w.Main));
+        var down = floating.PointToScreen(start);
         floating.MouseMove(start);
         floating.MouseDown(start, MouseButton.Left);
-        void Move(Point p)
+        void Move(PixelPoint p)
         {
-            floating.MouseMove(p, RawInputModifiers.LeftMouseButton);
+            floating.MouseMove(floating.PointToClient(p), RawInputModifiers.LeftMouseButton);
             Pump(w.Main);
         }
-        Move(start + new Vector(-18, 5));
+        Move(down + new PixelPoint(-18, 5));
         Move(finish);
-        Move(finish + new Vector(1, 1));
+        Move(finish + new PixelPoint(1, 1));
         var guides = w.Main.GetVisualDescendants().OfType<ToolDockGuide>().ToList();
         Assert.IsTrue(guides.Any(g => g.Opacity > 0), $"Guides: {guides.Count}");
-        var center = guides.Single(g => g.Name == "PART_CenterSelector");
-        finish = floating.PointToClient(w.Main.PointToScreen(Center(center, w.Main)));
+        var guide = guides.Single(g => g.Name == $"PART_{direction}Selector" &&
+            g.GetVisualAncestors().OfType<GlobalDockTarget>().Any() == global);
+        finish = w.Main.PointToScreen(Center(guide, w.Main));
         Move(finish);
-        Frame(w.Main, "floating-drag");
-        floating.MouseUp(finish, MouseButton.Left);
+        Assert.IsGreaterThan(0d, guide.PreviewOpacity);
+        Frame(w.Main, $"floating-drag-{direction}-{global}");
+        floating.MouseUp(floating.PointToClient(finish), MouseButton.Left);
         Pump(w.Main);
-        Assert.AreSame(w.Main, TopLevel.GetTopLevel(w.Tools.View("explorer")!));
-        Assert.AreSame(w.Tools.Item("files")!.Owner, w.Tools.Item("explorer")!.Owner);
+        var explorer = w.Tools.View("explorer")!;
+        Assert.AreSame(w.Main, TopLevel.GetTopLevel(explorer));
+        if (direction == "Center")
+            Assert.AreSame(w.Tools.Item("files")!.Owner, w.Tools.Item("explorer")!.Owner);
+        else
+        {
+            var p = Center(explorer, w.Main);
+            var relative = Center(global ? w.Terminal : target, w.Main);
+            Assert.IsTrue(direction switch
+            {
+                "Left" => p.X < relative.X, "Right" => p.X > relative.X,
+                "Top" => p.Y < relative.Y, _ => p.Y > relative.Y
+            }, $"{direction} {p} {relative}");
+        }
         Assert.AreEqual(origin, w.Main.Position);
         Assert.IsEmpty(w.Tools.Capture().Windows);
+    });
+
+    [TestMethod]
+    [DataRow(1d, false)]
+    [DataRow(1.25, false)]
+    [DataRow(1.5, false)]
+    [DataRow(1.5, true)]
+    public Task FloatingHeaderTracksPointerBeforeRelease(double scale, bool cancel) => Session.RunOnUiAsync(() =>
+    {
+        if (!OperatingSystem.IsWindows()) Assert.Inconclusive("Windows floating window movement");
+        using var w = new Workbench();
+        var mainBounds = (w.Main.Position, w.Main.ClientSize);
+        var floating = w.Float("explorer");
+        floating.SetRenderScaling(scale);
+        floating.Position = new(123, 135);
+        Pump(floating);
+        var frame = w.Tools.Root.Windows!.Single();
+        var original = floating.Position;
+        var hint = floating.TransparencyLevelHint;
+        var grip = Grip(w.Tools.View("explorer")!);
+        var point = Center(grip, floating);
+        var down = floating.PointToScreen(point);
+        floating.MouseMove(point);
+        floating.MouseDown(point, MouseButton.Left);
+        void Move(int dx, int dy)
+        {
+            var delta = new PixelPoint(dx, dy);
+            floating.MouseMove(floating.PointToClient(down + delta), RawInputModifiers.LeftMouseButton);
+            Pump(w.Main);
+            Assert.AreEqual(original + delta, floating.Position);
+            Assert.AreSame(frame, w.Tools.Root.Windows!.Single());
+        }
+        Move(30, 15);
+        Move(120, 105);
+        Assert.IsTrue(w.Main.GetVisualDescendants().OfType<ToolDockGuide>().Any(g => g.Opacity > 0));
+        Assert.IsLessThan(1d, floating.Opacity);
+        if (!cancel)
+        {
+            Move(1260, 60);
+            Assert.IsFalse(w.Main.GetVisualDescendants().OfType<ToolDockGuide>().Any(g => g.Opacity > 0));
+        }
+        if (cancel)
+        {
+            floating.KeyPressQwerty(PhysicalKey.Escape, RawInputModifiers.None);
+            floating.KeyReleaseQwerty(PhysicalKey.Escape, RawInputModifiers.None);
+        }
+        floating.MouseUp(point, MouseButton.Left);
+        Pump(w.Main);
+        var expected = cancel ? original : original + new PixelPoint(1260, 60);
+        Assert.AreEqual(expected, floating.Position);
+        Assert.AreEqual(1d, floating.Opacity);
+        Assert.AreSame(hint, floating.TransparencyLevelHint);
+        Assert.IsFalse(w.Main.GetVisualDescendants().OfType<ToolDockGuide>().Any(g => g.Opacity > 0));
+        Assert.AreSame(frame, w.Tools.Root.Windows!.Single());
+        Assert.AreSame(floating, TopLevel.GetTopLevel(w.Tools.View("explorer")!));
+        var saved = w.Tools.Capture().Windows.Single();
+        Assert.AreEqual((double)expected.X, saved.X, 1);
+        Assert.AreEqual((double)expected.Y, saved.Y, 1);
+        Assert.AreEqual(mainBounds, (w.Main.Position, w.Main.ClientSize));
+    });
+
+    [TestMethod]
+    [DataRow(false)]
+    [DataRow(true)]
+    public Task FloatingGroupOverWorkspaceKeepsHostAndClearsGuides(bool captureLost) => Session.RunOnUiAsync(() =>
+    {
+        if (!OperatingSystem.IsWindows()) Assert.Inconclusive("Windows floating window movement");
+        using var w = new Workbench();
+        var group = w.Tools.Item("quick")!.Owner;
+        w.Tools.Factory.FloatDockable(group!);
+        Pump(w.Main);
+        var frame = w.Tools.Root.Windows!.Single();
+        var floating = (Window)frame.Host!;
+        floating.Position = new(160, 118);
+        Pump(floating);
+        var origin = floating.Position;
+        var start = Center(Grip(w.Tools.View("quick")!), floating);
+        var down = floating.PointToScreen(start);
+        IPointer? pointer = null;
+        floating.AddHandler(InputElement.PointerPressedEvent, (_, e) => pointer = e.Pointer, RoutingStrategies.Tunnel);
+        floating.MouseMove(start);
+        floating.MouseDown(start, MouseButton.Left);
+        floating.MouseMove(start + new Vector(24, 12), RawInputModifiers.LeftMouseButton);
+        Pump(w.Main);
+        var screen = w.Main.PointToScreen(new Point(500, 172));
+        floating.MouseMove(floating.PointToClient(screen), RawInputModifiers.LeftMouseButton);
+        Pump(w.Main);
+        Assert.AreEqual(origin + (screen - down), floating.Position);
+        var guides = w.Main.GetVisualDescendants().OfType<ToolDockGuide>().Where(g => g.Opacity > 0).ToArray();
+        Assert.IsNotEmpty(guides);
+        Assert.IsTrue(guides.All(g => g.PreviewOpacity == 0));
+        if (captureLost) pointer!.Capture(null);
+        floating.MouseUp(floating.PointToClient(screen), MouseButton.Left);
+        Pump(w.Main);
+        Assert.AreEqual(captureLost ? origin : origin + (screen - down), floating.Position);
+        Assert.AreSame(frame, w.Tools.Root.Windows!.Single());
+        Assert.AreSame(group, w.Tools.Item("quick")!.Owner);
+        Assert.AreSame(group, w.Tools.Item("recent")!.Owner);
+        Assert.IsFalse(w.Main.GetVisualDescendants().OfType<ToolDockGuide>().Any(g => g.Opacity > 0));
+        Assert.AreEqual(1d, floating.Opacity);
+    });
+
+    [TestMethod]
+    public Task HeaderMovesWholeGroupAndBottomTabCanLeaveFloatingGroup() => Session.RunOnUiAsync(() =>
+    {
+        using var w = new Workbench();
+        var quick = w.Tools.Item("quick")!;
+        var recent = w.Tools.Item("recent")!;
+        var end = new Point(1220, 270);
+        BeginDrag(w.Main, Center(Grip(w.Tools.View("quick")!), w.Main), end);
+        w.Main.MouseUp(end, MouseButton.Left);
+        Pump(w.Main);
+        var floating = (Window)w.Tools.Root.Windows!.Single().Host!;
+        Pump(floating);
+        Assert.AreSame(quick.Owner, recent.Owner);
+        Assert.AreSame(floating, TopLevel.GetTopLevel(w.Tools.View("quick")!));
+        var origin = floating.Position;
+        var tab = floating.GetVisualDescendants().OfType<ToolTabStripItem>().Single(t => t.DataContext == recent);
+        var target = w.Tools.View("files")!;
+        var finish = floating.PointToClient(w.Main.PointToScreen(Center(target, w.Main)));
+        BeginDrag(floating, Center(tab, floating), finish);
+        Pump(w.Main);
+        var center = w.Main.GetVisualDescendants().OfType<ToolDockGuide>().Single(g => g.Name == "PART_CenterSelector");
+        finish = floating.PointToClient(w.Main.PointToScreen(Center(center, w.Main)));
+        floating.MouseMove(finish, RawInputModifiers.LeftMouseButton);
+        Pump(w.Main);
+        Assert.IsGreaterThan(0d, center.PreviewOpacity);
+        floating.MouseUp(finish, MouseButton.Left);
+        Pump(w.Main);
+        Assert.AreSame(recent.Owner, w.Tools.Item("files")!.Owner);
+        Assert.AreSame(floating, TopLevel.GetTopLevel(w.Tools.View("quick")!));
+        Assert.AreEqual(origin, floating.Position);
+        Assert.AreEqual(1, w.Tools.Root.Windows!.Count);
+    });
+
+    [TestMethod]
+    [DataRow("quick", "pointer")]
+    [DataRow("recent", "pointer")]
+    [DataRow("files", "pointer")]
+    [DataRow("transfers", "pointer")]
+    [DataRow("middle", "pointer")]
+    [DataRow("recent", "group")]
+    [DataRow("quick", "all")]
+    public Task DragBottomTabFloatsOnlyPressedPane(string id, string route) => Session.RunOnUiAsync(() =>
+    {
+        using var w = new Workbench();
+        var tools = w.Tools;
+        if (id is "files" or "transfers" or "middle")
+        {
+            tools.Register("middle", () => "Middle", () => new TextBox(), Alignment.Bottom);
+            tools.Register("transfers", () => "Transfers", () => new TextBox(), Alignment.Bottom);
+            tools.Show("transfers");
+            tools.Show("middle");
+            tools.Factory.MoveDockable((IDock)tools.Item("files")!.Owner!, tools.Item("middle")!, tools.Item("transfers")!);
+            Pump(w.Main);
+        }
+        var item = tools.Item(id)!;
+        var group = (IDock)item.Owner!;
+        var before = group.VisibleDockables!.ToArray();
+        if (id == "middle") Assert.AreSame(item, before[1]);
+        var others = before.Where(t => t != item).ToArray();
+        var tab = w.Main.GetVisualDescendants().OfType<ToolTabStripItem>().Single(t => t.DataContext == item);
+        var end = new Point(1250, 310);
+        BeginDrag(w.Main, Center(tab, w.Main), end);
+        // 模拟松手时把标签升级为整组的回退路径，正常的鼠标路径也必须独立通过。
+        if (route == "group") tools.Factory.FloatDockable(group);
+        if (route == "all") tools.Factory.FloatAllDockables(group.ActiveDockable!);
+        w.Main.MouseUp(end, MouseButton.Left);
+        Pump(w.Main);
+        CollectionAssert.AreEqual(others, group.VisibleDockables!.ToArray());
+        Assert.IsTrue(others.Contains(group.ActiveDockable));
+        Assert.AreSame(w.Main, TopLevel.GetTopLevel(tools.View(group.ActiveDockable!.Id)!));
+        Assert.AreEqual(1, tools.Root.Windows!.Count);
+        CollectionAssert.AreEqual(new[] { item }, ((IDock)item.Owner!).VisibleDockables!.ToArray());
+        Assert.AreNotSame(w.Main, TopLevel.GetTopLevel(tools.View(id)!));
+        w.Return(id);
+        CollectionAssert.AreEqual(before, group.VisibleDockables!.ToArray());
     });
 
     [TestMethod]

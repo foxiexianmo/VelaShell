@@ -428,7 +428,11 @@ Use the count chips (All, Not joined, A–F) to filter, or press **Ctrl+F** to s
 
 Choose View for Explorer, Quick Commands, Recent Connections, files, transfers and notifications. Terminal includes history and channels. Tools includes tunnels, processes, monitoring, route tracing and Settings. Settings opens as a dialog.
 
-Drag the title of a docked or floating tool into the workspace. The four outer guides dock it along the edges of the workspace. The cross over a tool group lets you split on any side or join that group at the center. Hover over a guide to see a translucent preview. Release to dock or press `Esc` to cancel.
+**Move one tool** by dragging its tab at the bottom of the group. Drag within the strip to reorder tabs, or out of the strip to float the tool or dock it elsewhere. For example, dragging out Transfers leaves File Manager in place.
+
+**Move the whole group** by dragging its title bar or dotted grip. A floating window follows the pointer. Release where there is no docking preview to leave the window there.
+
+**Dock a tool or group** by moving the pointer into the workspace. The four outer guides dock it along the workspace edges. The cross over a tool group lets you split on any side or join that group at the center. Release when the translucent preview shows the desired position, or press `Esc` to cancel the drag.
 
 Double-click a title to float the active tool or return it. Use **Restore to original dock position** on the floating title bar to return all tools in that window while keeping changes to other groups. If the original group has closed, the tool returns next to a surviving neighbor or to its default position. Use the pin to toggle auto-hide and drag dividers to resize. Reopen closed tools from the menu. The Tools menu can show or hide Text Colorizer in both normal and maximized windows.
 

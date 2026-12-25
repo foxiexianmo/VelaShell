@@ -67,8 +67,27 @@ internal sealed partial class ToolWorkspace
             base.RemoveDockable(item, collapse);
         }
 
+        public override void SplitToWindow(IDock dock, IDockable item, double x, double y,
+            double width, double height, DockWindowOptions? options)
+        {
+            if (workspace._drag is { } drag && item == drag.Group)
+            {
+                // 已经在移动原浮窗，空白处松手不应再拆出一个新窗口。
+                if (drag.Tab is not { } tab || tab.Owner != drag.Group || drag.Group.VisibleDockables?.Contains(tab) != true)
+                    return;
+                dock = drag.Group;
+                item = tab;
+            }
+            base.SplitToWindow(dock, item, x, y, width, height, options);
+        }
+
         public override void FloatAllDockables(IDockable item, DockWindowOptions? options)
         {
+            if (workspace._drag is { Tab: { } tab } drag && (item == drag.Group || item.Owner == drag.Group))
+            {
+                if (tab.Owner == drag.Group) FloatDockable(tab, options);
+                return;
+            }
             if (item.Owner is IToolDock group) workspace.RememberHomes(group);
             _movingGroup = true;
             try { base.FloatAllDockables(item, options); }

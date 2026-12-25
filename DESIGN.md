@@ -246,6 +246,8 @@ Tool dividers occupy 5 logical pixels. Bind the splitter surface to the current 
 
 Docked and floating tools share the same 23px header and drag grip. Floating headers provide a 20px restore button with a 15px icon, a localized tooltip and an accessible name. Use a continuous 1px `VelaBorderSecondary` along the tool strip, its empty stretch and the auto-hide rail. The active tab joins the content above it.
 
+Dragging a bottom tab moves only the pressed tool. Dragging the header or grip moves the group. On Windows, move the existing floating window with the pointer at 60% opacity so the guides beneath it remain visible. Display a single moving surface. Restore full opacity on release or cancellation. A release without a docking preview leaves the window at its new position. Esc returns it to its starting position.
+
 Use four workspace edge guides and a five-way cross for eligible tool groups. Each guide is at most 44 logical pixels wide. Reduce the cross in narrow groups. Use `VelaBgSurface` and `VelaAccent` for the icons, with `VelaAccentDim` and a 1px accent outline for the drop preview. Hover and drop use the same Dock.Avalonia target.
 
 Text Colorizer uses 28px tree rows with `VelaUiMonoFont` and `VelaFontSize11`. Highlight only the selected row with `VelaBgHover`, including on pointer hover and when focus moves to a popup. Keep both swatches aligned on the right. Truncate long labels and show full text on hover.

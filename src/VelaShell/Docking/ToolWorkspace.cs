@@ -89,8 +89,7 @@ internal sealed partial class ToolWorkspace : IDisposable
         _factory.DefaultHostWindowLocator = () =>
         {
             var window = new ToolWindow(this);
-            // Win32 的“移动时仅显示轮廓”直到松手才通知 PositionChanged。
-            // 让浮窗拖柄也走 DockControl 的指针拖放，仍用现有工具标题栏和系统缩放边。
+            // Win32 的系统移动循环可能只绘制轮廓。标题随指针移动，停靠命中交给 DockControl。
             if (OperatingSystem.IsWindows())
             {
                 window.ToolChromeControlsWholeWindow = false;
@@ -193,20 +192,37 @@ internal sealed partial class ToolWorkspace : IDisposable
 
     private void GripPressed(object? sender, PointerPressedEventArgs e)
     {
-        if (e.ClickCount != 2 || e.Source is not Control source || !e.GetCurrentPoint(source).Properties.IsLeftButtonPressed)
+        if (sender is not Control host || e.Source is not Control source || !e.GetCurrentPoint(source).Properties.IsLeftButtonPressed)
             return;
-        var path = source.GetSelfAndVisualAncestors().OfType<Control>().ToList();
-        if (path.Any(c => c is Button) || !path.Any(c => c.Name == "PART_Grip")
-            || path.OfType<ToolChromeControl>().FirstOrDefault()?.DataContext is not IToolDock { ActiveDockable: Pane pane } dock)
-            return;
-        e.Handled = true;
-        Dispatcher.UIThread.Post(() =>
+        _drag?.End(cancel: true);
+        // 终端正文、文件列表等区域也会经过这个入口。只认工具栏里的拖柄或实际标签。
+        bool grip = false;
+        foreach (var node in source.GetSelfAndVisualAncestors())
         {
-            if (_disposed || Item(pane.Id) != pane) return;
-            if (_factory.FindRoot(dock, _ => true) == _root)
-                _factory.FloatDockable(pane);
-            else RestoreTools([pane]);
-        });
+            if (node == host || node is Button) return;
+            if (node is ToolTabStripItem { DataContext: Pane { Owner: IToolDock group } tab })
+            {
+                if (e.ClickCount == 1) _drag = new ToolDrag(this, host, e, group, tab);
+                return;
+            }
+            if (node is Grid { Name: "PART_Grip" }) grip = true;
+            if (!grip || node is not ToolChromeControl { DataContext: IToolDock { ActiveDockable: Pane pane } dock })
+                continue;
+            if (e.ClickCount == 2)
+            {
+                e.Handled = true;
+                Dispatcher.UIThread.Post(() =>
+                {
+                    if (_disposed || Item(pane.Id) != pane) return;
+                    if (_factory.FindRoot(dock, _ => true) == _root)
+                        _factory.FloatDockable(pane);
+                    else RestoreTools([pane]);
+                });
+            }
+            else if (OperatingSystem.IsWindows() && e.ClickCount == 1 && host is ToolWindow { WindowState: WindowState.Normal })
+                _drag = new ToolDrag(this, host, e, dock, null);
+            return;
+        }
     }
 
     private void GeometryChanged(object? sender, PropertyChangedEventArgs e)
@@ -501,6 +517,7 @@ internal sealed partial class ToolWorkspace : IDisposable
 
     internal void Apply(ToolLayout layout, bool resetting = false)
     {
+        _drag?.End(cancel: true);
         _changing = true;
         try
         {
@@ -684,6 +701,7 @@ internal sealed partial class ToolWorkspace : IDisposable
 
     internal void PrepareForExit()
     {
+        _drag?.End(cancel: true);
         // 在所属浮窗退出、Dock 移除它们之前取最后一份快照。
         Flush();
         _canSave = false;
@@ -692,6 +710,7 @@ internal sealed partial class ToolWorkspace : IDisposable
     public void Dispose()
     {
         if (_disposed) return;
+        _drag?.End(cancel: true);
         Flush();
         _disposed = true;
         _writing.GetAwaiter().GetResult();
