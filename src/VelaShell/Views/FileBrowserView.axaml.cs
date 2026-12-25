@@ -120,12 +120,10 @@ public partial class FileBrowserView : UserControl
             vm.CopyToClipboard = CopyToClipboardAsync;
             vm.ShowFileProperties = ShowFilePropertiesAsync;
             vm.ConfirmDelete = ConfirmAsync;
-            vm.ConfirmLowSpace = ConfirmLowSpaceAsync;
+            vm.CaptureTransferPrompts = () => CaptureTransferPrompts(vm);
             vm.OpenLocalFile = OpenLocalFileAsync;
             vm.OpenInBuiltInEditor = OpenInBuiltInEditorAsync;
             vm.PromptConfigureEditor = PromptConfigureEditorAsync;
-            vm.ConfirmOverwrite = ConfirmOverwriteAsync;
-            vm.ConfirmRemoteOverwrite = ConfirmRemoteOverwriteAsync;
             vm.ConfirmReplaceArchive = ConfirmReplaceArchiveAsync;
             vm.ShowArchiveToolMissing = ShowArchiveToolMissingAsync;
             // 列宽跨重启记忆(全局一份,见 FilePaneLayoutMemory)。
@@ -739,30 +737,31 @@ public partial class FileBrowserView : UserControl
         return file?.TryGetLocalPath();
     }
 
-    /// <summary>
-    /// 下载遇到本地同名文件且冲突策略为“询问”:覆盖 / 全部覆盖 / 跳过 / 全部跳过。
-    /// 无宿主窗口(理论上不至于)时保守按覆盖处理,与旧行为一致。
-    /// </summary>
-    private Task<FileConflictResolution> ConfirmOverwriteAsync(string localPath) =>
-        AskConflictAsync(Strings.Format("Sftp_LocalOverwriteBody", localPath));
-
-    /// <summary>
-    /// 上传遇到远端同名文件且冲突策略为“询问”:覆盖 / 全部覆盖 / 跳过 / 全部跳过。
-    /// </summary>
-    private Task<FileConflictResolution> ConfirmRemoteOverwriteAsync(string remotePath) =>
-        AskConflictAsync(Strings.Format("Sftp_RemoteOverwriteBody", remotePath), requireOwner: true);
+    /// <summary>切换停靠标签会卸下文件视图。确认框仍属于发起操作的主窗口或浮窗。</summary>
+    private FileBrowserViewModel.TransferPrompts CaptureTransferPrompts(FileBrowserViewModel source)
+    {
+        var owner = TopLevel.GetTopLevel(this) as Window;
+        Window RequireOwner()
+        {
+            source.UploadLifetime.ThrowIfCancellationRequested();
+            if (owner is not { IsVisible: true } || _viewModel != source || !source.IsVisible || source.SessionId == Guid.Empty
+                || TopLevel.GetTopLevel(this) is { } current && current != owner)
+                throw new InvalidOperationException(Strings.Get("Sftp_ConfirmUnavailable"));
+            return owner;
+        }
+        return new(
+            () => RequireOwner(),
+            message => ConfirmLowSpaceAsync(RequireOwner(), message),
+            path => AskConflictAsync(RequireOwner(), Strings.Format("Sftp_LocalOverwriteBody", path)),
+            path => AskConflictAsync(RequireOwner(), Strings.Format("Sftp_RemoteOverwriteBody", path)));
+    }
 
     /// <summary>
     /// 弹出四选一冲突弹窗(覆盖 / 全部覆盖 / 跳过 / 全部跳过),批量传输时“全部…”一次决定
     /// 沿用到本批次其余冲突,免去逐文件弹窗。Esc / 关闭 = 跳过该文件(不误覆盖)。
     /// </summary>
-    private async Task<FileConflictResolution> AskConflictAsync(string body, bool requireOwner = false)
+    private static async Task<FileConflictResolution> AskConflictAsync(Window owner, string body)
     {
-        if (TopLevel.GetTopLevel(this) is not Window owner)
-        {
-            if (requireOwner) throw new InvalidOperationException(Strings.Get("Sftp_ConfirmUnavailable"));
-            return FileConflictResolution.Overwrite;
-        }
         int choice = await MessageDialog.ChooseAsync(
             owner,
             Strings.Get("Sftp_FileExistsTitle"),
@@ -837,13 +836,9 @@ public partial class FileBrowserView : UserControl
     }
 
     /// <summary>上传前预检:目标分区可能放不下时问一句。</summary>
-    private async Task<bool> ConfirmLowSpaceAsync(string message)
+    private static Task<bool> ConfirmLowSpaceAsync(Window owner, string message)
     {
-        if (TopLevel.GetTopLevel(this) is not Window owner)
-        {
-            return true;
-        }
-        return await MessageDialog.ConfirmAsync(
+        return MessageDialog.ConfirmAsync(
             owner,
             Strings.Get("FileBrowser_LowSpaceTitle"),
             message,

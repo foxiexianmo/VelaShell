@@ -430,7 +430,8 @@ public partial class MainWindowViewModel : ReactiveObject, Services.Plugins.ITer
         _fileTransfer = new(appDataStore)
         {
             // 传输浮窗上「已暂停的批次」点「继续」:找回(或重新打开)那条连接接着传(见 ResumeQueuedTransfersAsync)。
-            ResumeHandler = ResumeQueuedTransfersAsync
+            ResumeHandler = ResumeQueuedTransfersAsync,
+            NotifyCompletion = () => Toasts.Info(Strings.Get("Transfer_BatchFinished"))
         };
         // 活动标签换人时要做的那几件事。挂在 ActiveTerminalTab 上而不是某个标签集合上:
         // 停靠布局是唯一事实来源,而 ActiveTerminalTab 正是从它的 ActiveDocumentChanged 派生的。

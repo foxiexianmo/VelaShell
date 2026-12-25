@@ -42,6 +42,7 @@ public partial class MainWindow
         var tools = _tools = new(ToolDockHost, DockHost, services?.GetService<IAppDataStore>());
         _subscriptions = new();
         vm.ToolRequested += RequestTool;
+        vm.FileTransfer.ActivationRequested += ActivateTransfers;
         vm.WordColorsChanged += RefreshWordColors;
         vm.AiAssistant.Activated += ShowAssistant;
         vm.PropertyChanged += WorkbenchPropertyChanged;
@@ -92,7 +93,11 @@ public partial class MainWindow
             _subscriptions.Add(state.Subscribe(visible => RunOnUiThread(() =>
             {
                 if (_syncing || _tools != tools || vm.IsLockScreenVisible) return;
-                if (visible) tools.Show(id);
+                if (visible)
+                {
+                    // 恢复布局时保留用户上次选中的标签。
+                    if (!tools.IsOpen(id) || id != "transfers") tools.Show(id);
+                }
                 else if (tools.IsOpen(id))
                 {
                     _syncing = true;
@@ -123,7 +128,7 @@ public partial class MainWindow
             if (_tools != tools) return;
             if (!vm.FileBrowser.IsVisible) tools.Close("files");
             if (tools.IsOpen("notifications")) vm.IsNotificationPanelOpen = true;
-            if (tools.IsOpen("transfers")) vm.FileTransfer.ShowPanel();
+            if (tools.IsOpen("transfers")) vm.FileTransfer.IsPanelVisible = true;
         });
     }
 
@@ -142,6 +147,7 @@ public partial class MainWindow
         if (_workbenchModel is { } vm)
         {
             vm.ToolRequested -= RequestTool;
+            vm.FileTransfer.ActivationRequested -= ActivateTransfers;
             vm.WordColorsChanged -= RefreshWordColors;
             vm.AiAssistant.Activated -= ShowAssistant;
             vm.PropertyChanged -= WorkbenchPropertyChanged;
@@ -152,6 +158,8 @@ public partial class MainWindow
         _workbenchModel = null;
         _restored = false;
     }
+
+    private void ActivateTransfers() => RunOnUiThread(() => RequestTool("transfers"));
 
     private void RefreshWordColors() => RunOnUiThread(() =>
     {

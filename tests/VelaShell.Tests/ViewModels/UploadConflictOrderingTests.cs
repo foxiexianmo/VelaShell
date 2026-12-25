@@ -144,6 +144,36 @@ public sealed class UploadConflictOrderingTests
     }
 
     [TestMethod]
+    public async Task ManualCloseDuringFirstWrite_AllowsLaterFilesAndNotificationWithoutReopening()
+    {
+        using var rig = new Rig(20, "overwrite", resume: false);
+        string other = rig.AddConflictFile("next.bin");
+        int notices = 0;
+        var sink = rig.Browser.TransferSink = new() { NotifyCompletion = () => notices++ };
+        rig.Browser.TransferOptions.NotifyOnComplete = true;
+        rig.Browser.TransferOptions.MaxConcurrentTransfers = 1;
+        int activations = 0;
+        sink.ActivationRequested += () => activations++;
+        bool visibleAtFirstWrite = false;
+        rig.FirstWrite = () =>
+        {
+            visibleAtFirstWrite = sink.IsPanelVisible;
+            sink.IsPanelVisible = false;
+        };
+        await rig.Browser.UploadLocalPathsAsync([rig.LocalPath, other]);
+        Assert.IsTrue(visibleAtFirstWrite);
+        Assert.HasCount(2, rig.Uploads);
+        Assert.HasCount(2, sink.Transfers);
+        Assert.AreEqual(1, notices);
+        Assert.AreEqual(0, activations);
+        Assert.IsFalse(sink.IsPanelVisible);
+        await rig.Browser.UploadLocalPathsAsync([rig.LocalPath]);
+        Assert.IsTrue(sink.IsPanelVisible);
+        Assert.AreEqual(2, notices);
+        Assert.HasCount(3, rig.Uploads);
+    }
+
+    [TestMethod]
     public async Task NewUploadBatch_DoesNotInheritOverwriteAllFromPreviousBatch()
     {
         using var rig = new Rig(20);
@@ -164,6 +194,7 @@ public sealed class UploadConflictOrderingTests
         internal List<(string Path, long Offset)> Uploads { get; } = [];
         internal bool RejectResume { get; set; }
         internal bool FailNextUpload { get; set; }
+        internal Action? FirstWrite { get; set; }
 
         internal Rig(int targetSize, string policy = "ask", bool resume = true)
         {
@@ -187,6 +218,7 @@ public sealed class UploadConflictOrderingTests
                 {
                     long offset = call.ArgAt<long>(4);
                     Uploads.Add((call.ArgAt<string>(2), offset));
+                    if (Uploads.Count == 1) FirstWrite?.Invoke();
                     if (FailNextUpload)
                     {
                         FailNextUpload = false;

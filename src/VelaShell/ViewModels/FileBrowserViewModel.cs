@@ -897,7 +897,7 @@ public partial class FileBrowserViewModel : ReactiveObject
     }
 
     /// <summary>
-    /// 由视图设置:上传前预检发现目标分区可能放不下时问用户(参数 = 提示消息) → true 表示仍要上传。没设时不拦。
+    /// 自定义空间不足确认。未指定时使用本批次发起窗口的确认框。
     /// </summary>
     public Func<string, Task<bool>>? ConfirmLowSpace { get; set; }
 
@@ -1346,8 +1346,7 @@ public partial class FileBrowserViewModel : ReactiveObject
     public ReactiveCommand<RxVoid, RxVoid> CancelDeleteCommand { get; }
 
     /// <summary>
-    /// 重新打开传输浮窗,以便回顾历史/活动传输记录(上传按钮旁的工具栏按钮)。
-    /// 没有它浮窗自动隐藏后就再也回不到传输历史了。
+    /// 从文件栏打开传输工具，查看本次运行的历史和活动记录。
     /// </summary>
     public ReactiveCommand<RxVoid, RxVoid> ShowTransfersCommand { get; }
 
@@ -1550,23 +1549,32 @@ public partial class FileBrowserViewModel : ReactiveObject
     /// <summary>Set by the view: 未配置默认编辑器时的弹窗引导(含"打开设置"直达)。</summary>
     public Func<Task>? PromptConfigureEditor { get; set; }
 
-    /// <summary>此处发起的上传/下载所驱动的浮动传输提示窗(设计 §9)。</summary>
+    /// <summary>此处发起的上传和下载所用的传输工具窗口(设计 §9)。</summary>
     public FileTransferViewModel? TransferSink { get; set; }
 
     /// <summary>设置 → 文件传输 的选项快照(宿主在绑定与设置保存时刷新)。</summary>
     public TransferOptions TransferOptions { get; set; } = new();
 
     /// <summary>
-    /// Set by the view: 下载遇到本地同名文件且策略为“询问”时的覆盖确认
+    /// 自定义下载遇到本地同名文件且策略为“询问”时的覆盖确认
     /// (arg = 本地路径;返回覆盖/跳过/全部覆盖/全部跳过,见 <see cref="FileConflictResolution" />)。
     /// </summary>
     public Func<string, Task<FileConflictResolution>>? ConfirmOverwrite { get; set; }
 
     /// <summary>
-    /// Set by the view: 上传遇到远端同名文件且策略为“询问”时的覆盖确认
+    /// 自定义上传遇到远端同名文件且策略为“询问”时的覆盖确认
     /// (arg = 远端路径;返回覆盖/跳过/全部覆盖/全部跳过,见 <see cref="FileConflictResolution" />)。
     /// </summary>
     public Func<string, Task<FileConflictResolution>>? ConfirmRemoteOverwrite { get; set; }
+
+    // 同组切换会把文件视图移出可视树。按批次保存确认入口，不让并发传输共享或替换宿主。
+    internal sealed record TransferPrompts(
+        Action Validate,
+        Func<string, Task<bool>> LowSpace,
+        Func<string, Task<FileConflictResolution>> LocalOverwrite,
+        Func<string, Task<FileConflictResolution>> RemoteOverwrite);
+
+    internal Func<TransferPrompts>? CaptureTransferPrompts { get; set; }
 
     /// <summary>
     /// 按列键取该列当前的用户可调宽度(视图侧的拖拽与双击自适应用)。
@@ -1922,11 +1930,6 @@ public partial class FileBrowserViewModel : ReactiveObject
     }
 
     /// <summary>
-    /// 编辑保存的回传统一走右上角传输浮窗(设计 9Ralg):新增一行上传任务、
-    /// 流式进度、完成/失败落状态,随后浮窗按既有规则自动淡出。失败会向上抛,调用方
-    /// (编辑器状态栏 / 外部编辑会话)据此提示。必须在 UI 线程调用。
-    /// </summary>
-    /// <summary>
     /// 从消息中心重传外部编辑草稿时用这个面板的连接(见 <see cref="RemoteEditDraftReuploader" />):查远端走它的会话,
     /// 上传与外部编辑的自动回传同一条路、进传输浮窗。面板没绑会话时为 null。
     /// </summary>
@@ -1951,6 +1954,7 @@ public partial class FileBrowserViewModel : ReactiveObject
             // (FTP 单连接对端上,这一份保存也可能排在别人后面)。
             Status = TransferStatus.Queued,
         };
+        TransferSink?.ShowPanel();
         TransferSink?.AddTransfer(task);
         TransferItemViewModel? item = TransferSink?.FindTransfer(task.Id);
         var progress = new Progress<TransferProgress>(p =>
@@ -2108,7 +2112,10 @@ public partial class FileBrowserViewModel : ReactiveObject
                     // 下载与回传都经传输浮窗(进度、限速、可取消)。
                     // 下载由本方法(UI 线程)直接驱动;回传来自 watcher 线程,要切回 UI 线程。
                     DownloadAsync = (local, token) =>
-                        RunTransferBatchAsync([new(TransferType.Download, local, remotePath)], token),
+                    {
+                        TransferSink?.ShowPanel();
+                        return RunTransferBatchAsync([new(TransferType.Download, local, remotePath)], token);
+                    },
                     UploadAsync = (local, remote) =>
                         Dispatcher.UIThread.InvokeAsync(() => UploadEditedFileAsync(local, remote)),
                 },
@@ -2239,9 +2246,10 @@ public partial class FileBrowserViewModel : ReactiveObject
     /// 上传前预检:这批文件放得下吗(SFTP 的 statvfs)。可能放不下时问一句,用户说不传就不传 ——
     /// 传到一半磁盘满,远端会留下半个文件。查不到用量(服务端不支持、FTP)时不拦。
     /// </summary>
-    private async Task<bool> ConfirmEnoughSpaceAsync(IReadOnlyList<PlannedFileTransfer> plan, string destination, CancellationToken ct)
+    private async Task<bool> ConfirmEnoughSpaceAsync(IReadOnlyList<PlannedFileTransfer> plan, string destination,
+        Func<string, Task<bool>>? confirm, CancellationToken ct)
     {
-        if (ConfirmLowSpace is null || plan.Count == 0)
+        if (confirm is null || plan.Count == 0)
         {
             return true;
         }
@@ -2277,7 +2285,7 @@ public partial class FileBrowserViewModel : ReactiveObject
         {
             return true;
         }
-        return await ConfirmLowSpace(
+        return await confirm(
             Strings.Format("FileBrowser_LowSpaceMessage", FormatBytes(space.AvailableBytes), FormatBytes((ulong)needed)));
     }
 
@@ -2322,21 +2330,31 @@ public partial class FileBrowserViewModel : ReactiveObject
         {
             return;
         }
+        FileTransferViewModel? preparing = null;
         try
         {
             ErrorMessage = null;
-            // 扫描大文件夹可能耗时:先让传输面板进入"准备中",徽标随发现的文件数递增。
-            TransferSink?.BeginPreparing();
+            using var planning = LinkToLifetime(ct);
+            planning.Token.ThrowIfCancellationRequested();
+            TransferPrompts? prompts = CaptureTransferPrompts?.Invoke();
+            prompts?.Validate();
+            preparing = TransferSink;
+            preparing?.BeginPreparing();
+            // 让同组标签切换和首帧布局先完成，再递归扫描本地文件。
+            if (prompts is not null && preparing is not null)
+                await Dispatcher.Yield(DispatcherPriority.Background);
+            prompts?.Validate();
             var plan = new List<PlannedFileTransfer>();
             foreach (string path in roots)
             {
-                await BuildUploadPlanAsync(path, destination, plan, ct);
+                await BuildUploadPlanAsync(path, destination, plan, planning.Token);
             }
-            if (!await ConfirmEnoughSpaceAsync(plan, destination, ct))
+            if (!await ConfirmEnoughSpaceAsync(plan, destination, ConfirmLowSpace ?? prompts?.LowSpace, planning.Token))
             {
                 return;
             }
-            await RunTransferBatchAsync(plan, ct);
+            planning.Token.ThrowIfCancellationRequested();
+            await RunTransferBatchAsync(plan, ct, prompts: prompts);
         }
         catch (OperationCanceledException)
         {
@@ -2349,8 +2367,9 @@ public partial class FileBrowserViewModel : ReactiveObject
         finally
         {
             // BeginBatch 正常接管后这是空操作;计划为空/出错/取消时确保退出准备态。
-            TransferSink?.EndPreparing();
+            preparing?.EndPreparing();
         }
+        if (_lifetime.IsCancellationRequested) return;
         string? uploadError = ErrorMessage;
         await RefreshAsync(ct);
         if (uploadError is not null) ErrorMessage = uploadError;
@@ -2418,6 +2437,7 @@ public partial class FileBrowserViewModel : ReactiveObject
         CancellationToken ct
     )
     {
+        ct.ThrowIfCancellationRequested();
         if (Directory.Exists(localPath))
         {
             string name = Path.GetFileName(
@@ -2462,10 +2482,11 @@ public partial class FileBrowserViewModel : ReactiveObject
             {
                 ErrorMessage = null;
                 // 远端目录树的枚举同样可能耗时:面板先进入"准备中"给出扫描反馈。
+                TransferPrompts? prompts = CaptureTransferPrompts?.Invoke();
                 TransferSink?.BeginPreparing();
                 var plan = new List<PlannedFileTransfer>();
                 await BuildDownloadPlanAsync(file.FullPath, file.Name, true, localDir, plan, ct);
-                await RunTransferBatchAsync(plan, ct);
+                await RunTransferBatchAsync(plan, ct, prompts: prompts);
             }
             catch (OperationCanceledException)
             {
@@ -2496,6 +2517,7 @@ public partial class FileBrowserViewModel : ReactiveObject
         // 其余照常:进浮窗、占全窗口名额、可取消、记进传输队列(断线停下之后「继续」从这次的半截接着传)。
         PlannedFileTransfer[] single = [new(TransferType.Download, localPath, file.FullPath)];
         ErrorMessage = null;
+        TransferSink?.ShowPanel();
         await ExecuteResolvedBatchAsync(single, new BatchConflictDecision { OverwriteAll = true }, settled: null, ct, persist: true);
     }
 
@@ -2594,6 +2616,7 @@ public partial class FileBrowserViewModel : ReactiveObject
         try
         {
             ErrorMessage = null;
+            TransferPrompts? prompts = CaptureTransferPrompts?.Invoke();
             TransferSink?.BeginPreparing();
             var plan = new List<PlannedFileTransfer>();
             foreach ((RemoteFileInfoViewModel item, string name) in targets)
@@ -2608,7 +2631,7 @@ public partial class FileBrowserViewModel : ReactiveObject
                 );
             }
             int delivered = 0;
-            bool completed = await RunTransferBatchAsync(plan, ct, persist: persist, onItemSettled: (_, status) =>
+            bool completed = await RunTransferBatchAsync(plan, ct, prompts: prompts, persist: persist, onItemSettled: (_, status) =>
             {
                 if (status == TransferStatus.Completed)
                 {
@@ -2684,13 +2707,14 @@ public partial class FileBrowserViewModel : ReactiveObject
         try
         {
             ErrorMessage = null;
+            TransferPrompts? prompts = CaptureTransferPrompts?.Invoke();
             TransferSink?.BeginPreparing();
             var plan = new List<PlannedFileTransfer>();
             foreach (RemoteFileInfoViewModel item in targets)
             {
                 await BuildRelayPlanAsync(source, item.FullPath, item.Name, item.IsDirectory, destination, plan, ct);
             }
-            await RunTransferBatchAsync(plan, ct);
+            await RunTransferBatchAsync(plan, ct, prompts: prompts);
         }
         catch (OperationCanceledException)
         {
@@ -2782,6 +2806,7 @@ public partial class FileBrowserViewModel : ReactiveObject
     /// <param name="ct">取消令牌。</param>
     /// <param name="persist">记进传输队列(断线、退出后可以接着传);暂存给系统拖放的临时下载不记。</param>
     /// <param name="onItemSettled">每一项结束时的回调(含失败、取消);调用方据此判断是不是每个文件都到了。</param>
+    /// <param name="prompts">切换工具标签前从发起文件栏取得的本批确认入口。</param>
     /// <param name="resumes">
     /// 接着传的是传输队列里停下的哪一批(见 <see cref="ResumeQueuedTransfersAsync" />);新发起的为 <see cref="Guid.Empty" />。
     /// 接着传时<b>不再走同名冲突策略</b>:这些项在最初规划时已经过了那一关(覆盖、改名后的目标、或本来就不冲突),
@@ -2791,10 +2816,10 @@ public partial class FileBrowserViewModel : ReactiveObject
     private async Task<bool> RunTransferBatchAsync(
         IReadOnlyList<PlannedFileTransfer> plan,
         CancellationToken ct,
-        Guid resumes = default
-,
+        Guid resumes = default,
         bool persist = true,
-        Func<PlannedFileTransfer, TransferStatus, Task>? onItemSettled = null
+        Func<PlannedFileTransfer, TransferStatus, Task>? onItemSettled = null,
+        TransferPrompts? prompts = null
     )
     {
         if (plan.Count == 0)
@@ -2818,7 +2843,7 @@ public partial class FileBrowserViewModel : ReactiveObject
         var resolved = new List<PlannedFileTransfer>(plan.Count);
         // 本批次“全部覆盖/全部跳过”的粘性决定:一旦用户在某个冲突上选了“全部…”,
         // 其余冲突不再逐个弹窗(拖入上千文件时的关键)。null = 尚未决定,仍逐个询问。
-        var conflictDecision = new BatchConflictDecision { OverwriteAll = resumes != Guid.Empty ? true : null };
+        var conflictDecision = new BatchConflictDecision { OverwriteAll = resumes != Guid.Empty ? true : null, Prompts = prompts };
         foreach (PlannedFileTransfer item in plan)
         {
             // 新上传先取得对目标的写入决定。目标较小只说明可能续传,不能替代覆盖确认。
@@ -2859,6 +2884,13 @@ public partial class FileBrowserViewModel : ReactiveObject
             {
                 resolved.Add(settled);
             }
+        }
+        // 确认框等待期间来源可能切换或断开。进入队列后仍由原来的断线暂停逻辑接管。
+        if (resumes == Guid.Empty && resolved.Exists(static item => item.Type == TransferType.Upload))
+        {
+            ct.ThrowIfCancellationRequested();
+            _lifetime.Token.ThrowIfCancellationRequested();
+            prompts?.Validate();
         }
         return await ExecuteResolvedBatchAsync(resolved, conflictDecision, onItemSettled, ct, persist: persist, replaces: resumes);
     }
@@ -3074,13 +3106,11 @@ public partial class FileBrowserViewModel : ReactiveObject
                 TransferSink?.ShowPausedBatch(queueId, PausedBatchReason.Interrupted);
             }
 
-            // 传输完成后显示通知(设置 → 文件传输):提示音 + 临时展开传输面板。
-            // 用 ShowPanelTransient 而非 ShowPanel:后者会钉住面板、杀掉自动隐藏倒计时,
-            // 导致完成后面板常驻只能手动关闭。
+            // 提示音和消息独立于工具窗口，不抢回标签，也不重新打开手动关闭的窗口。
             if (completed && TransferOptions.NotifyOnComplete)
             {
                 SystemSound.Alert();
-                TransferSink?.ShowPanelTransient();
+                TransferSink?.NotifyCompletion?.Invoke();
             }
         }
 
@@ -3218,13 +3248,15 @@ public partial class FileBrowserViewModel : ReactiveObject
             "skip" => null,
             "rename" => item with { LocalPath = NextAvailableLocalName(item.LocalPath) },
             // ask
-            _ => await AskConflictAsync(item, item.LocalPath, ConfirmOverwrite, decision),
+            _ => await AskConflictAsync(item, item.LocalPath, ConfirmOverwrite ?? decision.Prompts?.LocalOverwrite, decision),
         };
     }
 
     /// <summary>本批次“全部覆盖/全部跳过”的粘性决定(见 <see cref="FileConflictResolution" />)。</summary>
     internal sealed class BatchConflictDecision
     {
+        internal TransferPrompts? Prompts { get; init; }
+
         /// <summary>true = 全部覆盖,false = 全部跳过,null = 尚未决定(仍逐个询问)。</summary>
         public bool? OverwriteAll { get; set; }
     }
@@ -3382,7 +3414,7 @@ public partial class FileBrowserViewModel : ReactiveObject
             _ => await AskConflictAsync(
                                 item,
                                 item.RemotePath,
-                                ConfirmRemoteOverwrite ?? (item.Type == TransferType.Upload
+                                ConfirmRemoteOverwrite ?? decision.Prompts?.RemoteOverwrite ?? (item.Type == TransferType.Upload
                                     ? throw new InvalidOperationException(Strings.Get("Sftp_ConfirmUnavailable")) : null),
                                 decision
                             ),
@@ -3871,10 +3903,12 @@ public partial class FileBrowserViewModel : ReactiveObject
     )
     {
         bool download = type == TransferType.Download;
+        var prompts = decision?.Prompts ?? CaptureTransferPrompts?.Invoke();
         ChangedTargetChoice choice = await DecideChangedTargetAsync(
             TransferOptions.ConflictPolicy,
             download ? localPath : remotePath,
-            download ? ConfirmOverwrite : ConfirmRemoteOverwrite,
+            download ? ConfirmOverwrite ?? prompts?.LocalOverwrite
+                     : ConfirmRemoteOverwrite ?? prompts?.RemoteOverwrite,
             decision ?? new()
         );
         return choice switch
@@ -4302,6 +4336,7 @@ public partial class FileBrowserViewModel : ReactiveObject
             else
             {
                 // 批次结束也可能包含失败或取消的条目。全部成功才显示成功提示。
+                if (plan.Count > 0) TransferSink?.ShowPanel();
                 int completed = 0;
                 bool finished = await RunTransferBatchAsync(plan, ct, onItemSettled: (_, status) =>
                 {
@@ -4577,6 +4612,7 @@ public partial class FileBrowserViewModel : ReactiveObject
     {
         ArgumentNullException.ThrowIfNull(requests);
         PlannedFileTransfer[] plan = [.. requests.Select(r => new PlannedFileTransfer(r.Type, r.LocalPath, r.RemotePath))];
+        if (plan.Length > 0) TransferSink?.ShowPanel();
         return ExecuteResolvedBatchAsync(
             plan,
             new BatchConflictDecision { OverwriteAll = true },

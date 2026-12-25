@@ -21,7 +21,8 @@ public partial class FileBrowserViewModel
             message => ErrorMessage = message).Update; }
         else { download.Updated = update => { if (update.Stage == RemoteDragStage.Failed && update.Error is { } error)
             { Dispatcher.UIThread.Post(() => ErrorMessage = Strings.Format("Sftp_DragFailed", error.Message)); } }; }
-        sink?.BeginPreparing();
+        // Windows 拖出准备期间必须保留文件栏的指针捕获，切换同组标签会取消拖动。
+        sink?.BeginPreparing(showPanel: false);
         try
         {
             await download.PrepareAsync([.. entries.Where(file => !file.IsParentEntry).Select(file => file.Model)],
@@ -88,6 +89,7 @@ public partial class FileBrowserViewModel
             {
                 if (_batchCancellation is null && !download.IsCompleted)
                 {
+                    sink.ShowPanel();
                     _batchCancellation = new();
                     _registration = _batchCancellation.Token.Register(download.Dispose);
                     _batch = sink.BeginBatch(download.Entries.Count(entry => !entry.IsDirectory), _batchCancellation);

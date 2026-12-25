@@ -10,7 +10,7 @@
              x:DataType="vm:FileTransferViewModel"
              ClipToBounds="True">
 
-  <ScrollViewer VerticalScrollBarVisibility="Auto" IsVisible="{Binding IsPanelVisible}">
+  <ScrollViewer VerticalScrollBarVisibility="Auto">
     <StackPanel>
 
       <Border

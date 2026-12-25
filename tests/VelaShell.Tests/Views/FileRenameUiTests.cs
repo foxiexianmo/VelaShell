@@ -63,6 +63,33 @@ public sealed class FileRenameUiTests
     });
 
     [TestMethod]
+    [DataRow("close")]
+    [DataRow("rebind")]
+    [DataRow("disconnect")]
+    [DataRow("hide-owner")]
+    public Task UploadDialog_LateOrMissingDecisionCannotAuthorizeWrites(string action) => Session.RunOnUiAsync(async () =>
+    {
+        using var h = await Harness.CreateAsync(1);
+        h.Browser.TransferSink = new();
+        Task upload = h.Browser.UploadLocalPathsAsync([h.LocalPath]);
+        await WaitAsync(() => h.Window.OwnedWindows.OfType<MessageDialog>().Any());
+        var dialog = h.Window.OwnedWindows.OfType<MessageDialog>().Single();
+        Assert.AreEqual(0, h.UploadCount);
+        switch (action)
+        {
+            case "rebind": h.View.DataContext = new FileBrowserViewModel(null, Guid.NewGuid()); break;
+            case "disconnect": h.Browser.Detach(); break;
+            case "hide-owner": h.Window.Hide(); break;
+        }
+        if (action == "close") dialog.Close();
+        else dialog.Close(0);
+        await upload.WaitAsync(TimeSpan.FromSeconds(5));
+        Assert.AreEqual(0, h.UploadCount);
+        Assert.IsTrue(h.Browser.TransferSink.IsPanelVisible);
+        Assert.IsFalse(h.Browser.TransferSink.IsPreparing);
+    });
+
+    [TestMethod]
     [DataRow(0), DataRow(1), DataRow(2), DataRow(3)]
     public Task ContextMenu_UsesTheSelectedEntry_AndFocusesAfterClosing(int kind) => Session.RunOnUiAsync(async () =>
     {

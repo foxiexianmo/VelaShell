@@ -288,7 +288,13 @@ internal sealed partial class ToolWorkspace : IDisposable
         if (!_open.TryGetValue(id, out Pane? pane))
         {
             pane = OpenPane(id);
-            if (_positions.TryGetValue(PositionKey(id), out var saved))
+            // 新传输页跟随文件管理器的实际标签组（包括浮窗），不按方位猜测同侧的其他组。
+            if (id == "transfers" && Item("files") is { Owner: IToolDock group } files
+                && group.VisibleDockables?.Contains(files) == true && !_factory.IsDockablePinned(files, _root))
+            {
+                _factory.AddDockable(group, pane);
+            }
+            else if (_positions.TryGetValue(PositionKey(id), out var saved))
             {
                 Place(pane, saved);
                 if (saved.Frame is { } frame && pane.Owner is IDock owner)
@@ -307,6 +313,11 @@ internal sealed partial class ToolWorkspace : IDisposable
                     _factory.PinDockable(pane);
             }
             else Place(pane);
+        }
+        else if (id == "transfers" && pane.View.IsEffectivelyVisible
+            && TopLevel.GetTopLevel(pane.View) is Window { IsVisible: true, WindowState: not WindowState.Minimized })
+        {
+            return;
         }
         if (_factory.IsDockablePinned(pane, _root))
             _factory.PreviewPinnedDockable(pane);

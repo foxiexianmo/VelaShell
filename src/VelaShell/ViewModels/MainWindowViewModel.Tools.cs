@@ -21,7 +21,7 @@ public partial class MainWindowViewModel
         Tool("session.group", Strings.Get("Tree_NewRootGroup"), "group");
         Tool("session.import", Strings.Get("XImport_MenuItemAll"), "import");
         Commands.Register(new("tools.transfers", Strings.Get("Transfer_Title"), Strings.Get("CmdCat_Tools"),
-            () => { FileTransfer.ShowPanel(); ToolRequested?.Invoke("transfers"); }));
+            () => FileTransfer.ShowPanel()));
         Commands.Register(new("tools.trace", Strings.Get("Trace_Title"), Strings.Get("CmdCat_Tools"),
             () => OpenTraceRouteCommand.Execute().Subscribe(), () => CanToggleFileBrowser));
         Commands.Register(new("tools.monitor", Strings.Get("Monitor_Title"), Strings.Get("CmdCat_Tools"),

@@ -17,6 +17,7 @@ using Avalonia.VisualTree;
 using Dock.Avalonia.Controls;
 using NSubstitute;
 using ReactiveUI;
+using ReactiveUI.Primitives;
 using ReactiveUI.Primitives.Concurrency;
 using VelaShell.Core.Data;
 using VelaShell.Core.Localization;
@@ -438,6 +439,174 @@ public sealed class WorkbenchTests
             }
         }
         finally { window.ForceClose(); }
+    });
+
+    [TestMethod]
+    public Task UploadSwitchesToTransfersBeforeScanningAndKeepsBothPrompts() => Session.RunOnUiAsync(async () =>
+    {
+        var service = FileService();
+        var model = new MainWindowViewModel(sftpService: service);
+        var browser = new FileBrowserViewModel(service, Guid.NewGuid())
+        {
+            IsVisible = true, CurrentPath = "/home/user", TransferSink = model.FileTransfer,
+            TransferOptions = new() { ConflictPolicy = "ask", ResumeEnabled = false, NotifyOnComplete = false }
+        };
+        var window = new MainWindow { DataContext = model, Width = 1100, Height = 720 };
+        string folder = Directory.CreateTempSubdirectory("VelaTransfer-").FullName;
+        string path = Path.Combine(folder, "file.txt");
+        File.WriteAllText(path, "test");
+        int writes = 0;
+        bool openedBeforeSpaceCheck = false;
+        FileTransferView? ActiveTransfer() => window.GetVisualDescendants().OfType<FileTransferView>()
+            .SingleOrDefault(v => v.IsEffectivelyVisible);
+        service.GetSpaceAsync(Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns(_ =>
+            {
+                if (model.FileTransfer.IsPreparing) openedBeforeSpaceCheck = ActiveTransfer() is not null;
+                return Task.FromResult<RemoteSpaceInfo?>(new(1000, 0, false));
+            });
+        service.UploadFileAsync(Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<string>(),
+                Arg.Any<IProgress<TransferProgress>?>(), Arg.Any<long>(), Arg.Any<CancellationToken>())
+            .Returns(_ => { writes++; return Task.CompletedTask; });
+        try
+        {
+            window.Show();
+            model.FileBrowser = browser;
+            await WaitForUi(window, () => window.GetVisualDescendants().OfType<FileBrowserView>()
+                .Any(v => v.DataContext == browser && v.IsEffectivelyVisible));
+            Task upload = browser.UploadLocalPathsAsync([path]);
+            await WaitForUi(window, () => window.OwnedWindows.OfType<MessageDialog>().Any() || upload.IsCompleted);
+            Assert.IsTrue(openedBeforeSpaceCheck, browser.ErrorMessage);
+            var transfer = ActiveTransfer();
+            Assert.IsNotNull(transfer);
+            Assert.IsFalse(window.GetVisualDescendants().OfType<FileBrowserView>().Any(v => v.IsEffectivelyVisible));
+            Assert.AreEqual(0, writes);
+            var space = window.OwnedWindows.OfType<MessageDialog>().Single();
+            Assert.AreEqual(Strings.Get("FileBrowser_LowSpaceTitle"), space.Title);
+            space.Close(true);
+            await WaitForUi(window, () => window.OwnedWindows.OfType<MessageDialog>().Any() || upload.IsCompleted);
+            var conflict = window.OwnedWindows.OfType<MessageDialog>().Single();
+            Assert.AreEqual(Strings.Get("Sftp_FileExistsTitle"), conflict.Title);
+            Assert.AreEqual(0, writes);
+            var overwrite = conflict.GetVisualDescendants().OfType<Button>()
+                .Single(b => Equals(b.Content, Strings.Get("Sftp_ConflictOverwrite")));
+            overwrite.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            await upload.WaitAsync(TimeSpan.FromSeconds(5));
+            Assert.AreEqual(1, writes, browser.ErrorMessage);
+            Assert.IsNull(browser.ErrorMessage);
+            model.FileTransfer.ClearCompletedCommand.Execute().Subscribe();
+            await Task.Delay(3200);
+            Pump(window);
+            Assert.AreSame(transfer, ActiveTransfer());
+            model.FileTransfer.IsPanelVisible = false;
+            Pump(window);
+            Assert.IsNull(ActiveTransfer());
+            Assert.IsTrue(window.GetVisualDescendants().OfType<FileBrowserView>().Any(v => v.IsEffectivelyVisible));
+        }
+        finally
+        {
+            window.ForceClose();
+            browser.Detach();
+            Directory.Delete(folder, true);
+        }
+    });
+
+    [TestMethod]
+    [DataRow(false)]
+    [DataRow(true)]
+    public Task TransfersFollowFilesGroupAndReactivateInPlace(bool floating) => Session.RunOnUiAsync(() =>
+    {
+        var host = new DockControl();
+        var window = new Window { Content = host, Width = 1100, Height = 720 };
+        using var workspace = new ToolWorkspace(host, new TextBox(), null);
+        foreach (string name in new[] { "explorer", "quick", "recent", "files", "transfers" })
+            workspace.Register(name, () => name, () => new TextBlock { Text = name }, Alignment.Bottom);
+        workspace.Apply(ToolWorkspace.Default(true));
+        window.Show();
+        try
+        {
+            Pump(window);
+            var files = workspace.Item("files")!;
+            if (floating) workspace.Factory.FloatDockable(files);
+            Pump(window);
+            workspace.Show("transfers");
+            Pump(window);
+            var pane = workspace.Item("transfers")!;
+            var group = (IDock)files.Owner!;
+            Assert.AreSame(group, pane.Owner);
+            Assert.AreSame(pane, group.ActiveDockable);
+            workspace.Show("transfers");
+            Assert.AreSame(pane, workspace.Item("transfers"));
+            workspace.Show("files");
+            Pump(window);
+            Assert.AreSame(files, group.ActiveDockable);
+            workspace.Show("transfers");
+            Pump(window);
+            Assert.AreSame(pane, group.ActiveDockable);
+            Assert.AreEqual(floating ? 1 : 0, workspace.Capture().Windows.Count);
+            if (!floating)
+            {
+                workspace.Factory.PinDockable(pane);
+                Pump(window);
+                workspace.Show("transfers");
+                Pump(window);
+                Assert.IsTrue(workspace.Factory.IsDockablePinned(pane, workspace.Root));
+                Assert.AreSame(window, TopLevel.GetTopLevel(workspace.View("transfers")!));
+            }
+            workspace.Close("transfers");
+            workspace.Close("files");
+            Pump(window);
+            workspace.Show("transfers");
+            Pump(window);
+            Assert.AreEqual(Alignment.Bottom, ((Dock.Model.Controls.IToolDock)workspace.Item("transfers")!.Owner!).Alignment);
+            Assert.AreEqual(0, workspace.Capture().Windows.Count);
+            return Task.CompletedTask;
+        }
+        finally
+        {
+            workspace.Dispose();
+            window.Close();
+        }
+    });
+
+    [TestMethod]
+    public Task TransfersKeepRestoredGroupWhenFilesAreElsewhere() => Session.RunOnUiAsync(() =>
+    {
+        var host = new DockControl();
+        var window = new Window { Content = host, Width = 1100, Height = 720 };
+        using var workspace = new ToolWorkspace(host, new TextBox(), null);
+        foreach (string name in new[] { "files", "transfers", "history" })
+            workspace.Register(name, () => name, () => new TextBlock { Text = name });
+        workspace.Apply(new ToolLayout
+        {
+            Kind = "horizontal", Children =
+            [
+                new() { Edge = Alignment.Left, Tabs = ["files"] },
+                new() { Kind = "center" },
+                new() { Edge = Alignment.Right, Tabs = ["history", "transfers"], Active = "history" }
+            ]
+        });
+        window.Show();
+        try
+        {
+            Pump(window);
+            var history = workspace.Item("history")!;
+            var group = (IDock)history.Owner!;
+            Assert.AreSame(history, group.ActiveDockable);
+            workspace.Show("transfers");
+            Pump(window);
+            Assert.AreSame(workspace.Item("transfers"), group.ActiveDockable);
+            Assert.AreNotSame(workspace.Item("files")!.Owner, group);
+            workspace.Close("transfers");
+            Pump(window);
+            workspace.Show("transfers");
+            Assert.AreSame(workspace.Item("files")!.Owner, workspace.Item("transfers")!.Owner);
+        }
+        finally
+        {
+            workspace.Dispose();
+            window.Close();
+        }
     });
 
     [TestMethod]

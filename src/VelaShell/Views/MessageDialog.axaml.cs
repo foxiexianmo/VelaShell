@@ -91,7 +91,7 @@ public partial class MessageDialog : Window
     /// 指定的按钮以强调色渲染并作为默认(Enter)动作。用于“文件已存在:覆盖 / 全部覆盖 /
     /// 跳过 / 全部跳过”等超过两个选项的场景。
     /// </summary>
-    public static Task<int> ChooseAsync(Window owner,
+    public static async Task<int> ChooseAsync(Window owner,
         string title,
         string message,
         IReadOnlyList<string> choices,
@@ -120,7 +120,8 @@ public partial class MessageDialog : Window
             button.Click += (_, _) => dialog.CloseDeferred(index);
             dialog.ButtonBar.Children.Add(button);
         }
-        return dialog.ShowDialog<int>(owner);
+        // 系统关闭窗口时没有按钮结果。整数默认值 0 可能恰好是“覆盖”。
+        return await dialog.ShowDialog<int?>(owner) ?? cancelResult;
     }
 
     /// <summary>自定义内容(属性表、权限矩阵等):返回 true 表示用户点击了确认。</summary>

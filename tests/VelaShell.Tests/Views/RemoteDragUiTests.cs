@@ -22,10 +22,12 @@ public sealed class RemoteDragUiTests
         var sink = new FileTransferViewModel();
         var browser = new FileBrowserViewModel(tree.Service, Guid.NewGuid()) { TransferSink = sink };
         using RemoteDragDownload download = await browser.PrepareDragDownloadAsync([new(tree.Add("/file"))], default);
+        Assert.IsFalse(sink.IsPanelVisible, "拖出准备阶段必须保留源标签和指针捕获。");
         download.PermitContents();
         using Stream stream = download.OpenFile(0);
         Assert.AreEqual((int)'a', await Task.Run(stream.ReadByte).WaitAsync(TimeSpan.FromSeconds(5)));
         Dispatcher.UIThread.RunJobs();
+        Assert.IsTrue(sink.IsPanelVisible);
         TransferItemViewModel row = sink.Transfers.Single();
         Assert.AreEqual(TransferStatus.InProgress, row.Status);
         Assert.AreEqual(Strings.Get("Sftp_DragAwaitingDelivery"), row.ProgressText);
