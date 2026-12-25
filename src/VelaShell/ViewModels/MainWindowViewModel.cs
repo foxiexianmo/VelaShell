@@ -401,7 +401,13 @@ public partial class MainWindowViewModel : ReactiveObject, Services.Plugins.ITer
         // 挂上与退订。原先监听的是 TabBar 那份平行标签列表的 CollectionChanged ——
         // 两份集合各自变化,谁先谁后取决于调用顺序,漏同步一次就留下悬挂的订阅。
         Layout.DocumentAdded += _ => SyncTabSubscriptions();
-        Layout.DocumentRemoved += _ => SyncTabSubscriptions();
+        Layout.DocumentRemoved += document =>
+        {
+            // 工具标签仍在前台时，移除它背后的文件文档不会触发 ActiveDocumentChanged。
+            if (document is SftpDocumentBase files && _spaceDocument == files.Content)
+                TrackSpaceDocument(null);
+            SyncTabSubscriptions();
+        };
         // 关闭已连接会话前的确认闸。装在工作区这一层,六个关闭入口(标签 ×、Ctrl+W、
         // 命令面板、右键的 关闭其他/全部/左侧/右侧)一处管住。
         Layout.CloseInterceptor = ConfirmCloseDocumentsAsync;
@@ -455,6 +461,8 @@ public partial class MainWindowViewModel : ReactiveObject, Services.Plugins.ITer
                 .Skip(1)
                 .Select(visible => (browser.SessionId, Visible: visible)))
             .Subscribe(change => RememberFileBrowserStateForTab(change.SessionId, change.Visible));
+
+        this.WhenAnyValue(x => x.FileBrowser).Subscribe(_ => UpdateRemoteFreeSpace());
 
         // 状态栏随活动标签同步:活动标签变化时以及该标签自身的连接状态/延迟变化时刷新。
         this.WhenAnyValue(x => x.ActiveTerminalTab)
@@ -7856,8 +7864,64 @@ public partial class MainWindowViewModel : ReactiveObject, Services.Plugins.ITer
         StatusBar.ApplyBackgroundActivities(activity.Activities);
     }
 
+    private ISftpDocumentContent? _spaceDocument;
+    private FileBrowserViewModel? _spacePane;
+
+    private void TrackSpaceDocument(ISftpDocumentContent? document)
+    {
+        if (_spaceDocument == document) return;
+        _spaceDocument?.PropertyChanged -= SpaceDocumentChanged;
+        _spaceDocument = document;
+        _spaceDocument?.PropertyChanged += SpaceDocumentChanged;
+        UpdateRemoteFreeSpace();
+    }
+
+    private void SpaceDocumentChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName is not (nameof(ISftpDocumentContent.Status) or nameof(DualSftpDocumentViewModel.IsRightPaneActive) or null))
+            return;
+        // SSH 断连通知可能来自后台线程。切回 UI 后重新取当前栏，避免回写已关闭的标签。
+        if (Dispatcher.UIThread.CheckAccess()) UpdateRemoteFreeSpace();
+        else Dispatcher.UIThread.Post(UpdateRemoteFreeSpace);
+    }
+
+    private void SpacePaneChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName is nameof(FileBrowserViewModel.FreeSpaceText) or nameof(FileBrowserViewModel.IsVisible) or null)
+            UpdateRemoteFreeSpace();
+    }
+
+    private void UpdateRemoteFreeSpace()
+    {
+        // 只跟踪当前会话，避开被停靠标签暂时移出可视树的视图。
+        var dual = _spaceDocument as DualSftpDocumentViewModel;
+        var pane = _spaceDocument switch
+        {
+            DualSftpDocumentViewModel pair => pair.IsRightPaneActive ? pair.RightFiles : pair.LeftFiles,
+            SftpDocumentViewModel single => single.RemoteFiles,
+            _ => FileBrowser
+        };
+        if (_spacePane != pane)
+        {
+            _spacePane?.PropertyChanged -= SpacePaneChanged;
+            _spacePane = pane;
+            pane.PropertyChanged += SpacePaneChanged;
+        }
+        bool connected = _spaceDocument switch
+        {
+            DualSftpDocumentViewModel pair => pair.ActivePaneConnected,
+            { } document => document.Status == SessionStatus.Connected,
+            _ => ActiveTerminalTab is { ConnectionStatus: SessionStatus.Connected } tab && tab.SessionId == pane.SessionId
+        };
+        string? space = connected && pane.IsVisible ? pane.FreeSpaceText : null;
+        StatusBar.RemoteFreeSpace = space is null || dual is null ? space
+            : dual.IsRightPaneActive ? Strings.Format("StatusBar_RightFreeSpace", space)
+            : Strings.Format("StatusBar_LeftFreeSpace", space);
+    }
+
     private void UpdateStatusBarForActiveTab()
     {
+        UpdateRemoteFreeSpace();
         TerminalTabViewModel? tab = ActiveTerminalTab;
         Sidebar.ActiveIdentity = ResolveActiveIdentity(tab);
         // 读屏器读到的终端名字:与侧栏底部显示的身份同源,于是"听到的"与"看到的"一致。
@@ -7918,6 +7982,7 @@ public partial class MainWindowViewModel : ReactiveObject, Services.Plugins.ITer
         {
             return;
         }
+        TrackSpaceDocument((dockDocument as SftpDocumentBase)?.Content);
         // 到这里要么是会话文档,要么一个文档都没剩 —— 两种情况下"当前终端"都换人了。
         if (dockDocument is not TerminalDocument document)
         {

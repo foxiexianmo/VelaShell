@@ -930,6 +930,12 @@
   <data name="Upload" xml:space="preserve">
     <value>上传</value>
   </data>
+  <data name="StatusBar_LeftFreeSpace" xml:space="preserve">
+    <value>左侧 · {0}</value>
+  </data>
+  <data name="StatusBar_RightFreeSpace" xml:space="preserve">
+    <value>右侧 · {0}</value>
+  </data>
   <data name="FileBrowser_FreeSpace" xml:space="preserve">
     <value>可用 {0} / 共 {1}</value>
   </data>

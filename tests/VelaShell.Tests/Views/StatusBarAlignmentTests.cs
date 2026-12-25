@@ -95,6 +95,35 @@ public sealed class StatusBarAlignmentTests
         }, CancellationToken.None).GetAwaiter().GetResult();
     }
 
+    [TestMethod]
+    public void FreeSpaceTrimsWithinRemainingWidthAndKeepsFullTooltip()
+    {
+        _session.Dispatch(() =>
+        {
+            var (bar, window) = Show();
+            try
+            {
+                var space = bar.FindControl<CapCenteredTextBlock>("RemoteFreeSpaceText")!;
+                var vm = (StatusBarViewModel)bar.DataContext!;
+                Assert.IsFalse(space.TextLayout.TextLines[0].HasCollapsed);
+                window.Width -= space.Bounds.Width - 70;
+                Dispatcher.UIThread.RunJobs();
+                window.UpdateLayout();
+                Assert.IsTrue(space.TextLayout.TextLines[0].HasCollapsed);
+                Assert.AreEqual(vm.RemoteFreeSpace, ToolTip.GetTip(space));
+                var encoding = bar.GetVisualDescendants().OfType<CapCenteredTextBlock>().Single(t => t.Text == vm.Encoding);
+                var position = BoundsIn(bar, encoding);
+                Assert.IsTrue(position.Left >= BoundsIn(bar, space).Right && position.Right <= bar.Bounds.Width);
+                vm.RemoteFreeSpace = null;
+                window.UpdateLayout();
+                Assert.IsFalse(space.IsEffectivelyVisible);
+                Assert.AreEqual(position, BoundsIn(bar, encoding));
+                return true;
+            }
+            finally { window.Close(); }
+        }, CancellationToken.None).GetAwaiter().GetResult();
+    }
+
     private static (StatusBarView Bar, Window Window) Show()
     {
         var vm = new StatusBarViewModel
@@ -104,6 +133,7 @@ public sealed class StatusBarAlignmentTests
             PacketLoss = "5%",
             Uptime = "00:00:29",
             StatusText = "已连接",
+            RemoteFreeSpace = "可用 19.8 GB / 共 21.5 GB",
             TerminalType = "xterm-256color",
             WindowSize = "308×84",
             Encoding = "UTF-8",

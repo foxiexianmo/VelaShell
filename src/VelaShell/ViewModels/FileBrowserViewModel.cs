@@ -67,6 +67,8 @@ public partial class FileBrowserViewModel : ReactiveObject
     private readonly Guid _sessionId;
     private string _currentPath;
     private long _navigationVersion;
+    private long _spaceVersion;
+    private RemoteSpaceInfo? _space;
 
     /// <summary>
     /// 当前这次目录列举的取消源。新的导航到来时取消上一次。
@@ -229,6 +231,8 @@ public partial class FileBrowserViewModel : ReactiveObject
                 return;
             }
 
+            // 切回缓存的文件栏时，列表没变也可能有其他进程占用了磁盘。
+            _ = RefreshFreeSpaceAsync(path, navigationVersion);
             // 内容没变(切回标签的常见情形)就不动列表:整表 Clear+重建会让 ListBox
             // 全量重新虚拟化,恰好落在切换标签的瞬间,是可感知的顿挫来源。
             if (ListingUnchanged(files))
@@ -306,6 +310,7 @@ public partial class FileBrowserViewModel : ReactiveObject
         {
             // 已拆除 —— 无需取消。
         }
+        SetFreeSpace(null);
         Detached?.Invoke(this, EventArgs.Empty);
     }
 
@@ -888,12 +893,17 @@ public partial class FileBrowserViewModel : ReactiveObject
     }
 
     /// <summary>
-    /// 当前目录所在分区的剩余空间(「可用 12 GB / 共 50 GB」);查不到(服务端不支持 statvfs、FTP、插件协议)时为 null,表头不显示。
+    /// 当前目录所在分区的容量。按当前语言格式化，未知时主状态栏隐藏此项。
     /// </summary>
-    public string? FreeSpaceText
+    public string? FreeSpaceText => _space is { } space
+        ? Strings.Format("FileBrowser_FreeSpace", FormatBytes(space.AvailableBytes), FormatBytes(space.TotalBytes))
+        : null;
+
+    private void SetFreeSpace(RemoteSpaceInfo? space)
     {
-        get;
-        private set => this.RaiseAndSetIfChanged(ref field, value);
+        if (_space == space) return;
+        _space = space;
+        this.RaisePropertyChanged(nameof(FreeSpaceText));
     }
 
     /// <summary>
@@ -1715,8 +1725,9 @@ public partial class FileBrowserViewModel : ReactiveObject
             {
                 return false;
             }
-            _ = RefreshFreeSpaceAsync(path, navigationVersion);
             bool pathChanged = !string.Equals(CurrentPath, path, StringComparison.Ordinal);
+            if (pathChanged) SetFreeSpace(null);
+            _ = RefreshFreeSpaceAsync(path, navigationVersion);
             bool visibleRowsInitialized =
                 path == "/" || _files.FirstOrDefault()?.IsParentEntry == true;
             if (!pathChanged && visibleRowsInitialized && ListingUnchanged(files))
@@ -2217,27 +2228,27 @@ public partial class FileBrowserViewModel : ReactiveObject
     private async Task RefreshAsync(CancellationToken ct = default) =>
         await NavigateToAsync(CurrentPath, ct);
 
-    /// <summary>刷新表头的剩余空间。查不到、出错都只是不显示 —— 它是附带的信息,不该变成一条错误。</summary>
+    /// <summary>刷新状态栏的磁盘容量。查不到或出错时隐藏，不影响目录浏览。</summary>
     private async Task RefreshFreeSpaceAsync(string path, long navigationVersion)
     {
+        long request = Interlocked.Increment(ref _spaceVersion);
         RemoteSpaceInfo? space;
         try
         {
-            space = await UploadDirectoryService.GetSpaceAsync(_sessionId, path);
+            space = await UploadDirectoryService.GetSpaceAsync(_sessionId, path, _lifetime.Token);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
             space = null;
         }
 
-        // 这期间又跳到了别的目录:那一次会自己刷新,这一份过时了。
-        if (navigationVersion != Volatile.Read(ref _navigationVersion))
+        // 静默刷新共享导航版本，另用请求序号挡住同一目录的迟到结果。
+        if (_lifetime.IsCancellationRequested || navigationVersion != Volatile.Read(ref _navigationVersion)
+            || request != Volatile.Read(ref _spaceVersion))
         {
             return;
         }
-        FreeSpaceText = space is null
-            ? null
-            : Strings.Format("FileBrowser_FreeSpace", FormatBytes(space.AvailableBytes), FormatBytes(space.TotalBytes));
+        SetFreeSpace(space);
     }
 
     private static string FormatBytes(ulong bytes) => RemoteFileInfoViewModel.FormatSize((long)Math.Min(bytes, long.MaxValue));

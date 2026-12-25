@@ -327,8 +327,9 @@ public sealed class FilePaneShortcutUiTests
             var forward = Named<Button>(view, "RemoteForwardButton");
             var bar = (StackPanel)back.Parent!;
             var visible = bar.Children.Where(c => c.IsVisible).ToList();
-            Assert.AreSame(vm.CopyCurrentPathCommand, ((Button)visible[visible.IndexOf(back) - 1]).Command);
-            Assert.AreSame(forward, visible[visible.IndexOf(back) + 1]);
+            Assert.AreSame(back, visible[0]);
+            Assert.AreSame(forward, visible[1]);
+            Assert.AreEqual(14, back.TranslatePoint(default, view)!.Value.X, 1);
             SelectAndFocus(window, list, vm.Files.Single(f => f.Name == "b.txt"));
             sftp.ClearReceivedCalls();
             SideClick(window, list.ContainerFromIndex(1)!, MouseButton.XButton1);

@@ -52,17 +52,67 @@
     <Panel>
       <DockPanel>
 
-      <!-- 表头(设计帧 cKZr7):高 36px,padding [0,14],底部边框;
-           左侧 = folder-open 14 强调色 + 路径(JB Mono 11 medium);右侧 = accent-dim
-           上传药丸 + 24×24 刷新按钮。 -->
+      <!-- 表头高 36px，左右各留 14px。导航和终端操作靠左，上传和文件操作靠右。 -->
       <Border DockPanel.Dock="Top"
               Height="36"
               BorderBrush="{DynamicResource VelaBorderPrimary}"
               BorderThickness="0,0,0,1"
               Padding="14,0">
-        <Grid ColumnDefinitions="*,Auto">
-          <!-- 左侧按内容贴紧排列，空间不足时只收缩面包屑，路径动作始终留在可点击区域。 -->
-          <Grid ColumnDefinitions="*,Auto,Auto" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="0,0,8,0">
+        <Grid ColumnDefinitions="Auto,*,Auto">
+          <StackPanel Orientation="Horizontal" Spacing="2" Margin="0,0,8,0" VerticalAlignment="Center">
+            <Button x:Name="RemoteBackButton"
+                    Classes="toolbar-btn history-btn" Classes.unavailable="{Binding !CanGoBack}"
+                    Width="24" Height="24" Padding="0"
+                    HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+                    Command="{Binding GoBackCommand}"
+                    ToolTip.Tip="{loc:Localize Sftp_BackRemotePane}"
+                    AutomationProperties.Name="{loc:Localize Sftp_BackRemotePane}">
+              <pc:LucideIcon Width="13" Height="13"
+                             Data="{StaticResource Icon.arrow-left}"
+                             Foreground="{DynamicResource VelaTextTertiary}" />
+            </Button>
+            <Button x:Name="RemoteForwardButton"
+                    Classes="toolbar-btn history-btn" Classes.unavailable="{Binding !CanGoForward}"
+                    Width="24" Height="24" Padding="0"
+                    HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+                    Command="{Binding GoForwardCommand}"
+                    ToolTip.Tip="{loc:Localize Sftp_ForwardRemotePane}"
+                    AutomationProperties.Name="{loc:Localize Sftp_ForwardRemotePane}">
+              <pc:LucideIcon Width="13" Height="13"
+                             Data="{StaticResource Icon.arrow-right}"
+                             Foreground="{DynamicResource VelaTextTertiary}" />
+            </Button>
+            <Button x:Name="SyncDirectoryToTerminalButton"
+                    Classes="toolbar-btn" Width="24" Height="24" Padding="0"
+                    HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+                    IsVisible="{Binding CanSyncDirectoryToTerminal}"
+                    Command="{Binding SyncDirectoryToTerminalCommand}"
+                    ToolTip.Tip="{loc:Localize Sftp_SyncDirectoryToTerminal}"
+                    AutomationProperties.Name="{loc:Localize Sftp_SyncDirectoryToTerminal}">
+              <pc:LucideIcon Width="13" Height="13" Data="{StaticResource Icon.folder-input}"
+                             Foreground="{DynamicResource VelaTextTertiary}" />
+            </Button>
+            <CheckBox x:Name="RunWithSudoCheckBox" Theme="{StaticResource VelaCompactCheckBoxTheme}"
+                      Height="24" MinHeight="0" Margin="4,0,0,0" VerticalAlignment="Center"
+                      IsVisible="{Binding ShowRunSudo}" IsChecked="{Binding RunWithSudo, Mode=TwoWay}"
+                      Content="{loc:Localize Sftp_RunFileSudo}" FontSize="{DynamicResource VelaFontSize11}"
+                      Foreground="{DynamicResource VelaTextSecondary}"
+                      ToolTip.Tip="{loc:Localize Sftp_RunFileSudoTip}"
+                      AutomationProperties.Name="{loc:Localize Sftp_RunFileSudoTip}" />
+            <Button x:Name="RunSelectedFileButton"
+                    Classes="toolbar-btn" Width="24" Height="24" Padding="0" Margin="8,0,0,0"
+                    HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+                    IsVisible="{Binding CanRunSelectedFile}" Command="{Binding RunSelectedFileCommand}"
+                    ToolTip.Tip="{loc:Localize Sftp_RunFile}"
+                    AutomationProperties.Name="{loc:Localize Sftp_RunFile}">
+              <pc:LucideIcon Width="13" Height="13" Data="{StaticResource Icon.play}"
+                             Foreground="{DynamicResource VelaAccent}" />
+            </Button>
+          </StackPanel>
+
+          <!-- 路径单独收缩，编辑和复制紧跟路径。 -->
+          <Grid Grid.Column="1" ColumnDefinitions="*,Auto,Auto" ClipToBounds="True"
+                HorizontalAlignment="Left" VerticalAlignment="Center" Margin="0,0,8,0">
             <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center"
                         ClipToBounds="True">
               <!-- 连接身份徽章:标识色条(与标签页色条同色)+ 服务器显示名。多标签时一眼
@@ -146,55 +196,6 @@
                 <pc:LucideIcon Width="13" Height="13" Data="{StaticResource Icon.copy}"
                                Foreground="{DynamicResource VelaTextTertiary}" />
               </Button>
-              <Button x:Name="SyncDirectoryToTerminalButton"
-                      Classes="toolbar-btn" Width="24" Height="24" Padding="0"
-                      HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
-                      IsVisible="{Binding CanSyncDirectoryToTerminal}"
-                      Command="{Binding SyncDirectoryToTerminalCommand}"
-                      ToolTip.Tip="{loc:Localize Sftp_SyncDirectoryToTerminal}"
-                      AutomationProperties.Name="{loc:Localize Sftp_SyncDirectoryToTerminal}">
-                <pc:LucideIcon Width="13" Height="13" Data="{StaticResource Icon.folder-input}"
-                               Foreground="{DynamicResource VelaTextTertiary}" />
-              </Button>
-              <!-- 终端联动隐藏时，后退 / 前进紧跟复制路径。 -->
-              <Button x:Name="RemoteBackButton"
-                      Classes="toolbar-btn history-btn" Classes.unavailable="{Binding !CanGoBack}"
-                      Width="24" Height="24" Padding="0"
-                      HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
-                      Command="{Binding GoBackCommand}"
-                      ToolTip.Tip="{loc:Localize Sftp_BackRemotePane}"
-                      AutomationProperties.Name="{loc:Localize Sftp_BackRemotePane}">
-                <pc:LucideIcon Width="13" Height="13"
-                               Data="{StaticResource Icon.arrow-left}"
-                               Foreground="{DynamicResource VelaTextTertiary}" />
-              </Button>
-              <Button x:Name="RemoteForwardButton"
-                      Classes="toolbar-btn history-btn" Classes.unavailable="{Binding !CanGoForward}"
-                      Width="24" Height="24" Padding="0"
-                      HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
-                      Command="{Binding GoForwardCommand}"
-                      ToolTip.Tip="{loc:Localize Sftp_ForwardRemotePane}"
-                      AutomationProperties.Name="{loc:Localize Sftp_ForwardRemotePane}">
-                <pc:LucideIcon Width="13" Height="13"
-                               Data="{StaticResource Icon.arrow-right}"
-                               Foreground="{DynamicResource VelaTextTertiary}" />
-              </Button>
-              <CheckBox x:Name="RunWithSudoCheckBox" Theme="{StaticResource VelaCompactCheckBoxTheme}"
-                        Height="24" MinHeight="0" Margin="4,0,0,0" VerticalAlignment="Center"
-                        IsVisible="{Binding ShowRunSudo}" IsChecked="{Binding RunWithSudo, Mode=TwoWay}"
-                        Content="{loc:Localize Sftp_RunFileSudo}" FontSize="{DynamicResource VelaFontSize11}"
-                        Foreground="{DynamicResource VelaTextSecondary}"
-                        ToolTip.Tip="{loc:Localize Sftp_RunFileSudoTip}"
-                        AutomationProperties.Name="{loc:Localize Sftp_RunFileSudoTip}" />
-              <Button x:Name="RunSelectedFileButton"
-                      Classes="toolbar-btn" Width="24" Height="24" Padding="0" Margin="8,0,0,0"
-                      HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
-                      IsVisible="{Binding CanRunSelectedFile}" Command="{Binding RunSelectedFileCommand}"
-                      ToolTip.Tip="{loc:Localize Sftp_RunFile}"
-                      AutomationProperties.Name="{loc:Localize Sftp_RunFile}">
-                <pc:LucideIcon Width="13" Height="13" Data="{StaticResource Icon.play}"
-                               Foreground="{DynamicResource VelaAccent}" />
-              </Button>
             </StackPanel>
             <ProgressBar Grid.Column="2" Width="54" Height="3" Margin="12,0"
                          HorizontalAlignment="Left" VerticalAlignment="Center"
@@ -202,15 +203,7 @@
                          IsVisible="{Binding IsDirectoryLoading}" />
           </Grid>
 
-          <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
-            <!-- 当前目录所在分区的剩余空间(SFTP 的 statvfs@openssh.com);查不到时不显示。 -->
-            <TextBlock Text="{Binding FreeSpaceText}"
-                       IsVisible="{Binding FreeSpaceText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
-                       Foreground="{DynamicResource VelaTextSecondary}"
-                       FontFamily="{DynamicResource VelaUiMonoFont}"
-                       FontSize="{DynamicResource VelaFontSize10}"
-                       VerticalAlignment="Center"
-                       Margin="0,0,8,0" />
+          <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
             <Button Classes="upload-pill"
                     FocusAdorner="{x:Null}"
                     Theme="{DynamicResource VelaAccentPillCompactButtonTheme}"

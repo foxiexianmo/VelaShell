@@ -877,6 +877,12 @@
   <data name="Upload" xml:space="preserve">
     <value>Upload</value>
   </data>
+  <data name="StatusBar_LeftFreeSpace" xml:space="preserve">
+    <value>Left · {0}</value>
+  </data>
+  <data name="StatusBar_RightFreeSpace" xml:space="preserve">
+    <value>Right · {0}</value>
+  </data>
   <data name="FileBrowser_FreeSpace" xml:space="preserve">
     <value>{0} free of {1}</value>
   </data>

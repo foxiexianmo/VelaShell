@@ -205,7 +205,7 @@ public sealed class FileBrowserTerminalDirectoryTests
     [DataRow("light", 1.0)]
     [DataRow("light", 1.5)]
     [DataRow("light", 2.0)]
-    public Task PathActionsFollowCopyAndRunOnlyTheSelectedProgram(string themeId, double scale) => Session.RunOnUiAsync(async () =>
+    public Task NavigationAndTerminalActionsPrecedePathAndRunOnlyTheSelectedProgram(string themeId, double scale) => Session.RunOnUiAsync(async () =>
     {
         Scenario scenario = Create();
         Application app = Application.Current!;
@@ -216,24 +216,36 @@ public sealed class FileBrowserTerminalDirectoryTests
         ThemeTokenApplier.Apply(app, theme);
         app.RequestedThemeVariant = theme.IsDark ? ThemeVariant.Dark : ThemeVariant.Light;
         var view = new FileBrowserView { DataContext = scenario.Pane };
-        var window = new Window { Content = view, Width = 1200, Height = 320 };
+        var status = new StatusBarView { DataContext = scenario.Host.StatusBar };
+        DockPanel.SetDock(status, Avalonia.Controls.Dock.Bottom);
+        var window = new Window { Content = new DockPanel { Children = { status, view } }, Width = 1200, Height = 320 };
         try
         {
             scenario.Pane.IsVisible = true;
+            scenario.Pane.UploadDirectoryService.GetSpaceAsync(Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
+                .Returns(Task.FromResult<RemoteSpaceInfo?>(new((215UL << 30) / 10, (198UL << 30) / 10, false)));
+            await scenario.Pane.RefreshSilentlyAsync();
             window.Show(); window.SetRenderScaling(scale);
             Dispatcher.UIThread.RunJobs(); window.UpdateLayout();
+            var space = status.FindControl<TextBlock>("RemoteFreeSpaceText")!;
+            Assert.IsTrue(space.IsEffectivelyVisible && space.Bounds.Width > 0);
+            Assert.AreEqual(scenario.Pane.FreeSpaceText, space.Text);
+            Assert.IsFalse(view.GetVisualDescendants().OfType<TextBlock>().Any(t => t.Text == space.Text));
             Button button = view.FindControl<Button>("SyncDirectoryToTerminalButton")!;
             var toolbar = (StackPanel)button.Parent!;
-            int index = toolbar.Children.IndexOf(button);
-            Assert.AreSame(scenario.Pane.CopyCurrentPathCommand, ((Button)toolbar.Children[index - 1]).Command);
             Button back = view.FindControl<Button>("RemoteBackButton")!;
             Button forward = view.FindControl<Button>("RemoteForwardButton")!;
             CheckBox sudo = view.FindControl<CheckBox>("RunWithSudoCheckBox")!;
             Button run = view.FindControl<Button>("RunSelectedFileButton")!;
-            Assert.AreSame(back, toolbar.Children[index + 1]);
-            Assert.AreSame(forward, toolbar.Children[index + 2]);
-            Assert.AreSame(sudo, toolbar.Children[index + 3]);
-            Assert.AreSame(run, toolbar.Children[index + 4]);
+            Assert.AreSame(back, toolbar.Children[0]);
+            Assert.AreSame(forward, toolbar.Children[1]);
+            Assert.AreSame(button, toolbar.Children[2]);
+            Assert.AreSame(sudo, toolbar.Children[3]);
+            Assert.AreSame(run, toolbar.Children[4]);
+            Button edit = view.GetVisualDescendants().OfType<Button>().Single(b => b.Command == scenario.Pane.BeginPathEditCommand);
+            Button copy = view.GetVisualDescendants().OfType<Button>().Single(b => b.Command == scenario.Pane.CopyCurrentPathCommand);
+            Assert.AreSame(edit.Parent, copy.Parent);
+            Assert.IsTrue(edit.Bounds.Right <= copy.Bounds.X);
             Assert.AreSame(scenario.Pane.GoBackCommand, back.Command);
             Assert.AreSame(scenario.Pane.GoForwardCommand, forward.Command);
             AssertArrows();
@@ -265,7 +277,8 @@ public sealed class FileBrowserTerminalDirectoryTests
             Assert.IsTrue(scenario.Pane.RunWithSudo);
             Button upload = view.GetVisualDescendants().OfType<Button>().Single(b => b.Command == scenario.Pane.UploadCommand);
             double uploadX = upload.TranslatePoint(default, window)!.Value.X;
-            Assert.IsTrue(run.TranslatePoint(default, window)!.Value.X < uploadX - 100, "短路径后紧跟动作组。");
+            Assert.IsTrue(run.TranslatePoint(new Point(24, 0), window)!.Value.X < edit.TranslatePoint(default, window)!.Value.X);
+            Assert.IsTrue(copy.TranslatePoint(new Point(24, 0), window)!.Value.X < uploadX);
             window.MouseMove(new Point(10, 100));
             Dispatcher.UIThread.RunJobs();
             CaptureToolbar(window, $"file-browser-terminal-{themeId}-{scale:0.0}");
@@ -281,6 +294,8 @@ public sealed class FileBrowserTerminalDirectoryTests
             double right = run.TranslatePoint(new Point(24, 0), window)!.Value.X;
             Assert.IsTrue(right <= upload.TranslatePoint(default, window)!.Value.X && right > 24);
             Assert.IsTrue(upload.TranslatePoint(default, window)!.Value.X < window.Bounds.Width);
+            Assert.IsTrue(right < edit.TranslatePoint(default, window)!.Value.X);
+            Assert.IsTrue(copy.TranslatePoint(new Point(24, 0), window)!.Value.X <= upload.TranslatePoint(default, window)!.Value.X);
             AssertArrows();
             Assert.IsTrue(forward.Bounds.Right <= sudo.Bounds.X);
             CaptureToolbar(window, $"file-browser-long-{themeId}-{scale:0.0}");
@@ -342,7 +357,8 @@ public sealed class FileBrowserTerminalDirectoryTests
 
             void AssertArrows()
             {
-                Assert.IsTrue(button.Bounds.Right <= back.Bounds.X && back.Bounds.Right <= forward.Bounds.X);
+                Assert.IsTrue(back.Bounds.Right <= forward.Bounds.X && forward.Bounds.Right <= button.Bounds.X);
+                Assert.AreEqual(14, back.TranslatePoint(default, view)!.Value.X, 1);
                 foreach (var arrow in new[] { back, forward })
                 {
                     Assert.IsTrue(arrow.IsEffectivelyVisible);

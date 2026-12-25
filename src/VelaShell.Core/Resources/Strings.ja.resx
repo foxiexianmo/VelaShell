@@ -5022,6 +5022,12 @@ Windows は exe のフルパスまたはコマンド名(例: notepad)、Linux �
   <data name="Upload" xml:space="preserve">
     <value>アップロード</value>
   </data>
+  <data name="StatusBar_LeftFreeSpace" xml:space="preserve">
+    <value>左側 · {0}</value>
+  </data>
+  <data name="StatusBar_RightFreeSpace" xml:space="preserve">
+    <value>右側 · {0}</value>
+  </data>
   <data name="FileBrowser_FreeSpace" xml:space="preserve">
     <value>空き {0} / 全体 {1}</value>
   </data>

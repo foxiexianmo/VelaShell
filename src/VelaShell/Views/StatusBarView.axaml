@@ -88,6 +88,15 @@
                                   IsVisible="{Binding StatusText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
       </StackPanel>
 
+      <!-- 容量只使用两组状态之间的余量，不移动右侧固定字段。 -->
+      <Border Grid.Column="1" Padding="10,0" ClipToBounds="True"
+              IsVisible="{Binding RemoteFreeSpace, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+        <ctl:CapCenteredTextBlock x:Name="RemoteFreeSpaceText" Text="{Binding RemoteFreeSpace}"
+                                  Foreground="{DynamicResource VelaTextSecondary}"
+                                  TextAlignment="Center" TextTrimming="CharacterEllipsis"
+                                  ToolTip.Tip="{Binding RemoteFreeSpace}" ToolTip.Placement="Top" />
+      </Border>
+
       <!-- 右侧分组(间距 12)。实时指标位于固定宽度的字段(终端类型 / 尺寸 / 编码)左侧,
            这样它们宽度变化时不会把静态文本挤来挤去(#4)。 -->
       <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="12">

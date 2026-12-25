@@ -115,7 +115,7 @@ public class FileBrowserViewModelTests
         Assert.AreEqual("readme.txt", _vm.Files[3].Name);
     }
 
-    /// <summary>表头的剩余空间:进了目录就查(statvfs);查不到(FTP、服务端不支持)时不显示。</summary>
+    /// <summary>状态栏的剩余空间:进了目录就查(statvfs);查不到(FTP、服务端不支持)时不显示。</summary>
     [TestMethod]
     [TestCategory("FileBrowser")]
     public async Task FreeSpace_IsShownAfterNavigating_AndHiddenWhenUnknown()
@@ -134,6 +134,36 @@ public class FileBrowserViewModelTests
 
         await _vm.NavigateToCommand.Execute("/ftp").FirstAsync();
         Assert.IsNull(_vm.FreeSpaceText, "查不到用量时不显示,而不是留着上一个目录的数");
+    }
+
+    [TestMethod]
+    [TestCategory("FileBrowser")]
+    public async Task FreeSpace_OnlyLatestDirectoryAndRefreshCanPublish()
+    {
+        _sftpService.ListDirectoryAsync(_sessionId, Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns(_ => Task.FromResult(new List<RemoteFileInfo>()));
+        var delayed = new TaskCompletionSource<RemoteSpaceInfo?>();
+        var current = new TaskCompletionSource<RemoteSpaceInfo?>();
+        _sftpService.GetSpaceAsync(_sessionId, Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult<RemoteSpaceInfo?>(new(100, 10, false)), delayed.Task, current.Task,
+                Task.FromResult<RemoteSpaceInfo?>(new(400, 40, false)),
+                Task.FromException<RemoteSpaceInfo?>(new IOException("unavailable")));
+
+        await _vm.NavigateToAsync("/a");
+        Assert.IsNotNull(_vm.FreeSpaceText);
+        await _vm.NavigateToAsync("/b");
+        Assert.IsNull(_vm.FreeSpaceText);
+        await _vm.NavigateToAsync("/c");
+        delayed.SetResult(new(200, 20, false));
+        Assert.IsNull(_vm.FreeSpaceText);
+        await _vm.RefreshSilentlyAsync();
+        string? refreshed = _vm.FreeSpaceText;
+        Assert.IsNotNull(refreshed);
+        current.SetResult(new(300, 30, false));
+        Assert.AreEqual(refreshed, _vm.FreeSpaceText);
+        await _vm.RefreshSilentlyAsync();
+        Assert.IsNull(_vm.FreeSpaceText);
+        Assert.IsNull(_vm.ErrorMessage);
     }
 
     /// <summary>上传前预检:目标分区可能放不下时先问;用户说不传就一个都不传。</summary>

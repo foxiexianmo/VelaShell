@@ -52,6 +52,13 @@ public sealed class StatusBarViewModel(ISequencer scheduler) : ReactiveObject, I
         set => this.RaiseAndSetIfChanged(ref field, value);
     } = Strings.Ready;
 
+    /// <summary>当前远端文件栏所在分区的可用和总容量，未知时隐藏。</summary>
+    public string? RemoteFreeSpace
+    {
+        get;
+        set => this.RaiseAndSetIfChanged(ref field, value);
+    }
+
     /// <summary>主密码开着:状态栏左侧显示锁形入口(锁着时点它解锁,解着时点它立即锁定)。</summary>
     public bool IsMasterPasswordEnabled
     {
