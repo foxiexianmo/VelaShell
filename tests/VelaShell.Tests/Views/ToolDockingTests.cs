@@ -104,6 +104,65 @@ public sealed class ToolDockingTests
     }
 
     [TestMethod]
+    public Task DoubleClickDockedTabFloatsOnlyThatTool() => Session.RunOnUiAsync(() =>
+    {
+        using var w = new Workbench();
+        var recent = w.Tools.Item("recent")!;
+        var group = recent.Owner;
+        var tab = w.Main.GetVisualDescendants().OfType<ToolTabStripItem>().Single(t => t.DataContext == recent);
+        Click(tab);
+        Click(tab);
+        Pump(w.Main);
+        var floating = (Window)w.Tools.Root.Windows!.Single().Host!;
+        Assert.AreSame(floating, TopLevel.GetTopLevel(w.Tools.View("recent")!));
+        Assert.AreEqual(WindowState.Normal, floating.WindowState);
+        Assert.AreSame(group, w.Tools.Item("quick")!.Owner);
+        Assert.AreSame(w.Main, TopLevel.GetTopLevel(w.Tools.View("quick")!));
+        w.Return("recent");
+        Assert.AreSame(group, recent.Owner);
+    });
+
+    [TestMethod]
+    [DataRow(false)]
+    [DataRow(true)]
+    public Task FloatingGroupKeepsTabsUntilRestoreDockButtonIsClicked(bool maximized) => Session.RunOnUiAsync(() =>
+    {
+        using var w = new Workbench();
+        var mainBounds = (w.Main.Position, w.Main.ClientSize, w.Main.WindowState);
+        w.Tools.Show("recent");
+        var recent = w.Tools.Item("recent")!;
+        w.Tools.Factory.FloatDockable(recent.Owner!);
+        Pump(w.Main);
+        var frame = w.Tools.Root.Windows!.Single();
+        var floating = (Window)frame.Host!;
+        Pump(floating);
+        var group = (IDock)recent.Owner!;
+        var tabs = group.VisibleDockables!.ToArray();
+        var grip = Grip(w.Tools.View("recent")!);
+        Click(grip);
+        Click(grip);
+        Assert.AreEqual(WindowState.Maximized, floating.WindowState);
+        if (!maximized)
+        {
+            var title = grip.GetVisualDescendants().OfType<TextBlock>().Single(t => t.Name == "PART_Title");
+            Click(title);
+            Click(title);
+            Assert.AreEqual(WindowState.Normal, floating.WindowState);
+        }
+        Assert.AreSame(frame, w.Tools.Root.Windows!.Single());
+        Assert.AreSame(floating, TopLevel.GetTopLevel(w.Tools.View("recent")!));
+        CollectionAssert.AreEqual(tabs, group.VisibleDockables!.ToArray());
+        Assert.AreSame(recent, group.ActiveDockable);
+        Assert.AreEqual(mainBounds, (w.Main.Position, w.Main.ClientSize, w.Main.WindowState));
+        w.Return("recent");
+        Assert.IsEmpty(w.Tools.Capture().Windows);
+        var restored = (IDock)recent.Owner!;
+        CollectionAssert.AreEqual(tabs, restored.VisibleDockables!.ToArray());
+        Assert.AreSame(recent, restored.ActiveDockable);
+        Assert.AreEqual(mainBounds, (w.Main.Position, w.Main.ClientSize, w.Main.WindowState));
+    });
+
+    [TestMethod]
     public Task ReturnAfterRestartKeepsOtherChangesAndOriginalOrder() => Session.RunOnUiAsync(() =>
     {
         using var w = new Workbench();

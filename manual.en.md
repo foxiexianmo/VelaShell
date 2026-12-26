@@ -436,7 +436,9 @@ Choose View for Explorer, Quick Commands, Recent Connections, files, transfers a
 
 For example, drag the Quick Commands tab directly onto the lower guide in the terminal area and release to place it below the terminal. The terminal area offers four directions. Other tool groups also have a center guide for merging tabs. The four outer guides dock tools along the edges of the entire workspace.
 
-Double-click a title to float the active tool or return it. Use **Restore to original dock position** on the floating title bar to return all tools in that window while keeping changes to other groups. If the original group has closed, the tool returns next to a surviving neighbor or to its default position. Use the pin to toggle auto-hide and drag dividers to resize. Reopen closed tools from the menu. The Tools menu can show or hide Text Colorizer in both normal and maximized windows.
+Double-click a docked tool tab or title bar to float the tool. Double-click the floating title bar to maximize the entire window. Double-click again to restore its previous size and position.
+
+To return all tools in the window to their original groups, click **Restore to original dock position** on the floating title bar. The button also works when the window is maximized. If the original group has closed, the tool returns next to a surviving neighbor or to its default position. Other layout changes are preserved. Use the pin to toggle auto-hide and drag dividers to resize. Reopen closed tools from the menu. The Tools menu can show or hide Text Colorizer in both normal and maximized windows.
 
 The app saves tool positions, proportions, groups, active tabs, floating windows and auto-hide state locally. Session tools open on demand. **Window → Save Current Layout** writes the current arrangement immediately. Later changes still save automatically. **Window → Reset Default Layout** immediately restores and saves the default arrangement while keeping terminal sessions and running tasks. Previous named templates remain stored. Opening, importing, exporting and syncing them is no longer available.
 

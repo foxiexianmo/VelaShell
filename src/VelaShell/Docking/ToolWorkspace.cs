@@ -216,9 +216,13 @@ internal sealed partial class ToolWorkspace : IDisposable
                 Dispatcher.UIThread.Post(() =>
                 {
                     if (_disposed || Item(pane.Id) != pane) return;
-                    if (_factory.FindRoot(dock, _ => true) == _root)
+                    if (host is ToolWindow floating)
+                    {
+                        floating.WindowState = floating.WindowState == WindowState.Maximized
+                            ? WindowState.Normal : WindowState.Maximized;
+                    }
+                    else if (_factory.FindRoot(dock, _ => true) == _root)
                         _factory.FloatDockable(pane);
-                    else RestoreTools([pane]);
                 });
             }
             else if (OperatingSystem.IsWindows() && e.ClickCount == 1 && TopLevel.GetTopLevel(host) is Window window

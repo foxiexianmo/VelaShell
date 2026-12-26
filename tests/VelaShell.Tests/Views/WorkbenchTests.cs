@@ -722,7 +722,7 @@ public sealed class WorkbenchTests
     });
 
     [TestMethod]
-    public Task DoubleClickHeaderFloatsAndRedocksTheTool() => Session.RunOnUiAsync(() =>
+    public Task DoubleClickHeaderFloatsThenMaximizesAndRestoresTheWindow() => Session.RunOnUiAsync(() =>
     {
         var host = new DockControl();
         var window = new Window { Content = host, Width = 980, Height = 640 };
@@ -739,10 +739,15 @@ public sealed class WorkbenchTests
             var floating = (Window)TopLevel.GetTopLevel(explorer)!;
             Assert.AreNotSame(window, floating);
             Frame(floating, "floating");
+            var bounds = (floating.Position, floating.ClientSize);
             DoubleClickGrip(floating);
-            Pump(window);
-            Assert.AreEqual(0, workspace.Capture().Windows.Count);
-            Assert.AreSame(window, TopLevel.GetTopLevel(explorer));
+            Assert.AreEqual(WindowState.Maximized, floating.WindowState);
+            Assert.AreSame(floating, TopLevel.GetTopLevel(explorer));
+            DoubleClickGrip(floating);
+            Assert.AreEqual(WindowState.Normal, floating.WindowState);
+            Assert.AreEqual(bounds, (floating.Position, floating.ClientSize));
+            Assert.AreSame(floating, TopLevel.GetTopLevel(explorer));
+            Assert.AreEqual(1, workspace.Capture().Windows.Count);
         }
         finally
         {
@@ -1004,7 +1009,9 @@ public sealed class WorkbenchTests
     {
         Pump(window);
         var header = window.GetVisualDescendants().OfType<Grid>().First(g => g.Name == "PART_Grip");
-        var point = header.TranslatePoint(new Point(25, header.Bounds.Height / 2), window)!.Value;
+        // 无头窗口最大化后坐标可能不变，两次双击错开位置，避免识别成连续四击。
+        var x = window.WindowState == WindowState.Maximized ? 45 : 25;
+        var point = header.TranslatePoint(new Point(x, header.Bounds.Height / 2), window)!.Value;
         window.MouseMove(point);
         for (int i = 0; i < 2; i++)
         {

@@ -246,6 +246,8 @@ Tool dividers occupy 5 logical pixels. Bind the splitter surface to the current 
 
 Docked and floating tools share the same 23px header and drag grip. Floating headers provide a 20px restore button with a 15px icon, a localized tooltip and an accessible name. Use a continuous 1px `VelaBorderSecondary` along the tool strip, its empty stretch and the auto-hide rail. The active tab joins the content above it.
 
+Double-clicking a docked tab floats that tool. Double-clicking a docked header floats the active tool. Double-clicking a floating header or grip maximizes or restores the entire window, preserving tab order and selection. Exclude header buttons from this gesture. Keep **Restore to original dock position** available in both window states.
+
 Dragging a bottom tab out of the strip moves only the pressed tool. Dragging the header or grip moves the group and keeps its selection. On Windows, float the tool or group as soon as the drag threshold is crossed, reusing the window when dragging a floating header. Move that window with the pointer at 60% opacity. Omit any separate label or outline. Restore full opacity on release or cancellation. A release away from the guides leaves the window at its new position. Esc or loss of capture restores the original dock position or floating coordinates.
 
 Show four workspace edge guides from the first drag. The terminal area offers four local split guides. Eligible tool groups also offer a center guide to merge tabs. Each guide is at most 44 logical pixels wide. Reduce the cross in narrow groups. Use `VelaBgSurface` and `VelaAccent` for the icons, with `VelaAccentDim` and a 1px accent outline for the drop preview. Hover and drop use the same Dock.Avalonia target.
