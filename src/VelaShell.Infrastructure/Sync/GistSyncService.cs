@@ -919,6 +919,7 @@ public sealed partial class GistSyncService(
     internal static void KeepLocalMigrationFlags(AppSettings incoming, AppSettings local)
     {
         incoming.General.AutoDownloadUpdatesOptInMigrated |= local.General.AutoDownloadUpdatesOptInMigrated;
+        incoming.General.FixedReconnectIntervalMigrated |= local.General.FixedReconnectIntervalMigrated;
         incoming.Security.RecordingOptInMigrated |= local.Security.RecordingOptInMigrated;
         incoming.Security.FingerprintChangeDefaultMigrated |= local.Security.FingerprintChangeDefaultMigrated;
         incoming.Security.FirstFingerprintDefaultMigrated |= local.Security.FirstFingerprintDefaultMigrated;

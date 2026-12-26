@@ -314,6 +314,8 @@ Linux/macOS currently have none of these (the ▾ and local-terminal buttons are
 - Only shells installed under the system folder (`C:\Windows\System32`) or `C:\Program Files` qualify, and PATH is never consulted. A Scoop pwsh in your user folder, for example, has no administrator version.
 - Closing the tab ends its shell and every process the shell started.
 
+You can resize an administrator terminal while it starts. If you resize it several times before the first output appears, the terminal uses the latest row and column counts.
+
 **Hiding the administrator entries:** turn off **Offer "Run as administrator"** in Settings → Terminal → Local terminal. To disable them across an organization, set the DWORD `DisableElevatedLocalShell=1` under `HKLM\SOFTWARE\Policies\VelaShell` (or `HKCU\…`). Every entry and the setting itself then disappear. The entries are also hidden when VelaShell itself runs as administrator, because ordinary local terminals already have administrator rights then.
 
 Like `sudo`, an administrator terminal needs your UAC approval every time. Once approved, commands in that tab change your computer with administrator rights, so check for the shield before running anything. PowerShell still loads your profile script (`$PROFILE`); if you don't want it, start another shell inside the terminal with `-NoProfile`.
@@ -985,6 +987,8 @@ For an old device's negotiation failure, verify server requirements first. Only 
 **Sensitive-backup warning:** Leaking the database with usable `secret.key` (on macOS/Linux it is in the data root when the key fell back to a file) can expose credentials; copied private keys are also authentication material. Encrypt backups, restrict access, and keep export passphrases separately. Never commit `~/.ssh`, secret-bearing JSON, or Gist passphrases to Git or paste them into support chats.
 
 ### 17.2 Configure and Run Gist Sync
+
+After this device has migrated its reconnect settings, you can choose 3 retries at 5-second intervals again. Pulling those values from an older client keeps both choices.
 
 Upgrade all devices before syncing nested groups. Once a Gist has stored a nested group, it uses sync schema v4, including after every group has moved back to the root. Clients supporting only v2/v3 cannot pull that Gist.
 

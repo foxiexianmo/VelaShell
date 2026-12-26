@@ -132,6 +132,7 @@ public static class SettingsCategories
     public static IReadOnlyList<(string Block, string Field)> MigrationFields { get; } =
     [
         ("general", "autoDownloadUpdatesOptInMigrated"),
+        ("general", "fixedReconnectIntervalMigrated"),
         ("security", "recordingOptInMigrated"),
         ("security", "fingerprintChangeDefaultMigrated"),
         ("security", "firstFingerprintDefaultMigrated"),

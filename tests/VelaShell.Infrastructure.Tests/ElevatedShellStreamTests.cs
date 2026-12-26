@@ -61,16 +61,25 @@ public class ElevatedShellStreamTests
     }
 
     [TestMethod]
+    [DataRow(false)]
+    [DataRow(true)]
     [Timeout(60000, CooperativeCancellation = true)]
-    public async Task Elevated_Resize_ReachesThePseudoConsoleInTheHost()
+    public async Task Elevated_Resize_ReachesThePseudoConsoleInTheHost(bool resizeTwice)
     {
         await using ElevatedShellStream stream = await ElevatedShellStream.StartAsync(
             "cmd", null, 80, 25, LaunchWithoutUac, HostDirectory, CancellationToken.None);
 
+        if (resizeTwice) stream.Resize(new(95, 30, 0, 0));
         stream.Resize(new(117, 33, 0, 0));
-        stream.WriteLine("mode con");
-
-        string output = await ReadUntilAsync(stream, s => s.Contains("117"), TimeSpan.FromSeconds(20));
+        // ConPTY 异步应用尺寸。只重复查询，不重发 Resize，避免一直等待首次查询的旧快照。
+        Task<string> result = ReadUntilAsync(stream, s => s.Contains("117") && s.Contains("33"), TimeSpan.FromSeconds(20));
+        while (!result.IsCompleted)
+        {
+            stream.WriteLine("mode con");
+            await Task.WhenAny(result, Task.Delay(200));
+        }
+        string output = await result;
+        Assert.Contains("33", output, "应采用最后一次调整的行数。");
         Assert.Contains("117", output, "Resize 帧应送到宿主,并改掉它那边伪控制台的列数。");
     }
 

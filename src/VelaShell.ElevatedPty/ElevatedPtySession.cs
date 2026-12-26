@@ -21,6 +21,9 @@ internal sealed class ElevatedPtySession(NamedPipeClientStream pipe, ElevatedPty
     private static readonly TimeSpan OutputFlushTimeout = TimeSpan.FromSeconds(5);
 
     private readonly SemaphoreSlim _sendLock = new(1, 1);
+    private readonly Lock _resizeGate = new();
+    private bool _outputStarted;
+    private (int Columns, int Rows)? _startupSize;
 
     /// <summary>跑完整个会话,返回进程退出码。</summary>
     public async Task<int> RunAsync()
@@ -96,7 +99,19 @@ internal sealed class ElevatedPtySession(NamedPipeClientStream pipe, ElevatedPty
             {
                 return;
             }
-            if (n == 0 || !await SendAsync(FrameType.Output, buffer.AsSpan(0, n).ToArray()).ConfigureAwait(false))
+            if (n == 0) return;
+            if (!_outputStarted)
+            {
+                // Windows 10 的 ConPTY 在 shell 接入前可能丢掉尺寸变更。首段输出到达后
+                // 补发启动期间的最后一个尺寸，和输入泵串行，避免旧尺寸覆盖后续调整。
+                lock (_resizeGate)
+                {
+                    _outputStarted = true;
+                    if (_startupSize is { } size)
+                        pty.Resize(size.Columns, size.Rows);
+                }
+            }
+            if (!await SendAsync(FrameType.Output, buffer.AsSpan(0, n).ToArray()).ConfigureAwait(false))
             {
                 return;
             }
@@ -134,7 +149,11 @@ internal sealed class ElevatedPtySession(NamedPipeClientStream pipe, ElevatedPty
                     }
                     break;
                 case { Type: FrameType.Resize } resize when TryDecodeResize(resize.Payload, out int columns, out int rows):
-                    pty.Resize(columns, rows);
+                    lock (_resizeGate)
+                    {
+                        if (!_outputStarted) _startupSize = (columns, rows);
+                        pty.Resize(columns, rows);
+                    }
                     break;
                 default:
                     // 不认识的帧丢掉:不拿它当输入写进管理员 shell。

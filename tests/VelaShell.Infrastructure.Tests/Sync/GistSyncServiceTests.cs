@@ -598,6 +598,9 @@ public sealed class GistSyncServiceTests
         var settings = new AppSettings();
         settings.Normalize();
         settings.General.AutoDownloadUpdates = true;
+        // 用户在迁移完成后主动选回旧版的重连参数。
+        settings.General.MaxRetries = 3;
+        settings.General.ReconnectIntervalSeconds = 5;
         settings.Security.ConfirmFirstFingerprint = false;
         settings.Security.RecordProductionSessions = true;
         settings.Security.BlockOnFingerprintChange = true;
@@ -633,6 +636,8 @@ public sealed class GistSyncServiceTests
         Assert.IsTrue(result.Success, result.Message);
         await settings.Received(1).SaveSettingsAsync(Arg.Is<AppSettings>(s =>
             s.General.AutoDownloadUpdates
+            && s.General.MaxRetries == 3
+            && s.General.ReconnectIntervalSeconds == 5
             && !s.Security.ConfirmFirstFingerprint
             && s.Security.RecordProductionSessions
             && s.Security.BlockOnFingerprintChange
