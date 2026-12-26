@@ -12,12 +12,18 @@ using Avalonia.Platform.Storage;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using ReactiveUI.Primitives;
 using VelaShell.Controls.Controls;
+using VelaShell.Controls;
+using VelaShell.Core.Data;
+using VelaShell.Core.Logging;
 using VelaShell.Core.Models;
 using VelaShell.Core.Resources;
 using VelaShell.Core.Sftp;
 using VelaShell.ViewModels;
+using VelaShell.Services;
+using KeyModifiers = Avalonia.Input.KeyModifiers;
 using FireAndForget = VelaShell.Services.FireAndForget;
 
 namespace VelaShell.Views;
@@ -26,6 +32,10 @@ namespace VelaShell.Views;
 public partial class FileBrowserView : UserControl
 {
     private FileBrowserViewModel? _viewModel;
+    private static readonly ILogger Log = AppLog.For("FileBrowser");
+    private static readonly RemoteDirectoryPickerStateStore FallbackCopyDirectoryState = new(null);
+    private static RemoteDirectoryPickerStateStore CopyDirectoryState =>
+        (Application.Current as App)?.Services?.GetService<RemoteDirectoryPickerStateStore>() ?? FallbackCopyDirectoryState;
 
     /// <summary>
     /// 可拖拽列的列键,顺序同表头。末列“修改时间”吃 * 宽度、右侧没有拖拽条,故不在此列。
@@ -64,6 +74,12 @@ public partial class FileBrowserView : UserControl
     private readonly List<RemoteFileInfoViewModel> _selectionAtPress = [];
     private bool _selectionRestoredForPendingDrag;
     private const double DragThreshold = 5;
+    private CancellationTokenSource? _dragPreparation;
+    private bool _nativeDragRunning;
+    private PeerDrag? _insideDrag;
+    internal Func<string, Task<bool>>? ConfirmDropCopy { get; set; }
+    internal bool ExternalDragEnabled { get; set; } = RemoteDragOut.IsSupported;
+    internal Func<RemoteDragDownload, string, Task>? StartExternalDrag { get; set; }
 
     /// <summary>按下拖拽条那一刻的列宽快照(列键 → 像素),拖拽期间按位移量增量应用。</summary>
     private readonly Dictionary<string, double> _startWidths = [];
@@ -72,13 +88,16 @@ public partial class FileBrowserView : UserControl
     public FileBrowserView()
     {
         InitializeComponent();
+        _rename = CreateRename();
 
         // VM 无法访问 Avalonia 的存储 API;由视图提供操作系统的选择器。
         DataContextChanged += (_, _) =>
         {
+            if (!_nativeDragRunning) { _dragPreparation?.Cancel(); ResetRemoteDragGesture(); }
             _viewModel?.DirectoryChanged -= OnDirectoryChanged;
             _viewModel?.PathEditActivated -= OnPathEditActivated;
             _viewModel?.RevealRequested -= OnRevealRequested;
+            _viewModel?.RenameRequested -= OnRenameRequested;
             _viewModel = DataContext as FileBrowserViewModel;
             if (_viewModel is not { } vm)
             {
@@ -87,26 +106,31 @@ public partial class FileBrowserView : UserControl
             vm.DirectoryChanged += OnDirectoryChanged;
             vm.PathEditActivated += OnPathEditActivated;
             vm.RevealRequested += OnRevealRequested;
+            vm.RenameRequested += OnRenameRequested;
+            // 静态处理器不持有视图;面板换到别的视图后,会话拆除仍应清掉临时目录记忆。
+            vm.Detached -= OnCopyBrowserDetached;
+            vm.Detached += OnCopyBrowserDetached;
             vm.ShowRemoteSearch = root => ShowRemoteSearchAsync(vm, root);
-            vm.PickLocalPathsForUpload = PickLocalPathsAsync;
+            vm.PickUploadSelection = PickLocalPathsAsync;
             vm.PickSavePathForDownload = PickSavePathAsync;
             vm.PickFolderForDownload = PickDownloadFolderAsync;
             vm.PromptForText = PromptForTextAsync;
+            vm.PickRemoteDirectory = (initial, ct) => PickRemoteDirectoryAsync(vm, initial, ct);
+            vm.PickMoveDirectory = (initial, ct) => PickRemoteDirectoryAsync(vm, initial, ct, move: true);
             vm.CopyToClipboard = CopyToClipboardAsync;
             vm.ShowFileProperties = ShowFilePropertiesAsync;
             vm.ConfirmDelete = ConfirmAsync;
-            vm.ConfirmLowSpace = ConfirmLowSpaceAsync;
+            vm.CaptureTransferPrompts = () => CaptureTransferPrompts(vm);
             vm.OpenLocalFile = OpenLocalFileAsync;
             vm.OpenInBuiltInEditor = OpenInBuiltInEditorAsync;
             vm.PromptConfigureEditor = PromptConfigureEditorAsync;
-            vm.ConfirmOverwrite = ConfirmOverwriteAsync;
-            vm.ConfirmRemoteOverwrite = ConfirmRemoteOverwriteAsync;
+            vm.ConfirmReplaceArchive = ConfirmReplaceArchiveAsync;
+            vm.ShowArchiveToolMissing = ShowArchiveToolMissingAsync;
             // 列宽跨重启记忆(全局一份,见 FilePaneLayoutMemory)。
             FilePaneLayoutMemory.RestoreColumns(this, vm);
         };
 
-        // 框选与跨栏拖放使用不相交的按下表面。终端模式没有拖放时,
-        // 所有行内容也都留给框选。
+        // 能拖到系统文件管理器的平台(RemoteDragOut):整行用于拖出,只有真正空白处起框;其它平台保持原来的跨栏表面。
         if (this.FindControl<ListBox>("FileList") is { } list
             && this.FindControl<Border>("MarqueeOverlay") is { } overlay)
         {
@@ -114,8 +138,9 @@ public partial class FileBrowserView : UserControl
                 list,
                 overlay,
                 item => item is RemoteFileInfoViewModel { IsParentEntry: false },
-                e => DataContext is not FileBrowserViewModel { IsDragEnabled: true }
-                    || !MarqueeSelection.IsDndSurface(e.Source, FileList, e.GetPosition(FileList))
+                e => !InlineFileNameEditor.IsInput(e.Source) && (ExternalDragEnabled ? RemoteRowAt(e.Source, e.GetPosition(FileList)) is null
+                    : DataContext is not FileBrowserViewModel { IsDragEnabled: true }
+                        || !MarqueeSelection.IsDndSurface(e.Source, FileList, e.GetPosition(FileList)))
             );
         }
 
@@ -124,13 +149,27 @@ public partial class FileBrowserView : UserControl
         {
             DragDrop.SetAllowDrop(fileList, true);
             fileList.AddHandler(DragDrop.DragOverEvent, OnFileListDragOver);
+            fileList.AddHandler(DragDrop.DragLeaveEvent, (_, _) => CopyDragIcon.IsVisible = false);
             fileList.AddHandler(DragDrop.DropEvent, OnFileListDrop);
             fileList.AddHandler(PointerPressedEvent, OnRemoteDragPointerPressedTunnel, RoutingStrategies.Tunnel, true);
             fileList.AddHandler(PointerPressedEvent, OnRemoteDragPointerPressedBubble, RoutingStrategies.Bubble, true);
 
             // 跨面板拖拽发起(行 → 本地面板)。
-            fileList.AddHandler(PointerMovedEvent, OnRemoteDragPointerMoved);
+            fileList.AddHandler(PointerMovedEvent, OnRemoteDragPointerMoved, RoutingStrategies.Bubble, true);
             fileList.AddHandler(PointerReleasedEvent, OnRemoteDragPointerReleased, RoutingStrategies.Bubble, true);
+            fileList.PointerCaptureLost += (_, e) =>
+            {
+                if (!_nativeDragRunning) _dragPreparation?.Cancel();
+                if (_insideDrag is not null && e.Pointer.Captured != FileList) ResetRemoteDragGesture();
+            };
+            fileList.AddHandler(KeyDownEvent, (_, e) =>
+            {
+                if (e.Key != Key.Escape || _insideDrag is null) return;
+                var pointer = _dragPointerArgs?.Pointer;
+                ResetRemoteDragGesture();
+                pointer?.Capture(null);
+                e.Handled = true;
+            }, RoutingStrategies.Tunnel);
 
             // 键入定位:焦点在这一栏里时直接敲文件名开头几个字母就选中它,资源管理器同款。
             // 挂在这个视图自己身上:双栏的另一栏、终端都不受影响;路径输入框里的键入它不碰。
@@ -146,12 +185,31 @@ public partial class FileBrowserView : UserControl
         // Ctrl+L 切到手动输入路径(浏览器/文件管理器的通用手势)。走隧道,免得先被
         // 文件列表的键盘导航吃掉。F5 / F2 / Delete 同一个处理器(见 FilePaneKeys)。
         AddHandler(KeyDownEvent, OnFileBrowserKeyDown, RoutingStrategies.Tunnel);
+        FilePaneKeys.AttachMouseNavigation(this, () => _rename.IsEditing);
+        DetachedFromVisualTree += (_, _) =>
+        {
+            if (!_nativeDragRunning) { _dragPreparation?.Cancel(); }
+            _viewModel?.RenameRequested -= OnRenameRequested;
+        };
+        AttachedToVisualTree += (_, _) =>
+        {
+            if (_viewModel is not { } vm) return;
+            vm.RenameRequested -= OnRenameRequested;
+            vm.RenameRequested += OnRenameRequested;
+        };
     }
 
     // ---- 手动输入路径(#226)-------------------------------------------------
 
     private void OnFileBrowserKeyDown(object? sender, KeyEventArgs e)
     {
+        if (InlineFileNameEditor.IsInput(e.Source)) return;
+        if (e.Key == Key.Escape && _dragPreparation is { } preparation && !_nativeDragRunning)
+        {
+            preparation.Cancel();
+            e.Handled = true;
+            return;
+        }
         if (DataContext is not FileBrowserViewModel vm)
         {
             return;
@@ -259,6 +317,7 @@ public partial class FileBrowserView : UserControl
 
     private void OnDirectoryChanged(object? sender, EventArgs e)
     {
+        _rename.Cancel();
         Dispatcher.UIThread.Post(
             () =>
             {
@@ -436,6 +495,7 @@ public partial class FileBrowserView : UserControl
     /// </summary>
     private void OnFileDoubleTapped(object? sender, TappedEventArgs e)
     {
+        if (InlineFileNameEditor.IsInput(e.Source)) return;
         if (DataContext is not FileBrowserViewModel vm)
         {
             return;
@@ -483,13 +543,16 @@ public partial class FileBrowserView : UserControl
     /// 系统对话框做不到混选(见 <see cref="LocalPathPickerDialog" />),上传以前正是因此
     /// 被拆成"上传文件""上传文件夹"两个入口。
     /// </summary>
-    private async Task<IReadOnlyList<string>> PickLocalPathsAsync()
+    private async Task<UploadSelectionResult?> PickLocalPathsAsync(string destination)
     {
         if (TopLevel.GetTopLevel(this) is not Window owner || _viewModel is not { } vm)
         {
-            return [];
+            return null;
         }
-        return await LocalPathPickerDialog.PickAsync(owner, vm.TransferOptions);
+        Guid? profileId = await GetSavedProfileIdAsync(vm);
+        return await LocalPathPickerDialog.PickAsync(owner, vm.TransferOptions,
+            new UploadPickerContext(profileId, destination, vm.ServerDisplayName),
+            vm.UploadDirectoryService, vm.SessionId, vm.NavigateForUploadMappingAsync, vm.UploadLifetime);
     }
 
     /// <summary>
@@ -544,14 +607,21 @@ public partial class FileBrowserView : UserControl
     /// <see cref="DragDrop.DoDragDropAsync" /> 会一直等到落下或取消才返回,整个拖放期间这份记录都是有效的。
     /// </para>
     /// <para>
-    /// 只有来源恰好是本栏的 <see cref="FileBrowserViewModel.DualPeer" /> 才认 ——
-    /// 跨会话中转只属于双栏远程文档;同一栏里拖来拖去(#474 否决过的拖动移动)一律不接。
+    /// 双栏远程文档可以从配对栏接收。拖出后又回到来源栏时，按同栏复制处理。
     /// </para>
     /// </remarks>
     private static PeerDrag? _activeRemoteDrag;
 
     /// <summary>一次远程行拖拽的来源栏与条目。</summary>
-    private sealed record PeerDrag(FileBrowserViewModel Source, IReadOnlyList<RemoteFileInfoViewModel> Entries);
+    private sealed record PeerDrag(FileBrowserViewModel Source, IReadOnlyList<RemoteFileInfoViewModel> Entries)
+    {
+        internal string Text => DragDropFormats.RemotePaths + string.Join("\n", Entries.Select(entry => entry.FullPath));
+    }
+
+    internal static IReadOnlyList<RemoteFileInfoViewModel>? ActiveDragEntries(FileBrowserViewModel source, IDataTransfer data) =>
+        _activeRemoteDrag is { } drag && ReferenceEquals(drag.Source, source) && data.TryGetText() == drag.Text ? drag.Entries : null;
+
+    private static bool IsActiveRemoteDrag(IDataTransfer data) => _activeRemoteDrag is { } drag && data.TryGetText() == drag.Text;
 
     /// <summary>这次拖放是不是双栏远程文档里另一栏拖过来的行;是则给出那次拖拽。</summary>
     private static PeerDrag? PeerDragFor(FileBrowserViewModel target, DragEventArgs e) =>
@@ -571,6 +641,14 @@ public partial class FileBrowserView : UserControl
             e.DragEffects = DragDropEffects.None;
             return;
         }
+        if (IsActiveRemoteDrag(e.DataTransfer))
+        {
+            bool own = ReferenceEquals(_activeRemoteDrag!.Source, vm);
+            if (own) ShowDragIcon(e.GetPosition(FileList));
+            e.DragEffects = own || PeerDragFor(vm, e) is not null ? DragDropEffects.Copy : DragDropEffects.None;
+            e.Handled = true;
+            return;
+        }
         // 接受操作系统文件拖入、跨面板的本地文件拖拽(VFTPL 文本标记),以及双栏远程文档里另一栏的行。
         IReadOnlyList<string> osPaths = ExtractLocalPaths(e);
         bool isCrossPane = !string.IsNullOrEmpty(e.DataTransfer.TryGetText())
@@ -586,12 +664,21 @@ public partial class FileBrowserView : UserControl
         {
             return;
         }
+        CopyDragIcon.IsVisible = false;
+        if (ActiveDragEntries(vm, e.DataTransfer) is { } entries)
+        {
+            e.Handled = true;
+            e.DragEffects = DragDropEffects.Copy;
+            QueueDropCopy(vm, entries, e.GetPosition(FileList));
+            return;
+        }
         if (PeerDragFor(vm, e) is { } peerDrag)
         {
             e.Handled = true;
             await vm.ReceiveFromPeerAsync(peerDrag.Entries);
             return;
         }
+        if (IsActiveRemoteDrag(e.DataTransfer)) { e.Handled = true; return; }
         IReadOnlyList<string> paths = ExtractLocalPaths(e);
         if (paths.Count == 0)
         {
@@ -650,29 +737,31 @@ public partial class FileBrowserView : UserControl
         return file?.TryGetLocalPath();
     }
 
-    /// <summary>
-    /// 下载遇到本地同名文件且冲突策略为“询问”:覆盖 / 全部覆盖 / 跳过 / 全部跳过。
-    /// 无宿主窗口(理论上不至于)时保守按覆盖处理,与旧行为一致。
-    /// </summary>
-    private Task<FileConflictResolution> ConfirmOverwriteAsync(string localPath) =>
-        AskConflictAsync(Strings.Format("Sftp_LocalOverwriteBody", localPath));
-
-    /// <summary>
-    /// 上传遇到远端同名文件且冲突策略为“询问”:覆盖 / 全部覆盖 / 跳过 / 全部跳过。
-    /// </summary>
-    private Task<FileConflictResolution> ConfirmRemoteOverwriteAsync(string remotePath) =>
-        AskConflictAsync(Strings.Format("Sftp_RemoteOverwriteBody", remotePath));
+    /// <summary>切换停靠标签会卸下文件视图。确认框仍属于发起操作的主窗口或浮窗。</summary>
+    private FileBrowserViewModel.TransferPrompts CaptureTransferPrompts(FileBrowserViewModel source)
+    {
+        var owner = TopLevel.GetTopLevel(this) as Window;
+        Window RequireOwner()
+        {
+            source.UploadLifetime.ThrowIfCancellationRequested();
+            if (owner is not { IsVisible: true } || _viewModel != source || !source.IsVisible || source.SessionId == Guid.Empty
+                || TopLevel.GetTopLevel(this) is { } current && current != owner)
+                throw new InvalidOperationException(Strings.Get("Sftp_ConfirmUnavailable"));
+            return owner;
+        }
+        return new(
+            () => RequireOwner(),
+            message => ConfirmLowSpaceAsync(RequireOwner(), message),
+            path => AskConflictAsync(RequireOwner(), Strings.Format("Sftp_LocalOverwriteBody", path)),
+            path => AskConflictAsync(RequireOwner(), Strings.Format("Sftp_RemoteOverwriteBody", path)));
+    }
 
     /// <summary>
     /// 弹出四选一冲突弹窗(覆盖 / 全部覆盖 / 跳过 / 全部跳过),批量传输时“全部…”一次决定
     /// 沿用到本批次其余冲突,免去逐文件弹窗。Esc / 关闭 = 跳过该文件(不误覆盖)。
     /// </summary>
-    private async Task<FileConflictResolution> AskConflictAsync(string body)
+    private static async Task<FileConflictResolution> AskConflictAsync(Window owner, string body)
     {
-        if (TopLevel.GetTopLevel(this) is not Window owner)
-        {
-            return FileConflictResolution.Overwrite;
-        }
         int choice = await MessageDialog.ChooseAsync(
             owner,
             Strings.Get("Sftp_FileExistsTitle"),
@@ -709,14 +798,47 @@ public partial class FileBrowserView : UserControl
         return await MessageDialog.PromptAsync(owner, title, initialValue);
     }
 
-    /// <summary>上传前预检:目标分区可能放不下时问一句。</summary>
-    private async Task<bool> ConfirmLowSpaceAsync(string message)
+    private static void OnCopyBrowserDetached(object? sender, EventArgs e)
     {
-        if (TopLevel.GetTopLevel(this) is not Window owner)
+        if (sender is FileBrowserViewModel vm)
         {
-            return true;
+            FireAndForget.Run(() => CopyDirectoryState.ForgetSessionAsync(vm.SessionId));
         }
-        return await MessageDialog.ConfirmAsync(
+    }
+
+    private async Task<string?> PickRemoteDirectoryAsync(FileBrowserViewModel vm, string initialPath, CancellationToken ct, bool move = false)
+    {
+        if (TopLevel.GetTopLevel(this) is not Window owner) { return null; }
+        Guid? profileId = await GetSavedProfileIdAsync(vm);
+        ct.ThrowIfCancellationRequested();
+        vm.RememberTransferDirectory = (path, token) => CopyDirectoryState.SaveAsync(profileId, vm.SessionId, path, token);
+        return await RemoteDirectoryPickerDialog.PickAsync(owner, vm.UploadDirectoryService, vm.SessionId,
+            initialPath, profileId, CopyDirectoryState, ct, move);
+    }
+
+    private static async Task<Guid?> GetSavedProfileIdAsync(FileBrowserViewModel vm)
+    {
+        IServiceProvider? services = (Application.Current as App)?.Services;
+        if (vm.QueueOrigin is { } origin && services?.GetService<ISessionRepository>() is { } repository)
+        {
+            try
+            {
+                // 临时连接也有 Guid;只有连接库中存在的配置才允许跨会话保存目录。
+                SessionProfile? profile = await repository.GetSessionAsync(origin.ProfileId);
+                if (profile is not null) { return origin.ProfileId; }
+            }
+            catch (Exception ex) when (ex is not OutOfMemoryException)
+            {
+                Log.LogWarning(ex, "Resolve saved file-browser connection {ProfileId} failed", origin.ProfileId);
+            }
+        }
+        return null;
+    }
+
+    /// <summary>上传前预检:目标分区可能放不下时问一句。</summary>
+    private static Task<bool> ConfirmLowSpaceAsync(Window owner, string message)
+    {
+        return MessageDialog.ConfirmAsync(
             owner,
             Strings.Get("FileBrowser_LowSpaceTitle"),
             message,
@@ -740,6 +862,56 @@ public partial class FileBrowserView : UserControl
             kind: MessageDialogKind.Warning,
             danger: true
         );
+    }
+
+    /// <summary>压缩包已存在:问要不要替换(不是危险红键 —— 替换的是一个压缩包,且成功之前旧文件不动)。</summary>
+    private async Task<bool> ConfirmReplaceArchiveAsync(string message)
+    {
+        if (TopLevel.GetTopLevel(this) is not Window owner)
+        {
+            return false;
+        }
+        return await MessageDialog.ConfirmAsync(
+            owner,
+            Strings.Get("Sftp_FileExistsTitle"),
+            message,
+            Strings.Get("Sftp_ConflictOverwrite"),
+            kind: MessageDialogKind.Warning
+        );
+    }
+
+    /// <summary>
+    /// 远端缺压缩工具:说明缺什么、给出安装命令;认得包管理器时多一个「复制安装命令」,点了把命令放进剪贴板。
+    /// </summary>
+    private async Task ShowArchiveToolMissingAsync(string tool, string? installCommand)
+    {
+        if (TopLevel.GetTopLevel(this) is not Window owner)
+        {
+            return;
+        }
+        string title = Strings.Format("Sftp_ArchiveToolMissingTitle", tool);
+        if (installCommand is null)
+        {
+            await MessageDialog.ShowMessageAsync(
+                owner,
+                title,
+                Strings.Format("Sftp_ArchiveToolMissingBodyGeneric", tool),
+                MessageDialogKind.Warning
+            );
+            return;
+        }
+        bool copy = await MessageDialog.ConfirmAsync(
+            owner,
+            title,
+            Strings.Format("Sftp_ArchiveToolMissingBody", tool, installCommand),
+            Strings.Get("Sftp_CopyInstallCommand"),
+            Strings.Get("Close"),
+            kind: MessageDialogKind.Warning
+        );
+        if (copy)
+        {
+            await CopyToClipboardAsync(installCommand);
+        }
     }
 
     private async Task CopyToClipboardAsync(string text)
@@ -778,11 +950,16 @@ public partial class FileBrowserView : UserControl
         {
             settingsViewModel.SelectSection(SettingsSectionKey.Transfer);
         }
-        if (owner.DataContext is MainWindowViewModel mainViewModel)
+        if (OwnerModel(owner) is { } mainViewModel)
         {
             mainViewModel.OpenSettingsCommand.Execute().Subscribe();
         }
     }
+
+    private static MainWindowViewModel? OwnerModel(Window owner) =>
+        owner.DataContext as MainWindowViewModel
+        ?? (Application.Current?.ApplicationLifetime as Avalonia.Controls.ApplicationLifetimes.IClassicDesktopStyleApplicationLifetime)
+            ?.MainWindow?.DataContext as MainWindowViewModel;
 
     /// <summary>
     /// 打开(或提到前面)这个面板的搜索窗口。一个面板一扇:窗口按它定位结果的那个面板认,
@@ -838,7 +1015,9 @@ public partial class FileBrowserView : UserControl
     private Task OpenInBuiltInEditorAsync(
         RemoteFileInfoViewModel file,
         string localPath,
-        Func<Task> uploadAsync
+        Func<Task> uploadAsync,
+        Func<string, CancellationToken, Task> downloadAsync,
+        CancellationToken sourceLifetime
     )
     {
         if (TopLevel.GetTopLevel(this) is not Window owner)
@@ -847,10 +1026,11 @@ public partial class FileBrowserView : UserControl
         }
         // 把会话编码带进去:UTF-8 严格解码失败时(GBK / Big5 / Shift_JIS 文件)
         // 靠它回落,而不是用会静默把每个中文字变成 � 的替换解码器。
-        Encoding sessionEncoding = owner.DataContext is MainWindowViewModel main
+        Encoding sessionEncoding = OwnerModel(owner) is { } main
             ? main.ActiveSessionEncoding
             : Encoding.UTF8;
-        var editor = new RemoteFileEditorView(file.Name, file.FullPath, localPath, uploadAsync, sessionEncoding);
+        var editor = new RemoteFileEditorView(file.Name, file.FullPath, localPath, uploadAsync, sessionEncoding,
+                                             downloadAsync, sourceLifetime);
         editor.Show(owner);
         return Task.CompletedTask;
     }
@@ -864,17 +1044,7 @@ public partial class FileBrowserView : UserControl
     {
         if (!e.GetCurrentPoint(null).Properties.IsRightButtonPressed)
         {
-            // 左键:为可能拖往本地面板做准备(仅 SFTP 模式)。
-            if (DataContext is FileBrowserViewModel { IsDragEnabled: true }
-                && sender is Border { DataContext: RemoteFileInfoViewModel file }
-                && !file.IsParentEntry
-                && MarqueeSelection.IsDndSurface(e.Source, (Visual)sender, e.GetPosition((Visual)sender)))
-            {
-                _dragOrigin = e.GetPosition(this.FindControl<ListBox>("FileList"));
-                _dragRow = file;
-                _dragPointerArgs = e;
-                _isDragging = false;
-            }
+            // Left-button drag preparation runs in the list tunnel before ListBoxItem handles selection.
             return;
         }
         if (
@@ -924,6 +1094,11 @@ public partial class FileBrowserView : UserControl
 
     private void OnRemoteDragPointerPressedTunnel(object? sender, PointerPressedEventArgs e)
     {
+        if (InlineFileNameEditor.IsInput(e.Source))
+        {
+            ResetRemoteDragGesture();
+            return;
+        }
         _selectionAtPress.Clear();
         if (!e.GetCurrentPoint(FileList).Properties.IsLeftButtonPressed
             || FileList.SelectedItems is not { } selected)
@@ -937,6 +1112,15 @@ public partial class FileBrowserView : UserControl
             {
                 _selectionAtPress.Add(file);
             }
+        }
+        if (DataContext is FileBrowserViewModel browser && (ExternalDragEnabled || browser.IsDragEnabled)
+            && RemoteRowAt(e.Source, e.GetPosition(FileList)) is { IsParentEntry: false } row
+            && (ExternalDragEnabled || MarqueeSelection.IsDndSurface(e.Source, FileList, e.GetPosition(FileList))))
+        {
+            _dragOrigin = e.GetPosition(FileList);
+            _dragRow = row;
+            _dragPointerArgs = e;
+            _isDragging = false;
         }
     }
 
@@ -958,7 +1142,7 @@ public partial class FileBrowserView : UserControl
 
     private void OnRemoteDragPointerMoved(object? sender, PointerEventArgs e)
     {
-        if (_isDragging || _dragRow is null || _dragPointerArgs is null)
+        if ((_isDragging && _insideDrag is null) || _dragRow is null || _dragPointerArgs is null)
         {
             return;
         }
@@ -968,17 +1152,76 @@ public partial class FileBrowserView : UserControl
             return;
         }
         Point current = e.GetPosition(this.FindControl<ListBox>("FileList"));
-        if (Math.Abs(current.X - _dragOrigin.X) < DragThreshold && Math.Abs(current.Y - _dragOrigin.Y) < DragThreshold)
+        if (!_isDragging && Math.Abs(current.X - _dragOrigin.X) < DragThreshold && Math.Abs(current.Y - _dragOrigin.Y) < DragThreshold)
         {
             return;
         }
 
-        _isDragging = true;
-        _ = StartRemoteDragAsync(_dragRow, _dragPointerArgs);
+        if (DataContext is not FileBrowserViewModel vm) return;
+        var press = _dragPointerArgs;
+        if (_insideDrag is null)
+        {
+            var entries = DragSelectionResolver.ResolveAtDragStart(_selectionAtPress, vm.SelectedFiles, _dragRow,
+                item => item.IsParentEntry,
+                usePressSnapshot: !press.KeyModifiers.HasFlag(KeyModifiers.Control)
+                    && !press.KeyModifiers.HasFlag(KeyModifiers.Shift));
+            DragSelectionResolver.SynchronizeSelection(vm.SelectedFiles, entries);
+            _insideDrag = new(vm, [.. entries]);
+            _isDragging = true;
+        }
+        // 留在文件列表时不启动系统导出，拖目录也无需先递归枚举全部内容。
+        if (new Rect(FileList.Bounds.Size).Contains(current))
+        {
+            e.Pointer.Capture(FileList);
+            ShowDragIcon(current);
+            e.Handled = true;
+            return;
+        }
+        var active = _insideDrag;
+        _insideDrag = null;
+        CopyDragIcon.IsVisible = false;
+        FireAndForget.Run(() => StartRemoteDragAsync(active, press));
+    }
+
+    private void ShowDragIcon(Point point)
+    {
+        Canvas.SetLeft(CopyDragIcon, Math.Max(0, Math.Min(point.X + 12, FileList.Bounds.Width - 30)));
+        Canvas.SetTop(CopyDragIcon, Math.Max(0, Math.Min(point.Y + 12, FileList.Bounds.Height - 30)));
+        CopyDragIcon.IsVisible = true;
+    }
+
+    private void QueueDropCopy(FileBrowserViewModel vm, IReadOnlyList<RemoteFileInfoViewModel> entries, Point point)
+    {
+        var row = RemoteRowAt(FileList.InputHitTest(point), point);
+        bool folder = row is { IsDirectory: true } && !entries.Any(item => item.FullPath == row.FullPath);
+        string target = folder ? row!.FullPath : vm.CurrentPath;
+        string message = folder ? Strings.Format("Sftp_DropCopyTo", target) : Strings.Get("Sftp_DropCopyHere");
+        // 等原生拖放循环退出后再弹窗。落点与选择已经固定，切换连接时不把操作交给新会话。
+        Dispatcher.UIThread.Post(() => FireAndForget.Run(async () =>
+        {
+            if (DataContext != vm || TopLevel.GetTopLevel(this) is not Window owner) return;
+            bool confirmed = ConfirmDropCopy is { } confirm
+                ? await confirm(message)
+                : await MessageDialog.ConfirmAsync(owner, Strings.Get("Sftp_CopyDirectoryTitle"), message,
+                    Strings.Get("SshInfo_Yes"), Strings.Get("SshInfo_No"));
+            if (confirmed && DataContext == vm && TopLevel.GetTopLevel(this) == owner)
+                await vm.CopyDroppedAsync(entries, target);
+        }));
     }
 
     private void OnRemoteDragPointerReleased(object? sender, PointerReleasedEventArgs e)
     {
+        if (_insideDrag is { } active)
+        {
+            var point = e.GetPosition(FileList);
+            ResetRemoteDragGesture();
+            e.Pointer.Capture(null);
+            if (e.InitialPressMouseButton == MouseButton.Left && new Rect(FileList.Bounds.Size).Contains(point))
+                QueueDropCopy(active.Source, active.Entries, point);
+            e.Handled = true;
+            return;
+        }
+        if (!_nativeDragRunning) { _dragPreparation?.Cancel(); }
         if (!_isDragging
             && _selectionRestoredForPendingDrag
             && _dragRow is { } source
@@ -989,32 +1232,68 @@ public partial class FileBrowserView : UserControl
         ResetRemoteDragGesture();
     }
 
-    private async Task StartRemoteDragAsync(RemoteFileInfoViewModel source, PointerPressedEventArgs pointerArgs)
+    private async Task StartRemoteDragAsync(PeerDrag active, PointerPressedEventArgs pointerArgs)
     {
-        if (DataContext is FileBrowserViewModel vm)
+        if (_activeRemoteDrag is not null) { ResetRemoteDragGesture(); return; }
+        var vm = active.Source;
+        _activeRemoteDrag = active;
+        try
         {
-            IReadOnlyList<RemoteFileInfoViewModel> entries = DragSelectionResolver.ResolveAtDragStart(
-                _selectionAtPress,
-                vm.SelectedFiles,
-                source,
-                item => item.IsParentEntry,
-                usePressSnapshot: !pointerArgs.KeyModifiers.HasFlag(KeyModifiers.Control)
-                    && !pointerArgs.KeyModifiers.HasFlag(KeyModifiers.Shift));
-            DragSelectionResolver.SynchronizeSelection(vm.SelectedFiles, entries);
-            string[] paths = [.. entries.Select(item => item.FullPath)];
-            // 登记这次拖拽的来源,供双栏远程文档的另一栏认领(见 _activeRemoteDrag)。
-            _activeRemoteDrag = new(vm, entries);
-            try
+            if (ExternalDragEnabled && StartExternalDrag is null && OperatingSystem.IsLinux() && TopLevel.GetTopLevel(this) is { } linuxTop)
             {
-                await StartRemoteDragAsync(paths, pointerArgs);
+                // XdndDirectSave / 暂存回退:放下后才下载(见 LinuxRemoteFileDrag)。
+                _nativeDragRunning = true;
+                await LinuxRemoteFileDrag.RunAsync(vm, active.Entries, active.Text, pointerArgs, linuxTop);
             }
-            finally
+            else if (ExternalDragEnabled && StartExternalDrag is null && OperatingSystem.IsMacOS() && TopLevel.GetTopLevel(this) is { } macTop
+                && MacRemoteFileDrag.RunAsync(vm, active.Entries, macTop) is { } promised)
             {
-                _activeRemoteDrag = null;
+                // 文件承诺:必须在这次指针事件里同步开始(上面没有 await),Finder 放下后才下载。
+                _nativeDragRunning = true;
+                pointerArgs.Pointer.Capture(null);
+                await promised;
             }
-            return;
+            else if (ExternalDragEnabled && (StartExternalDrag is not null || OperatingSystem.IsWindows()))
+            {
+                using var preparing = new CancellationTokenSource();
+                _dragPreparation = preparing;
+                RemoteDragDownload download = await vm.PrepareDragDownloadAsync(active.Entries, preparing.Token);
+                try
+                {
+                    preparing.Token.ThrowIfCancellationRequested();
+                    _nativeDragRunning = true;
+                    pointerArgs.Pointer.Capture(null);
+                    if (StartExternalDrag is { } start) { await start(download, active.Text); }
+                    else if (OperatingSystem.IsWindows()) { WindowsRemoteFileDrag.Run(download, active.Text); }
+                    else { download.Dispose(); }
+                }
+                catch { download.Dispose(); throw; }
+            }
+            else { await StartRemoteDragAsync(active.Entries.Select(entry => entry.FullPath).ToArray(), pointerArgs); }
         }
-        await StartRemoteDragAsync([source.FullPath], pointerArgs);
+        catch (OperationCanceledException) { }
+        catch (Exception ex) { vm.ErrorMessage = Strings.Format("Sftp_DragFailed", ex.Message); }
+        finally
+        {
+            _nativeDragRunning = false;
+            _dragPreparation = null;
+            if (ReferenceEquals(_activeRemoteDrag, active)) { _activeRemoteDrag = null; }
+            ResetRemoteDragGesture();
+        }
+    }
+
+    private RemoteFileInfoViewModel? RemoteRowAt(object? source, Point point)
+    {
+        if ((source as Visual)?.FindAncestorOfType<ScrollBar>(includeSelf: true) is not null) { return null; }
+        if ((source as Visual)?.FindAncestorOfType<ListBoxItem>(includeSelf: true) is { DataContext: RemoteFileInfoViewModel file }) { return file; }
+        foreach (Border row in FileList.GetVisualDescendants().OfType<Border>().Where(row => row.Classes.Contains("file-row")))
+        {
+            if (row.IsVisible && row.TranslatePoint(default, FileList) is { } origin && new Rect(origin, row.Bounds.Size).Contains(point))
+            {
+                return row.DataContext as RemoteFileInfoViewModel;
+            }
+        }
+        return null;
     }
 
     private async Task StartRemoteDragAsync(
@@ -1038,6 +1317,8 @@ public partial class FileBrowserView : UserControl
 
     private void ResetRemoteDragGesture()
     {
+        _insideDrag = null;
+        CopyDragIcon.IsVisible = false;
         _isDragging = false;
         _dragRow = null;
         _dragPointerArgs = null;

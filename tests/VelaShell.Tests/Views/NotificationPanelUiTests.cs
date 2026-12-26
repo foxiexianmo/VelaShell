@@ -223,7 +223,7 @@ public sealed class NotificationPanelUiTests
                             $"动作的右沿必须逐行共线,实测 {string.Join(" / ", rows.Select(RightEdgeOf("link-action")))}。");
 
             // 每行的删除键与标题栏的关闭键同一条竖线(右留白 16,给悬浮滚动条让位)。
-            Border header = view.GetVisualDescendants().OfType<Border>().First(b => b.Name == "DragHandle");
+            Border header = view.GetVisualDescendants().OfType<Border>().First(b => b.Name == "NotificationHeader");
             double headerCloseRight = RightEdgeOf("row-action")(header);
             Assert.AreEqual(headerCloseRight, RightEdgeOf("row-action")(rows[0]), 0.5,
                             "行内删除键应与标题栏关闭键右沿对齐。");
@@ -361,7 +361,7 @@ public sealed class NotificationPanelUiTests
                 Dispatcher.UIThread.RunJobs();
                 window.UpdateLayout();
 
-                Border card = view.GetVisualDescendants().OfType<Border>().First(border => border.BoxShadow.Count > 0);
+                Border card = (Border)view.Content!;
                 Point origin = card.TranslatePoint(new(0, 0), window)
                                ?? throw new InvalidOperationException("卡片未参与布局。");
                 using WriteableBitmap frame = window.CaptureRenderedFrame()

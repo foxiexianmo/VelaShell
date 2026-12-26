@@ -8,34 +8,14 @@
              mc:Ignorable="d" d:DesignWidth="280" d:DesignHeight="160"
              x:Class="VelaShell.Views.FileTransferView"
              x:DataType="vm:FileTransferViewModel"
-             ClipToBounds="False">
+             ClipToBounds="True">
 
-  <!-- 拖拽位移加在 UserControl 自身而不是内层 Border:UserControl 的布局尺寸是裹住面板的,
-       把内层移出去会有裁剪与命中测试风险;而 UserControl 的父级是整行 Grid,空间足够。
-       位移相对默认锚点(右上角)而非绝对坐标,窗口缩放后面板仍贴着相对位置。
-       越界夹紧在 code-behind(只有它知道父容器与自身的实际尺寸)。 -->
-  <UserControl.RenderTransform>
-    <TranslateTransform X="{Binding PanelOffsetX}" Y="{Binding PanelOffsetY}" />
-  </UserControl.RenderTransform>
-
-  <!-- 浮动传输提示(设计帧 9Ralg):宽 280px,bg-surface,圆角 6,
-       1px border-secondary,阴影 blur16 y+4。仅在有传输时存在;
-       全部完成后约 3s 自动淡出;x 收起而不取消(规范 §9)。 -->
-
-  <Border Width="280"
-          Background="{DynamicResource VelaBgSurface}"
-          BorderBrush="{DynamicResource VelaBorderSecondary}"
-          BorderThickness="1"
-          CornerRadius="6"
-          BoxShadow="{DynamicResource VelaShadowWindow}"
-          IsVisible="{Binding IsPanelVisible}">
+  <ScrollViewer VerticalScrollBarVisibility="Auto">
     <StackPanel>
 
-      <!-- 表头(32px,拖拽手柄):arrow-up-down 强调色 + 传输 + 数量徽标 | x -->
-      <Border Name="DragHandle"
+      <Border
               Height="32"
               Padding="12,0"
-              Cursor="SizeAll"
               Background="Transparent"
               BorderBrush="{DynamicResource VelaBorderPrimary}"
               BorderThickness="0,0,0,1">
@@ -44,11 +24,6 @@
             <pc:LucideIcon Width="12" Height="12"
                            Data="{StaticResource Icon.arrow-up-down}"
                            Foreground="{DynamicResource VelaAccent}" />
-            <TextBlock Text="{loc:Localize Transfer_Title}"
-                       Foreground="{DynamicResource VelaTextPrimary}"
-                       FontFamily="{DynamicResource VelaUiMonoFont}"
-                       FontSize="{DynamicResource VelaFontSize11}" FontWeight="Medium"
-                       VerticalAlignment="Center" />
             <!-- 数量徽标与「创建」药丸同一套配色:VelaAccentDim 浅底 + 强调色字。原先是 VelaAccent 实底
                  配 VelaAccentText,而后者运行时就是强调色本身,字和底一个颜色(Design/AccentOnAccentTests)。 -->
             <Border Background="{DynamicResource VelaAccentDim}"
@@ -80,13 +55,6 @@
                          Foreground="{DynamicResource VelaTextTertiary}"
                          FontFamily="{DynamicResource VelaUiMonoFont}"
                          FontSize="{DynamicResource VelaFontSize10}" />
-            </Button>
-            <Button Background="Transparent" Padding="2" Cursor="Hand"
-                    Command="{Binding HidePanelCommand}"
-                    ToolTip.Tip="{loc:Localize Transfer_CollapseTip}">
-              <pc:LucideIcon Width="12" Height="12"
-                             Data="{StaticResource Icon.x}"
-                             Foreground="{DynamicResource VelaTextTertiary}" />
             </Button>
           </StackPanel>
         </Grid>
@@ -126,24 +94,22 @@
                                TextTrimming="CharacterEllipsis" />
                     <!-- 继续:找回(或重新打开)这条连接,剩下的接着传;半截文件从断点接着传。
                          正在连、或配置已删除时不显示(而不是灰掉):第二行的状态已经说明了为什么。 -->
-                    <Button Grid.Column="1" Background="Transparent" Padding="4,0" Margin="0,0,4,0" Cursor="Hand"
+                    <Button Grid.Column="1" Theme="{StaticResource VelaAccentPillCompactButtonTheme}" Margin="0,0,4,0"
                             IsVisible="{Binding CanResume}"
                             Command="{Binding $parent[ItemsControl].((vm:FileTransferViewModel)DataContext).ResumePausedBatchCommand}"
                             CommandParameter="{Binding BatchId}"
                             ToolTip.Tip="{loc:Localize Transfer_ResumeTip}">
                       <TextBlock Text="{loc:Localize Transfer_Resume}"
-                                 Foreground="{DynamicResource VelaAccent}"
                                  FontFamily="{DynamicResource VelaUiMonoFont}"
                                  FontSize="{DynamicResource VelaFontSize10}" FontWeight="Medium" />
                     </Button>
                     <!-- 放弃:剩下的不再传。已传完的不受影响,半截文件按「清理半截文件」的设置处理过,这里不动它们。 -->
-                    <Button Grid.Column="2" Background="Transparent" Padding="4,0" Cursor="Hand"
+                    <Button Grid.Column="2" Theme="{StaticResource VelaOutlineCompactButtonTheme}"
                             IsVisible="{Binding !IsResuming}"
                             Command="{Binding $parent[ItemsControl].((vm:FileTransferViewModel)DataContext).DiscardPausedBatchCommand}"
                             CommandParameter="{Binding BatchId}"
                             ToolTip.Tip="{loc:Localize Transfer_DiscardTip}">
                       <TextBlock Text="{loc:Localize Transfer_Discard}"
-                                 Foreground="{DynamicResource VelaTextTertiary}"
                                  FontFamily="{DynamicResource VelaUiMonoFont}"
                                  FontSize="{DynamicResource VelaFontSize10}" />
                     </Button>
@@ -189,13 +155,12 @@
                                FontSize="{DynamicResource VelaFontSize10}" FontWeight="Medium"
                                TextTrimming="CharacterEllipsis" />
                     <!-- 失败且原会话仍在时可重试:重新探测续传起点后单文件重跑(断点续传收尾)。 -->
-                    <Button Grid.Column="1" Background="Transparent" Padding="4,0" Margin="0,0,6,0" Cursor="Hand"
+                    <Button Grid.Column="1" Theme="{StaticResource VelaAccentPillCompactButtonTheme}" Margin="0,0,6,0"
                             IsVisible="{Binding CanRetry}"
                             Command="{Binding $parent[ItemsControl].((vm:FileTransferViewModel)DataContext).RetryTransferCommand}"
                             CommandParameter="{Binding Id}"
                             ToolTip.Tip="{loc:Localize Transfer_Retry}">
                       <TextBlock Text="{loc:Localize Transfer_Retry}"
-                                 Foreground="{DynamicResource VelaAccent}"
                                  FontFamily="{DynamicResource VelaUiMonoFont}"
                                  FontSize="{DynamicResource VelaFontSize10}" FontWeight="Medium" />
                     </Button>
@@ -260,5 +225,5 @@
       </ScrollViewer>
 
     </StackPanel>
-  </Border>
+  </ScrollViewer>
 </UserControl>

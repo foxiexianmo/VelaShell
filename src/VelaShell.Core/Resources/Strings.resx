@@ -877,6 +877,12 @@
   <data name="Upload" xml:space="preserve">
     <value>Upload</value>
   </data>
+  <data name="StatusBar_LeftFreeSpace" xml:space="preserve">
+    <value>Left · {0}</value>
+  </data>
+  <data name="StatusBar_RightFreeSpace" xml:space="preserve">
+    <value>Right · {0}</value>
+  </data>
   <data name="FileBrowser_FreeSpace" xml:space="preserve">
     <value>{0} free of {1}</value>
   </data>
@@ -893,7 +899,7 @@
     <value>Download</value>
   </data>
   <data name="DownloadAs" xml:space="preserve">
-    <value>Download as…</value>
+    <value>Download as</value>
   </data>
   <data name="Refresh" xml:space="preserve">
     <value>Refresh</value>
@@ -911,16 +917,43 @@
     <value>Go up (remote pane)</value>
   </data>
   <data name="Sftp_BackLocalPane" xml:space="preserve">
-    <value>Back (local pane, Alt+←)</value>
+    <value>Back (local pane, Alt+← / XButton1)</value>
   </data>
   <data name="Sftp_ForwardLocalPane" xml:space="preserve">
-    <value>Forward (local pane, Alt+→)</value>
+    <value>Forward (local pane, Alt+→ / XButton2)</value>
   </data>
   <data name="Sftp_BackRemotePane" xml:space="preserve">
-    <value>Back (remote pane, Alt+←)</value>
+    <value>Back (remote pane, Alt+← / XButton1)</value>
   </data>
   <data name="Sftp_ForwardRemotePane" xml:space="preserve">
-    <value>Forward (remote pane, Alt+→)</value>
+    <value>Forward (remote pane, Alt+→ / XButton2)</value>
+  </data>
+  <data name="Sftp_SyncDirectoryToTerminal" xml:space="preserve">
+    <value>Change terminal to current directory</value>
+  </data>
+  <data name="Sftp_SyncDirectoryToTerminalNotIdle" xml:space="preserve">
+    <value>Return to the shell prompt and clear the current input before changing directory.</value>
+  </data>
+  <data name="Sftp_SyncDirectoryToTerminalUnsafePath" xml:space="preserve">
+    <value>The folder name contains control characters that cannot be typed safely. The terminal directory was not changed.</value>
+  </data>
+  <data name="Sftp_RunFile" xml:space="preserve">
+    <value>Run program</value>
+  </data>
+  <data name="Sftp_RunFileSudo" xml:space="preserve">
+    <value>S</value>
+  </data>
+  <data name="Sftp_RunDirectoryUnconfirmed" xml:space="preserve">
+    <value>Could not confirm the directory change. The program was not started.</value>
+  </data>
+  <data name="Sftp_RunFileSudoTip" xml:space="preserve">
+    <value>Run the selected program with sudo</value>
+  </data>
+  <data name="Sftp_RunFileUnsafePath" xml:space="preserve">
+    <value>The selected path cannot be entered safely in the terminal. The program was not run.</value>
+  </data>
+  <data name="Sftp_RunFileUnsupportedShell" xml:space="preserve">
+    <value>Running a program here requires a Unix shell.</value>
   </data>
   <data name="Sftp_FollowTerminal" xml:space="preserve">
     <value>Follow terminal directory (sync to the terminal's current path)</value>
@@ -932,7 +965,7 @@
     <value>Edit path (Ctrl+L)</value>
   </data>
   <data name="Sftp_SearchOpen" xml:space="preserve">
-    <value>Search remote files…</value>
+    <value>Search remote files</value>
   </data>
   <data name="Sftp_FilterToggle" xml:space="preserve">
     <value>Filter this folder</value>
@@ -941,7 +974,7 @@
     <value>Filter by name</value>
   </data>
   <data name="Sftp_SearchHere" xml:space="preserve">
-    <value>Search in this folder…</value>
+    <value>Search in this folder</value>
   </data>
   <data name="Sftp_OpenTerminalHere" xml:space="preserve">
     <value>Open terminal here</value>
@@ -1079,6 +1112,9 @@
   <data name="Disconnected" xml:space="preserve">
     <value>Disconnected</value>
   </data>
+  <data name="PacketLoss" xml:space="preserve">
+    <value>Packet loss</value>
+  </data>
   <data name="Latency" xml:space="preserve">
     <value>Latency</value>
   </data>
@@ -1157,7 +1193,7 @@
   </data>
   <!-- Settings Dialog -->
   <data name="BrowseKeyFile" xml:space="preserve">
-    <value>Browse...</value>
+    <value>Browse</value>
   </data>
   <data name="ConnectionProfile" xml:space="preserve">
     <value>Connection Profile</value>
@@ -1218,19 +1254,16 @@
     <value>Select files and folders to upload</value>
   </data>
   <data name="Sftp_PickUploadHint" xml:space="preserve">
-    <value>Select files and folders — both can be picked together; type a name to jump to it</value>
+    <value>Check files and folders to upload; type a name to locate it</value>
   </data>
   <data name="Sftp_PickUploadSelected" xml:space="preserve">
-    <value>{0} file(s), {1} folder(s) selected</value>
+    <value>{0} file(s), {1} folder(s) checked</value>
   </data>
   <data name="Sftp_PickerListView" xml:space="preserve">
     <value>List view</value>
   </data>
   <data name="Sftp_PickerIconView" xml:space="preserve">
     <value>Icon view</value>
-  </data>
-  <data name="Sftp_GoUp" xml:space="preserve">
-    <value>Go up</value>
   </data>
   <data name="NewFolder" xml:space="preserve">
     <value>New Folder</value>
@@ -1242,25 +1275,16 @@
     <value>Rename</value>
   </data>
   <data name="MoveTo" xml:space="preserve">
-    <value>Move To…</value>
+    <value>Move To</value>
   </data>
   <data name="MoveToPrompt" xml:space="preserve">
-    <value>Move to (full destination path)</value>
-  </data>
-  <data name="MoveSelectedToPrompt" xml:space="preserve">
-    <value>Move selected items to (destination folder)</value>
-  </data>
-  <data name="CopySelectedToPrompt" xml:space="preserve">
-    <value>Copy selected items to (destination folder)</value>
+    <value>Move to Folder</value>
   </data>
   <data name="BatchOpPartialFailure" xml:space="preserve">
     <value>{0} item(s) failed. First error — {1}</value>
   </data>
   <data name="CopyTo" xml:space="preserve">
-    <value>Copy To…</value>
-  </data>
-  <data name="SftpCopyToPrompt" xml:space="preserve">
-    <value>Enter destination path for copy</value>
+    <value>Copy To</value>
   </data>
   <data name="CopyCurrentFolderPath" xml:space="preserve">
     <value>Copy Current Folder Path</value>
@@ -1468,6 +1492,9 @@ If this keeps happening, close any other VelaShell windows and try again.</value
   </data>
   <data name="Cmd_OpenLocalTerminal" xml:space="preserve">
     <value>Open Local Terminal: {0}</value>
+  </data>
+  <data name="Cmd_OpenDefaultLocalTerminal" xml:space="preserve">
+    <value>Open Default Local Terminal</value>
   </data>
   <data name="Cmd_OpenSettings" xml:space="preserve">
     <value>Open Settings</value>
@@ -1844,164 +1871,35 @@ If this keeps happening, close any other VelaShell windows and try again.</value
   <data name="DiagSvc_WaitFix" xml:space="preserve">
     <value>Retry after fixing the issue</value>
   </data>
-  <data name="LayoutTemplate_Title" xml:space="preserve">
-    <value>Layout templates</value>
-  </data>
-  <data name="LayoutTemplate_SaveCurrent" xml:space="preserve">
-    <value>Save current layout as template…</value>
-  </data>
-  <data name="LayoutTemplate_Manage" xml:space="preserve">
-    <value>Manage layout templates…</value>
-  </data>
-  <data name="LayoutTemplate_None" xml:space="preserve">
-    <value>No layout templates yet</value>
-  </data>
-  <data name="LayoutTemplate_ManageHint" xml:space="preserve">
-    <value>Arrange tabs and split panes, then save them as a template to reopen the same connections in the same layout. Templates only refer to saved connections and contain no passwords.</value>
-  </data>
-  <data name="LayoutTemplate_EnterToOpen" xml:space="preserve">
-    <value>Enter to open</value>
-  </data>
-  <data name="LayoutTemplate_Summary" xml:space="preserve">
-    <value>{0} tabs · {1} panes</value>
-  </data>
-  <data name="LayoutTemplate_Open" xml:space="preserve">
-    <value>Open this layout</value>
-  </data>
-  <data name="LayoutTemplate_SaveTitle" xml:space="preserve">
-    <value>Save layout template</value>
-  </data>
-  <data name="LayoutTemplate_NamePrompt" xml:space="preserve">
-    <value>Template name:</value>
-  </data>
-  <data name="LayoutTemplate_DefaultName" xml:space="preserve">
-    <value>Layout {0}</value>
-  </data>
-  <data name="LayoutTemplate_ReplaceTitle" xml:space="preserve">
-    <value>Replace layout template</value>
-  </data>
-  <data name="LayoutTemplate_ReplaceMessage" xml:space="preserve">
-    <value>A layout template named "{0}" already exists. Replace it with the current layout?</value>
-  </data>
-  <data name="LayoutTemplate_Replace" xml:space="preserve">
-    <value>Replace</value>
-  </data>
-  <data name="LayoutTemplate_NameTaken" xml:space="preserve">
-    <value>A layout template named "{0}" already exists. Choose another name.</value>
-  </data>
-  <data name="LayoutTemplate_Saved" xml:space="preserve">
-    <value>Saved layout template "{0}": {1} tabs, {2} panes.</value>
-  </data>
-  <data name="LayoutTemplate_SavedPartially" xml:space="preserve">
-    <value>Saved layout template "{0}". {1} tab(s) were left out because they cannot be reopened (plugin panels, unsaved one-off connections): {2}</value>
-  </data>
-  <data name="LayoutTemplate_NothingToSave" xml:space="preserve">
-    <value>Nothing in the current layout can go into a template: only saved connections and local terminals can be reopened.</value>
-  </data>
-  <data name="LayoutTemplate_SaveFailed" xml:space="preserve">
-    <value>The layout template could not be saved: {0}</value>
-  </data>
-  <data name="LayoutTemplate_DeleteFailed" xml:space="preserve">
-    <value>The layout template could not be deleted: {0}</value>
-  </data>
-  <data name="LayoutTemplate_Overwrite" xml:space="preserve">
-    <value>Overwrite with current layout</value>
-  </data>
-  <data name="LayoutTemplate_OverwriteTitle" xml:space="preserve">
-    <value>Overwrite layout template</value>
-  </data>
-  <data name="LayoutTemplate_OverwriteMessage" xml:space="preserve">
-    <value>Overwrite "{0}" with the current panes and tabs? The saved arrangement will be replaced.</value>
-  </data>
-  <data name="LayoutTemplate_RenameTitle" xml:space="preserve">
-    <value>Rename layout template</value>
-  </data>
-  <data name="LayoutTemplate_DeleteTitle" xml:space="preserve">
-    <value>Delete layout template</value>
-  </data>
-  <data name="LayoutTemplate_DeleteMessage" xml:space="preserve">
-    <value>Delete layout template "{0}"? Only the template is removed; the connections it refers to are not affected.</value>
-  </data>
-  <data name="LayoutTemplate_OpenSkipped" xml:space="preserve">
-    <value>{1} tab(s) in layout template "{0}" could not be opened and were skipped: {2}</value>
-  </data>
-  <data name="LayoutTemplate_NothingToOpen" xml:space="preserve">
-    <value>None of the tabs in layout template "{0}" can be opened any more (the connections were deleted, or this computer lacks the shell).</value>
-  </data>
-  <data name="LayoutTemplate_MissingProfile" xml:space="preserve">
-    <value>{0} (connection deleted)</value>
-  </data>
-  <data name="LayoutTemplate_MissingShell" xml:space="preserve">
-    <value>{0} (shell not available on this computer)</value>
-  </data>
-  <data name="LayoutTemplate_MissingUnsupported" xml:space="preserve">
-    <value>{0} (not supported by this version)</value>
-  </data>
-  <data name="LayoutTemplate_ListSeparator" xml:space="preserve">
-    <value>, </value>
-  </data>
-  <data name="LayoutTemplate_Untitled" xml:space="preserve">
-    <value>Untitled tab</value>
-  </data>
-  <data name="LayoutTemplate_Export" xml:space="preserve">
-    <value>Export…</value>
-  </data>
-  <data name="LayoutTemplate_Import" xml:space="preserve">
-    <value>Import…</value>
-  </data>
-  <data name="LayoutTemplate_ExportDialogTitle" xml:space="preserve">
-    <value>Export layout templates</value>
-  </data>
-  <data name="LayoutTemplate_ImportDialogTitle" xml:space="preserve">
-    <value>Import layout templates</value>
-  </data>
-  <data name="LayoutTemplate_FileType" xml:space="preserve">
-    <value>VelaShell layout templates</value>
-  </data>
-  <data name="LayoutTemplate_NothingToExport" xml:space="preserve">
-    <value>There are no layout templates to export yet.</value>
-  </data>
-  <data name="LayoutTemplate_Exported" xml:space="preserve">
-    <value>Exported {0} layout template(s) to {1}. The file holds connection IDs and how each tab opens, no passwords.</value>
-  </data>
-  <data name="LayoutTemplate_ExportFailed" xml:space="preserve">
-    <value>The layout templates could not be exported: {0}</value>
-  </data>
-  <data name="LayoutTemplate_ImportFailed" xml:space="preserve">
-    <value>The file could not be read: {0}</value>
-  </data>
-  <data name="LayoutTemplate_ImportInvalid" xml:space="preserve">
-    <value>This is not a VelaShell layout template file.</value>
-  </data>
-  <data name="LayoutTemplate_ImportEmpty" xml:space="preserve">
-    <value>The file contains no usable layout templates.</value>
-  </data>
-  <data name="LayoutTemplate_ImportConflictTitle" xml:space="preserve">
-    <value>Some templates already exist</value>
-  </data>
-  <data name="LayoutTemplate_ImportConflictMessage" xml:space="preserve">
-    <value>{0} template(s) in the file are the same as, or share a name with, templates you already have: {1}. Replace yours, or save the imported ones as new templates and keep both?</value>
-  </data>
-  <data name="LayoutTemplate_ImportReplace" xml:space="preserve">
-    <value>Replace</value>
-  </data>
-  <data name="LayoutTemplate_ImportKeepBoth" xml:space="preserve">
-    <value>Save as new</value>
-  </data>
-  <data name="LayoutTemplate_Imported" xml:space="preserve">
-    <value>Imported {0} layout template(s).</value>
-  </data>
-  <data name="LayoutTemplate_ImportedMissing" xml:space="preserve">
-    <value>Imported {0} layout template(s). {1} of them refer to connections that do not exist on this device; those tabs will be skipped when the template is opened.</value>
-  </data>
-  <data name="LayoutTemplate_CopyName" xml:space="preserve">
-    <value>{0} ({1})</value>
-  </data>
   <data name="Dock_AllTabs" xml:space="preserve">
     <value>All Tabs</value>
   </data>
   <data name="Dock_NewTab" xml:space="preserve">
     <value>New Tab</value>
+  </data>
+  <data name="Dock_NewTabMenu" xml:space="preserve">
+    <value>Open a local terminal or a new connection</value>
+  </data>
+  <data name="Dock_NewTabLocalShell" xml:space="preserve">
+    <value>Open default local terminal ({0})</value>
+  </data>
+  <data name="Dock_NewRemoteConnection" xml:space="preserve">
+    <value>New remote connection…</value>
+  </data>
+  <data name="Dock_LocalTerminalSection" xml:space="preserve">
+    <value>Open local terminal</value>
+  </data>
+  <data name="Dock_NoSessionOpenHintLocal" xml:space="preserve">
+    <value>Pick a machine in the explorer, create a remote connection, or open a terminal on this computer</value>
+  </data>
+  <data name="Empty_OpenLocalTerminal" xml:space="preserve">
+    <value>Open local terminal ({0})</value>
+  </data>
+  <data name="LocalShell_DefaultTag" xml:space="preserve">
+    <value>Default</value>
+  </data>
+  <data name="Local_OpenTerminalHere" xml:space="preserve">
+    <value>Open local terminal here</value>
   </data>
   <data name="Dock_Close" xml:space="preserve">
     <value>Close</value>
@@ -2068,6 +1966,12 @@ If this keeps happening, close any other VelaShell windows and try again.</value
   </data>
   <data name="Editor_DiscardAndClose" xml:space="preserve">
     <value>Discard and close</value>
+  </data>
+  <data name="Editor_CaretStatus" xml:space="preserve">
+    <value>Ln {0}, Col {1}</value>
+  </data>
+  <data name="Editor_WordWrap" xml:space="preserve">
+    <value>Word wrap</value>
   </data>
   <data name="Editor_LoadedStatusFallback" xml:space="preserve">
     <value>Loaded {0} bytes — not valid UTF-8, decoded as {1}</value>
@@ -2194,16 +2098,7 @@ Paste anyway?</value>
     <value>Terminal output exported: {0}</value>
   </data>
   <data name="Menu_AiAssistantTip" xml:space="preserve">
-    <value>AI Assistant</value>
-  </data>
-  <data name="Menu_CommandPaletteTip" xml:space="preserve">
-    <value>Command Palette (Ctrl+P)</value>
-  </data>
-  <data name="Menu_SearchTerminalTip" xml:space="preserve">
-    <value>Search Terminal (Ctrl+F)</value>
-  </data>
-  <data name="Menu_TunnelTip" xml:space="preserve">
-    <value>Tunnels (Ctrl+Shift+T)</value>
+    <value>VelaShell Copilot</value>
   </data>
   <data name="Monitor_Kernel" xml:space="preserve">
     <value>Kernel</value>
@@ -2408,6 +2303,9 @@ Paste anyway?</value>
   </data>
   <data name="Msg_LocalShellStartFailed" xml:space="preserve">
     <value>Failed to start {0}: {1}</value>
+  </data>
+  <data name="Msg_LocalShellMissingDirFallback" xml:space="preserve">
+    <value>Startup directory {0} does not exist; opened in the home directory instead</value>
   </data>
   <data name="Msg_MemTooltip" xml:space="preserve">
     <value>Memory: {0} / {1} GB ({2:F1}%)</value>
@@ -2662,7 +2560,7 @@ Paste anyway?</value>
     <value>Files</value>
   </data>
   <data name="Profile_MoreProtocols" xml:space="preserve">
-    <value>Get more protocols…</value>
+    <value>Get more protocols</value>
   </data>
   <data name="Profile_PickTypeHeading" xml:space="preserve">
     <value>Choose a connection type</value>
@@ -2796,6 +2694,111 @@ Paste anyway?</value>
   <data name="TabIcon_User" xml:space="preserve">
     <value>Person</value>
   </data>
+  <data name="TabIcon_Logo_Linux" xml:space="preserve">
+    <value>Linux</value>
+  </data>
+  <data name="TabIcon_Logo_Ubuntu" xml:space="preserve">
+    <value>Ubuntu</value>
+  </data>
+  <data name="TabIcon_Logo_Debian" xml:space="preserve">
+    <value>Debian</value>
+  </data>
+  <data name="TabIcon_Logo_Centos" xml:space="preserve">
+    <value>CentOS</value>
+  </data>
+  <data name="TabIcon_Logo_Rhel" xml:space="preserve">
+    <value>Red Hat Enterprise Linux</value>
+  </data>
+  <data name="TabIcon_Logo_Rocky" xml:space="preserve">
+    <value>Rocky Linux</value>
+  </data>
+  <data name="TabIcon_Logo_Almalinux" xml:space="preserve">
+    <value>AlmaLinux</value>
+  </data>
+  <data name="TabIcon_Logo_Fedora" xml:space="preserve">
+    <value>Fedora</value>
+  </data>
+  <data name="TabIcon_Logo_Opensuse" xml:space="preserve">
+    <value>openSUSE</value>
+  </data>
+  <data name="TabIcon_Logo_Archlinux" xml:space="preserve">
+    <value>Arch Linux</value>
+  </data>
+  <data name="TabIcon_Logo_Manjaro" xml:space="preserve">
+    <value>Manjaro</value>
+  </data>
+  <data name="TabIcon_Logo_Linuxmint" xml:space="preserve">
+    <value>Linux Mint</value>
+  </data>
+  <data name="TabIcon_Logo_Gentoo" xml:space="preserve">
+    <value>Gentoo</value>
+  </data>
+  <data name="TabIcon_Logo_Alpine" xml:space="preserve">
+    <value>Alpine Linux</value>
+  </data>
+  <data name="TabIcon_Logo_Kali" xml:space="preserve">
+    <value>Kali Linux</value>
+  </data>
+  <data name="TabIcon_Logo_Windows" xml:space="preserve">
+    <value>Windows</value>
+  </data>
+  <data name="TabIcon_Logo_Apple" xml:space="preserve">
+    <value>Apple</value>
+  </data>
+  <data name="TabIcon_Logo_Mysql" xml:space="preserve">
+    <value>MySQL</value>
+  </data>
+  <data name="TabIcon_Logo_Mariadb" xml:space="preserve">
+    <value>MariaDB</value>
+  </data>
+  <data name="TabIcon_Logo_Postgresql" xml:space="preserve">
+    <value>PostgreSQL</value>
+  </data>
+  <data name="TabIcon_Logo_Oracle" xml:space="preserve">
+    <value>Oracle</value>
+  </data>
+  <data name="TabIcon_Logo_Sqlserver" xml:space="preserve">
+    <value>SQL Server</value>
+  </data>
+  <data name="TabIcon_Logo_Db2" xml:space="preserve">
+    <value>Db2</value>
+  </data>
+  <data name="TabIcon_Logo_Sqlite" xml:space="preserve">
+    <value>SQLite</value>
+  </data>
+  <data name="TabIcon_Logo_Mongodb" xml:space="preserve">
+    <value>MongoDB</value>
+  </data>
+  <data name="TabIcon_Logo_Redis" xml:space="preserve">
+    <value>Redis</value>
+  </data>
+  <data name="TabIcon_Logo_Memcached" xml:space="preserve">
+    <value>Memcached</value>
+  </data>
+  <data name="TabIcon_Logo_Cassandra" xml:space="preserve">
+    <value>Cassandra</value>
+  </data>
+  <data name="TabIcon_Logo_Hbase" xml:space="preserve">
+    <value>HBase</value>
+  </data>
+  <data name="TabIcon_Logo_Neo4j" xml:space="preserve">
+    <value>Neo4j</value>
+  </data>
+  <data name="TabIcon_Logo_Aws" xml:space="preserve">
+    <value>AWS</value>
+  </data>
+  <data name="TabIcon_Logo_Azure" xml:space="preserve">
+    <value>Azure</value>
+  </data>
+  <data name="TabIcon_Logo_Google" xml:space="preserve">
+    <value>Google</value>
+  </data>
+  <data name="TabIcon_Logo_Aliyun" xml:space="preserve">
+    <value>Alibaba Cloud</value>
+  </data>
+  <data name="TabIcon_Logo_Tencentcloud" xml:space="preserve">
+    <value>Tencent Cloud</value>
+  </data>
   <data name="Profile_AesNote" xml:space="preserve">
     <value>(stored with AES-256 encryption)</value>
   </data>
@@ -2803,7 +2806,7 @@ Paste anyway?</value>
     <value>Display Name</value>
   </data>
   <data name="Profile_GroupPlaceholder" xml:space="preserve">
-    <value>Select or enter a new group name</value>
+    <value>Select or enter a group path (A &gt; B)</value>
   </data>
   <data name="Profile_ErrHostRequired" xml:space="preserve">
     <value>Host is required</value>
@@ -3161,7 +3164,7 @@ Paste anyway?</value>
     <value>// Image shown behind the app; tune with the opacity sliders below</value>
   </data>
   <data name="SetAppear_BackgroundImageBrowse" xml:space="preserve">
-    <value>Browse…</value>
+    <value>Browse</value>
   </data>
   <data name="SetAppear_BackgroundImageClear" xml:space="preserve">
     <value>Clear</value>
@@ -3226,15 +3229,6 @@ Paste anyway?</value>
   <data name="SetAppear_SelectionColorDesc" xml:space="preserve">
     <value>// Background color of selected text in the terminal</value>
   </data>
-  <data name="SetAppear_SidebarLeft" xml:space="preserve">
-    <value>Left</value>
-  </data>
-  <data name="SetAppear_SidebarPosition" xml:space="preserve">
-    <value>Sidebar position</value>
-  </data>
-  <data name="SetAppear_SidebarPositionDesc" xml:space="preserve">
-    <value>// Show the sidebar on the left or right side of the window</value>
-  </data>
   <data name="SetAppear_TabBarPosition" xml:space="preserve">
     <value>Tab bar position</value>
   </data>
@@ -3243,9 +3237,6 @@ Paste anyway?</value>
   </data>
   <data name="SetAppear_MultiRowTabsDesc" xml:space="preserve">
     <value>// When tabs don't fit on one row, wrap them onto more rows instead of shrinking and scrolling. Also in the tab right-click menu</value>
-  </data>
-  <data name="SetAppear_SidebarRight" xml:space="preserve">
-    <value>Right</value>
   </data>
   <data name="SetAppear_Subtitle" xml:space="preserve">
     <value>// Customize the visual style of the application</value>
@@ -3394,6 +3385,12 @@ Paste anyway?</value>
   <data name="Main_CloseTabConfirmAction" xml:space="preserve">
     <value>Close</value>
   </data>
+  <data name="SetGeneral_MacOSButtonOrder" xml:space="preserve">
+    <value>Use macOS button order</value>
+  </data>
+  <data name="SetGeneral_MacOSButtonOrderDesc" xml:space="preserve">
+    <value>// Select to place Cancel on the left. The Windows default places OK on the left.</value>
+  </data>
   <data name="SetGeneral_ConfirmBeforeClose" xml:space="preserve">
     <value>Confirm before exit</value>
   </data>
@@ -3464,7 +3461,7 @@ Paste anyway?</value>
     <value>“{0}” carries the categories below. Only the ticked ones are replaced; everything else stays as it is. Review the result, then save.</value>
   </data>
   <data name="SetTransfer_ExportButton" xml:space="preserve">
-    <value>Export…</value>
+    <value>Export</value>
   </data>
   <data name="SetTransfer_ImportButton" xml:space="preserve">
     <value>Import</value>
@@ -3544,12 +3541,6 @@ Paste anyway?</value>
   <data name="SetGeneral_RestoreSessionsDesc" xml:space="preserve">
     <value>// Reconnect previous sessions on startup</value>
   </data>
-  <data name="SetGeneral_RestoreLayout" xml:space="preserve">
-    <value>Restore split layout</value>
-  </data>
-  <data name="SetGeneral_RestoreLayoutDesc" xml:space="preserve">
-    <value>// Also restore panes, tab order and pinned tabs when restoring sessions</value>
-  </data>
   <data name="SetGeneral_SessionLogging" xml:space="preserve">
     <value>Session logging</value>
   </data>
@@ -3617,10 +3608,10 @@ Paste anyway?</value>
     <value>Export key</value>
   </data>
   <data name="SetKeys_ExportPublicKey" xml:space="preserve">
-    <value>Export public key…</value>
+    <value>Export public key</value>
   </data>
   <data name="SetKeys_ExportPrivateKey" xml:space="preserve">
-    <value>Export private key…</value>
+    <value>Export private key</value>
   </data>
   <data name="SetKeys_ExportPrivateKeyTitle" xml:space="preserve">
     <value>Export private key</value>
@@ -3632,6 +3623,9 @@ Keep it somewhere only you control and delete it when you are done; do not put i
   </data>
   <data name="SetKeys_ExportPrivateKeyConfirmButton" xml:space="preserve">
     <value>Export anyway</value>
+  </data>
+  <data name="SetKeys_GenerateShort" xml:space="preserve">
+    <value>Generate</value>
   </data>
   <data name="SetKeys_Generate" xml:space="preserve">
     <value>Generate key</value>
@@ -3712,10 +3706,10 @@ Keep it somewhere only you control and delete it when you are done; do not put i
     <value>// Import a known_hosts file to share one trust baseline with the command-line ssh (@cert-authority and @revoked lines go to Trusted host CAs below), or export the trusted hosts in OpenSSH format</value>
   </data>
   <data name="KnownHosts_Import" xml:space="preserve">
-    <value>Import…</value>
+    <value>Import</value>
   </data>
   <data name="KnownHosts_Export" xml:space="preserve">
-    <value>Export…</value>
+    <value>Export</value>
   </data>
   <data name="KnownHosts_HashOnExport" xml:space="preserve">
     <value>Hash host names on export</value>
@@ -3882,12 +3876,6 @@ Keep it somewhere only you control and delete it when you are done; do not put i
   <data name="SetSnippets_NewSnippet" xml:space="preserve">
     <value>New Snippet</value>
   </data>
-  <data name="SetSnippets_ShowInSidebar" xml:space="preserve">
-    <value>Show quick commands in the sidebar</value>
-  </data>
-  <data name="SetSnippets_ShowInSidebarDesc" xml:space="preserve">
-    <value>Display a collapsible quick command panel in the left sidebar.</value>
-  </data>
   <data name="SetSnippets_Subtitle" xml:space="preserve">
     <value>// Common command snippets, runnable from the quick command panel</value>
   </data>
@@ -3968,12 +3956,6 @@ Keep it somewhere only you control and delete it when you are done; do not put i
   </data>
   <data name="SetSync_ScopeAppSettings" xml:space="preserve">
     <value>App settings</value>
-  </data>
-  <data name="SetSync_ScopeLayoutTemplates" xml:space="preserve">
-    <value>Layout templates</value>
-  </data>
-  <data name="SetSync_ScopeLayoutTemplatesDesc" xml:space="preserve">
-    <value>// A separate file merged template by template; templates only record connection IDs, so another device needs the same connections (synced with connection profiles) to open them</value>
   </data>
   <data name="SetSync_ScopeProfilesDesc" xml:space="preserve">
     <value>// Server connections, groups, and port-forwarding tunnels; connections that exist only locally are never deleted by the cloud</value>
@@ -4258,6 +4240,45 @@ Rerun anyway?</value>
   <data name="SetTerm_ReportWorkingDirectoryDesc" xml:space="preserve">
     <value>Silently installs a directory-report hook after connecting (and again when su / sudo starts a new shell) so the file browser can follow the terminal directory; turn off to inject nothing at all</value>
   </data>
+  <data name="SetTerm_LocalShellSection" xml:space="preserve">
+    <value>Local terminal</value>
+  </data>
+  <data name="SetTerm_DefaultLocalShell" xml:space="preserve">
+    <value>Default local shell</value>
+  </data>
+  <data name="SetTerm_DefaultLocalShellDesc" xml:space="preserve">
+    <value>Used by &quot;Open Default Local Terminal&quot;; if the chosen shell is not installed on this machine, the first detected one is used</value>
+  </data>
+  <data name="SetTerm_DefaultLocalShellAuto" xml:space="preserve">
+    <value>Automatic (first detected)</value>
+  </data>
+  <data name="SetTerm_LocalShellStartupDir" xml:space="preserve">
+    <value>Startup directory</value>
+  </data>
+  <data name="SetTerm_LocalShellStartupDirDesc" xml:space="preserve">
+    <value>Where PowerShell, CMD and Git Bash start. Accepts absolute paths, ~ and %VARIABLES%; leave empty for your home folder. A missing folder falls back to home</value>
+  </data>
+  <data name="SetTerm_WslStartupDir" xml:space="preserve">
+    <value>WSL startup directory</value>
+  </data>
+  <data name="SetTerm_WslStartupDirDesc" xml:space="preserve">
+    <value>Linux paths (~/src, /home/...) or Windows folders; leave empty for the distro home (~), which is much faster than /mnt/c</value>
+  </data>
+  <data name="SetTerm_SelectStartupFolder" xml:space="preserve">
+    <value>Select startup folder</value>
+  </data>
+  <data name="SetTerm_TabPlusAction" xml:space="preserve">
+    <value>Tab bar + button</value>
+  </data>
+  <data name="SetTerm_TabPlusActionDesc" xml:space="preserve">
+    <value>What the + at the end of the tab bar does; the ▾ next to it always lists every local shell</value>
+  </data>
+  <data name="SetTerm_TabPlusConnection" xml:space="preserve">
+    <value>New connection</value>
+  </data>
+  <data name="SetTerm_TabPlusLocalShell" xml:space="preserve">
+    <value>Open default local terminal</value>
+  </data>
   <data name="SetTerm_ShellIntegration" xml:space="preserve">
     <value>Shell integration (command blocks)</value>
   </data>
@@ -4307,7 +4328,7 @@ Rerun anyway?</value>
     <value>// Cap the maximum bandwidth used by file transfers</value>
   </data>
   <data name="SetTransfer_Browse" xml:space="preserve">
-    <value>Browse…</value>
+    <value>Browse</value>
   </data>
   <data name="SetTransfer_ConflictAsk" xml:space="preserve">
     <value>Ask</value>
@@ -4688,7 +4709,7 @@ Rerun anyway?</value>
     <value>Clone Current Session</value>
   </data>
   <data name="Sc_CompletionPopup" xml:space="preserve">
-    <value>Show Command Completion</value>
+    <value>Open command history</value>
   </data>
   <data name="Sc_DeleteWord" xml:space="preserve">
     <value>Delete Previous Word</value>
@@ -4802,9 +4823,6 @@ Overwrite it?</value>
   </data>
   <data name="Sidebar_RefreshRecent" xml:space="preserve">
     <value>Refresh Recent Connections</value>
-  </data>
-  <data name="Sidebar_ToggleSection" xml:space="preserve">
-    <value>Collapse or expand this section</value>
   </data>
   <data name="Svc_Active" xml:space="preserve">
     <value>Active</value>
@@ -4920,18 +4938,6 @@ Overwrite it?</value>
   <data name="SyncSvc_GistNotFound" xml:space="preserve">
     <value>The Gist does not exist or the token has no access (check the Gist Id and token account).</value>
   </data>
-  <data name="SyncSvc_LayoutsFailed" xml:space="preserve">
-    <value> (layout templates were not synced: {0})</value>
-  </data>
-  <data name="SyncSvc_LayoutsLocked" xml:space="preserve">
-    <value> (layout templates were skipped: the cloud copy is end-to-end encrypted, and this device has no passphrase or a different one)</value>
-  </data>
-  <data name="SyncSvc_LayoutsNewer" xml:space="preserve">
-    <value> (layout templates were skipped: the cloud copy was written by a newer VelaShell; update this device to sync them)</value>
-  </data>
-  <data name="SyncSvc_LayoutsPushed" xml:space="preserve">
-    <value> (local layout template changes were pushed as well)</value>
-  </data>
   <data name="SyncSvc_MissingPayload" xml:space="preserve">
     <value>Cloud data is missing its payload.</value>
   </data>
@@ -5004,9 +5010,6 @@ Overwrite it?</value>
   <data name="Transfer_CancelItemTip" xml:space="preserve">
     <value>Cancel this file (the rest of the batch keeps going)</value>
   </data>
-  <data name="Transfer_CollapseTip" xml:space="preserve">
-    <value>Collapse (transfers continue in the background)</value>
-  </data>
   <data name="Transfer_Title" xml:space="preserve">
     <value>Transfers</value>
   </data>
@@ -5022,11 +5025,17 @@ Overwrite it?</value>
   <data name="Tree_DuplicateConnection" xml:space="preserve">
     <value>Duplicate Connection</value>
   </data>
+  <data name="Tree_CopyHost" xml:space="preserve">
+    <value>Copy IP/Domain</value>
+  </data>
   <data name="Tree_DeleteGroup" xml:space="preserve">
     <value>Delete Group</value>
   </data>
   <data name="Tree_DeleteGroupConfirm" xml:space="preserve">
     <value>Delete group "{0}"? The {1} connection(s) inside it will be deleted as well. This cannot be undone.</value>
+  </data>
+  <data name="Tree_DeleteGroupConfirmSubtree" xml:space="preserve">
+    <value>Delete “{0}”, its {1} subgroup(s) and {2} connection(s)? This cannot be undone.</value>
   </data>
   <data name="Tree_DeleteGroupConfirmEmpty" xml:space="preserve">
     <value>Delete the empty group "{0}"? This cannot be undone.</value>
@@ -5048,9 +5057,6 @@ Overwrite it?</value>
   </data>
   <data name="Tunnel_AliasPlaceholder" xml:space="preserve">
     <value>MongoDB forward</value>
-  </data>
-  <data name="Tunnel_ClosePanel" xml:space="preserve">
-    <value>Close panel</value>
   </data>
   <data name="Tunnel_DeleteTip" xml:space="preserve">
     <value>Delete tunnel</value>
@@ -5225,6 +5231,8 @@ Overwrite it?</value>
   <data name="SyncInput_JoinChannelB" xml:space="preserve"><value>Join Channel B</value></data>
   <data name="SyncInput_JoinChannelC" xml:space="preserve"><value>Join Channel C</value></data>
   <data name="SyncInput_JoinChannelD" xml:space="preserve"><value>Join Channel D</value></data>
+  <data name="SyncInput_JoinChannelE" xml:space="preserve"><value>Join Channel E</value></data>
+  <data name="SyncInput_JoinChannelF" xml:space="preserve"><value>Join Channel F</value></data>
   <data name="SyncInput_LeaveAll" xml:space="preserve"><value>Leave All Channels</value></data>
   <data name="SyncInput_BannerPrefix" xml:space="preserve"><value>Syncing input in channel</value></data>
   <data name="SyncInput_BannerSuffix" xml:space="preserve"><value></value></data>
@@ -5404,9 +5412,6 @@ Overwrite it?</value>
   <data name="Msg_TunnelAutoStartRetried" xml:space="preserve">
     <value>Tunnel “{0}” on {1} is up.</value>
   </data>
-  <data name="Notify_Title" xml:space="preserve">
-    <value>Messages</value>
-  </data>
   <data name="Notify_Empty" xml:space="preserve">
     <value>No messages</value>
   </data>
@@ -5424,9 +5429,6 @@ Overwrite it?</value>
   </data>
   <data name="Notify_ClearAll" xml:space="preserve">
     <value>Clear all messages</value>
-  </data>
-  <data name="Notify_Close" xml:space="preserve">
-    <value>Close</value>
   </data>
   <data name="Notify_Remove" xml:space="preserve">
     <value>Remove this message</value>
@@ -5492,7 +5494,7 @@ Overwrite it?</value>
     <value>Open logs folder</value>
   </data>
   <data name="SetAbout_ExportDiagnostics" xml:space="preserve">
-    <value>Export diagnostics…</value>
+    <value>Export diagnostics</value>
   </data>
   <data name="SetAbout_ExportDiagnosticsTip" xml:space="preserve">
     <value>Collects the diagnostic logs, crash reports, the version and the plugin list (transfer, plugin and a few other logs can be ticked as well), masks host names, user names, IPs and the like by rule, and saves a zip on this computer. Nothing is uploaded. The masking cannot catch everything, so open it and check before sending.</value>
@@ -5528,7 +5530,7 @@ Overwrite it?</value>
     <value>There are no other logs to include.</value>
   </data>
   <data name="DiagBundle_PickConfirm" xml:space="preserve">
-    <value>Export…</value>
+    <value>Export</value>
   </data>
   <data name="DiagBundle_OptionTransfer" xml:space="preserve">
     <value>Transfer records</value>
@@ -5881,9 +5883,6 @@ Overwrite it?</value>
   <data name="Cmd_ProcessManager" xml:space="preserve">
     <value>Task Manager</value>
   </data>
-  <data name="Menu_ProcessManagerTip" xml:space="preserve">
-    <value>Task Manager for the focused SSH session</value>
-  </data>
   <data name="Proc_TitleFormat" xml:space="preserve">
     <value>{0} — Task Manager</value>
   </data>
@@ -6085,6 +6084,9 @@ Overwrite it?</value>
   <data name="Trace_Failed" xml:space="preserve">
     <value>Trace failed: {0}</value>
   </data>
+  <data name="Trace_AutoRotate" xml:space="preserve">
+    <value>Auto-rotate globe</value>
+  </data>
   <data name="Trace_Continuous" xml:space="preserve">
     <value>Keep tracing</value>
   </data>
@@ -6110,7 +6112,7 @@ Overwrite it?</value>
     <value>Download database</value>
   </data>
   <data name="Trace_GeoPick" xml:space="preserve">
-    <value>Choose local file…</value>
+    <value>Choose local file</value>
   </data>
   <data name="Trace_GeoFileType" xml:space="preserve">
     <value>IP location database (*.mmdb, *.gz)</value>
@@ -6125,7 +6127,7 @@ Overwrite it?</value>
     <value>IP location data by DB-IP.com (CC BY 4.0)</value>
   </data>
   <data name="XImport_Browse" xml:space="preserve">
-    <value>Browse…</value>
+    <value>Browse</value>
   </data>
   <data name="XImport_Rescan" xml:space="preserve">
     <value>Rescan</value>
@@ -6171,6 +6173,9 @@ Overwrite it?</value>
   </data>
   <data name="XImport_Duplicate" xml:space="preserve">
     <value>Already exists</value>
+  </data>
+  <data name="SshCfgImport_NoteCompressionDisabled" xml:space="preserve">
+    <value>OpenSSH Compression yes was ignored. To enable terminal compression, choose a mode manually in SSH options.</value>
   </data>
   <data name="SshCfgImport_NoteForwardsImported" xml:space="preserve">
     <value>{0} port forwards are imported as tunnels of this connection (stopped; start them in the tunnel panel).</value>
@@ -6269,7 +6274,7 @@ Overwrite it?</value>
   <data name="PluginPermDownload_Preview"><value>Remote source: {0}&#10;Size: {3}&#10;Local destination: {1}&#10;Destination policy: {2}</value></data>
   <data name="PluginPermSession_Title"><value>Connection request</value></data>
   <data name="PluginPermSession_Message"><value>Plugin "{0}" wants to open a connection to {1}. Its stated reason:</value></data>
-  <data name="PluginManager_Install"><value>Install .vpx…</value></data>
+  <data name="PluginManager_Install"><value>Install .vpx</value></data>
   <data name="PluginManager_Uninstall"><value>Uninstall</value></data>
   <data name="PluginManager_Reload"><value>Reload</value></data>
   <data name="PluginManager_ViewLog" xml:space="preserve">
@@ -6306,8 +6311,6 @@ Overwrite it?</value>
   <data name="PluginManager_CheckingUpdates"><value>Checking for plugin updates…</value></data>
   <data name="PluginManager_NoUpdates"><value>All plugins are up to date.</value></data>
   <data name="PluginManager_UpdatesFound"><value>{0} plugin(s) have a newer version.</value></data>
-  <data name="PluginManager_Updating"><value>Updating “{0}”…</value></data>
-  <data name="PluginManager_UpdateFailed"><value>Update failed: {0}</value></data>
   <data name="PluginManager_ActiveConnectionsTitle"><value>Active plugin connections</value></data>
   <data name="PluginManager_ActiveConnectionsWarning"><value>{0} has {1} active connection(s). Updating will disconnect them. Continue?</value></data>
   <data name="PluginManager_DisconnectAndUpdate"><value>Disconnect and update</value></data>
@@ -6386,7 +6389,7 @@ Overwrite it?</value>
     <value>Trust and connect</value>
   </data>
   <data name="XImport_MenuItemAll" xml:space="preserve">
-    <value>Import sessions from another tool…</value>
+    <value>Import sessions from another tool</value>
   </data>
   <data name="XImport_TitleAll" xml:space="preserve">
     <value>Import Sessions</value>
@@ -6517,6 +6520,9 @@ Overwrite it?</value>
   <data name="Msg_ProxyHttpSshPortHint" xml:space="preserve">
     <value>If the proxy refuses CONNECT to port 22, switch the proxy type to SOCKS5 (e.g. 127.0.0.1:10808), or to No proxy when using TUN mode.</value>
   </data>
+  <data name="Msg_ProxyHttpsFtpUnsupported" xml:space="preserve">
+    <value>FTP and FTPS cannot connect through an HTTPS proxy. Choose a supported proxy for this connection.</value>
+  </data>
   <data name="Msg_ProxyHttpFtpHint" xml:space="preserve">
     <value>If the proxy refuses CONNECT, switch the proxy type to SOCKS5, or to No proxy when using TUN mode.</value>
   </data>
@@ -6632,7 +6638,7 @@ Only these are added; the other legacy algorithms stay off. They are weaker than
     <value>The saved connection {0} is no longer there (it may have just been deleted); nothing was changed.</value>
   </data>
   <data name="SshInfo_Menu" xml:space="preserve">
-    <value>Connection info…</value>
+    <value>Connection info</value>
   </data>
   <data name="SshInfo_Title" xml:space="preserve">
     <value>Connection info</value>
@@ -6894,7 +6900,7 @@ A routine key rotation and a hijacked publishing identity look exactly the same 
   <data name="Sc_GroupCompletion" xml:space="preserve"><value>Command Completion</value></data>
   <data name="Sc_GroupMouse" xml:space="preserve"><value>Terminal Mouse Gestures</value></data>
   <data name="Sc_GroupDialogs" xml:space="preserve"><value>Dialogs and Windows</value></data>
-  <data name="Sc_GroupAi" xml:space="preserve"><value>AI Assistant Plugin</value></data>
+  <data name="Sc_GroupAi" xml:space="preserve"><value>VelaShell Copilot Plugin</value></data>
   <data name="Sc_KeyLeftClick" xml:space="preserve"><value>Left Click</value></data>
   <data name="Sc_KeyRightClick" xml:space="preserve"><value>Right Click</value></data>
   <data name="Sc_KeyDoubleClick" xml:space="preserve"><value>Double Click</value></data>
@@ -7007,7 +7013,7 @@ A routine key rotation and a hijacked publishing identity look exactly the same 
   <data name="Sc_AiRefDelete" xml:space="preserve"><value>Delete a whole file reference</value></data>
   <data name="Sc_AiRenameCommit" xml:space="preserve"><value>Commit the session rename</value></data>
   <data name="Sc_AiRenameCancel" xml:space="preserve"><value>Cancel the session rename</value></data>
-  <data name="Sc_AiClosePanel" xml:space="preserve"><value>Close the AI secondary window</value></data>
+  <data name="Sc_AiClosePanel" xml:space="preserve"><value>Close the VelaShell Copilot window</value></data>
   <data name="Sc_NoteDisconnected" xml:space="preserve"><value>Only while the session is disconnected</value></data>
   <data name="Sc_NoteDisconnectedOverlay" xml:space="preserve"><value>Only while the disconnected overlay is shown</value></data>
   <data name="Sc_NoteMainScreen" xml:space="preserve"><value>Main screen with scrollback only</value></data>
@@ -7017,6 +7023,7 @@ A routine key rotation and a hijacked publishing identity look exactly the same 
   <data name="Sc_NoteSuggestOpen" xml:space="preserve"><value>Only while the suggestion popup is open</value></data>
   <data name="Sc_NotePasswordFillOpen" xml:space="preserve"><value>Only while the shared password list is open</value></data>
   <data name="Sc_NoteListFocused" xml:space="preserve"><value>Only while the list has focus</value></data>
+  <data name="Sc_NoteFilePanePointer" xml:space="preserve"><value>Mouse side button over the pane, even without focus</value></data>
   <data name="Sc_NoteFilePaneFocused" xml:space="preserve">
     <value>Only while focus is in that file pane, outside its text boxes</value>
   </data>
@@ -7221,7 +7228,7 @@ Choose how much to clean up. Every option rebuilds the store so the space is gen
     <value>Select the items that differ between the two current folders (this level only)</value>
   </data>
   <data name="Sync_SynchronizeEllipsis" xml:space="preserve">
-    <value>Synchronize…</value>
+    <value>Synchronize</value>
   </data>
   <data name="Sync_SynchronizeTip" xml:space="preserve">
     <value>Compare the two directory trees and synchronize them, or keep the remote directory up to date</value>
@@ -7239,7 +7246,7 @@ Choose how much to clean up. Every option rebuilds the store so the space is gen
     <value>Remote directory</value>
   </data>
   <data name="Sync_Browse" xml:space="preserve">
-    <value>Browse…</value>
+    <value>Browse</value>
   </data>
   <data name="Sync_Direction" xml:space="preserve">
     <value>Direction</value>
@@ -7600,6 +7607,9 @@ Choose how much to clean up. Every option rebuilds the store so the space is gen
   </data>
   <data name="SshErr_HostKeyAlgorithmMismatch" xml:space="preserve">
     <value>The server presented a {0} key, which does not match the negotiated host key algorithm {1}.</value>
+  </data>
+  <data name="SshErr_StrictKexRequired" xml:space="preserve">
+    <value>Strict key exchange was not negotiated. Upgrade the SSH server or use AES-GCM in both directions.</value>
   </data>
   <data name="SshErr_HostKeyTooShort" xml:space="preserve">
     <value>The server&apos;s RSA host key has only {0} bits (at least {1} are required).</value>
@@ -7979,11 +7989,26 @@ Choose how much to clean up. Every option rebuilds the store so the space is gen
   <data name="Profile_SshLegacyAlgorithmsHint" xml:space="preserve">
     <value>Appends diffie-hellman-group14-sha1, ssh-rsa (SHA-1) and hmac-sha1 after the defaults; they are only used when the server supports nothing newer. These are no longer considered secure — turn this on only for old switches and systems you cannot reach otherwise.</value>
   </data>
-  <data name="Profile_SshCompression" xml:space="preserve">
-    <value>Enable compression (for high-latency or low-bandwidth links)</value>
+  <data name="Profile_TerminalCompression" xml:space="preserve">
+    <value>Terminal compression</value>
   </data>
-  <data name="Profile_SshCompressionHint" xml:space="preserve">
-    <value>Turn it on when latency is high (cross-border or intercontinental links, round trips above ~100 ms) or bandwidth is scarce: terminal output and text files shrink a lot. Leave it off on a LAN or when you mostly move already-compressed data (images, archives) — it would only cost CPU. Falls back to no compression if the server does not support it.</value>
+  <data name="Profile_TerminalCompressionOff" xml:space="preserve">
+    <value>Off</value>
+  </data>
+  <data name="Profile_TerminalCompressionInput" xml:space="preserve">
+    <value>Input only (client to server)</value>
+  </data>
+  <data name="Profile_TerminalCompressionBoth" xml:space="preserve">
+    <value>Input and output (both directions)</value>
+  </data>
+  <data name="Profile_TerminalCompressionHint" xml:space="preserve">
+    <value>Compression starts after login if the server supports it. Input only can reduce traffic from large pastes. Tunnels, SOCKS, X11 and SFTP on this connection share the same compression stream. If they forward traffic you do not control while you enter passwords on this connection, keep compression off.</value>
+  </data>
+  <data name="Profile_TerminalCompressionConfirm" xml:space="preserve">
+    <value>I manage this server and have verified that its SSH encoder uses Huffman-only DEFLATE or equivalent protection against dictionary matches.</value>
+  </data>
+  <data name="Profile_TerminalCompressionRisk" xml:space="preserve">
+    <value>If you confirm, VelaShell accepts compressed output even from servers using LZ77. Dictionary matches can expose secrets through packet sizes. Verify that the server has the OpenSSH 10.6 fix or equivalent protection. If unsure, choose Input only.</value>
   </data>
   <data name="Profile_SshObscureKeystrokeTiming" xml:space="preserve">
     <value>Obscure keystroke timing</value>
@@ -8391,7 +8416,7 @@ Choose how much to clean up. Every option rebuilds the store so the space is gen
     <value>Copy Screenshot</value>
   </data>
   <data name="XServer_SaveScreenshot" xml:space="preserve">
-    <value>Save Screenshot…</value>
+    <value>Save Screenshot</value>
   </data>
   <data name="XServer_SaveScreenshotTitle" xml:space="preserve">
     <value>Save Screenshot</value>
@@ -9067,7 +9092,7 @@ Choose how much to clean up. Every option rebuilds the store so the space is gen
     <value>(shared credential no longer exists)</value>
   </data>
   <data name="Profile_CredNew" xml:space="preserve">
-    <value>New…</value>
+    <value>New</value>
   </data>
   <data name="Profile_CredNewTip" xml:space="preserve">
     <value>Create a shared credential from the username and password / key in this form, and make this connection use it</value>
@@ -9220,17 +9245,14 @@ Send anyway?</value>
   <data name="SetSnippets_MultilineHint" xml:space="preserve">
     <value>// Multiline commands use bracketed paste. Without it, lines may execute immediately; confirmation follows the multiline paste setting.</value>
   </data>
-  <data name="Sidebar_More" xml:space="preserve">
-    <value>More</value>
-  </data>
   <data name="Tree_ImportFile" xml:space="preserve">
-    <value>Import connections from file…</value>
+    <value>Import connections from file</value>
   </data>
   <data name="Tree_ExportAll" xml:space="preserve">
-    <value>Export all connections…</value>
+    <value>Export all connections</value>
   </data>
   <data name="Tree_SaveCsvTemplate" xml:space="preserve">
-    <value>Save CSV import template…</value>
+    <value>Save CSV import template</value>
   </data>
   <data name="Tree_SortGroupsByName" xml:space="preserve">
     <value>Sort groups by name</value>
@@ -9240,6 +9262,9 @@ Send anyway?</value>
   </data>
   <data name="Tree_ExpandAll" xml:space="preserve">
     <value>Expand all groups</value>
+  </data>
+  <data name="Tree_LoadingSessions" xml:space="preserve">
+    <value>Loading sessions…</value>
   </data>
   <data name="Tree_FilterPlaceholder" xml:space="preserve">
     <value>Filter by name, host, tag or note</value>
@@ -9260,10 +9285,10 @@ Send anyway?</value>
     <value>Move down</value>
   </data>
   <data name="Tree_ExportGroup" xml:space="preserve">
-    <value>Export group…</value>
+    <value>Export group</value>
   </data>
   <data name="Tree_ImportIntoGroup" xml:space="preserve">
-    <value>Import into this group…</value>
+    <value>Import into this group</value>
   </data>
   <data name="Tree_OpenSelected" xml:space="preserve">
     <value>Open {0} connections</value>
@@ -9278,10 +9303,10 @@ Send anyway?</value>
     <value>Delete the {0} selected connections? This cannot be undone.</value>
   </data>
   <data name="Tree_BatchEdit" xml:space="preserve">
-    <value>Batch edit…</value>
+    <value>Batch edit</value>
   </data>
   <data name="Tree_ExportSelected" xml:space="preserve">
-    <value>Export selected…</value>
+    <value>Export selected</value>
   </data>
   <data name="Tree_OpenManyTitle" xml:space="preserve">
     <value>Open connections</value>
@@ -9308,7 +9333,7 @@ Send anyway?</value>
     <value>None of these connections opens a terminal, so there is nothing to sync input to (SFTP, FTP and workspaces are not terminals).</value>
   </data>
   <data name="Tree_SyncedNoFreeChannel" xml:space="preserve">
-    <value>All four synced input channels (A–D) are in use. Close one, then try again.</value>
+    <value>All six synced input channels (A–F) are in use. Close one, then try again.</value>
   </data>
   <data name="Tree_SyncedDone" xml:space="preserve">
     <value>{0} terminals joined synced input channel {1}</value>
@@ -9345,6 +9370,15 @@ Send anyway?</value>
   </data>
   <data name="SessFile_NotVelaShell" xml:space="preserve">
     <value>This is not a VelaShell connection file.</value>
+  </data>
+  <data name="SessFile_InvalidGroupTree" xml:space="preserve">
+    <value>The file contains duplicate group IDs or invalid parent relationships.</value>
+  </data>
+  <data name="SessFile_GroupPathTooDeep" xml:space="preserve">
+    <value>Group paths may contain at most {0} levels.</value>
+  </data>
+  <data name="SessImport_GroupCountFmt" xml:space="preserve">
+    <value>Groups: {0}</value>
   </data>
   <data name="SessFile_SectionInvalid" xml:space="preserve">
     <value>The "{0}" section of the file is malformed: {1}</value>
@@ -9548,7 +9582,7 @@ Send anyway?</value>
     <value>A spreadsheet you can edit in Excel and import back. Common fields only (name, host, port, username, group, authentication, jump host…); never includes passwords.</value>
   </data>
   <data name="SessExport_SshConfigHint" xml:space="preserve">
-    <value>Host blocks for ~/.ssh/config: SSH / SFTP connections with host, user, keys and certificates, jump hosts, compression, agent forwarding, algorithms and port forwards. Never includes passwords; other protocols are skipped.</value>
+    <value>Host blocks for ~/.ssh/config: SSH / SFTP connections with host, user, keys and certificates, jump hosts, agent forwarding, algorithms and port forwards. Never includes passwords; other protocols are skipped.</value>
   </data>
   <data name="SessExport_IncludeSecrets" xml:space="preserve">
     <value>Include passwords and other sensitive data</value>
@@ -9575,7 +9609,7 @@ Send anyway?</value>
     <value>The two passphrases do not match.</value>
   </data>
   <data name="SessExport_ExportButton" xml:space="preserve">
-    <value>Export…</value>
+    <value>Export</value>
   </data>
   <data name="SessExport_Failed" xml:space="preserve">
     <value>Export failed: {0}</value>
@@ -9648,6 +9682,21 @@ Send anyway?</value>
   </data>
   <data name="Tree_DragGroupBefore" xml:space="preserve">
     <value>move before "{0}"</value>
+  </data>
+  <data name="Tree_DragGroupInside" xml:space="preserve">
+    <value>move inside "{0}"</value>
+  </data>
+  <data name="Tree_NewRootGroup" xml:space="preserve">
+    <value>New group</value>
+  </data>
+  <data name="Tree_NewChildGroup" xml:space="preserve">
+    <value>New child group</value>
+  </data>
+  <data name="Tree_RenameGroupFailed" xml:space="preserve">
+    <value>Could not rename the group. Use a non-empty name that is unique at this level and does not contain &gt;.</value>
+  </data>
+  <data name="Tree_GroupNamePrompt" xml:space="preserve">
+    <value>Enter a group name</value>
   </data>
   <data name="Tree_DragGroupToEnd" xml:space="preserve">
     <value>move to the end</value>
@@ -9875,9 +9924,6 @@ Send anyway?</value>
   <data name="Relay_CacheFailed" xml:space="preserve">
     <value>Unable to access the local transfer cache. Check free disk space and temporary-directory permissions before retrying.</value>
   </data>
-  <data name="AiRegion_Pin" xml:space="preserve"><value>Pin / auto-hide AI assistant</value></data>
-  <data name="AiRegion_Collapse" xml:space="preserve"><value>Collapse AI assistant (keep conversation)</value></data>
-  <data name="AiRegion_Hide" xml:space="preserve"><value>Hide AI assistant</value></data>
   <data name="MasterPassword_ConnectWhileLocked" xml:space="preserve"><value>Saved passwords are locked by the master password and were not unlocked this time. Enter the credentials in the sign-in dialog; what you type this time will not be saved.</value></data>
   <data name="MasterPassword_ReconnectLocked" xml:space="preserve"><value>Saved passwords are locked by the master password, so this tab was not reconnected. Unlock (the lock icon in the status bar), then reconnect.</value></data>
   <data name="MasterPassword_AutoReconnectLocked" xml:space="preserve"><value>Locked: automatic reconnects never show the unlock dialog. Once you unlock (the lock icon in the status bar) this tab is retried once; you can also reconnect with Enter or Ctrl+R.</value></data>
@@ -9948,11 +9994,11 @@ Send anyway?</value>
   <data name="SetGeneral_MasterPasswordStatusLocked" xml:space="preserve"><value>On · locked</value></data>
   <data name="SetGeneral_MasterPasswordRecovery" xml:space="preserve"><value>recovery code created</value></data>
   <data name="SetGeneral_MasterPasswordNoRecovery" xml:space="preserve"><value>no recovery code</value></data>
-  <data name="SetGeneral_MasterPasswordEnable" xml:space="preserve"><value>Turn on…</value></data>
-  <data name="SetGeneral_MasterPasswordUnlock" xml:space="preserve"><value>Unlock…</value></data>
+  <data name="SetGeneral_MasterPasswordEnable" xml:space="preserve"><value>Turn on</value></data>
+  <data name="SetGeneral_MasterPasswordUnlock" xml:space="preserve"><value>Unlock</value></data>
   <data name="SetGeneral_MasterPasswordLockNow" xml:space="preserve"><value>Lock now</value></data>
-  <data name="SetGeneral_MasterPasswordChange" xml:space="preserve"><value>Change…</value></data>
-  <data name="SetGeneral_MasterPasswordDisable" xml:space="preserve"><value>Turn off…</value></data>
+  <data name="SetGeneral_MasterPasswordChange" xml:space="preserve"><value>Change</value></data>
+  <data name="SetGeneral_MasterPasswordDisable" xml:space="preserve"><value>Turn off</value></data>
   <data name="SetGeneral_AutoLock" xml:space="preserve"><value>Lock after idle (minutes)</value></data>
   <data name="SetGeneral_AutoLockDesc" xml:space="preserve"><value>// Lock when VelaShell&apos;s windows get no keyboard or mouse input for this many minutes; 0 = never. Only takes effect with a master password</value></data>
   <data name="SetGeneral_LockOnSystemLock" xml:space="preserve"><value>Lock when the system locks</value></data>
@@ -9993,9 +10039,15 @@ Send anyway?</value>
   <data name="PluginMarket_NoStableRelease" xml:space="preserve"><value>No stable release is available.</value></data>
   <data name="PluginMarket_InstalledVersion" xml:space="preserve"><value>Installed: {0}</value></data>
   <data name="PluginMarket_Ready" xml:space="preserve"><value>Compatible with this VelaShell version.</value></data>
-  <data name="PluginMarket_Downloading" xml:space="preserve"><value>Downloading plugin package…</value></data>
   <data name="PluginMarket_Cancelled" xml:space="preserve"><value>Download cancelled.</value></data>
   <data name="PluginMarket_CancelDownload" xml:space="preserve"><value>Cancel download</value></data>
+  <data name="PluginTransfer_UpdateTitle" xml:space="preserve"><value>Downloading update · {0}</value></data>
+  <data name="PluginTransfer_InstallTitle" xml:space="preserve"><value>Downloading plugin · {0}</value></data>
+  <data name="PluginTransfer_SizeKnown" xml:space="preserve"><value>Downloaded {0} of {1}</value></data>
+  <data name="PluginTransfer_SizeUnknown" xml:space="preserve"><value>Downloaded {0}</value></data>
+  <data name="PluginTransfer_Speed" xml:space="preserve"><value>Download speed: {0}/s</value></data>
+  <data name="PluginTransfer_Eta" xml:space="preserve"><value>Time remaining: {0}</value></data>
+  <data name="PluginTransfer_Installing" xml:space="preserve"><value>Installing · {0}</value></data>
   <data name="PluginMarket_OpenWeb" xml:space="preserve"><value>View on website</value></data>
   <data name="PluginMarket_PackageMismatch" xml:space="preserve"><value>The downloaded package does not match the selected plugin and version. Installation was stopped.</value></data>
   <data name="PluginMarket_IncompatiblePackage" xml:space="preserve"><value>This package requires {0}. Update VelaShell before installing it.</value></data>
@@ -10005,11 +10057,537 @@ Send anyway?</value>
   <data name="PluginManager_HostModeInProcessTip" xml:space="preserve"><value>Runs inside the VelaShell process: starts fastest, but a crash or leak in the plugin affects VelaShell itself.</value></data>
   <data name="PluginManager_HostModeIsolatedTip" xml:space="preserve"><value>Runs in its own process: a crash in the plugin cannot take VelaShell down, and it is restarted automatically.</value></data>
   <data name="PluginManager_GrantBadge" xml:space="preserve"><value>Sensitive access</value></data>
-  <data name="PluginManager_GrantBadgeTip" xml:space="preserve"><value>This plugin currently holds sensitive access (terminal input or uploads). Revoke it from the &quot;…&quot; menu.</value></data>
-  <data name="PluginManager_MoreActions" xml:space="preserve"><value>More actions</value></data>
+  <data name="PluginManager_GrantBadgeTip" xml:space="preserve"><value>This plugin currently holds sensitive access (terminal input or uploads). You can revoke access directly from this row.</value></data>
   <data name="PluginManager_FilterHint" xml:space="preserve"><value>Filter by name, ID or author</value></data>
   <data name="PluginManager_NoMatches" xml:space="preserve"><value>No plugins match &quot;{0}&quot;.</value></data>
   <data name="PluginManager_Summary" xml:space="preserve"><value>{0} plugins · {1} running</value></data>
   <data name="PluginManager_SummaryWithUpdates" xml:space="preserve"><value>{0} plugins · {1} running · {2} updates available</value></data>
   <data name="PluginManager_DismissNotice" xml:space="preserve"><value>Dismiss</value></data>
+  <data name="Sftp_UploadMappings" xml:space="preserve"><value>Directory mappings</value></data>
+  <data name="Sftp_UploadMappingsHint" xml:space="preserve"><value>Select a mapping to switch the local directory and upload target. Right-click to manage mappings.</value></data>
+  <data name="Sftp_UploadMappingsEmpty" xml:space="preserve"><value>No mappings. Right-click here to add one.</value></data>
+  <data name="Sftp_UploadMappingCurrent" xml:space="preserve"><value>Last selected mapping</value></data>
+  <data name="Sftp_UploadChooseDirectory" xml:space="preserve"><value>Choose directory</value></data>
+  <data name="Sftp_UploadSelectAll" xml:space="preserve"><value>Select all / clear all</value></data>
+  <data name="Sftp_UploadTarget" xml:space="preserve"><value>Upload to {0}: {1}</value></data>
+  <data name="Sftp_UploadMappingUnavailable" xml:space="preserve"><value>The mapped directory is unavailable: {0}.</value></data>
+  <data name="Sftp_UploadMemorySaveFailed" xml:space="preserve"><value>Could not save upload choices. They remain available for this run.</value></data>
+  <data name="Sftp_UploadDirectoryPickerFailed" xml:space="preserve"><value>Could not choose a directory: {0}</value></data>
+  <data name="Sftp_UploadMappingAdd" xml:space="preserve"><value>Add mapping</value></data>
+  <data name="Sftp_UploadMappingDelete" xml:space="preserve"><value>Delete mapping</value></data>
+  <data name="Sftp_UploadMappingBindTitle" xml:space="preserve"><value>Bind upload directories</value></data>
+  <data name="Sftp_UploadMappingRemote" xml:space="preserve"><value>Remote directory</value></data>
+  <data name="Sftp_UploadMappingLocal" xml:space="preserve"><value>Local directory</value></data>
+  <data name="Sftp_UploadMappingTipRemote" xml:space="preserve"><value>Remote directory: </value></data>
+  <data name="Sftp_UploadMappingTipLocal" xml:space="preserve"><value>Local directory: </value></data>
+  <data name="Sftp_UploadRemoteName" xml:space="preserve"><value>Remote: </value></data>
+  <data name="Sftp_UploadLocalName" xml:space="preserve"><value>Local: </value></data>
+  <data name="Sftp_UploadAddChild" xml:space="preserve"><value>Add child mapping</value></data>
+  <data name="Sftp_UploadRecheck" xml:space="preserve"><value>Recheck directories</value></data>
+  <data name="Sftp_UploadChecking" xml:space="preserve"><value>Checking the remote directory…</value></data>
+  <data name="Sftp_UploadMissing" xml:space="preserve"><value>The remote directory does not exist.</value></data>
+  <data name="Sftp_UploadNotDirectory" xml:space="preserve"><value>The remote path is not a directory.</value></data>
+  <data name="Sftp_UploadCheckFailed" xml:space="preserve"><value>Unable to check the remote directory. {0}</value></data>
+  <data name="Sftp_UploadRebind" xml:space="preserve"><value>Bind</value></data>
+  <data name="Sftp_UploadRebindPrompt" xml:space="preserve"><value>Update the mapped directory?&#10;&#10;Remote directory: {0}&#10;Original local directory: {1}&#10;New local directory: {2}</value></data>
+  <data name="Sftp_UploadRebindDuplicate" xml:space="preserve"><value>This pair of directories is already mapped. The original mapping is unchanged.</value></data>
+  <data name="Sftp_UploadRebindStale" xml:space="preserve"><value>This mapping changed or was deleted. Reopen the upload window.</value></data>
+  <data name="Sftp_UploadRebindFailed" xml:space="preserve"><value>Could not save the new directory. The original mapping is unchanged.</value></data>
+  <data name="Sftp_UploadMappingPath" xml:space="preserve"><value>Directory path</value></data>
+  <data name="Sftp_UploadMappingOpen" xml:space="preserve"><value>Open directory</value></data>
+  <data name="Sftp_UploadMappingChoose" xml:space="preserve"><value>Select</value></data>
+  <data name="Sftp_UploadMappingParent" xml:space="preserve"><value>Parent directory</value></data>
+  <data name="Sftp_UploadMappingInvalidRemote" xml:space="preserve"><value>The remote directory could not be resolved.</value></data>
+  <data name="Sftp_UploadMappingInvalidLocal" xml:space="preserve"><value>Enter a local directory path.</value></data>
+  <data name="Sftp_UploadMappingRemoteUnavailable" xml:space="preserve"><value>Cannot open the remote directory: {0}. The previous mapping is unchanged.</value></data>
+  <data name="Sftp_DragPathTooLong" xml:space="preserve"><value>The dragged path is too long: {0}</value></data>
+  <data name="Sftp_DragNotDropped" xml:space="preserve"><value>Drop the files in a local folder first.</value></data>
+  <data name="Sftp_DragUnsafeCache" xml:space="preserve"><value>The drag download cache is unavailable.</value></data>
+  <data name="Sftp_DragSourceChanged" xml:space="preserve"><value>The remote file changed after preparation: {0}</value></data>
+  <data name="Sftp_DragFailed" xml:space="preserve"><value>Drag download failed: {0}</value></data>
+  <data name="Sftp_DragAwaitingDelivery" xml:space="preserve"><value>Downloaded; waiting for the system</value></data>
+  <data name="ChannelManager_PauseSelected" xml:space="preserve"><value>Pause selected</value></data>
+  <data name="ChannelManager_NotJoinedFilter" xml:space="preserve"><value>Not joined</value></data>
+  <data name="ChannelManager_All" xml:space="preserve"><value>All terminals</value></data>
+  <data name="ChannelManager_ColumnStatus" xml:space="preserve"><value>Status</value></data>
+  <data name="ChannelManager_Selected" xml:space="preserve"><value>{0} selected</value></data>
+  <data name="ChannelManager_Paused" xml:space="preserve"><value>Paused</value></data>
+  <data name="ChannelManager_Title" xml:space="preserve"><value>Channel manager</value></data>
+  <data name="ChannelManager_Empty" xml:space="preserve"><value>No matching open terminals.</value></data>
+  <data name="ChannelManager_Syncing" xml:space="preserve"><value>Syncing</value></data>
+  <data name="ChannelManager_NotJoined" xml:space="preserve"><value>Not joined</value></data>
+  <data name="ChannelManager_ColumnTerminal" xml:space="preserve"><value>Terminal</value></data>
+  <data name="ChannelManager_ResumeSelected" xml:space="preserve"><value>Resume selected</value></data>
+  <data name="ChannelManager_LeaveSelected" xml:space="preserve"><value>Leave selected</value></data>
+  <data name="ChannelManager_Search" xml:space="preserve"><value>Search terminals</value></data>
+  <data name="ChannelManager_MoveTo" xml:space="preserve"><value>Join / move to</value></data>
+  <data name="ChannelManager_MatrixHint" xml:space="preserve"><value>Each terminal joins one channel</value></data>
+  <data name="ChannelManager_ColumnSelection" xml:space="preserve"><value>Select</value></data>
+  <data name="ChannelManager_ChannelA" xml:space="preserve"><value>Channel A</value></data>
+  <data name="ChannelManager_ChannelB" xml:space="preserve"><value>Channel B</value></data>
+  <data name="ChannelManager_ChannelC" xml:space="preserve"><value>Channel C</value></data>
+  <data name="ChannelManager_ChannelD" xml:space="preserve"><value>Channel D</value></data>
+  <data name="ChannelManager_ChannelE" xml:space="preserve"><value>Channel E</value></data>
+  <data name="ChannelManager_ChannelF" xml:space="preserve"><value>Channel F</value></data>
+  <data name="ChannelManager_Heading" xml:space="preserve"><value>Terminals and channels</value></data>
+  <data name="Msg_SshReconnectBoundary" xml:space="preserve"><value>----- {0} Reconnected · New SSH session -----</value></data>
+  <data name="SetGeneral_PreserveOutputOnSshReconnect" xml:space="preserve"><value>Keep terminal output on SSH reconnect</value></data>
+  <data name="SetGeneral_PreserveOutputOnSshReconnectDesc" xml:space="preserve"><value>Separate sessions with a timestamp after a manual or automatic reconnect. Turn off to clear the tab’s screen and scrollback on reconnect.</value></data>
+  <data name="PluginUpgrade_Title" xml:space="preserve"><value>Plugin update required</value></data>
+  <data name="PluginUpgrade_Message" xml:space="preserve"><value>These plugins cannot run with the current VelaShell capabilities. Current version: {0}
+
+{1}
+
+Open About and check for an update?</value></data>
+  <data name="PluginUpgrade_Requirement" xml:space="preserve"><value>• {0} requires {1}</value></data>
+  <data name="PluginUpgrade_CheckUpdates" xml:space="preserve"><value>Check for updates</value></data>
+
+  <data name="Tray_HiddenToTray" xml:space="preserve">
+    <value>The main window is hidden in the system tray. Click the tray icon to show it.</value>
+  </data>
+
+  <data name="Boot_NewWindowRequiresDataRoot" xml:space="preserve">
+    <value>A separate window needs a different --data-root because this data directory is already in use.</value>
+  </data>
+  <data name="LocalShell_ElevatedName" xml:space="preserve">
+    <value>{0} (Administrator)</value>
+  </data>
+  <data name="Dock_ElevatedTerminalSection" xml:space="preserve">
+    <value>Open as administrator</value>
+  </data>
+  <data name="Msg_ElevatedShellCanceled" xml:space="preserve">
+    <value>{0} was not started: administrator approval was declined</value>
+  </data>
+  <data name="Msg_ElevatedShellWaitingTitle" xml:space="preserve">
+    <value>Waiting for administrator approval: {0}</value>
+  </data>
+  <data name="Msg_ElevatedShellPendingTitle" xml:space="preserve">
+    <value>Administrator approval required</value>
+  </data>
+  <data name="Msg_ElevatedShellPendingDetail" xml:space="preserve">
+    <value>{0} runs as administrator, so it is not started automatically. Press Enter or click Reconnect, then approve the UAC prompt.</value>
+  </data>
+  <data name="Terminal_ElevatedTip" xml:space="preserve">
+    <value>Running as administrator. This tab never joins sync input, and plugins and the AI assistant cannot read or write it.</value>
+  </data>
+  <data name="SetTerm_ShowElevatedShells" xml:space="preserve">
+    <value>Offer “Run as administrator”</value>
+  </data>
+  <data name="SetTerm_ShowElevatedShellsDesc" xml:space="preserve">
+    <value>Lists administrator versions of PowerShell / Command Prompt in the ▾ menu and the Command Palette; every tab asks for UAC approval</value>
+  </data>
+  <data name="Cmd_CommandHistory" xml:space="preserve">
+    <value>Command History</value>
+  </data>
+  <data name="CommandHistory_SearchPlaceholder" xml:space="preserve">
+    <value>Search commands, hosts and directories — every space-separated word must match</value>
+  </data>
+  <data name="CommandHistory_ScopeLabel" xml:space="preserve">
+    <value>Host filter</value>
+  </data>
+  <data name="CommandHistory_ScopeAll" xml:space="preserve">
+    <value>All hosts</value>
+  </data>
+  <data name="CommandHistory_ScopeCurrent" xml:space="preserve">
+    <value>Current session&apos;s host</value>
+  </data>
+  <data name="CommandHistory_OnlyFailed" xml:space="preserve">
+    <value>Failed only</value>
+  </data>
+  <data name="CommandHistory_ColumnTime" xml:space="preserve">
+    <value>Time</value>
+  </data>
+  <data name="CommandHistory_ColumnHost" xml:space="preserve">
+    <value>Host</value>
+  </data>
+  <data name="CommandHistory_ColumnDirectory" xml:space="preserve">
+    <value>Directory</value>
+  </data>
+  <data name="CommandHistory_ColumnCommand" xml:space="preserve">
+    <value>Command</value>
+  </data>
+  <data name="CommandHistory_ColumnExit" xml:space="preserve">
+    <value>Exit</value>
+  </data>
+  <data name="CommandHistory_ColumnDuration" xml:space="preserve">
+    <value>Duration</value>
+  </data>
+  <data name="CommandHistory_Copy" xml:space="preserve">
+    <value>Copy command</value>
+  </data>
+  <data name="CommandHistory_Insert" xml:space="preserve">
+    <value>Insert into terminal</value>
+  </data>
+  <data name="CommandHistory_ClearAll" xml:space="preserve">
+    <value>Clear all</value>
+  </data>
+  <data name="CommandHistory_ClearTitle" xml:space="preserve">
+    <value>Clear command history</value>
+  </data>
+  <data name="CommandHistory_ClearMessage" xml:space="preserve">
+    <value>Delete the entire command history stored on this computer? This cannot be undone.</value>
+  </data>
+  <data name="CommandHistory_Empty" xml:space="preserve">
+    <value>No commands yet. Commands you run in terminals show up here.</value>
+  </data>
+  <data name="CommandHistory_NoMatch" xml:space="preserve">
+    <value>No commands match the current search and filters.</value>
+  </data>
+  <data name="CommandHistory_Count" xml:space="preserve">
+    <value>{0} of {1} commands</value>
+  </data>
+  <data name="CommandHistory_NoCurrentSession" xml:space="preserve">
+    <value>No active terminal — switch to a terminal tab to filter by its host.</value>
+  </data>
+  <data name="CommandHistory_Inserted" xml:space="preserve">
+    <value>Inserted into the current terminal (not executed).</value>
+  </data>
+  <data name="CommandHistory_NoTerminal" xml:space="preserve">
+    <value>No connected terminal to insert into.</value>
+  </data>
+  <data name="CommandHistory_Copied" xml:space="preserve">
+    <value>Command copied.</value>
+  </data>
+  <data name="MasterPassword_QuickUnlockNameWindowsHello" xml:space="preserve">
+    <value>Windows Hello</value>
+  </data>
+  <data name="MasterPassword_QuickUnlockNameTouchId" xml:space="preserve">
+    <value>Touch ID</value>
+  </data>
+  <data name="MasterPassword_QuickUnlockButton" xml:space="preserve">
+    <value>Unlock with {0}</value>
+  </data>
+  <data name="MasterPassword_QuickUnlockPromptWindows" xml:space="preserve">
+    <value>Unlock saved passwords in VelaShell</value>
+  </data>
+  <data name="MasterPassword_QuickUnlockPromptMac" xml:space="preserve">
+    <value>unlock saved passwords</value>
+  </data>
+  <data name="MasterPassword_QuickUnlockEnableTitle" xml:space="preserve">
+    <value>Turn on {0} unlock</value>
+  </data>
+  <data name="MasterPassword_QuickUnlockEnableDesc" xml:space="preserve">
+    <value>Enter the current master password. After that, {0} can unlock VelaShell instead of typing it. The master password and the recovery code keep working; if {0} stops working (it was reset, the fingerprints changed, or the data folder moved to another computer), use the master password. You will be asked to verify once or twice while it is set up.</value>
+  </data>
+  <data name="MasterPassword_QuickUnlockEnableButton" xml:space="preserve">
+    <value>Turn on</value>
+  </data>
+  <data name="MasterPassword_QuickUnlockEnabled" xml:space="preserve">
+    <value>{0} unlock is on.</value>
+  </data>
+  <data name="MasterPassword_QuickUnlockDisabled" xml:space="preserve">
+    <value>{0} unlock is off.</value>
+  </data>
+  <data name="MasterPassword_QuickUnlockCanceled" xml:space="preserve">
+    <value>Verification was canceled. You can enter the master password instead.</value>
+  </data>
+  <data name="MasterPassword_QuickUnlockUnavailable" xml:space="preserve">
+    <value>{0} cannot unlock right now. Enter the master password instead.</value>
+  </data>
+  <data name="MasterPassword_QuickUnlockSetupFailed" xml:space="preserve">
+    <value>{0} could not be set up: {1}</value>
+  </data>
+  <data name="SetGeneral_QuickUnlock" xml:space="preserve">
+    <value>Quick unlock</value>
+  </data>
+  <data name="SetGeneral_QuickUnlockDesc" xml:space="preserve">
+    <value>Unlock with {0} instead of typing the master password. It is another way in, not a second factor.</value>
+  </data>
+  <data name="SetGeneral_QuickUnlockStatusOn" xml:space="preserve">
+    <value>On</value>
+  </data>
+  <data name="SetGeneral_QuickUnlockStatusOff" xml:space="preserve">
+    <value>Off</value>
+  </data>
+  <data name="SetGeneral_QuickUnlockStatusUnavailable" xml:space="preserve">
+    <value>Not available on this computer: {0}</value>
+  </data>
+  <data name="SetGeneral_QuickUnlockEnable" xml:space="preserve">
+    <value>Turn on</value>
+  </data>
+  <data name="SetGeneral_QuickUnlockDisable" xml:space="preserve">
+    <value>Turn off</value>
+  </data>
+  <data name="MasterPassword_QuickUnlockNoTpm" xml:space="preserve">
+    <value>this computer has no usable TPM 2.0. Without one, Windows Hello keeps its key in software and the PIN could be guessed offline, which would make quick unlock weaker than the master password</value>
+  </data>
+  <data name="MasterPassword_QuickUnlockNoBiometrics" xml:space="preserve">
+    <value>Touch ID is not available or has no enrolled fingerprints</value>
+  </data>
+  <data name="MasterPassword_QuickUnlockUnsignedBuild" xml:space="preserve">
+    <value>this build is not signed with the keychain entitlement Touch ID needs (a Developer ID signed build is required)</value>
+  </data>
+  <data name="LockScreen_Title" xml:space="preserve">
+    <value>VelaShell is locked</value>
+  </data>
+  <data name="LockScreen_Description" xml:space="preserve">
+    <value>Master password protection is on. Unlock to see and use your sessions, files and settings.</value>
+  </data>
+  <data name="LockScreen_Checking" xml:space="preserve">
+    <value>Checking the master password…</value>
+  </data>
+  <data name="LockScreen_OrUsePassword" xml:space="preserve">
+    <value>or enter the master password</value>
+  </data>
+  <data name="LockScreen_QuickUnlockHint" xml:space="preserve">
+    <value>After unlocking, you can turn on {0} in Settings → General → Privacy &amp; Security and unlock with it next time.</value>
+  </data>
+  <data name="LockScreen_ContinueLocked" xml:space="preserve">
+    <value>Continue without unlocking</value>
+  </data>
+  <data name="LockScreen_Back" xml:space="preserve">
+    <value>Back</value>
+  </data>
+  <data name="SetTerm_TabGhostPriority" xml:space="preserve"><value>Tab prioritizes ghost completion</value></data>
+  <data name="SetTerm_TabGhostPriorityDesc" xml:space="preserve"><value>One matching candidate is inserted directly by Tab / Shift+Tab. Multiple candidates are cycled and Enter inserts the selection. Without candidates Tab uses shell completion.</value></data>
+  <data name="Sc_SuggestTabCycle" xml:space="preserve"><value>Insert the only ghost suggestion or cycle choices</value></data>
+  <data name="Sc_NoteTabGhostPriority" xml:space="preserve"><value>Tab priority enabled; one match inserts directly</value></data>
+  <data name="Sc_NoteSingleSuggestion" xml:space="preserve"><value>One match inserts directly without opening a list</value></data>
+  <data name="Sc_NoteTabNativeFallback" xml:space="preserve"><value>Tab priority disabled or no candidates</value></data>
+  <data name="Svc_DirectorySuggestions" xml:space="preserve"><value>Directory</value></data>
+  <data name="Sc_NoteGhostVisible" xml:space="preserve"><value>While the suggestion list or inline ghost text is visible</value></data>
+  <data name="Svc_CommandHistory" xml:space="preserve"><value>Command history</value></data>
+  <data name="Sftp_ConfirmUnavailable" xml:space="preserve"><value>The file browser confirmation window is unavailable. The transfer has stopped.</value></data>
+  <data name="Transfer_BatchFinished" xml:space="preserve"><value>File transfer batch finished.</value></data>
+  <data name="Sc_FileRenameCommit" xml:space="preserve"><value>Confirm rename</value></data>
+  <data name="Sc_FileRenameCancel" xml:space="preserve"><value>Cancel rename</value></data>
+  <data name="Sc_NoteFileRenameEditing" xml:space="preserve"><value>While editing a file name inline</value></data>
+
+  <data name="Sftp_CompressTo" xml:space="preserve">
+    <value>Compress to</value>
+  </data>
+  <data name="Sftp_CompressZip" xml:space="preserve">
+    <value>ZIP archive (.zip)</value>
+  </data>
+  <data name="Sftp_CompressTar" xml:space="preserve">
+    <value>TAR archive (.tar)</value>
+  </data>
+  <data name="Sftp_CompressTarGz" xml:space="preserve">
+    <value>Gzipped TAR (.tar.gz)</value>
+  </data>
+  <data name="Sftp_CompressPrompt" xml:space="preserve">
+    <value>Compress to {0}: archive name or path</value>
+  </data>
+  <data name="Sftp_Compressing" xml:space="preserve">
+    <value>Compressing on the server…</value>
+  </data>
+  <data name="Sftp_Extracting" xml:space="preserve">
+    <value>Extracting {0}…</value>
+  </data>
+  <data name="Sftp_ExtractingProgress" xml:space="preserve">
+    <value>Extracting ({0}/{1}) {2}…</value>
+  </data>
+  <data name="Sftp_ExtractHere" xml:space="preserve">
+    <value>Extract here</value>
+  </data>
+  <data name="Sftp_ExtractToNamedFolder" xml:space="preserve">
+    <value>Extract to folder named after archive</value>
+  </data>
+  <data name="Sftp_ExtractTo" xml:space="preserve">
+    <value>Extract to…</value>
+  </data>
+  <data name="Sftp_ExtractToPrompt" xml:space="preserve">
+    <value>Extract to folder (created if missing)</value>
+  </data>
+  <data name="Sftp_ArchiveInsideSource" xml:space="preserve">
+    <value>The archive cannot be saved inside a folder being compressed, or replace an item being compressed</value>
+  </data>
+  <data name="Sftp_ArchiveTargetIsFolder" xml:space="preserve">
+    <value>{0} is a folder; choose another archive name</value>
+  </data>
+  <data name="Sftp_ArchiveReplaceBody" xml:space="preserve">
+    <value>&quot;{0}&quot; already exists. Replace it with the new archive?</value>
+  </data>
+  <data name="Sftp_ArchiveToolMissingTitle" xml:space="preserve">
+    <value>{0} is not installed on the server</value>
+  </data>
+  <data name="Sftp_ArchiveToolMissingBody" xml:space="preserve">
+    <value>This operation needs {0} on the server. Install it in a terminal, then try again:
+
+{1}</value>
+  </data>
+  <data name="Sftp_ArchiveToolMissingBodyGeneric" xml:space="preserve">
+    <value>This operation needs {0} on the server. Install it with the system package manager, then try again</value>
+  </data>
+  <data name="Sftp_CopyInstallCommand" xml:space="preserve">
+    <value>Copy install command</value>
+  </data>
+  <data name="Sftp_ArchiveNoSession" xml:space="preserve">
+    <value>The session is disconnected; cannot compress or extract</value>
+  </data>
+  <data name="Sftp_ArchiveNotPosix" xml:space="preserve">
+    <value>This server cannot compress or extract: its login shell is not a POSIX shell (for example cmd.exe or PowerShell on Windows). No command was sent</value>
+  </data>
+  <data name="Sftp_ArchiveShellUnknown" xml:space="preserve">
+    <value>Could not tell which shell the server runs (command execution may be disabled, or the account is SFTP-only), so no compress or extract command was sent</value>
+  </data>
+  <data name="Sftp_ArchivePathNotPassable" xml:space="preserve">
+    <value>A path contains characters that cannot be passed to a server command in this session&apos;s file name encoding. No command was sent</value>
+  </data>
+  <data name="Sftp_ArchiveFailed" xml:space="preserve">
+    <value>Compress/extract failed: {0}</value>
+  </data>
+
+  <data name="Editor_AutoRefresh" xml:space="preserve"><value>Auto refresh</value></data>
+  <data name="Editor_AutoRefreshTip" xml:space="preserve"><value>Reloads remote content and overwrites unsaved edits. Editing remains available.</value></data>
+  <data name="Editor_RefreshInterval" xml:space="preserve"><value>Refresh interval in milliseconds (minimum 100)</value></data>
+  <data name="Editor_RefreshMilliseconds" xml:space="preserve"><value>ms</value></data>
+  <data name="Editor_KeepViewPosition" xml:space="preserve"><value>Keep view position</value></data>
+  <data name="Editor_KeepViewPositionTip" xml:space="preserve"><value>Keep scroll position, caret and selection when refreshing. Otherwise, follow the end of the file.</value></data>
+  <data name="Editor_RefreshedStatus" xml:space="preserve"><value>Refreshed at {0}</value></data>
+  <data name="Editor_RefreshFailed" xml:space="preserve"><value>Auto refresh stopped: {0}</value></data>
+  <data name="Editor_RefreshSourceEnded" xml:space="preserve"><value>Auto refresh stopped because the source connection or file pane has closed.</value></data>
+  <data name="Sftp_CopyDirectoryTitle" xml:space="preserve">
+    <value>Copy to folder</value>
+  </data>
+  <data name="Sftp_CopyDirectoryPath" xml:space="preserve">
+    <value>Destination folder (missing folders are created on confirmation)</value>
+  </data>
+  <data name="Sftp_CopyDirectoryConfirm" xml:space="preserve">
+    <value>Select folder</value>
+  </data>
+  <data name="Sftp_CopyDirectoryFallback" xml:space="preserve">
+    <value>Cannot open {0}. Showing {1} instead.</value>
+  </data>
+  <data name="Sftp_CopyDirectoryInsideSource" xml:space="preserve">
+    <value>A folder cannot be copied or moved into itself or a subfolder.</value>
+  </data>
+  <data name="Sftp_CopyDirectorySameSource" xml:space="preserve">
+    <value>The name is already in use. Enter a different name.</value>
+  </data>
+  <data name="AppWindowTitleFormat" xml:space="preserve">
+    <value>{0} - {1}</value>
+  </data>
+  <data name="Workbench_Session" xml:space="preserve">
+    <value>Session</value>
+  </data>
+  <data name="Workbench_Edit" xml:space="preserve">
+    <value>Edit</value>
+  </data>
+  <data name="Workbench_View" xml:space="preserve">
+    <value>View</value>
+  </data>
+  <data name="Workbench_Terminal" xml:space="preserve">
+    <value>Terminal</value>
+  </data>
+  <data name="Workbench_Tools" xml:space="preserve">
+    <value>Tools</value>
+  </data>
+  <data name="Workbench_Window" xml:space="preserve">
+    <value>Window</value>
+  </data>
+  <data name="Workbench_Help" xml:space="preserve">
+    <value>Help</value>
+  </data>
+  <data name="Workbench_Save" xml:space="preserve">
+    <value>Save Current Layout</value>
+  </data>
+  <data name="Workbench_Reset" xml:space="preserve">
+    <value>Reset Default Layout</value>
+  </data>
+  <data name="Workbench_Words" xml:space="preserve">
+    <value>Text Colorizer</value>
+  </data>
+  <data name="TextColor_Text" xml:space="preserve">
+    <value>Text</value>
+  </data>
+  <data name="TextColor_Regex" xml:space="preserve">
+    <value>Regular expression</value>
+  </data>
+  <data name="TextColor_Add" xml:space="preserve">
+    <value>Add</value>
+  </data>
+  <data name="TextColor_Edit" xml:space="preserve">
+    <value>Edit</value>
+  </data>
+  <data name="TextColor_Apply" xml:space="preserve">
+    <value>Apply</value>
+  </data>
+  <data name="TextColor_Profile" xml:space="preserve">
+    <value>Terminal connection</value>
+  </data>
+  <data name="TextColor_InvalidText" xml:space="preserve">
+    <value>Enter nonblank text on one line.</value>
+  </data>
+  <data name="TextColor_Changed" xml:space="preserve">
+    <value>The connection or rule has changed. Reopen the editor and try again.</value>
+  </data>
+  <data name="TextColor_Duplicate" xml:space="preserve">
+    <value>This text already has a color rule for this connection.</value>
+  </data>
+  <data name="TextColor_DeleteAll" xml:space="preserve">
+    <value>Delete all {1} highlight rules for “{0}”? The connection will be kept.</value>
+  </data>
+  <data name="TextColor_ClearLast" xml:space="preserve">
+    <value>Applying without colors removes this rule.</value>
+  </data>
+  <data name="Workbench_EmptyColors" xml:space="preserve">
+    <value>Right-click here to add a text color rule.</value>
+  </data>
+  <data name="Workbench_EmptyConnections" xml:space="preserve">
+    <value>No saved terminal connections</value>
+  </data>
+  <data name="Workbench_ColorError" xml:space="preserve">
+    <value>Could not load or save text colors.</value>
+  </data>
+  <data name="Workbench_Float" xml:space="preserve">
+    <value>Float</value>
+  </data>
+  <data name="Sc_ColorSelection" xml:space="preserve">
+    <value>Color selected terminal text</value>
+  </data>
+  <data name="Workbench_ConnectionColors" xml:space="preserve">
+    <value>Text colors · This connection</value>
+  </data>
+  <data name="Workbench_TemporaryColors" xml:space="preserve">
+    <value>Text colors · This tab only</value>
+  </data>
+  <data name="Workbench_SelectOneLine" xml:space="preserve">
+    <value>Select text on a single line to apply a color.</value>
+  </data>
+  <data name="Workbench_RestoreDock" xml:space="preserve">
+    <value>Restore to original dock position</value>
+  </data>
+  <data name="Workbench_Dock" xml:space="preserve">
+    <value>Dock</value>
+  </data>
+  <data name="Workbench_AutoHide" xml:space="preserve">
+    <value>Auto Hide</value>
+  </data>
+  <data name="Sftp_NoCopyName" xml:space="preserve">
+    <value>No available name was found.</value>
+  </data>
+  <data name="Sftp_TargetRename" xml:space="preserve">
+    <value>“{0}” already exists in the destination. Enter a new name.</value>
+  </data>
+  <data name="Sftp_CopyIncomplete" xml:space="preserve">
+    <value>Copy did not finish.</value>
+  </data>
+  <data name="Sftp_CopyCompleted" xml:space="preserve">
+    <value>Copied {0} item(s) to {1}.</value>
+  </data>
+  <data name="Sftp_MoveCompleted" xml:space="preserve">
+    <value>Moved {0} item(s) to {1}.</value>
+  </data>
+  <data name="Sftp_DropCopyHere" xml:space="preserve">
+    <value>Copy to the current directory?</value>
+  </data>
+  <data name="Sftp_DropCopyTo" xml:space="preserve">
+    <value>Copy to “{0}”?</value>
+  </data>
+  <data name="Sftp_CreateAfterConfirm" xml:space="preserve">
+    <value>“{0}” will be created when you confirm.</value>
+  </data>
+  <data name="SetTerm_GlobalSudo" xml:space="preserve">
+    <value>Run all commands with sudo</value>
+  </data>
+  <data name="SetTerm_GlobalSudoHint" xml:space="preserve">
+    <value>Applies to supported SSH commands. Hides S in the file browser and skips saved sudo -i commands. The server may ask for a password.</value>
+  </data>
+  <data name="Sudo_LoginConflict" xml:space="preserve">
+    <value>To configure sudo -i, turn off “Run all commands with sudo” in Terminal settings.</value>
+  </data>
+  <data name="Sftp_InvalidTargetName" xml:space="preserve">
+    <value>Enter a file or folder name without a path.</value>
+  </data>
 </root>

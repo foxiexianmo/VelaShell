@@ -1,6 +1,8 @@
 using Avalonia.Threading;
+using Microsoft.Extensions.Logging;
 using ReactiveUI;
 using ReactiveUI.Primitives;
+using VelaShell.Core.Logging;
 using VelaShell.Core.Models;
 using VelaShell.Core.Net;
 using VelaShell.Core.OutputRules;
@@ -21,6 +23,8 @@ namespace VelaShell.ViewModels;
 /// </summary>
 public class TerminalTabViewModel : TabViewModel, IAsyncDisposable, INestedShellSession
 {
+    private static readonly ILogger Log = AppLog.For("Suggest");
+
     /// <summary>「已复制」回执停留的时长;与连接配置页保持一致。</summary>
     private static readonly TimeSpan CopyFeedbackDuration = TimeSpan.FromSeconds(2);
 
@@ -57,6 +61,10 @@ public class TerminalTabViewModel : TabViewModel, IAsyncDisposable, INestedShell
 
         // OSC 7:shell 上报当前工作目录 → 供「文件浏览器跟随终端目录」用。仅在 cwd 真正变化时向外播报。
         TerminalEmulator.WorkingDirectoryChanged += OnEmulatorWorkingDirectoryChanged;
+
+        // OSC 133 C / D:命令开始与结束 → 全局命令历史补上退出码与耗时(没装 shell 集成的会话不会触发)。
+        TerminalEmulator.CommandStarted += OnEmulatorCommandStarted;
+        TerminalEmulator.CommandFinished += OnEmulatorCommandFinished;
 
         // 输出规则的自动应答:命中判定(只在主屏、只看远端输出、冷却与上限)都在终端控件里做完了,
         // 这里只管发 —— 与快捷命令同一条程序注入路径,同步输入频道转不转由规则决定。
@@ -169,6 +177,8 @@ public class TerminalTabViewModel : TabViewModel, IAsyncDisposable, INestedShell
     /// <summary>本标签连接所用的配置,用于就地重连(#19)。</summary>
     public SessionProfile? Profile { get; set; }
 
+    internal List<OutputRule> TemporaryWordColors { get; } = [];
+
     /// <summary>
     /// 该连接的稳定标识色(标签页色条与 SFTP 面板同色联动,防多标签误操作)。
     /// 本地终端/无配置标签返回透明。Profile 在标签创建时就已赋值,绑定一次性读取即可。
@@ -193,11 +203,19 @@ public class TerminalTabViewModel : TabViewModel, IAsyncDisposable, INestedShell
     // ---- 同步输入频道(标签右键菜单 → 同步输入,对等转发见 SyncInputCoordinator) ----
 
     /// <summary>所属同步输入频道;null = 未加入。经 <see cref="JoinSyncChannel" /> / <see cref="LeaveSyncChannel" /> 变更。</summary>
+    /// <remarks>
+    /// 管理员身份的本地终端永远不进频道(#854):否则在任何一个普通标签里打的字都会被转发进管理员 shell。
+    /// 闸门放在这个 setter 上,加入、管理窗口的「移动」、批量开会话进频道几条路一处管住。
+    /// </remarks>
     public SyncInputChannel? SyncChannel
     {
         get;
         private set
         {
+            if (value is not null && IsElevatedLocalShell)
+            {
+                return;
+            }
             this.RaiseAndSetIfChanged(ref field, value);
             this.RaisePropertyChanged(nameof(SyncChannelLetter));
             this.RaisePropertyChanged(nameof(SyncChannelBrush));
@@ -208,7 +226,7 @@ public class TerminalTabViewModel : TabViewModel, IAsyncDisposable, INestedShell
     /// <summary>是否已加入某个同步输入频道(标签头字母与终端上方横条的可见性)。</summary>
     public bool IsInSyncChannel => SyncChannel is not null;
 
-    /// <summary>频道字母(A/B/C/D),未加入频道时为空串。</summary>
+    /// <summary>频道字母(A/B/C/D/E/F),未加入频道时为空串。</summary>
     public string SyncChannelLetter => SyncChannel?.ToString() ?? string.Empty;
 
     /// <summary>频道标识色,未加入频道时透明。</summary>
@@ -241,6 +259,17 @@ public class TerminalTabViewModel : TabViewModel, IAsyncDisposable, INestedShell
     {
         IsSyncPaused = false;
         SyncChannel = channel;
+    }
+
+    // 管理窗口的“移动”不应把一台已暂停的机器重新接入广播。
+    internal void MoveToSyncChannel(SyncInputChannel channel) => SyncChannel = channel;
+
+    internal void SetSyncPaused(bool paused)
+    {
+        if (IsInSyncChannel)
+        {
+            IsSyncPaused = paused;
+        }
     }
 
     /// <summary>退出当前频道并清除暂停态(未加入时为空操作)。</summary>
@@ -277,6 +306,9 @@ public class TerminalTabViewModel : TabViewModel, IAsyncDisposable, INestedShell
     /// <summary>补全建议提供器(宿主 MainWindowViewModel 注入;null = 补全不可用)。</summary>
     public CommandSuggestionProvider? SuggestionProvider { get; set; }
 
+    /// <summary>本标签的目录候选与短期目录快照,不与其他会话共享路径上下文。</summary>
+    public DirectorySuggestionProvider? DirectorySuggestions { get; set; }
+
     /// <summary>
     /// 补全里选中一条带 <c>{{变量}}</c> 的快捷命令时,把它换成要写进命令行的正文:
     /// 弹与快捷命令区同一个询问框(预填上一次的值),取消返回 null(一个字节都不写)。
@@ -284,7 +316,10 @@ public class TerminalTabViewModel : TabViewModel, IAsyncDisposable, INestedShell
     /// </summary>
     public Func<QuickCommand, Task<string?>>? QuickCommandTextResolver { get; set; }
 
-    /// <summary>用户在本标签提交了一条通过回显校验的命令(宿主记入全局命令历史)。</summary>
+    /// <summary>
+    /// 用户在本标签提交了一条通过回显校验的命令(宿主记入补全用的命令历史与全局命令历史)。在 UI 线程上触发。
+    /// 行首的空格原样保留(全局命令历史按 bash 的 ignorespace 惯例不记这种行)。
+    /// </summary>
     public event Action<string>? CommandLineSubmitted;
 
     /// <summary>最多记多少个不进历史的值(见 <see cref="KeepOutOfCommandHistory" />);再多就丢掉最早的。</summary>
@@ -353,14 +388,9 @@ public class TerminalTabViewModel : TabViewModel, IAsyncDisposable, INestedShell
         InputTracker.UseEncoding(TerminalEmulator.SessionEncoding);
         InputTracker.Process(data);
         // 每键路径:先查开关再拼实参,否则关着诊断每键也分配 3 个字符串。
-        if (SuggestDiag.IsEnabled)
+        if (Log.IsEnabled(LogLevel.Debug))
         {
-            SuggestDiag.Log(
-                "typed",
-                $"""
-                bytes=[{Convert.ToHexString(data)}] input="{InputTracker.CurrentInput ?? "<unknown>"}"
-                """
-            );
+            Log.LogDebug("[typed] bytes=[{ToHexString}] input=\"{CurrentInput}\"", Convert.ToHexString(data), InputTracker.CurrentInput ?? "<unknown>");
         }
     }
 
@@ -433,8 +463,15 @@ public class TerminalTabViewModel : TabViewModel, IAsyncDisposable, INestedShell
         {
             return null;
         }
-        string command = line[(best + 2)..].Trim();
-        return command.Length == 0 ? null : command;
+        string command = line[(best + 2)..].TrimEnd();
+        string trimmed = command.TrimStart();
+        if (trimmed.Length == 0)
+        {
+            return null;
+        }
+        // 行首的空格留一个:bash 的 HISTCONTROL=ignorespace 惯例 —— 用户特意不想进历史的那一行,
+        // 改从屏幕上取的时候也得认得出来(全局命令历史据此不记;补全历史自己会 Trim)。
+        return trimmed.Length == command.Length ? command : " " + trimmed;
     }
 
     private static bool CursorLineContains(VelaTerminalControl control, string command)
@@ -476,6 +513,50 @@ public class TerminalTabViewModel : TabViewModel, IAsyncDisposable, INestedShell
     /// 用它重新拉起本地进程。
     /// </summary>
     public LocalShellInfo? LocalShell { get; set; }
+
+    /// <summary>
+    /// 以管理员身份运行的本地终端(#854)。这种标签:标签头带盾牌、不进同步输入频道、
+    /// 不对插件与 AI 开放读写(<c>ITerminalResolver</c> 解析不到它),重开要再过一次 UAC。
+    /// </summary>
+    public bool IsElevatedLocalShell => LocalShell is { Elevated: true };
+
+    /// <summary>可以加入同步输入频道(标签右键菜单「同步输入」的可见性):管理员终端不行。</summary>
+    public bool CanJoinSyncChannel => !IsElevatedLocalShell;
+
+    /// <summary>
+    /// 管理员终端在等用户开口才提权(#854):布局还原出来的管理员标签不自动弹 UAC,
+    /// 而是停在这个状态,覆盖层说明「按 Enter / 点重新连接后确认 UAC」。开始连接时自动清除。
+    /// </summary>
+    public bool ElevationPending
+    {
+        get;
+        private set
+        {
+            this.RaiseAndSetIfChanged(ref field, value);
+            this.RaisePropertyChanged(nameof(DisconnectOverlayTitle));
+            this.RaisePropertyChanged(nameof(DisconnectOverlayDetail));
+        }
+    }
+
+    /// <summary>
+    /// 把一个还没启动过的管理员终端标签挂成「需要管理员授权」:断开态的覆盖层(带「重新连接」),
+    /// 但不打印「连接已断开」横幅 —— 它从来就没连上过。
+    /// </summary>
+    public void MarkElevationPending()
+    {
+        if (_disposed || !IsElevatedLocalShell)
+        {
+            return;
+        }
+        ElevationPending = true;
+        _disconnectedOverlayDismissed = false;
+        ConnectionStatus = SessionStatus.Disconnected;
+    }
+
+    /// <summary>
+    /// 打开本地终端时显式指定的起始目录(如「在此处打开本地终端」);null = 按终端设置里的默认目录解析。
+    /// </summary>
+    public string? LocalShellWorkingDirectoryOverride { get; set; }
 
     /// <summary>
     /// true = 本次断开由用户主动触发(断开按钮),自动重连(设置 → 常规)不介入;
@@ -532,6 +613,20 @@ public class TerminalTabViewModel : TabViewModel, IAsyncDisposable, INestedShell
     /// <summary>该终端 shell 当前工作目录(经 OSC 7 / 633 / 1337 / 9;9 上报);未知/未上报时为 null。</summary>
     public string? TerminalWorkingDirectory { get; private set; }
 
+    // 旧会话或上一次输入之前的目录上报不能用来决定跳过 cd。
+    internal long InputGeneration => Bridge?.InputGeneration ?? Interlocked.Read(ref _userInputs);
+    private long _reportedAtInput = -1;
+    private Guid _reportedSession;
+
+    internal bool IsCurrentDirectory(string directory) =>
+        _reportedSession == SessionId && _reportedAtInput == InputGeneration
+        && string.Equals(TerminalWorkingDirectory?.TrimEnd('/'), directory.TrimEnd('/'), StringComparison.Ordinal);
+
+    /// <summary>
+    /// 最近一次目录上报带的主机(见 <see cref="ITerminalEmulator.WorkingDirectoryHost" />):OSC 7 的主机段,不带主机的上报方式为 null。
+    /// </summary>
+    public string? TerminalWorkingDirectoryHost { get; private set; }
+
     /// <summary>终端 shell 工作目录【变化】时触发(去重:同值不重复触发)。参数为绝对路径。</summary>
     public event Action<string>? WorkingDirectoryChanged;
 
@@ -540,6 +635,16 @@ public class TerminalTabViewModel : TabViewModel, IAsyncDisposable, INestedShell
         // 去重之前先记一笔:嵌套 shell 的补注(NestedShellFollower)要知道的是"回车之后有没有上报",
         // 而不是"目录变没变" —— 装了钩子的 shell 在原地回车也会报。
         Interlocked.Increment(ref _workingDirectoryReports);
+        _reportedSession = SessionId;
+        _reportedAtInput = string.IsNullOrEmpty(path) ? -1 : InputGeneration;
+
+        // 上报的主机先记下(目录补全据此判断路径在不在本机);同一路径换了主机(嵌套 ssh 进另一台的同名目录)也要作废目录快照。
+        string? host = TerminalEmulator.WorkingDirectoryHost;
+        if (!string.Equals(host, TerminalWorkingDirectoryHost, StringComparison.Ordinal))
+        {
+            TerminalWorkingDirectoryHost = host;
+            DirectorySuggestions?.Reset();
+        }
 
         // bash/zsh/sh 那几段钩子挂在提示符上,每次回车都会发一遍(即使 cwd 没变;只有 fish 那段
         // 是挂在 PWD 变量上、真变了才响)。这里只在真正变化时对外播报,避免把用户在文件浏览器里
@@ -549,7 +654,44 @@ public class TerminalTabViewModel : TabViewModel, IAsyncDisposable, INestedShell
             return;
         }
         TerminalWorkingDirectory = path;
+        DirectorySuggestions?.Reset();
         WorkingDirectoryChanged?.Invoke(path);
+    }
+
+    /// <summary>
+    /// 对端 shell 报「命令开始执行」(OSC 133 C),参数是收到它的时刻。在 UI 线程上触发,
+    /// 与 <see cref="CommandLineSubmitted" /> 同一条线程,宿主据此把两者按先后配对。
+    /// </summary>
+    public event Action<DateTimeOffset>? ShellCommandStarted;
+
+    /// <summary>
+    /// 一条命令结束(OSC 133 D,或集成不发 D 时由下一个 A 补发):退出码(未知为 null)与收到它的时刻。在 UI 线程上触发。
+    /// </summary>
+    public event Action<int?, DateTimeOffset>? ShellCommandFinished;
+
+    private void OnEmulatorCommandStarted()
+    {
+        // 时刻在 feed 线程上取:耗时按对端报的先后算,不掺进 UI 线程排队的延迟。
+        DateTimeOffset at = DateTimeOffset.UtcNow;
+        Dispatcher.UIThread.Post(() =>
+        {
+            if (!_disposed)
+            {
+                ShellCommandStarted?.Invoke(at);
+            }
+        });
+    }
+
+    private void OnEmulatorCommandFinished(int? exitCode)
+    {
+        DateTimeOffset at = DateTimeOffset.UtcNow;
+        Dispatcher.UIThread.Post(() =>
+        {
+            if (!_disposed)
+            {
+                ShellCommandFinished?.Invoke(exitCode, at);
+            }
+        });
     }
 
     // ---- 嵌套 shell 的目录跟随(#637,见 NestedShellFollower) ----
@@ -614,7 +756,43 @@ public class TerminalTabViewModel : TabViewModel, IAsyncDisposable, INestedShell
     /// <summary>连接 shell 流与终端模拟器的桥接器;未连接时为 null。</summary>
     public SshTerminalBridge? Bridge { get; private set; }
 
-    internal long ConnectionGeneration { get; private set; }
+    private const int ProbeWindowSize = 20;
+    private readonly Queue<bool> _recentProbeReplies = new(ProbeWindowSize);
+
+    internal long ConnectionGeneration
+    {
+        get;
+        private set
+        {
+            field = value;
+            ClearLatencyProbes();
+        }
+    }
+
+    internal void ClearLatencyProbes()
+    {
+        _recentProbeReplies.Clear();
+        PacketLossPercent = null;
+        Latency = null;
+    }
+
+    internal void RecordLatencyProbe(TimeSpan? latency)
+    {
+        if (_recentProbeReplies.Count == ProbeWindowSize)
+        {
+            _recentProbeReplies.Dequeue();
+        }
+        _recentProbeReplies.Enqueue(latency.HasValue);
+        Latency = latency;
+        PacketLossPercent = 100d * _recentProbeReplies.Count(reply => !reply) / _recentProbeReplies.Count;
+    }
+
+    /// <summary>最近最多二十次延迟探测中未收到应答的百分比。</summary>
+    public double? PacketLossPercent
+    {
+        get;
+        private set => this.RaiseAndSetIfChanged(ref field, value);
+    }
 
     /// <summary>
     /// 本标签的连接状态。赋值时同步 <see cref="IsConnected" />、在连接成功时清除错误,
@@ -641,6 +819,7 @@ public class TerminalTabViewModel : TabViewModel, IAsyncDisposable, INestedShell
             if (value is SessionStatus.Connecting or SessionStatus.Connected)
             {
                 _disconnectedOverlayDismissed = false;
+                ElevationPending = false;
             }
             this.RaisePropertyChanged(nameof(ShowDisconnectedOverlay));
             this.RaisePropertyChanged(nameof(DisconnectOverlayTitle));
@@ -709,22 +888,32 @@ public class TerminalTabViewModel : TabViewModel, IAsyncDisposable, INestedShell
         && ConnectionStatus == SessionStatus.Connecting
         && (Profile is not null || LocalShell is not null);
 
-    /// <summary>「连接中」覆盖层的标题:正在连接 &lt;会话名&gt;。</summary>
-    public string ConnectingOverlayTitle => Strings.Format("Msg_ConnectingToTitle", OverlayHostLabel);
+    /// <summary>
+    /// 「连接中」覆盖层的标题:正在连接 &lt;会话名&gt;。管理员终端这一段其实是在等用户回应 UAC(#854),
+    /// 照实写「等待管理员授权」—— 关了安全桌面的机器上 UAC 可能只在任务栏闪,用户得知道该去点它。
+    /// </summary>
+    public string ConnectingOverlayTitle =>
+        IsElevatedLocalShell
+            ? Strings.Format("Msg_ElevatedShellWaitingTitle", OverlayHostLabel)
+            : Strings.Format("Msg_ConnectingToTitle", OverlayHostLabel);
 
-    /// <summary>失败/断开覆盖层的标题:有错误时为“连接失败”,否则为“连接已断开”。</summary>
+    /// <summary>失败/断开覆盖层的标题:有错误时为“连接失败”,否则为“连接已断开”;待提权的管理员终端为「需要管理员授权」。</summary>
     public string DisconnectOverlayTitle =>
         HasConnectionError
             ? Strings.Get("Msg_ConnectionFailedTitle")
-            : Strings.Get("Msg_ConnectionClosedTitle");
+            : ElevationPending
+                ? Strings.Get("Msg_ElevatedShellPendingTitle")
+                : Strings.Get("Msg_ConnectionClosedTitle");
 
-    /// <summary>失败/断开覆盖层的详情:有错误时显示具体原因,否则显示掉线主机提示。</summary>
+    /// <summary>失败/断开覆盖层的详情:有错误时显示具体原因,否则显示掉线主机提示;待提权的管理员终端说明怎么启动它。</summary>
     public string DisconnectOverlayDetail =>
         HasConnectionError
             ? ConnectionError!
-            : Profile is null && LocalShell is not null
-                ? Strings.Format("Msg_LocalShellExitedDetail", OverlayHostLabel)
-                : Strings.Format("Msg_SshConnectionLostDetail", OverlayHostLabel);
+            : ElevationPending
+                ? Strings.Format("Msg_ElevatedShellPendingDetail", OverlayHostLabel)
+                : Profile is null && LocalShell is not null
+                    ? Strings.Format("Msg_LocalShellExitedDetail", OverlayHostLabel)
+                    : Strings.Format("Msg_SshConnectionLostDetail", OverlayHostLabel);
 
     /// <summary>换语言后让绑定重取覆盖层的标题与详情(断开状态会一直挂着,不重取就停在旧语言)。</summary>
     public void RefreshLocalizedText()
@@ -775,7 +964,9 @@ public class TerminalTabViewModel : TabViewModel, IAsyncDisposable, INestedShell
     {
         get;
         set => this.RaiseAndSetIfChanged(ref field, value);
-    } = 3;
+    } = GeneralOptions.DefaultMaxRetries;
+
+    internal ReconnectWindow? RetryWindow { get; set; }
 
     /// <summary>是否仍允许自动重连(重连次数未达上限)。</summary>
     public bool CanReconnect => ReconnectAttempts < MaxReconnectAttempts;
@@ -822,8 +1013,11 @@ public class TerminalTabViewModel : TabViewModel, IAsyncDisposable, INestedShell
         TerminalEmulator.PtySizeChanged -= OnPtySizeChanged;
         TerminalEmulator.TypedInput -= OnUserInputForTracker;
         TerminalEmulator.WorkingDirectoryChanged -= OnEmulatorWorkingDirectoryChanged;
+        TerminalEmulator.CommandStarted -= OnEmulatorCommandStarted;
+        TerminalEmulator.CommandFinished -= OnEmulatorCommandFinished;
         InputTracker.CommandSubmitted -= OnTrackedCommandSubmitted;
         InputTracker.UnknownLineSubmitted -= OnUnknownLineSubmitted;
+        DirectorySuggestions?.Dispose();
 
         // 即时、UI 安全的拆除,使标签立即关闭:这里只解绑模拟器的
         // Updated 事件处理,不涉及网络 I/O。
@@ -855,6 +1049,19 @@ public class TerminalTabViewModel : TabViewModel, IAsyncDisposable, INestedShell
 
     /// <summary>标签页内失败/断开覆盖层(设计 yxjmg)的“关闭标签页”触发,由宿主移除该标签。</summary>
     public event EventHandler? CloseRequested;
+
+    /// <summary>有连接配置的终端可以克隆，断开连接后也可用。</summary>
+    public bool CanCloneSession => LocalShell is null && Profile is not null;
+
+    internal event EventHandler? CloneSessionRequested;
+
+    internal void RequestCloneSession()
+    {
+        if (CanCloneSession)
+        {
+            CloneSessionRequested?.Invoke(this, EventArgs.Empty);
+        }
+    }
 
     /// <summary>标签右键「连接信息」:请求宿主打开这条 SSH 会话的连接信息窗口。</summary>
     public event EventHandler? ConnectionInfoRequested;
@@ -924,13 +1131,34 @@ public class TerminalTabViewModel : TabViewModel, IAsyncDisposable, INestedShell
     /// <returns>已发送时为 true;终端未连接或命令为空时为 false。</returns>
     public bool TryRerunCommand(string command) => SendCommand(command, submit: true);
 
-    private bool SendCommand(string command, bool submit)
+    internal bool GlobalSudo { get; set; }
+
+    private bool CanElevate => GlobalSudo && Profile?.ConnectionType == ConnectionType.SSH
+        && RemoteShellKind is RemoteShellKind.Bash or RemoteShellKind.Zsh or RemoteShellKind.Fish or RemoteShellKind.PosixSh;
+
+    // 不从屏幕取可执行文本。用户键入的整行与提示符回显一致时，才用行编辑键插入固定前缀。
+    internal void PrefixTypedCommand(VelaTerminalControl control)
+    {
+        if (!IsConnected || !CanElevate || RemoteShellKind == RemoteShellKind.PosixSh
+            || control.IsAlternateScreenActive || (!control.IsAtShellPrompt && !control.CanAcceptDirectoryChange)
+            || InputTracker.CurrentInput is not { Length: > 0 } input
+            || input != input.TrimStart() || SudoCommand.Prepare(input) != "sudo " + input) return;
+        string line = control.GetLogicalLineEndingAt(control.CursorRow);
+        if (!string.Equals(ExtractCommandAfterPrompt(line), input.TrimEnd(), StringComparison.Ordinal)) return;
+        TerminalEmulator.WriteInput(TerminalEmulator.SessionEncoding.GetBytes("\u0001sudo \u0005"));
+    }
+
+    // 文件栏已按全局/单栏设置构造命令。切目录回执的 printf 必须和 cd 在同一 shell 直接执行。
+    internal bool TrySendFileBrowserCommand(string command) => SendCommand(command, submit: true, prepared: true);
+
+    private bool SendCommand(string command, bool submit, bool prepared = false)
     {
         if (!IsConnected || string.IsNullOrWhiteSpace(command))
         {
             return false;
         }
-        SendProgrammatic(command.TrimEnd('\r', '\n'), submit, forwardToSyncChannel: false, background: false);
+        string payload = command.TrimEnd('\r', '\n');
+        SendProgrammatic(!prepared && CanElevate ? SudoCommand.Prepare(payload) : payload, submit, forwardToSyncChannel: false, background: false);
         return true;
     }
 
@@ -1067,7 +1295,11 @@ public class TerminalTabViewModel : TabViewModel, IAsyncDisposable, INestedShell
     /// </para>
     /// </summary>
     /// <param name="command">要静默执行的整条命令;空白则什么都不发。</param>
-    public void SendSilentCommand(string command) => SendInjection(null, command);
+    public void SendSilentCommand(string command)
+    {
+        if (GlobalSudo && IsSshTerminal && SudoCommand.RequestsLogin(command)) return;
+        SendInjection(null, CanElevate ? SudoCommand.Prepare(command) : command);
+    }
 
     /// <summary>
     /// 注入目录上报脚本:<paramref name="installScript" /> 连输出带报错一起藏掉,
@@ -1357,6 +1589,7 @@ public class TerminalTabViewModel : TabViewModel, IAsyncDisposable, INestedShell
         {
             return;
         }
+        DirectorySuggestions?.Reset();
         if (!string.IsNullOrEmpty(reason))
         {
             ConnectionError = reason;
@@ -1455,5 +1688,9 @@ public class TerminalTabViewModel : TabViewModel, IAsyncDisposable, INestedShell
     public void IncrementReconnectAttempt() => ReconnectAttempts++;
 
     /// <summary>把自动重连尝试计数归零(连接成功后调用)。</summary>
-    public void ResetReconnectAttempts() => ReconnectAttempts = 0;
+    public void ResetReconnectAttempts()
+    {
+        RetryWindow = null;
+        ReconnectAttempts = 0;
+    }
 }

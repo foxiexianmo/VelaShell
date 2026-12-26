@@ -281,7 +281,7 @@
 繰り返し発生する場合は、他の VelaShell ウィンドウを閉じてから再試行してください。</value>
   </data>
   <data name="BrowseKeyFile" xml:space="preserve">
-    <value>参照…</value>
+    <value>参照</value>
   </data>
   <data name="Cancel" xml:space="preserve">
     <value>キャンセル</value>
@@ -342,6 +342,9 @@
   </data>
   <data name="Cmd_OpenLocalTerminal" xml:space="preserve">
     <value>ローカルターミナルを開く: {0}</value>
+  </data>
+  <data name="Cmd_OpenDefaultLocalTerminal" xml:space="preserve">
+    <value>既定のローカルターミナルを開く</value>
   </data>
   <data name="Cmd_OpenSettings" xml:space="preserve">
     <value>設定を開く</value>
@@ -826,164 +829,35 @@
   <data name="Disconnected" xml:space="preserve">
     <value>切断済み</value>
   </data>
-  <data name="LayoutTemplate_Title" xml:space="preserve">
-    <value>レイアウト テンプレート</value>
-  </data>
-  <data name="LayoutTemplate_SaveCurrent" xml:space="preserve">
-    <value>現在のレイアウトをテンプレートとして保存…</value>
-  </data>
-  <data name="LayoutTemplate_Manage" xml:space="preserve">
-    <value>レイアウト テンプレートの管理…</value>
-  </data>
-  <data name="LayoutTemplate_None" xml:space="preserve">
-    <value>レイアウト テンプレートはまだありません</value>
-  </data>
-  <data name="LayoutTemplate_ManageHint" xml:space="preserve">
-    <value>タブと分割を整えてテンプレートとして保存すると、同じ接続を同じ配置でまとめて開き直せます。テンプレートは保存済みの接続を参照するだけで、パスワードは含みません。</value>
-  </data>
-  <data name="LayoutTemplate_EnterToOpen" xml:space="preserve">
-    <value>Enter で開く</value>
-  </data>
-  <data name="LayoutTemplate_Summary" xml:space="preserve">
-    <value>タブ {0} 個 · ペイン {1} 個</value>
-  </data>
-  <data name="LayoutTemplate_Open" xml:space="preserve">
-    <value>このレイアウトを開く</value>
-  </data>
-  <data name="LayoutTemplate_SaveTitle" xml:space="preserve">
-    <value>レイアウト テンプレートを保存</value>
-  </data>
-  <data name="LayoutTemplate_NamePrompt" xml:space="preserve">
-    <value>テンプレート名:</value>
-  </data>
-  <data name="LayoutTemplate_DefaultName" xml:space="preserve">
-    <value>レイアウト {0}</value>
-  </data>
-  <data name="LayoutTemplate_ReplaceTitle" xml:space="preserve">
-    <value>レイアウト テンプレートの置き換え</value>
-  </data>
-  <data name="LayoutTemplate_ReplaceMessage" xml:space="preserve">
-    <value>「{0}」という名前のレイアウト テンプレートは既にあります。現在のレイアウトで置き換えますか?</value>
-  </data>
-  <data name="LayoutTemplate_Replace" xml:space="preserve">
-    <value>置き換え</value>
-  </data>
-  <data name="LayoutTemplate_NameTaken" xml:space="preserve">
-    <value>「{0}」という名前のレイアウト テンプレートは既にあります。別の名前にしてください。</value>
-  </data>
-  <data name="LayoutTemplate_Saved" xml:space="preserve">
-    <value>レイアウト テンプレート「{0}」を保存しました(タブ {1} 個、ペイン {2} 個)。</value>
-  </data>
-  <data name="LayoutTemplate_SavedPartially" xml:space="preserve">
-    <value>レイアウト テンプレート「{0}」を保存しました。開き直せないタブ {1} 個は含まれていません(プラグインのパネル、未保存の一時的な接続):{2}</value>
-  </data>
-  <data name="LayoutTemplate_NothingToSave" xml:space="preserve">
-    <value>現在のレイアウトにはテンプレートに保存できるタブがありません。開き直せるのは保存済みの接続とローカル ターミナルだけです。</value>
-  </data>
-  <data name="LayoutTemplate_SaveFailed" xml:space="preserve">
-    <value>レイアウト テンプレートを保存できませんでした: {0}</value>
-  </data>
-  <data name="LayoutTemplate_DeleteFailed" xml:space="preserve">
-    <value>レイアウト テンプレートを削除できませんでした: {0}</value>
-  </data>
-  <data name="LayoutTemplate_Overwrite" xml:space="preserve">
-    <value>現在のレイアウトで上書き</value>
-  </data>
-  <data name="LayoutTemplate_OverwriteTitle" xml:space="preserve">
-    <value>レイアウト テンプレートの上書き</value>
-  </data>
-  <data name="LayoutTemplate_OverwriteMessage" xml:space="preserve">
-    <value>現在の分割とタブで「{0}」を上書きしますか?保存済みの配置は置き換えられます。</value>
-  </data>
-  <data name="LayoutTemplate_RenameTitle" xml:space="preserve">
-    <value>レイアウト テンプレートの名前の変更</value>
-  </data>
-  <data name="LayoutTemplate_DeleteTitle" xml:space="preserve">
-    <value>レイアウト テンプレートの削除</value>
-  </data>
-  <data name="LayoutTemplate_DeleteMessage" xml:space="preserve">
-    <value>レイアウト テンプレート「{0}」を削除しますか?削除されるのはテンプレートだけで、参照している接続には影響しません。</value>
-  </data>
-  <data name="LayoutTemplate_OpenSkipped" xml:space="preserve">
-    <value>レイアウト テンプレート「{0}」のタブ {1} 個は開けないためスキップしました: {2}</value>
-  </data>
-  <data name="LayoutTemplate_NothingToOpen" xml:space="preserve">
-    <value>レイアウト テンプレート「{0}」のタブはどれも開けません(接続が削除されたか、このコンピューターに該当するシェルがありません)。</value>
-  </data>
-  <data name="LayoutTemplate_MissingProfile" xml:space="preserve">
-    <value>{0}(接続は削除済み)</value>
-  </data>
-  <data name="LayoutTemplate_MissingShell" xml:space="preserve">
-    <value>{0}(このコンピューターにないシェル)</value>
-  </data>
-  <data name="LayoutTemplate_MissingUnsupported" xml:space="preserve">
-    <value>{0}(このバージョンでは未対応)</value>
-  </data>
-  <data name="LayoutTemplate_ListSeparator" xml:space="preserve">
-    <value>、</value>
-  </data>
-  <data name="LayoutTemplate_Untitled" xml:space="preserve">
-    <value>無題のタブ</value>
-  </data>
-  <data name="LayoutTemplate_Export" xml:space="preserve">
-    <value>エクスポート…</value>
-  </data>
-  <data name="LayoutTemplate_Import" xml:space="preserve">
-    <value>インポート…</value>
-  </data>
-  <data name="LayoutTemplate_ExportDialogTitle" xml:space="preserve">
-    <value>レイアウト テンプレートのエクスポート</value>
-  </data>
-  <data name="LayoutTemplate_ImportDialogTitle" xml:space="preserve">
-    <value>レイアウト テンプレートのインポート</value>
-  </data>
-  <data name="LayoutTemplate_FileType" xml:space="preserve">
-    <value>VelaShell レイアウト テンプレート</value>
-  </data>
-  <data name="LayoutTemplate_NothingToExport" xml:space="preserve">
-    <value>エクスポートできるレイアウト テンプレートはまだありません。</value>
-  </data>
-  <data name="LayoutTemplate_Exported" xml:space="preserve">
-    <value>レイアウト テンプレート {0} 個を {1} にエクスポートしました。ファイルには接続プロファイルの ID と開き方だけが含まれ、パスワードは含まれません。</value>
-  </data>
-  <data name="LayoutTemplate_ExportFailed" xml:space="preserve">
-    <value>レイアウト テンプレートをエクスポートできませんでした: {0}</value>
-  </data>
-  <data name="LayoutTemplate_ImportFailed" xml:space="preserve">
-    <value>ファイルを読み込めませんでした: {0}</value>
-  </data>
-  <data name="LayoutTemplate_ImportInvalid" xml:space="preserve">
-    <value>これは VelaShell のレイアウト テンプレート ファイルではありません。</value>
-  </data>
-  <data name="LayoutTemplate_ImportEmpty" xml:space="preserve">
-    <value>ファイルに使えるレイアウト テンプレートがありません。</value>
-  </data>
-  <data name="LayoutTemplate_ImportConflictTitle" xml:space="preserve">
-    <value>既にあるテンプレートがあります</value>
-  </data>
-  <data name="LayoutTemplate_ImportConflictMessage" xml:space="preserve">
-    <value>ファイル内の {0} 個のテンプレートが、既存のテンプレートと同じもの、または同じ名前です: {1}。既存のものを置き換えますか? それとも新しいテンプレートとして保存して両方残しますか?</value>
-  </data>
-  <data name="LayoutTemplate_ImportReplace" xml:space="preserve">
-    <value>置き換え</value>
-  </data>
-  <data name="LayoutTemplate_ImportKeepBoth" xml:space="preserve">
-    <value>新規として保存</value>
-  </data>
-  <data name="LayoutTemplate_Imported" xml:space="preserve">
-    <value>レイアウト テンプレートを {0} 個インポートしました。</value>
-  </data>
-  <data name="LayoutTemplate_ImportedMissing" xml:space="preserve">
-    <value>レイアウト テンプレートを {0} 個インポートしました。うち {1} 個はこのデバイスにない接続を参照しているため、開くときにそのタブはスキップされます。</value>
-  </data>
-  <data name="LayoutTemplate_CopyName" xml:space="preserve">
-    <value>{0} ({1})</value>
-  </data>
   <data name="Dock_AllTabs" xml:space="preserve">
     <value>すべてのタブ</value>
   </data>
   <data name="Dock_NewTab" xml:space="preserve">
     <value>新しいタブ</value>
+  </data>
+  <data name="Dock_NewTabMenu" xml:space="preserve">
+    <value>ローカルターミナルまたは新しい接続を開く</value>
+  </data>
+  <data name="Dock_NewTabLocalShell" xml:space="preserve">
+    <value>既定のローカルターミナルを開く ({0})</value>
+  </data>
+  <data name="Dock_NewRemoteConnection" xml:space="preserve">
+    <value>新しいリモート接続…</value>
+  </data>
+  <data name="Dock_LocalTerminalSection" xml:space="preserve">
+    <value>ローカルターミナルを開く</value>
+  </data>
+  <data name="Dock_NoSessionOpenHintLocal" xml:space="preserve">
+    <value>エクスプローラーでマシンを選ぶか、リモート接続を新規作成するか、この PC のターミナルを開いてください</value>
+  </data>
+  <data name="Empty_OpenLocalTerminal" xml:space="preserve">
+    <value>ローカルターミナルを開く ({0})</value>
+  </data>
+  <data name="LocalShell_DefaultTag" xml:space="preserve">
+    <value>既定</value>
+  </data>
+  <data name="Local_OpenTerminalHere" xml:space="preserve">
+    <value>ここでローカルターミナルを開く</value>
   </data>
   <data name="Dock_Close" xml:space="preserve">
     <value>閉じる</value>
@@ -1055,7 +929,7 @@
     <value>ダウンロード</value>
   </data>
   <data name="DownloadAs" xml:space="preserve">
-    <value>名前を付けてダウンロード…</value>
+    <value>名前を付けてダウンロード</value>
   </data>
   <data name="DualSftp_CannotReceive" xml:space="preserve">
     <value>{0} は別のサーバーからストリームで送られるファイルを受け取れません(プラグインがストリームアップロードに対応していません)。</value>
@@ -1083,6 +957,12 @@
   </data>
   <data name="Editor_DiscardAndClose" xml:space="preserve">
     <value>破棄して閉じる</value>
+  </data>
+  <data name="Editor_CaretStatus" xml:space="preserve">
+    <value>行 {0}、列 {1}</value>
+  </data>
+  <data name="Editor_WordWrap" xml:space="preserve">
+    <value>折り返し</value>
   </data>
   <data name="Editor_LoadedStatusFallback" xml:space="preserve">
     <value>{0} バイトを読み込みました —— 正しい UTF-8 ではないため {1} として解釈しました</value>
@@ -1657,6 +1537,9 @@
   <data name="Language" xml:space="preserve">
     <value>言語</value>
   </data>
+  <data name="PacketLoss" xml:space="preserve">
+    <value>パケット損失率</value>
+  </data>
   <data name="Latency" xml:space="preserve">
     <value>遅延</value>
   </data>
@@ -1701,16 +1584,7 @@
     <value>ターミナル出力をエクスポートしました:{0}</value>
   </data>
   <data name="Menu_AiAssistantTip" xml:space="preserve">
-    <value>AI アシスタント</value>
-  </data>
-  <data name="Menu_CommandPaletteTip" xml:space="preserve">
-    <value>コマンドパレット (Ctrl+P)</value>
-  </data>
-  <data name="Menu_SearchTerminalTip" xml:space="preserve">
-    <value>ターミナル検索 (Ctrl+F)</value>
-  </data>
-  <data name="Menu_TunnelTip" xml:space="preserve">
-    <value>トンネル (Ctrl+Shift+T)</value>
+    <value>VelaShell Copilot</value>
   </data>
   <data name="Modified" xml:space="preserve">
     <value>更新日時</value>
@@ -1725,28 +1599,19 @@
     <value>データを取得できません</value>
   </data>
   <data name="MoveTo" xml:space="preserve">
-    <value>移動…</value>
+    <value>移動</value>
   </data>
   <data name="MoveToGroup" xml:space="preserve">
     <value>グループへ移動</value>
   </data>
   <data name="MoveToPrompt" xml:space="preserve">
-    <value>移動先(完全パス)</value>
-  </data>
-  <data name="MoveSelectedToPrompt" xml:space="preserve">
-    <value>選択項目の移動先(フォルダー)</value>
-  </data>
-  <data name="CopySelectedToPrompt" xml:space="preserve">
-    <value>選択項目のコピー先(フォルダー)</value>
+    <value>フォルダーに移動</value>
   </data>
   <data name="BatchOpPartialFailure" xml:space="preserve">
     <value>{0} 件が失敗しました。最初のエラー: {1}</value>
   </data>
   <data name="CopyTo" xml:space="preserve">
-    <value>コピー先…</value>
-  </data>
-  <data name="SftpCopyToPrompt" xml:space="preserve">
-    <value>コピー先のパスを入力</value>
+    <value>コピー先</value>
   </data>
   <data name="Msg_AuthFailed" xml:space="preserve">
     <value>認証に失敗しました: {0} のユーザー名、パスワードまたは鍵が正しくありません。</value>
@@ -2050,6 +1915,9 @@
   </data>
   <data name="Msg_LocalShellStartFailed" xml:space="preserve">
     <value>{0} の起動に失敗しました: {1}</value>
+  </data>
+  <data name="Msg_LocalShellMissingDirFallback" xml:space="preserve">
+    <value>起動ディレクトリ {0} が存在しないため、ホームディレクトリで開きました</value>
   </data>
   <data name="Msg_MemTooltip" xml:space="preserve">
     <value>メモリ: {0} / {1} GB（{2:F1}%）</value>
@@ -2355,7 +2223,7 @@
     <value>ファイル</value>
   </data>
   <data name="Profile_MoreProtocols" xml:space="preserve">
-    <value>プロトコルを追加…</value>
+    <value>プロトコルを追加</value>
   </data>
   <data name="Profile_PickTypeHeading" xml:space="preserve">
     <value>接続の種類を選択</value>
@@ -2489,6 +2357,111 @@
   <data name="TabIcon_User" xml:space="preserve">
     <value>人物</value>
   </data>
+  <data name="TabIcon_Logo_Linux" xml:space="preserve">
+    <value>Linux</value>
+  </data>
+  <data name="TabIcon_Logo_Ubuntu" xml:space="preserve">
+    <value>Ubuntu</value>
+  </data>
+  <data name="TabIcon_Logo_Debian" xml:space="preserve">
+    <value>Debian</value>
+  </data>
+  <data name="TabIcon_Logo_Centos" xml:space="preserve">
+    <value>CentOS</value>
+  </data>
+  <data name="TabIcon_Logo_Rhel" xml:space="preserve">
+    <value>Red Hat Enterprise Linux</value>
+  </data>
+  <data name="TabIcon_Logo_Rocky" xml:space="preserve">
+    <value>Rocky Linux</value>
+  </data>
+  <data name="TabIcon_Logo_Almalinux" xml:space="preserve">
+    <value>AlmaLinux</value>
+  </data>
+  <data name="TabIcon_Logo_Fedora" xml:space="preserve">
+    <value>Fedora</value>
+  </data>
+  <data name="TabIcon_Logo_Opensuse" xml:space="preserve">
+    <value>openSUSE</value>
+  </data>
+  <data name="TabIcon_Logo_Archlinux" xml:space="preserve">
+    <value>Arch Linux</value>
+  </data>
+  <data name="TabIcon_Logo_Manjaro" xml:space="preserve">
+    <value>Manjaro</value>
+  </data>
+  <data name="TabIcon_Logo_Linuxmint" xml:space="preserve">
+    <value>Linux Mint</value>
+  </data>
+  <data name="TabIcon_Logo_Gentoo" xml:space="preserve">
+    <value>Gentoo</value>
+  </data>
+  <data name="TabIcon_Logo_Alpine" xml:space="preserve">
+    <value>Alpine Linux</value>
+  </data>
+  <data name="TabIcon_Logo_Kali" xml:space="preserve">
+    <value>Kali Linux</value>
+  </data>
+  <data name="TabIcon_Logo_Windows" xml:space="preserve">
+    <value>Windows</value>
+  </data>
+  <data name="TabIcon_Logo_Apple" xml:space="preserve">
+    <value>Apple</value>
+  </data>
+  <data name="TabIcon_Logo_Mysql" xml:space="preserve">
+    <value>MySQL</value>
+  </data>
+  <data name="TabIcon_Logo_Mariadb" xml:space="preserve">
+    <value>MariaDB</value>
+  </data>
+  <data name="TabIcon_Logo_Postgresql" xml:space="preserve">
+    <value>PostgreSQL</value>
+  </data>
+  <data name="TabIcon_Logo_Oracle" xml:space="preserve">
+    <value>Oracle</value>
+  </data>
+  <data name="TabIcon_Logo_Sqlserver" xml:space="preserve">
+    <value>SQL Server</value>
+  </data>
+  <data name="TabIcon_Logo_Db2" xml:space="preserve">
+    <value>Db2</value>
+  </data>
+  <data name="TabIcon_Logo_Sqlite" xml:space="preserve">
+    <value>SQLite</value>
+  </data>
+  <data name="TabIcon_Logo_Mongodb" xml:space="preserve">
+    <value>MongoDB</value>
+  </data>
+  <data name="TabIcon_Logo_Redis" xml:space="preserve">
+    <value>Redis</value>
+  </data>
+  <data name="TabIcon_Logo_Memcached" xml:space="preserve">
+    <value>Memcached</value>
+  </data>
+  <data name="TabIcon_Logo_Cassandra" xml:space="preserve">
+    <value>Cassandra</value>
+  </data>
+  <data name="TabIcon_Logo_Hbase" xml:space="preserve">
+    <value>HBase</value>
+  </data>
+  <data name="TabIcon_Logo_Neo4j" xml:space="preserve">
+    <value>Neo4j</value>
+  </data>
+  <data name="TabIcon_Logo_Aws" xml:space="preserve">
+    <value>AWS</value>
+  </data>
+  <data name="TabIcon_Logo_Azure" xml:space="preserve">
+    <value>Azure</value>
+  </data>
+  <data name="TabIcon_Logo_Google" xml:space="preserve">
+    <value>Google</value>
+  </data>
+  <data name="TabIcon_Logo_Aliyun" xml:space="preserve">
+    <value>Alibaba Cloud</value>
+  </data>
+  <data name="TabIcon_Logo_Tencentcloud" xml:space="preserve">
+    <value>Tencent Cloud</value>
+  </data>
   <data name="Profile_AesNote" xml:space="preserve">
     <value>(AES-256 で暗号化して保存されます)</value>
   </data>
@@ -2496,7 +2469,7 @@
     <value>表示名</value>
   </data>
   <data name="Profile_GroupPlaceholder" xml:space="preserve">
-    <value>グループを選択または新しい名前を入力</value>
+    <value>グループパスを選択または入力（A &gt; B）</value>
   </data>
   <data name="Profile_ErrHostRequired" xml:space="preserve">
     <value>ホストを入力してください</value>
@@ -2770,16 +2743,16 @@
     <value>リモートペインで上の階層へ</value>
   </data>
   <data name="Sftp_BackLocalPane" xml:space="preserve">
-    <value>ローカルペインで戻る (Alt+←)</value>
+    <value>ローカルペインで戻る (Alt+← / XButton1)</value>
   </data>
   <data name="Sftp_ForwardLocalPane" xml:space="preserve">
-    <value>ローカルペインで進む (Alt+→)</value>
+    <value>ローカルペインで進む (Alt+→ / XButton2)</value>
   </data>
   <data name="Sftp_BackRemotePane" xml:space="preserve">
-    <value>リモートペインで戻る (Alt+←)</value>
+    <value>リモートペインで戻る (Alt+← / XButton1)</value>
   </data>
   <data name="Sftp_ForwardRemotePane" xml:space="preserve">
-    <value>リモートペインで進む (Alt+→)</value>
+    <value>リモートペインで進む (Alt+→ / XButton2)</value>
   </data>
   <data name="RemoteForward" xml:space="preserve">
     <value>リモート転送</value>
@@ -2970,15 +2943,6 @@
   <data name="SetAppear_SelectionColorDesc" xml:space="preserve">
     <value>// ターミナルで選択したテキストの背景色</value>
   </data>
-  <data name="SetAppear_SidebarLeft" xml:space="preserve">
-    <value>左</value>
-  </data>
-  <data name="SetAppear_SidebarPosition" xml:space="preserve">
-    <value>サイドバーの位置</value>
-  </data>
-  <data name="SetAppear_SidebarPositionDesc" xml:space="preserve">
-    <value>// サイドバーをウィンドウの左右どちらに表示するか</value>
-  </data>
   <data name="SetAppear_TabBarPosition" xml:space="preserve">
     <value>タブバーの位置</value>
   </data>
@@ -2987,9 +2951,6 @@
   </data>
   <data name="SetAppear_MultiRowTabsDesc" xml:space="preserve">
     <value>// タブが 1 行に収まらないとき、幅を詰めて横スクロールする代わりに次の行へ折り返す。タブの右クリックメニューからも切り替え可能</value>
-  </data>
-  <data name="SetAppear_SidebarRight" xml:space="preserve">
-    <value>右</value>
   </data>
   <data name="SetAppear_Subtitle" xml:space="preserve">
     <value>// アプリケーションの外観をカスタマイズ</value>
@@ -3138,6 +3099,12 @@
   <data name="Main_CloseTabConfirmAction" xml:space="preserve">
     <value>閉じる</value>
   </data>
+  <data name="SetGeneral_MacOSButtonOrder" xml:space="preserve">
+    <value>macOS のボタン順を使用</value>
+  </data>
+  <data name="SetGeneral_MacOSButtonOrderDesc" xml:space="preserve">
+    <value>// オンにすると左がキャンセル、右が確認になります。既定の Windows 順では左が確認、右がキャンセルです。</value>
+  </data>
   <data name="SetGeneral_ConfirmBeforeClose" xml:space="preserve">
     <value>終了前に確認</value>
   </data>
@@ -3208,7 +3175,7 @@
     <value>「{0}」には以下のカテゴリが含まれています。チェックしたものだけを置き換え、それ以外の設定はそのままです。確認してから保存してください。</value>
   </data>
   <data name="SetTransfer_ExportButton" xml:space="preserve">
-    <value>エクスポート…</value>
+    <value>エクスポート</value>
   </data>
   <data name="SetTransfer_ImportButton" xml:space="preserve">
     <value>インポート</value>
@@ -3288,12 +3255,6 @@
   <data name="SetGeneral_RestoreSessionsDesc" xml:space="preserve">
     <value>// 起動時に前回のセッションへ自動再接続</value>
   </data>
-  <data name="SetGeneral_RestoreLayout" xml:space="preserve">
-    <value>前回の分割レイアウトで復元</value>
-  </data>
-  <data name="SetGeneral_RestoreLayoutDesc" xml:space="preserve">
-    <value>// セッションの復元時に分割、タブの順序、固定状態もあわせて復元</value>
-  </data>
   <data name="SetGeneral_SessionLogging" xml:space="preserve">
     <value>セッションログ</value>
   </data>
@@ -3361,10 +3322,10 @@
     <value>鍵をエクスポート</value>
   </data>
   <data name="SetKeys_ExportPublicKey" xml:space="preserve">
-    <value>公開鍵をエクスポート…</value>
+    <value>公開鍵をエクスポート</value>
   </data>
   <data name="SetKeys_ExportPrivateKey" xml:space="preserve">
-    <value>秘密鍵をエクスポート…</value>
+    <value>秘密鍵をエクスポート</value>
   </data>
   <data name="SetKeys_ExportPrivateKeyTitle" xml:space="preserve">
     <value>秘密鍵をエクスポート</value>
@@ -3376,6 +3337,9 @@
   </data>
   <data name="SetKeys_ExportPrivateKeyConfirmButton" xml:space="preserve">
     <value>エクスポートする</value>
+  </data>
+  <data name="SetKeys_GenerateShort" xml:space="preserve">
+    <value>生成</value>
   </data>
   <data name="SetKeys_Generate" xml:space="preserve">
     <value>鍵を生成</value>
@@ -3456,10 +3420,10 @@
     <value>// known_hosts をインポートしてコマンドラインの ssh と信頼の基準を共有します（@cert-authority と @revoked の行は下の信頼済みホスト CA へ）。信頼済みホストを OpenSSH 形式でエクスポートすることもできます</value>
   </data>
   <data name="KnownHosts_Import" xml:space="preserve">
-    <value>インポート…</value>
+    <value>インポート</value>
   </data>
   <data name="KnownHosts_Export" xml:space="preserve">
-    <value>エクスポート…</value>
+    <value>エクスポート</value>
   </data>
   <data name="KnownHosts_HashOnExport" xml:space="preserve">
     <value>エクスポート時にホスト名をハッシュ化</value>
@@ -3626,12 +3590,6 @@
   <data name="SetSnippets_NewSnippet" xml:space="preserve">
     <value>新規スニペット</value>
   </data>
-  <data name="SetSnippets_ShowInSidebar" xml:space="preserve">
-    <value>サイドバーにクイックコマンドを表示</value>
-  </data>
-  <data name="SetSnippets_ShowInSidebarDesc" xml:space="preserve">
-    <value>左サイドバーに折りたたみ可能なクイックコマンドパネルを表示します。</value>
-  </data>
   <data name="SetSnippets_Subtitle" xml:space="preserve">
     <value>// よく使うコマンドスニペット。クイックコマンドパネルから実行できます</value>
   </data>
@@ -3712,12 +3670,6 @@
   </data>
   <data name="SetSync_ScopeAppSettings" xml:space="preserve">
     <value>アプリ設定</value>
-  </data>
-  <data name="SetSync_ScopeLayoutTemplates" xml:space="preserve">
-    <value>レイアウト テンプレート</value>
-  </data>
-  <data name="SetSync_ScopeLayoutTemplatesDesc" xml:space="preserve">
-    <value>// 別ファイルとしてテンプレートごとにマージします。テンプレートは接続プロファイルの ID しか記録しないため、別のデバイスで開くには同じ接続(接続プロファイルと一緒に同期)が必要です</value>
   </data>
   <data name="SetSync_ScopeProfilesDesc" xml:space="preserve">
     <value>// サーバー接続、グループ、ポート転送トンネル。ローカルにのみ存在する接続がクラウドによって削除されることはありません</value>
@@ -4002,6 +3954,45 @@
   <data name="SetTerm_ReportWorkingDirectoryDesc" xml:space="preserve">
     <value>接続後(および su / sudo で新しいシェルに入ったとき)にディレクトリ通知フックをサイレント設定し、ファイルブラウザーの「ターミナルのディレクトリに追従」で使用します。オフにすると一切注入しません</value>
   </data>
+  <data name="SetTerm_LocalShellSection" xml:space="preserve">
+    <value>ローカルターミナル</value>
+  </data>
+  <data name="SetTerm_DefaultLocalShell" xml:space="preserve">
+    <value>既定のローカルシェル</value>
+  </data>
+  <data name="SetTerm_DefaultLocalShellDesc" xml:space="preserve">
+    <value>「既定のローカルターミナルを開く」で使うシェル。選択したシェルがこの PC にない場合は最初に検出されたものを使います</value>
+  </data>
+  <data name="SetTerm_DefaultLocalShellAuto" xml:space="preserve">
+    <value>自動 (最初に検出されたもの)</value>
+  </data>
+  <data name="SetTerm_LocalShellStartupDir" xml:space="preserve">
+    <value>起動ディレクトリ</value>
+  </data>
+  <data name="SetTerm_LocalShellStartupDirDesc" xml:space="preserve">
+    <value>PowerShell / CMD / Git Bash の開始ディレクトリ。絶対パス、~、%環境変数% を使えます。空欄はホームフォルダー、存在しない場合もホームに戻ります</value>
+  </data>
+  <data name="SetTerm_WslStartupDir" xml:space="preserve">
+    <value>WSL の起動ディレクトリ</value>
+  </data>
+  <data name="SetTerm_WslStartupDirDesc" xml:space="preserve">
+    <value>Linux パス (~/src、/home/...) または Windows フォルダー。空欄はディストリビューションのホーム (~) で、/mnt/c よりずっと高速です</value>
+  </data>
+  <data name="SetTerm_SelectStartupFolder" xml:space="preserve">
+    <value>起動フォルダーを選択</value>
+  </data>
+  <data name="SetTerm_TabPlusAction" xml:space="preserve">
+    <value>タブバーの + ボタン</value>
+  </data>
+  <data name="SetTerm_TabPlusActionDesc" xml:space="preserve">
+    <value>タブバー末尾の + の動作。隣の ▾ には常にすべてのローカルシェルが並びます</value>
+  </data>
+  <data name="SetTerm_TabPlusConnection" xml:space="preserve">
+    <value>新しい接続</value>
+  </data>
+  <data name="SetTerm_TabPlusLocalShell" xml:space="preserve">
+    <value>既定のローカルターミナルを開く</value>
+  </data>
   <data name="SetTerm_ShellIntegration" xml:space="preserve">
     <value>シェル統合(コマンドブロック)</value>
   </data>
@@ -4084,7 +4075,7 @@
     <value>// ファイル転送の最大帯域を制限</value>
   </data>
   <data name="SetTransfer_Browse" xml:space="preserve">
-    <value>参照…</value>
+    <value>参照</value>
   </data>
   <data name="SetTransfer_ConflictAsk" xml:space="preserve">
     <value>確認する</value>
@@ -4465,7 +4456,7 @@
     <value>現在のセッションを複製</value>
   </data>
   <data name="Sc_CompletionPopup" xml:space="preserve">
-    <value>コマンド補完を表示</value>
+    <value>コマンド履歴を開く</value>
   </data>
   <data name="Sc_DeleteWord" xml:space="preserve">
     <value>前の単語を削除</value>
@@ -4580,9 +4571,6 @@ Windows は exe のフルパスまたはコマンド名(例: notepad)、Linux �
   </data>
   <data name="Sidebar_RefreshRecent" xml:space="preserve">
     <value>最近の接続を更新</value>
-  </data>
-  <data name="Sidebar_ToggleSection" xml:space="preserve">
-    <value>このセクションを折りたたむ／展開する</value>
   </data>
   <data name="Size" xml:space="preserve">
     <value>サイズ</value>
@@ -4716,18 +4704,6 @@ Windows は exe のフルパスまたはコマンド名(例: notepad)、Linux �
   <data name="SyncSvc_GistNotFound" xml:space="preserve">
     <value>Gist が存在しないか、トークンにアクセス権がありません(Gist Id とトークンのアカウントを確認してください)。</value>
   </data>
-  <data name="SyncSvc_LayoutsFailed" xml:space="preserve">
-    <value>(レイアウト テンプレートは今回同期されませんでした: {0})</value>
-  </data>
-  <data name="SyncSvc_LayoutsLocked" xml:space="preserve">
-    <value>(レイアウト テンプレートはスキップしました: クラウドのデータはエンドツーエンドで暗号化されていますが、このデバイスにはパスフレーズがないか、異なります)</value>
-  </data>
-  <data name="SyncSvc_LayoutsNewer" xml:space="preserve">
-    <value>(レイアウト テンプレートはスキップしました: クラウドのデータは新しいバージョンの VelaShell で書かれています。このデバイスを更新すると同期できます)</value>
-  </data>
-  <data name="SyncSvc_LayoutsPushed" xml:space="preserve">
-    <value>(このデバイスのレイアウト テンプレートの変更もあわせてプッシュしました)</value>
-  </data>
   <data name="SyncSvc_MissingPayload" xml:space="preserve">
     <value>クラウドのデータにペイロードがありません。</value>
   </data>
@@ -4818,9 +4794,6 @@ Windows は exe のフルパスまたはコマンド名(例: notepad)、Linux �
   <data name="Transfer_CancelItemTip" xml:space="preserve">
     <value>この項目をキャンセル(同じバッチの残りは続行)</value>
   </data>
-  <data name="Transfer_CollapseTip" xml:space="preserve">
-    <value>折りたたむ(タスクはバックグラウンドで継続)</value>
-  </data>
   <data name="Transfer_Title" xml:space="preserve">
     <value>転送</value>
   </data>
@@ -4839,11 +4812,17 @@ Windows は exe のフルパスまたはコマンド名(例: notepad)、Linux �
   <data name="Tree_DuplicateConnection" xml:space="preserve">
     <value>接続を複製</value>
   </data>
+  <data name="Tree_CopyHost" xml:space="preserve">
+    <value>IP/ドメインをコピー</value>
+  </data>
   <data name="Tree_DeleteGroup" xml:space="preserve">
     <value>グループを削除</value>
   </data>
   <data name="Tree_DeleteGroupConfirm" xml:space="preserve">
     <value>グループ「{0}」を削除しますか？中の接続 {1} 件もまとめて削除され、この操作は元に戻せません。</value>
+  </data>
+  <data name="Tree_DeleteGroupConfirmSubtree" xml:space="preserve">
+    <value>「{0}」と配下のサブグループ {1} 個、接続 {2} 件を削除しますか？この操作は元に戻せません。</value>
   </data>
   <data name="Tree_DeleteGroupConfirmEmpty" xml:space="preserve">
     <value>空のグループ「{0}」を削除しますか？この操作は元に戻せません。</value>
@@ -4877,9 +4856,6 @@ Windows は exe のフルパスまたはコマンド名(例: notepad)、Linux �
   </data>
   <data name="Tunnel_AliasPlaceholder" xml:space="preserve">
     <value>MongoDB 転送</value>
-  </data>
-  <data name="Tunnel_ClosePanel" xml:space="preserve">
-    <value>パネルを閉じる</value>
   </data>
   <data name="Tunnel_DeleteTip" xml:space="preserve">
     <value>トンネルを削除</value>
@@ -5046,6 +5022,12 @@ Windows は exe のフルパスまたはコマンド名(例: notepad)、Linux �
   <data name="Upload" xml:space="preserve">
     <value>アップロード</value>
   </data>
+  <data name="StatusBar_LeftFreeSpace" xml:space="preserve">
+    <value>左側 · {0}</value>
+  </data>
+  <data name="StatusBar_RightFreeSpace" xml:space="preserve">
+    <value>右側 · {0}</value>
+  </data>
   <data name="FileBrowser_FreeSpace" xml:space="preserve">
     <value>空き {0} / 全体 {1}</value>
   </data>
@@ -5065,19 +5047,16 @@ Windows は exe のフルパスまたはコマンド名(例: notepad)、Linux �
     <value>アップロードするファイルとフォルダーを選択</value>
   </data>
   <data name="Sftp_PickUploadHint" xml:space="preserve">
-    <value>ファイルとフォルダーを選択 —— 同時に選べます。名前を入力するとその項目へ移動します</value>
+    <value>アップロードするファイルとフォルダーにチェックしてください。名前の入力で移動できます</value>
   </data>
   <data name="Sftp_PickUploadSelected" xml:space="preserve">
-    <value>ファイル {0} 個、フォルダー {1} 個を選択中</value>
+    <value>ファイル {0} 個、フォルダー {1} 個をチェック済み</value>
   </data>
   <data name="Sftp_PickerListView" xml:space="preserve">
     <value>リスト表示</value>
   </data>
   <data name="Sftp_PickerIconView" xml:space="preserve">
     <value>アイコン表示</value>
-  </data>
-  <data name="Sftp_GoUp" xml:space="preserve">
-    <value>上の階層へ</value>
   </data>
   <data name="Username" xml:space="preserve">
     <value>ユーザー名</value>
@@ -5096,6 +5075,8 @@ Windows は exe のフルパスまたはコマンド名(例: notepad)、Linux �
   <data name="SyncInput_JoinChannelB" xml:space="preserve"><value>チャンネル B に参加</value></data>
   <data name="SyncInput_JoinChannelC" xml:space="preserve"><value>チャンネル C に参加</value></data>
   <data name="SyncInput_JoinChannelD" xml:space="preserve"><value>チャンネル D に参加</value></data>
+  <data name="SyncInput_JoinChannelE" xml:space="preserve"><value>チャンネル E に参加</value></data>
+  <data name="SyncInput_JoinChannelF" xml:space="preserve"><value>チャンネル F に参加</value></data>
   <data name="SyncInput_LeaveAll" xml:space="preserve"><value>すべてのチャンネルから退出</value></data>
   <data name="SyncInput_BannerPrefix" xml:space="preserve"><value>チャンネル</value></data>
   <data name="SyncInput_BannerSuffix" xml:space="preserve"><value>の入力を同期中</value></data>
@@ -5275,9 +5256,6 @@ Windows は exe のフルパスまたはコマンド名(例: notepad)、Linux �
   <data name="Msg_TunnelAutoStartRetried" xml:space="preserve">
     <value>トンネル「{0}」({1})を確立しました。</value>
   </data>
-  <data name="Notify_Title" xml:space="preserve">
-    <value>メッセージ</value>
-  </data>
   <data name="Notify_Empty" xml:space="preserve">
     <value>メッセージはありません</value>
   </data>
@@ -5295,9 +5273,6 @@ Windows は exe のフルパスまたはコマンド名(例: notepad)、Linux �
   </data>
   <data name="Notify_ClearAll" xml:space="preserve">
     <value>すべてのメッセージを消去</value>
-  </data>
-  <data name="Notify_Close" xml:space="preserve">
-    <value>閉じる</value>
   </data>
   <data name="Notify_Remove" xml:space="preserve">
     <value>このメッセージを削除</value>
@@ -5363,7 +5338,7 @@ Windows は exe のフルパスまたはコマンド名(例: notepad)、Linux �
     <value>ログフォルダーを開く</value>
   </data>
   <data name="SetAbout_ExportDiagnostics" xml:space="preserve">
-    <value>診断パッケージを書き出す…</value>
+    <value>診断パッケージを書き出す</value>
   </data>
   <data name="SetAbout_ExportDiagnosticsTip" xml:space="preserve">
     <value>診断ログ、クラッシュ記録、バージョン、プラグイン一覧を集め（転送記録やプラグインのログなどは追加で選べます）、ホスト名・ユーザー名・IP などを規則に従って伏せてから zip としてこのコンピューターに保存します。アップロードはしません。伏せ漏れがありうるので、送る前に中身を確認してください。</value>
@@ -5399,7 +5374,7 @@ Windows は exe のフルパスまたはコマンド名(例: notepad)、Linux �
     <value>ほかに含められるログはありません。</value>
   </data>
   <data name="DiagBundle_PickConfirm" xml:space="preserve">
-    <value>エクスポート…</value>
+    <value>エクスポート</value>
   </data>
   <data name="DiagBundle_OptionTransfer" xml:space="preserve">
     <value>転送記録</value>
@@ -5753,7 +5728,7 @@ Windows は exe のフルパスまたはコマンド名(例: notepad)、Linux �
     <value>背景画像</value>
   </data>
   <data name="SetAppear_BackgroundImageBrowse" xml:space="preserve">
-    <value>参照…</value>
+    <value>参照</value>
   </data>
   <data name="SetAppear_BackgroundImageClear" xml:space="preserve">
     <value>クリア</value>
@@ -5773,6 +5748,33 @@ Windows は exe のフルパスまたはコマンド名(例: notepad)、Linux �
   <data name="SetAppear_ContentBgOpacityDesc" xml:space="preserve">
     <value>// すべてのコンテンツ(ターミナル・SFTP・サイドバー)の背後にある画像を覆います。低いほど画像がよく見えます</value>
   </data>
+  <data name="Sftp_SyncDirectoryToTerminal" xml:space="preserve">
+    <value>ターミナルを現在のディレクトリに移動</value>
+  </data>
+  <data name="Sftp_SyncDirectoryToTerminalNotIdle" xml:space="preserve">
+    <value>シェルプロンプトに戻り、現在の入力を消去してからディレクトリを変更してください。</value>
+  </data>
+  <data name="Sftp_SyncDirectoryToTerminalUnsafePath" xml:space="preserve">
+    <value>フォルダー名に安全に入力できない制御文字が含まれているため、ターミナルのディレクトリは変更されませんでした。</value>
+  </data>
+  <data name="Sftp_RunFile" xml:space="preserve">
+    <value>プログラムを実行</value>
+  </data>
+  <data name="Sftp_RunFileSudo" xml:space="preserve">
+    <value>S</value>
+  </data>
+  <data name="Sftp_RunDirectoryUnconfirmed" xml:space="preserve">
+    <value>ディレクトリの変更を確認できなかったため、プログラムを実行しませんでした。</value>
+  </data>
+  <data name="Sftp_RunFileSudoTip" xml:space="preserve">
+    <value>選択したプログラムを sudo で実行</value>
+  </data>
+  <data name="Sftp_RunFileUnsafePath" xml:space="preserve">
+    <value>選択したファイルのパスをターミナルに安全に入力できないため、プログラムを実行しませんでした。</value>
+  </data>
+  <data name="Sftp_RunFileUnsupportedShell" xml:space="preserve">
+    <value>ここでプログラムを実行するには Unix シェルが必要です。</value>
+  </data>
   <data name="Sftp_FollowTerminal" xml:space="preserve">
     <value>ターミナルのディレクトリに追従(現在のパスに同期)</value>
   </data>
@@ -5783,7 +5785,7 @@ Windows は exe のフルパスまたはコマンド名(例: notepad)、Linux �
     <value>パスを編集 (Ctrl+L)</value>
   </data>
   <data name="Sftp_SearchOpen" xml:space="preserve">
-    <value>リモートファイルを検索…</value>
+    <value>リモートファイルを検索</value>
   </data>
   <data name="Sftp_FilterToggle" xml:space="preserve">
     <value>このフォルダーを絞り込む</value>
@@ -5792,7 +5794,7 @@ Windows は exe のフルパスまたはコマンド名(例: notepad)、Linux �
     <value>名前で絞り込み</value>
   </data>
   <data name="Sftp_SearchHere" xml:space="preserve">
-    <value>このフォルダーで検索…</value>
+    <value>このフォルダーで検索</value>
   </data>
   <data name="Sftp_OpenTerminalHere" xml:space="preserve">
     <value>ここでターミナルを開く</value>
@@ -5874,9 +5876,6 @@ Windows は exe のフルパスまたはコマンド名(例: notepad)、Linux �
   </data>
   <data name="Cmd_ProcessManager" xml:space="preserve">
     <value>タスクマネージャー</value>
-  </data>
-  <data name="Menu_ProcessManagerTip" xml:space="preserve">
-    <value>フォーカス中の SSH セッションのタスクマネージャー</value>
   </data>
   <data name="Proc_TitleFormat" xml:space="preserve">
     <value>{0} — タスクマネージャー</value>
@@ -6079,6 +6078,9 @@ Windows は exe のフルパスまたはコマンド名(例: notepad)、Linux �
   <data name="Trace_Failed" xml:space="preserve">
     <value>トレースに失敗しました: {0}</value>
   </data>
+  <data name="Trace_AutoRotate" xml:space="preserve">
+    <value>自動回転</value>
+  </data>
   <data name="Trace_Continuous" xml:space="preserve">
     <value>継続追跡</value>
   </data>
@@ -6104,7 +6106,7 @@ Windows は exe のフルパスまたはコマンド名(例: notepad)、Linux �
     <value>データベースをダウンロード</value>
   </data>
   <data name="Trace_GeoPick" xml:space="preserve">
-    <value>ローカルファイルを選択…</value>
+    <value>ローカルファイルを選択</value>
   </data>
   <data name="Trace_GeoFileType" xml:space="preserve">
     <value>IP 位置データベース (*.mmdb, *.gz)</value>
@@ -6119,7 +6121,7 @@ Windows は exe のフルパスまたはコマンド名(例: notepad)、Linux �
     <value>IP 位置データ提供: DB-IP.com (CC BY 4.0)</value>
   </data>
   <data name="XImport_Browse" xml:space="preserve">
-    <value>参照…</value>
+    <value>参照</value>
   </data>
   <data name="XImport_Rescan" xml:space="preserve">
     <value>再スキャン</value>
@@ -6165,6 +6167,9 @@ Windows は exe のフルパスまたはコマンド名(例: notepad)、Linux �
   </data>
   <data name="XImport_Duplicate" xml:space="preserve">
     <value>既に存在します</value>
+  </data>
+  <data name="SshCfgImport_NoteCompressionDisabled" xml:space="preserve">
+    <value>OpenSSH の Compression yes は無視されました。端末の圧縮を有効にするには、「SSH オプション」でモードを手動で選択してください。</value>
   </data>
   <data name="SshCfgImport_NoteForwardsImported" xml:space="preserve">
     <value>{0} 件のポート転送をこの接続のトンネルとしてインポートします（停止状態。トンネルパネルで開始してください）。</value>
@@ -6263,7 +6268,7 @@ Windows は exe のフルパスまたはコマンド名(例: notepad)、Linux �
   <data name="PluginPermDownload_Preview"><value>リモートソース: {0}&#10;サイズ: {3}&#10;ローカル保存先: {1}&#10;保存先の方針: {2}</value></data>
   <data name="PluginPermSession_Title"><value>接続要求</value></data>
   <data name="PluginPermSession_Message"><value>プラグイン「{0}」が {1} への接続を要求しています。プラグインが示した理由:</value></data>
-  <data name="PluginManager_Install"><value>.vpx をインストール…</value></data>
+  <data name="PluginManager_Install"><value>.vpx をインストール</value></data>
   <data name="PluginManager_Uninstall"><value>アンインストール</value></data>
   <data name="PluginManager_Reload"><value>再読み込み</value></data>
   <data name="PluginManager_ViewLog" xml:space="preserve">
@@ -6300,8 +6305,6 @@ Windows は exe のフルパスまたはコマンド名(例: notepad)、Linux �
   <data name="PluginManager_CheckingUpdates"><value>プラグインの更新を確認しています…</value></data>
   <data name="PluginManager_NoUpdates"><value>すべてのプラグインは最新です。</value></data>
   <data name="PluginManager_UpdatesFound"><value>{0} 個のプラグインに新しいバージョンがあります。</value></data>
-  <data name="PluginManager_Updating"><value>「{0}」を更新しています…</value></data>
-  <data name="PluginManager_UpdateFailed"><value>更新に失敗しました: {0}</value></data>
   <data name="PluginManager_ActiveConnectionsTitle"><value>プラグインのアクティブな接続</value></data>
   <data name="PluginManager_ActiveConnectionsWarning"><value>「{0}」にはアクティブな接続が {1} 件あります。更新すると接続が切断されます。続行しますか？</value></data>
   <data name="PluginManager_DisconnectAndUpdate"><value>切断して更新</value></data>
@@ -6380,7 +6383,7 @@ Windows は exe のフルパスまたはコマンド名(例: notepad)、Linux �
     <value>信頼して接続</value>
   </data>
   <data name="XImport_MenuItemAll" xml:space="preserve">
-    <value>他のツールからセッションをインポート…</value>
+    <value>他のツールからセッションをインポート</value>
   </data>
   <data name="XImport_TitleAll" xml:space="preserve">
     <value>セッションのインポート</value>
@@ -6511,6 +6514,9 @@ Windows は exe のフルパスまたはコマンド名(例: notepad)、Linux �
   <data name="Msg_ProxyHttpSshPortHint" xml:space="preserve">
     <value>プロキシがポート 22 への CONNECT を拒否する場合は、プロキシの種類を SOCKS5(例: 127.0.0.1:10808)に、TUN モードを使っているなら「プロキシなし」に切り替えてください。</value>
   </data>
+  <data name="Msg_ProxyHttpsFtpUnsupported" xml:space="preserve">
+    <value>FTP と FTPS は HTTPS プロキシ経由で接続できません。この接続には対応するプロキシを選択してください。</value>
+  </data>
   <data name="Msg_ProxyHttpFtpHint" xml:space="preserve">
     <value>プロキシが CONNECT を拒否する場合は、プロキシの種類を SOCKS5 に、TUN モードを使っているなら「プロキシなし」に切り替えてください。</value>
   </data>
@@ -6626,7 +6632,7 @@ Windows は exe のフルパスまたはコマンド名(例: notepad)、Linux �
     <value>接続設定 {0} が見つかりません(削除された可能性があります)。何も変更していません。</value>
   </data>
   <data name="SshInfo_Menu" xml:space="preserve">
-    <value>接続情報…</value>
+    <value>接続情報</value>
   </data>
   <data name="SshInfo_Title" xml:space="preserve">
     <value>接続情報</value>
@@ -6888,7 +6894,7 @@ Windows は exe のフルパスまたはコマンド名(例: notepad)、Linux �
   <data name="Sc_GroupCompletion" xml:space="preserve"><value>コマンド補完</value></data>
   <data name="Sc_GroupMouse" xml:space="preserve"><value>ターミナルのマウス操作</value></data>
   <data name="Sc_GroupDialogs" xml:space="preserve"><value>ダイアログとウィンドウ</value></data>
-  <data name="Sc_GroupAi" xml:space="preserve"><value>AI アシスタントプラグイン</value></data>
+  <data name="Sc_GroupAi" xml:space="preserve"><value>VelaShell Copilotプラグイン</value></data>
   <data name="Sc_KeyLeftClick" xml:space="preserve"><value>左クリック</value></data>
   <data name="Sc_KeyRightClick" xml:space="preserve"><value>右クリック</value></data>
   <data name="Sc_KeyDoubleClick" xml:space="preserve"><value>ダブルクリック</value></data>
@@ -7001,7 +7007,7 @@ Windows は exe のフルパスまたはコマンド名(例: notepad)、Linux �
   <data name="Sc_AiRefDelete" xml:space="preserve"><value>ファイル参照をまとめて削除</value></data>
   <data name="Sc_AiRenameCommit" xml:space="preserve"><value>セッション名の変更を確定</value></data>
   <data name="Sc_AiRenameCancel" xml:space="preserve"><value>セッション名の変更を取消</value></data>
-  <data name="Sc_AiClosePanel" xml:space="preserve"><value>AI サブウィンドウを閉じる</value></data>
+  <data name="Sc_AiClosePanel" xml:space="preserve"><value>VelaShell Copilot ウィンドウを閉じる</value></data>
   <data name="Sc_NoteDisconnected" xml:space="preserve"><value>セッション切断中のみ</value></data>
   <data name="Sc_NoteDisconnectedOverlay" xml:space="preserve"><value>切断オーバーレイの表示中のみ</value></data>
   <data name="Sc_NoteMainScreen" xml:space="preserve"><value>メイン画面かつスクロールバックがある場合のみ</value></data>
@@ -7011,6 +7017,7 @@ Windows は exe のフルパスまたはコマンド名(例: notepad)、Linux �
   <data name="Sc_NoteSuggestOpen" xml:space="preserve"><value>候補ポップアップ表示中のみ</value></data>
   <data name="Sc_NotePasswordFillOpen" xml:space="preserve"><value>共有パスワード一覧の表示中のみ</value></data>
   <data name="Sc_NoteListFocused" xml:space="preserve"><value>一覧にフォーカスがある場合のみ</value></data>
+  <data name="Sc_NoteFilePanePointer" xml:space="preserve"><value>マウスのサイドボタンでポインターの下のペインを操作（フォーカス不要）</value></data>
   <data name="Sc_NoteFilePaneFocused" xml:space="preserve">
     <value>そのペインにフォーカスがある場合のみ(入力欄を除く)</value>
   </data>
@@ -7215,7 +7222,7 @@ Windows は exe のフルパスまたはコマンド名(例: notepad)、Linux �
     <value>両ペインの現在のフォルダーで異なる項目を選択します(現在の階層のみ)</value>
   </data>
   <data name="Sync_SynchronizeEllipsis" xml:space="preserve">
-    <value>同期…</value>
+    <value>同期</value>
   </data>
   <data name="Sync_SynchronizeTip" xml:space="preserve">
     <value>2 つのディレクトリツリーを比較して同期するか、リモートディレクトリを最新に保ちます</value>
@@ -7233,7 +7240,7 @@ Windows は exe のフルパスまたはコマンド名(例: notepad)、Linux �
     <value>リモートディレクトリ</value>
   </data>
   <data name="Sync_Browse" xml:space="preserve">
-    <value>参照…</value>
+    <value>参照</value>
   </data>
   <data name="Sync_Direction" xml:space="preserve">
     <value>方向</value>
@@ -7594,6 +7601,9 @@ Windows は exe のフルパスまたはコマンド名(例: notepad)、Linux �
   </data>
   <data name="SshErr_HostKeyAlgorithmMismatch" xml:space="preserve">
     <value>サーバーが提示した {0} 鍵は、ネゴシエートされたホスト鍵アルゴリズム {1} と一致しません。</value>
+  </data>
+  <data name="SshErr_StrictKexRequired" xml:space="preserve">
+    <value>厳格な鍵交換がネゴシエートされませんでした。SSH サーバーを更新するか、双方向で AES-GCM を使用してください。</value>
   </data>
   <data name="SshErr_HostKeyTooShort" xml:space="preserve">
     <value>サーバーの RSA ホスト鍵は {0} ビットしかありません({1} ビット以上が必要です)。</value>
@@ -7973,11 +7983,26 @@ Windows は exe のフルパスまたはコマンド名(例: notepad)、Linux �
   <data name="Profile_SshLegacyAlgorithmsHint" xml:space="preserve">
     <value>既定の一覧の後ろに diffie-hellman-group14-sha1、ssh-rsa(SHA-1)、hmac-sha1 を追加します。接続先が新しいアルゴリズムを一つも持たない場合にだけ使われます。これらはもう安全ではないため、ほかに接続手段のない古いスイッチやシステムに限って有効にしてください。</value>
   </data>
-  <data name="Profile_SshCompression" xml:space="preserve">
-    <value>圧縮を有効にする(高遅延・低帯域の回線向け)</value>
+  <data name="Profile_TerminalCompression" xml:space="preserve">
+    <value>端末の圧縮</value>
   </data>
-  <data name="Profile_SshCompressionHint" xml:space="preserve">
-    <value>遅延が大きい(国境・大陸をまたぐ回線、往復 100 ms 以上)か帯域が限られている場合に有効にしてください。端末出力やテキストファイルの転送量を大きく減らせます。LAN 内や、画像・アーカイブなど圧縮済みデータが中心の場合は CPU を消費するだけなのでおすすめしません。サーバーが対応していない場合は自動的に無圧縮に戻ります。</value>
+  <data name="Profile_TerminalCompressionOff" xml:space="preserve">
+    <value>オフ</value>
+  </data>
+  <data name="Profile_TerminalCompressionInput" xml:space="preserve">
+    <value>入力のみ（クライアントからサーバーへ）</value>
+  </data>
+  <data name="Profile_TerminalCompressionBoth" xml:space="preserve">
+    <value>入力と出力（双方向）</value>
+  </data>
+  <data name="Profile_TerminalCompressionHint" xml:space="preserve">
+    <value>サーバーが対応していれば、ログイン後に圧縮を開始します。入力のみの圧縮でも、大量のテキストを貼り付ける際の通信量を減らせます。この接続上のトンネル、SOCKS、X11、SFTP は同じ圧縮ストリームを共有します。管理外のトラフィックを転送しながら、この接続でパスワードを入力する場合は、圧縮をオフのままにしてください。</value>
+  </data>
+  <data name="Profile_TerminalCompressionConfirm" xml:space="preserve">
+    <value>私はこのサーバーを管理しており、SSH エンコーダーがハフマン符号化のみの DEFLATE、または辞書照合を防ぐ同等の対策を使用していることを確認しました。</value>
+  </data>
+  <data name="Profile_TerminalCompressionRisk" xml:space="preserve">
+    <value>チェックすると、サーバーが LZ77 を使っていても VelaShell は圧縮された出力を受け入れます。辞書照合によりパケット長から機密情報が漏れるおそれがあります。サーバーに OpenSSH 10.6 の修正または同等の対策が適用されていることを確認してください。確認できない場合は入力のみを選んでください。</value>
   </data>
   <data name="Profile_SshObscureKeystrokeTiming" xml:space="preserve">
     <value>キー入力のタイミングを隠す</value>
@@ -8385,7 +8410,7 @@ Windows は exe のフルパスまたはコマンド名(例: notepad)、Linux �
     <value>スクリーンショットをコピー</value>
   </data>
   <data name="XServer_SaveScreenshot" xml:space="preserve">
-    <value>スクリーンショットを保存…</value>
+    <value>スクリーンショットを保存</value>
   </data>
   <data name="XServer_SaveScreenshotTitle" xml:space="preserve">
     <value>スクリーンショットを保存</value>
@@ -9061,7 +9086,7 @@ Windows は exe のフルパスまたはコマンド名(例: notepad)、Linux �
     <value>(参照している共有資格情報は存在しません)</value>
   </data>
   <data name="Profile_CredNew" xml:space="preserve">
-    <value>新規…</value>
+    <value>新規</value>
   </data>
   <data name="Profile_CredNewTip" xml:space="preserve">
     <value>このフォームのユーザー名とパスワード / 鍵から共有資格情報を作成し、この接続で使います</value>
@@ -9214,17 +9239,14 @@ Windows は exe のフルパスまたはコマンド名(例: notepad)、Linux �
   <data name="SetSnippets_MultilineHint" xml:space="preserve">
     <value>// 複数行のコマンドにはブラケットペーストを使います。接続先で無効な場合は行ごとに即実行されることがあり、確認の有無は複数行貼り付けの設定に従います。</value>
   </data>
-  <data name="Sidebar_More" xml:space="preserve">
-    <value>その他</value>
-  </data>
   <data name="Tree_ImportFile" xml:space="preserve">
-    <value>ファイルから接続をインポート…</value>
+    <value>ファイルから接続をインポート</value>
   </data>
   <data name="Tree_ExportAll" xml:space="preserve">
-    <value>すべての接続をエクスポート…</value>
+    <value>すべての接続をエクスポート</value>
   </data>
   <data name="Tree_SaveCsvTemplate" xml:space="preserve">
-    <value>CSV インポート用テンプレートを保存…</value>
+    <value>CSV インポート用テンプレートを保存</value>
   </data>
   <data name="Tree_SortGroupsByName" xml:space="preserve">
     <value>グループを名前順に並べ替え</value>
@@ -9234,6 +9256,9 @@ Windows は exe のフルパスまたはコマンド名(例: notepad)、Linux �
   </data>
   <data name="Tree_ExpandAll" xml:space="preserve">
     <value>すべて展開</value>
+  </data>
+  <data name="Tree_LoadingSessions" xml:space="preserve">
+    <value>セッションを読み込み中…</value>
   </data>
   <data name="Tree_FilterPlaceholder" xml:space="preserve">
     <value>名前・ホスト・タグ・メモで絞り込み</value>
@@ -9254,10 +9279,10 @@ Windows は exe のフルパスまたはコマンド名(例: notepad)、Linux �
     <value>下へ移動</value>
   </data>
   <data name="Tree_ExportGroup" xml:space="preserve">
-    <value>このグループをエクスポート…</value>
+    <value>このグループをエクスポート</value>
   </data>
   <data name="Tree_ImportIntoGroup" xml:space="preserve">
-    <value>このグループにインポート…</value>
+    <value>このグループにインポート</value>
   </data>
   <data name="Tree_OpenSelected" xml:space="preserve">
     <value>{0} 件の接続を開く</value>
@@ -9272,10 +9297,10 @@ Windows は exe のフルパスまたはコマンド名(例: notepad)、Linux �
     <value>選択した {0} 件の接続を削除しますか？この操作は元に戻せません。</value>
   </data>
   <data name="Tree_BatchEdit" xml:space="preserve">
-    <value>一括編集…</value>
+    <value>一括編集</value>
   </data>
   <data name="Tree_ExportSelected" xml:space="preserve">
-    <value>選択した接続をエクスポート…</value>
+    <value>選択した接続をエクスポート</value>
   </data>
   <data name="Tree_OpenManyTitle" xml:space="preserve">
     <value>接続を開く</value>
@@ -9302,7 +9327,7 @@ Windows は exe のフルパスまたはコマンド名(例: notepad)、Linux �
     <value>これらの接続はどれもターミナルを開かないため、入力を同期できません(SFTP・FTP・ワークスペースはターミナルではありません)。</value>
   </data>
   <data name="Tree_SyncedNoFreeChannel" xml:space="preserve">
-    <value>4 つの入力同期チャンネル(A–D)はすべて使用中です。1 つ閉じてから再試行してください。</value>
+    <value>6 つの入力同期チャンネル(A–F)はすべて使用中です。1 つ閉じてから再試行してください。</value>
   </data>
   <data name="Tree_SyncedDone" xml:space="preserve">
     <value>{0} 個のターミナルが入力同期チャンネル {1} に参加しました</value>
@@ -9339,6 +9364,15 @@ Windows は exe のフルパスまたはコマンド名(例: notepad)、Linux �
   </data>
   <data name="SessFile_NotVelaShell" xml:space="preserve">
     <value>VelaShell の接続ファイルではありません。</value>
+  </data>
+  <data name="SessFile_InvalidGroupTree" xml:space="preserve">
+    <value>ファイルに重複したグループ ID または無効な親子関係があります。</value>
+  </data>
+  <data name="SessFile_GroupPathTooDeep" xml:space="preserve">
+    <value>グループのパスは最大 {0} 階層までです。</value>
+  </data>
+  <data name="SessImport_GroupCountFmt" xml:space="preserve">
+    <value>グループ数：{0}</value>
   </data>
   <data name="SessFile_SectionInvalid" xml:space="preserve">
     <value>ファイルの「{0}」の形式が正しくありません：{1}</value>
@@ -9542,7 +9576,7 @@ Windows は exe のフルパスまたはコマンド名(例: notepad)、Linux �
     <value>Excel で編集してインポートし直せる表です。よく使う項目（名前、ホスト、ポート、ユーザー名、グループ、認証、踏み台ホストなど）のみで、パスワードは含みません。</value>
   </data>
   <data name="SessExport_SshConfigHint" xml:space="preserve">
-    <value>~/.ssh/config の Host ブロックとして書き出します：SSH / SFTP 接続のホスト、ユーザー、秘密鍵と証明書、踏み台ホスト、圧縮、エージェント転送、アルゴリズム、ポート転送。パスワードは含まず、ほかのプロトコルはスキップします。</value>
+    <value>~/.ssh/config の Host ブロックとして書き出します：SSH / SFTP 接続のホスト、ユーザー、秘密鍵と証明書、踏み台ホスト、エージェント転送、アルゴリズム、ポート転送。パスワードは含まず、ほかのプロトコルはスキップします。</value>
   </data>
   <data name="SessExport_IncludeSecrets" xml:space="preserve">
     <value>パスワードなどの機密情報を含める</value>
@@ -9569,7 +9603,7 @@ Windows は exe のフルパスまたはコマンド名(例: notepad)、Linux �
     <value>2 回入力したパスフレーズが一致しません。</value>
   </data>
   <data name="SessExport_ExportButton" xml:space="preserve">
-    <value>エクスポート…</value>
+    <value>エクスポート</value>
   </data>
   <data name="SessExport_Failed" xml:space="preserve">
     <value>エクスポートに失敗しました：{0}</value>
@@ -9642,6 +9676,21 @@ Windows は exe のフルパスまたはコマンド名(例: notepad)、Linux �
   </data>
   <data name="Tree_DragGroupBefore" xml:space="preserve">
     <value>「{0}」の前へ移動</value>
+  </data>
+  <data name="Tree_DragGroupInside" xml:space="preserve">
+    <value>「{0}」の中へ移動</value>
+  </data>
+  <data name="Tree_NewRootGroup" xml:space="preserve">
+    <value>新しいグループ</value>
+  </data>
+  <data name="Tree_NewChildGroup" xml:space="preserve">
+    <value>子グループを新規作成</value>
+  </data>
+  <data name="Tree_RenameGroupFailed" xml:space="preserve">
+    <value>グループ名を変更できません。同じ階層で重複しない名前を入力してください。空白のみの名前や &gt; を含む名前は使用できません。</value>
+  </data>
+  <data name="Tree_GroupNamePrompt" xml:space="preserve">
+    <value>グループ名を入力</value>
   </data>
   <data name="Tree_DragGroupToEnd" xml:space="preserve">
     <value>末尾へ移動</value>
@@ -9869,9 +9918,6 @@ Windows は exe のフルパスまたはコマンド名(例: notepad)、Linux �
   <data name="Relay_CacheFailed" xml:space="preserve">
     <value>ローカル転送キャッシュにアクセスできません。ディスクの空き容量と一時ディレクトリのアクセス権を確認してから再試行してください。</value>
   </data>
-  <data name="AiRegion_Pin" xml:space="preserve"><value>AI アシスタントを固定 / 自動的に隠す</value></data>
-  <data name="AiRegion_Collapse" xml:space="preserve"><value>AI アシスタントを折りたたむ（会話を保持）</value></data>
-  <data name="AiRegion_Hide" xml:space="preserve"><value>AI アシスタントを非表示</value></data>
   <data name="MasterPassword_ConnectWhileLocked" xml:space="preserve"><value>保存済みのパスワードはマスターパスワードでロックされており、今回はロック解除されませんでした。サインイン画面で手動入力してください。今回入力した内容は保存されません。</value></data>
   <data name="MasterPassword_ReconnectLocked" xml:space="preserve"><value>保存済みのパスワードがマスターパスワードでロックされているため、再接続しませんでした。ロックを解除(ステータスバーの錠前アイコン)してから再接続してください。</value></data>
   <data name="MasterPassword_AutoReconnectLocked" xml:space="preserve"><value>ロック中:自動再接続ではロック解除画面を表示しません。ロックを解除(ステータスバーの錠前アイコン)すると一度だけ再試行します。Enter または Ctrl+R で手動再接続もできます。</value></data>
@@ -9942,11 +9988,11 @@ Windows は exe のフルパスまたはコマンド名(例: notepad)、Linux �
   <data name="SetGeneral_MasterPasswordStatusLocked" xml:space="preserve"><value>有効 · ロック中</value></data>
   <data name="SetGeneral_MasterPasswordRecovery" xml:space="preserve"><value>回復コードあり</value></data>
   <data name="SetGeneral_MasterPasswordNoRecovery" xml:space="preserve"><value>回復コードなし</value></data>
-  <data name="SetGeneral_MasterPasswordEnable" xml:space="preserve"><value>有効にする…</value></data>
-  <data name="SetGeneral_MasterPasswordUnlock" xml:space="preserve"><value>ロック解除…</value></data>
+  <data name="SetGeneral_MasterPasswordEnable" xml:space="preserve"><value>有効にする</value></data>
+  <data name="SetGeneral_MasterPasswordUnlock" xml:space="preserve"><value>ロック解除</value></data>
   <data name="SetGeneral_MasterPasswordLockNow" xml:space="preserve"><value>今すぐロック</value></data>
-  <data name="SetGeneral_MasterPasswordChange" xml:space="preserve"><value>変更…</value></data>
-  <data name="SetGeneral_MasterPasswordDisable" xml:space="preserve"><value>無効にする…</value></data>
+  <data name="SetGeneral_MasterPasswordChange" xml:space="preserve"><value>変更</value></data>
+  <data name="SetGeneral_MasterPasswordDisable" xml:space="preserve"><value>無効にする</value></data>
   <data name="SetGeneral_AutoLock" xml:space="preserve"><value>無操作で自動ロック(分)</value></data>
   <data name="SetGeneral_AutoLockDesc" xml:space="preserve"><value>// VelaShell のウィンドウでこの分数キーボード・マウス操作がないとロックします。0 = 自動ロックしない。マスターパスワード有効時のみ働きます</value></data>
   <data name="SetGeneral_LockOnSystemLock" xml:space="preserve"><value>システムのロック時にロック</value></data>
@@ -9987,9 +10033,15 @@ Windows は exe のフルパスまたはコマンド名(例: notepad)、Linux �
   <data name="PluginMarket_NoStableRelease" xml:space="preserve"><value>インストール可能な安定版がありません。</value></data>
   <data name="PluginMarket_InstalledVersion" xml:space="preserve"><value>インストール済み：{0}</value></data>
   <data name="PluginMarket_Ready" xml:space="preserve"><value>この VelaShell バージョンに対応しています。</value></data>
-  <data name="PluginMarket_Downloading" xml:space="preserve"><value>プラグインをダウンロード中…</value></data>
   <data name="PluginMarket_Cancelled" xml:space="preserve"><value>ダウンロードをキャンセルしました。</value></data>
   <data name="PluginMarket_CancelDownload" xml:space="preserve"><value>ダウンロードをキャンセル</value></data>
+  <data name="PluginTransfer_UpdateTitle" xml:space="preserve"><value>更新をダウンロード中 · {0}</value></data>
+  <data name="PluginTransfer_InstallTitle" xml:space="preserve"><value>プラグインをダウンロード中 · {0}</value></data>
+  <data name="PluginTransfer_SizeKnown" xml:space="preserve"><value>ダウンロード済み：{0} / {1}</value></data>
+  <data name="PluginTransfer_SizeUnknown" xml:space="preserve"><value>ダウンロード済み：{0}</value></data>
+  <data name="PluginTransfer_Speed" xml:space="preserve"><value>ダウンロード速度：{0}/秒</value></data>
+  <data name="PluginTransfer_Eta" xml:space="preserve"><value>残り時間：{0}</value></data>
+  <data name="PluginTransfer_Installing" xml:space="preserve"><value>インストール中 · {0}</value></data>
   <data name="PluginMarket_OpenWeb" xml:space="preserve"><value>Web サイトで表示</value></data>
   <data name="PluginMarket_PackageMismatch" xml:space="preserve"><value>ダウンロードしたパッケージが選択したプラグインまたはバージョンと一致しないため、インストールを停止しました。</value></data>
   <data name="PluginMarket_IncompatiblePackage" xml:space="preserve"><value>このパッケージには {0} が必要です。先に VelaShell を更新してください。</value></data>
@@ -9999,11 +10051,537 @@ Windows は exe のフルパスまたはコマンド名(例: notepad)、Linux �
   <data name="PluginManager_HostModeInProcessTip" xml:space="preserve"><value>VelaShell のプロセス内で実行されます。起動は最も速いですが、プラグインのクラッシュやリークは VelaShell 自体に影響します。</value></data>
   <data name="PluginManager_HostModeIsolatedTip" xml:space="preserve"><value>独立したプロセスで実行されます。プラグインがクラッシュしても VelaShell は停止せず、自動的に再起動されます。</value></data>
   <data name="PluginManager_GrantBadge" xml:space="preserve"><value>機密アクセス</value></data>
-  <data name="PluginManager_GrantBadgeTip" xml:space="preserve"><value>このプラグインは現在、機密性の高い権限(端末入力またはアップロード)を持っています。「…」メニューから取り消せます。</value></data>
-  <data name="PluginManager_MoreActions" xml:space="preserve"><value>その他の操作</value></data>
+  <data name="PluginManager_GrantBadgeTip" xml:space="preserve"><value>このプラグインは現在、機密性の高い権限(端末入力またはアップロード)を持っています。このプラグインの行で権限を取り消せます。</value></data>
   <data name="PluginManager_FilterHint" xml:space="preserve"><value>名前、ID、作成者で絞り込み</value></data>
   <data name="PluginManager_NoMatches" xml:space="preserve"><value>「{0}」に一致するプラグインはありません。</value></data>
   <data name="PluginManager_Summary" xml:space="preserve"><value>プラグイン {0} 個 · 実行中 {1} 個</value></data>
   <data name="PluginManager_SummaryWithUpdates" xml:space="preserve"><value>プラグイン {0} 個 · 実行中 {1} 個 · 更新あり {2} 個</value></data>
   <data name="PluginManager_DismissNotice" xml:space="preserve"><value>閉じる</value></data>
+  <data name="Sftp_UploadMappings" xml:space="preserve"><value>ディレクトリの対応</value></data>
+  <data name="Sftp_UploadMappingsHint" xml:space="preserve"><value>マッピングを選ぶとローカルフォルダーとアップロード先が切り替わります。右クリックで管理します。</value></data>
+  <data name="Sftp_UploadMappingsEmpty" xml:space="preserve"><value>マッピングはありません。ここを右クリックして追加します。</value></data>
+  <data name="Sftp_UploadMappingCurrent" xml:space="preserve"><value>前回選択したマッピング</value></data>
+  <data name="Sftp_UploadChooseDirectory" xml:space="preserve"><value>フォルダーを選択</value></data>
+  <data name="Sftp_UploadSelectAll" xml:space="preserve"><value>すべてチェック／解除</value></data>
+  <data name="Sftp_UploadTarget" xml:space="preserve"><value>アップロード先 {0}: {1}</value></data>
+  <data name="Sftp_UploadMappingUnavailable" xml:space="preserve"><value>マッピング先のフォルダーを利用できません: {0}。</value></data>
+  <data name="Sftp_UploadMemorySaveFailed" xml:space="preserve"><value>選択を保存できませんでした。今回の実行中は保持されます。</value></data>
+  <data name="Sftp_UploadDirectoryPickerFailed" xml:space="preserve"><value>フォルダーを選択できません: {0}</value></data>
+  <data name="Sftp_UploadMappingAdd" xml:space="preserve"><value>マッピングを追加</value></data>
+  <data name="Sftp_UploadMappingDelete" xml:space="preserve"><value>マッピングを削除</value></data>
+  <data name="Sftp_UploadMappingBindTitle" xml:space="preserve"><value>アップロードフォルダーの関連付け</value></data>
+  <data name="Sftp_UploadMappingRemote" xml:space="preserve"><value>リモートフォルダー</value></data>
+  <data name="Sftp_UploadMappingLocal" xml:space="preserve"><value>ローカルフォルダー</value></data>
+  <data name="Sftp_UploadMappingTipRemote" xml:space="preserve"><value>リモートディレクトリ: </value></data>
+  <data name="Sftp_UploadMappingTipLocal" xml:space="preserve"><value>ローカルディレクトリ: </value></data>
+  <data name="Sftp_UploadRemoteName" xml:space="preserve"><value>リモート: </value></data>
+  <data name="Sftp_UploadLocalName" xml:space="preserve"><value>ローカル: </value></data>
+  <data name="Sftp_UploadAddChild" xml:space="preserve"><value>子項目を追加</value></data>
+  <data name="Sftp_UploadRecheck" xml:space="preserve"><value>再チェック</value></data>
+  <data name="Sftp_UploadChecking" xml:space="preserve"><value>リモートディレクトリを確認中…</value></data>
+  <data name="Sftp_UploadMissing" xml:space="preserve"><value>リモートディレクトリが存在しません。</value></data>
+  <data name="Sftp_UploadNotDirectory" xml:space="preserve"><value>リモートパスはディレクトリではありません。</value></data>
+  <data name="Sftp_UploadCheckFailed" xml:space="preserve"><value>リモートディレクトリを確認できません。{0}</value></data>
+  <data name="Sftp_UploadRebind" xml:space="preserve"><value>関連付け</value></data>
+  <data name="Sftp_UploadRebindPrompt" xml:space="preserve"><value>マッピングを更新しますか？&#10;&#10;リモートディレクトリ: {0}&#10;元のローカルディレクトリ: {1}&#10;新しいローカルディレクトリ: {2}</value></data>
+  <data name="Sftp_UploadRebindDuplicate" xml:space="preserve"><value>同じマッピングがあるため、元の設定を保持しました。</value></data>
+  <data name="Sftp_UploadRebindStale" xml:space="preserve"><value>マッピングが変更または削除されました。アップロード画面を開き直してください。</value></data>
+  <data name="Sftp_UploadRebindFailed" xml:space="preserve"><value>保存に失敗したため元の設定を保持しました。再試行してください。</value></data>
+  <data name="Sftp_UploadMappingPath" xml:space="preserve"><value>フォルダーのパス</value></data>
+  <data name="Sftp_UploadMappingOpen" xml:space="preserve"><value>フォルダーを開く</value></data>
+  <data name="Sftp_UploadMappingChoose" xml:space="preserve"><value>選択</value></data>
+  <data name="Sftp_UploadMappingParent" xml:space="preserve"><value>親フォルダー</value></data>
+  <data name="Sftp_UploadMappingInvalidRemote" xml:space="preserve"><value>リモートフォルダーを解決できません。</value></data>
+  <data name="Sftp_UploadMappingInvalidLocal" xml:space="preserve"><value>ローカルフォルダーのパスを入力してください。</value></data>
+  <data name="Sftp_UploadMappingRemoteUnavailable" xml:space="preserve"><value>リモートフォルダーを開けません: {0}。元のマッピングは変更されていません。</value></data>
+  <data name="Sftp_DragPathTooLong" xml:space="preserve"><value>ドラッグするパスが長すぎます: {0}</value></data>
+  <data name="Sftp_DragNotDropped" xml:space="preserve"><value>先にローカルフォルダーへドロップしてください。</value></data>
+  <data name="Sftp_DragUnsafeCache" xml:space="preserve"><value>ドラッグ用のダウンロードキャッシュを利用できません。</value></data>
+  <data name="Sftp_DragSourceChanged" xml:space="preserve"><value>準備後にリモートファイルが変更されました: {0}</value></data>
+  <data name="Sftp_DragFailed" xml:space="preserve"><value>ドラッグによるダウンロードに失敗しました: {0}</value></data>
+  <data name="Sftp_DragAwaitingDelivery" xml:space="preserve"><value>ダウンロード済み・システムへの受け渡し待ち</value></data>
+  <data name="ChannelManager_PauseSelected" xml:space="preserve"><value>選択を一時停止</value></data>
+  <data name="ChannelManager_NotJoinedFilter" xml:space="preserve"><value>未参加</value></data>
+  <data name="ChannelManager_All" xml:space="preserve"><value>すべてのターミナル</value></data>
+  <data name="ChannelManager_ColumnStatus" xml:space="preserve"><value>状態</value></data>
+  <data name="ChannelManager_Selected" xml:space="preserve"><value>{0} 件を選択</value></data>
+  <data name="ChannelManager_Paused" xml:space="preserve"><value>一時停止</value></data>
+  <data name="ChannelManager_Title" xml:space="preserve"><value>チャンネル管理</value></data>
+  <data name="ChannelManager_Empty" xml:space="preserve"><value>一致する開いているターミナルはありません。</value></data>
+  <data name="ChannelManager_Syncing" xml:space="preserve"><value>同期中</value></data>
+  <data name="ChannelManager_NotJoined" xml:space="preserve"><value>未参加</value></data>
+  <data name="ChannelManager_ColumnTerminal" xml:space="preserve"><value>ターミナル</value></data>
+  <data name="ChannelManager_ResumeSelected" xml:space="preserve"><value>選択を再開</value></data>
+  <data name="ChannelManager_LeaveSelected" xml:space="preserve"><value>選択をチャンネルから退出</value></data>
+  <data name="ChannelManager_Search" xml:space="preserve"><value>ターミナルを検索</value></data>
+  <data name="ChannelManager_MoveTo" xml:space="preserve"><value>参加 / 移動先</value></data>
+  <data name="ChannelManager_MatrixHint" xml:space="preserve"><value>各ターミナルは1つのチャンネルに参加</value></data>
+  <data name="ChannelManager_ColumnSelection" xml:space="preserve"><value>選択</value></data>
+  <data name="ChannelManager_ChannelA" xml:space="preserve"><value>チャンネル A</value></data>
+  <data name="ChannelManager_ChannelB" xml:space="preserve"><value>チャンネル B</value></data>
+  <data name="ChannelManager_ChannelC" xml:space="preserve"><value>チャンネル C</value></data>
+  <data name="ChannelManager_ChannelD" xml:space="preserve"><value>チャンネル D</value></data>
+  <data name="ChannelManager_ChannelE" xml:space="preserve"><value>チャンネル E</value></data>
+  <data name="ChannelManager_ChannelF" xml:space="preserve"><value>チャンネル F</value></data>
+  <data name="ChannelManager_Heading" xml:space="preserve"><value>端末とチャンネル</value></data>
+  <data name="Msg_SshReconnectBoundary" xml:space="preserve"><value>----- {0} 再接続 · 新しい SSH セッション -----</value></data>
+  <data name="SetGeneral_PreserveOutputOnSshReconnect" xml:space="preserve"><value>SSH 再接続時に端末の出力を保持する</value></data>
+  <data name="SetGeneral_PreserveOutputOnSshReconnectDesc" xml:space="preserve"><value>手動または自動で再接続したとき、日時付きの区切り線を表示します。オフにすると、再接続時にタブの画面とスクロール履歴を消去します。</value></data>
+  <data name="PluginUpgrade_Title" xml:space="preserve"><value>プラグインの更新が必要です</value></data>
+  <data name="PluginUpgrade_Message" xml:space="preserve"><value>次のプラグインは現在の VelaShell の機能では実行できません。現在のバージョン：{0}
+
+{1}
+
+「バージョン情報」を開いて更新を確認しますか？</value></data>
+  <data name="PluginUpgrade_Requirement" xml:space="preserve"><value>• {0} には {1} が必要です</value></data>
+  <data name="PluginUpgrade_CheckUpdates" xml:space="preserve"><value>更新を確認</value></data>
+
+  <data name="Tray_HiddenToTray" xml:space="preserve">
+    <value>VelaShell はシステムトレイで実行中です。トレイアイコンをクリックしてウィンドウを表示します。</value>
+  </data>
+
+  <data name="Boot_NewWindowRequiresDataRoot" xml:space="preserve">
+    <value>このデータディレクトリは使用中です。別のウィンドウを開くには、異なる --data-root を指定してください。</value>
+  </data>
+  <data name="LocalShell_ElevatedName" xml:space="preserve">
+    <value>{0} (管理者)</value>
+  </data>
+  <data name="Dock_ElevatedTerminalSection" xml:space="preserve">
+    <value>管理者として開く</value>
+  </data>
+  <data name="Msg_ElevatedShellCanceled" xml:space="preserve">
+    <value>管理者の承認が得られなかったため、{0} は起動されませんでした</value>
+  </data>
+  <data name="Msg_ElevatedShellWaitingTitle" xml:space="preserve">
+    <value>管理者の承認を待っています: {0}</value>
+  </data>
+  <data name="Msg_ElevatedShellPendingTitle" xml:space="preserve">
+    <value>管理者の承認が必要です</value>
+  </data>
+  <data name="Msg_ElevatedShellPendingDetail" xml:space="preserve">
+    <value>{0} は管理者として実行されるため、自動では起動しません。Enter キーを押すか「再接続」をクリックし、UAC の確認で許可すると起動します。</value>
+  </data>
+  <data name="Terminal_ElevatedTip" xml:space="preserve">
+    <value>管理者として実行中です。このタブは同期入力に参加せず、プラグインや AI アシスタントも読み書きできません。</value>
+  </data>
+  <data name="SetTerm_ShowElevatedShells" xml:space="preserve">
+    <value>「管理者として実行」を表示</value>
+  </data>
+  <data name="SetTerm_ShowElevatedShellsDesc" xml:space="preserve">
+    <value>▾ メニューとコマンドパレットに PowerShell / CMD の管理者版を表示します。タブを開くたびに UAC の確認があります</value>
+  </data>
+  <data name="Cmd_CommandHistory" xml:space="preserve">
+    <value>コマンド履歴</value>
+  </data>
+  <data name="CommandHistory_SearchPlaceholder" xml:space="preserve">
+    <value>コマンド・ホスト・ディレクトリを検索 — スペース区切りの語はすべて一致する必要があります</value>
+  </data>
+  <data name="CommandHistory_ScopeLabel" xml:space="preserve">
+    <value>ホストの範囲</value>
+  </data>
+  <data name="CommandHistory_ScopeAll" xml:space="preserve">
+    <value>すべてのホスト</value>
+  </data>
+  <data name="CommandHistory_ScopeCurrent" xml:space="preserve">
+    <value>現在のセッションのホスト</value>
+  </data>
+  <data name="CommandHistory_OnlyFailed" xml:space="preserve">
+    <value>失敗のみ</value>
+  </data>
+  <data name="CommandHistory_ColumnTime" xml:space="preserve">
+    <value>時刻</value>
+  </data>
+  <data name="CommandHistory_ColumnHost" xml:space="preserve">
+    <value>ホスト</value>
+  </data>
+  <data name="CommandHistory_ColumnDirectory" xml:space="preserve">
+    <value>ディレクトリ</value>
+  </data>
+  <data name="CommandHistory_ColumnCommand" xml:space="preserve">
+    <value>コマンド</value>
+  </data>
+  <data name="CommandHistory_ColumnExit" xml:space="preserve">
+    <value>終了コード</value>
+  </data>
+  <data name="CommandHistory_ColumnDuration" xml:space="preserve">
+    <value>所要時間</value>
+  </data>
+  <data name="CommandHistory_Copy" xml:space="preserve">
+    <value>コマンドをコピー</value>
+  </data>
+  <data name="CommandHistory_Insert" xml:space="preserve">
+    <value>ターミナルに挿入</value>
+  </data>
+  <data name="CommandHistory_ClearAll" xml:space="preserve">
+    <value>すべて消去</value>
+  </data>
+  <data name="CommandHistory_ClearTitle" xml:space="preserve">
+    <value>コマンド履歴を消去</value>
+  </data>
+  <data name="CommandHistory_ClearMessage" xml:space="preserve">
+    <value>このコンピューターに保存されているコマンド履歴をすべて削除しますか?この操作は元に戻せません。</value>
+  </data>
+  <data name="CommandHistory_Empty" xml:space="preserve">
+    <value>まだコマンドはありません。ターミナルで実行したコマンドがここに表示されます。</value>
+  </data>
+  <data name="CommandHistory_NoMatch" xml:space="preserve">
+    <value>現在の検索とフィルターに一致するコマンドはありません。</value>
+  </data>
+  <data name="CommandHistory_Count" xml:space="preserve">
+    <value>{1} 件中 {0} 件を表示</value>
+  </data>
+  <data name="CommandHistory_NoCurrentSession" xml:space="preserve">
+    <value>アクティブなターミナルがありません — ターミナルのタブに切り替えると、そのホストで絞り込めます。</value>
+  </data>
+  <data name="CommandHistory_Inserted" xml:space="preserve">
+    <value>現在のターミナルに挿入しました(未実行)。</value>
+  </data>
+  <data name="CommandHistory_NoTerminal" xml:space="preserve">
+    <value>挿入先の接続済みターミナルがありません。</value>
+  </data>
+  <data name="CommandHistory_Copied" xml:space="preserve">
+    <value>コマンドをコピーしました。</value>
+  </data>
+  <data name="MasterPassword_QuickUnlockNameWindowsHello" xml:space="preserve">
+    <value>Windows Hello</value>
+  </data>
+  <data name="MasterPassword_QuickUnlockNameTouchId" xml:space="preserve">
+    <value>Touch ID</value>
+  </data>
+  <data name="MasterPassword_QuickUnlockButton" xml:space="preserve">
+    <value>{0} でロックを解除</value>
+  </data>
+  <data name="MasterPassword_QuickUnlockPromptWindows" xml:space="preserve">
+    <value>VelaShell に保存したパスワードのロックを解除</value>
+  </data>
+  <data name="MasterPassword_QuickUnlockPromptMac" xml:space="preserve">
+    <value>保存したパスワードのロックを解除</value>
+  </data>
+  <data name="MasterPassword_QuickUnlockEnableTitle" xml:space="preserve">
+    <value>{0} によるロック解除を有効にする</value>
+  </data>
+  <data name="MasterPassword_QuickUnlockEnableDesc" xml:space="preserve">
+    <value>現在のマスターパスワードを入力してください。以後、マスターパスワードを入力する代わりに {0} で VelaShell のロックを解除できます。マスターパスワードと回復コードは引き続き使えます。{0} が使えなくなった場合(リセットした、指紋が変わった、データフォルダーを別のコンピューターに移した など)はマスターパスワードを使ってください。設定中に 1〜2 回の確認を求められます。</value>
+  </data>
+  <data name="MasterPassword_QuickUnlockEnableButton" xml:space="preserve">
+    <value>有効にする</value>
+  </data>
+  <data name="MasterPassword_QuickUnlockEnabled" xml:space="preserve">
+    <value>{0} によるロック解除を有効にしました。</value>
+  </data>
+  <data name="MasterPassword_QuickUnlockDisabled" xml:space="preserve">
+    <value>{0} によるロック解除を無効にしました。</value>
+  </data>
+  <data name="MasterPassword_QuickUnlockCanceled" xml:space="preserve">
+    <value>確認がキャンセルされました。代わりにマスターパスワードを入力できます。</value>
+  </data>
+  <data name="MasterPassword_QuickUnlockUnavailable" xml:space="preserve">
+    <value>現在 {0} ではロックを解除できません。マスターパスワードを入力してください。</value>
+  </data>
+  <data name="MasterPassword_QuickUnlockSetupFailed" xml:space="preserve">
+    <value>{0} を設定できませんでした: {1}</value>
+  </data>
+  <data name="SetGeneral_QuickUnlock" xml:space="preserve">
+    <value>クイックロック解除</value>
+  </data>
+  <data name="SetGeneral_QuickUnlockDesc" xml:space="preserve">
+    <value>マスターパスワードを入力する代わりに {0} でロックを解除します。もう一つの鍵であり、二要素目の認証ではありません。</value>
+  </data>
+  <data name="SetGeneral_QuickUnlockStatusOn" xml:space="preserve">
+    <value>有効</value>
+  </data>
+  <data name="SetGeneral_QuickUnlockStatusOff" xml:space="preserve">
+    <value>無効</value>
+  </data>
+  <data name="SetGeneral_QuickUnlockStatusUnavailable" xml:space="preserve">
+    <value>このコンピューターでは使えません: {0}</value>
+  </data>
+  <data name="SetGeneral_QuickUnlockEnable" xml:space="preserve">
+    <value>有効にする</value>
+  </data>
+  <data name="SetGeneral_QuickUnlockDisable" xml:space="preserve">
+    <value>無効にする</value>
+  </data>
+  <data name="MasterPassword_QuickUnlockNoTpm" xml:space="preserve">
+    <value>このコンピューターには使用できる TPM 2.0 がありません。TPM がないと Windows Hello は鍵をソフトウェアで保管するため PIN をオフラインで推測される可能性があり、クイックロック解除がマスターパスワードより弱くなります</value>
+  </data>
+  <data name="MasterPassword_QuickUnlockNoBiometrics" xml:space="preserve">
+    <value>Touch ID が使用できないか、指紋が登録されていません</value>
+  </data>
+  <data name="MasterPassword_QuickUnlockUnsignedBuild" xml:space="preserve">
+    <value>このビルドには Touch ID に必要なキーチェーンの権限付き署名がありません (Developer ID で署名されたビルドが必要です)</value>
+  </data>
+  <data name="LockScreen_Title" xml:space="preserve">
+    <value>VelaShell はロックされています</value>
+  </data>
+  <data name="LockScreen_Description" xml:space="preserve">
+    <value>マスターパスワード保護がオンです。ロックを解除すると、セッション・ファイル・設定を表示して使用できます。</value>
+  </data>
+  <data name="LockScreen_Checking" xml:space="preserve">
+    <value>マスターパスワードを確認しています…</value>
+  </data>
+  <data name="LockScreen_OrUsePassword" xml:space="preserve">
+    <value>またはマスターパスワードを入力</value>
+  </data>
+  <data name="LockScreen_QuickUnlockHint" xml:space="preserve">
+    <value>ロック解除後、[設定] → [一般] → [プライバシーとセキュリティ] で {0} をオンにすると、次回からそれでロックを解除できます。</value>
+  </data>
+  <data name="LockScreen_ContinueLocked" xml:space="preserve">
+    <value>ロックを解除せずに続行</value>
+  </data>
+  <data name="LockScreen_Back" xml:space="preserve">
+    <value>戻る</value>
+  </data>
+  <data name="SetTerm_TabGhostPriority" xml:space="preserve"><value>Tab でゴースト補完を優先</value></data>
+  <data name="SetTerm_TabGhostPriorityDesc" xml:space="preserve"><value>候補が1件なら Tab / Shift+Tab で直接入力します。複数なら巡回して Enter で入力し、候補がなければシェルの補完を使います。</value></data>
+  <data name="Sc_SuggestTabCycle" xml:space="preserve"><value>候補が1件なら挿入、複数なら巡回</value></data>
+  <data name="Sc_NoteTabGhostPriority" xml:space="preserve"><value>Tab 優先が有効、1件なら直接入力</value></data>
+  <data name="Sc_NoteSingleSuggestion" xml:space="preserve"><value>一致が1件なら一覧を開かず直接入力</value></data>
+  <data name="Sc_NoteTabNativeFallback" xml:space="preserve"><value>Tab 優先が無効、または候補がない場合</value></data>
+  <data name="Svc_DirectorySuggestions" xml:space="preserve"><value>ディレクトリ</value></data>
+  <data name="Sc_NoteGhostVisible" xml:space="preserve"><value>候補リストまたは行内ゴーストの表示中</value></data>
+  <data name="Svc_CommandHistory" xml:space="preserve"><value>コマンド履歴</value></data>
+  <data name="Sftp_ConfirmUnavailable" xml:space="preserve"><value>ファイルブラウザーの確認ウィンドウが利用できないため、転送を停止しました。</value></data>
+  <data name="Transfer_BatchFinished" xml:space="preserve"><value>今回のファイル転送が終了しました。</value></data>
+  <data name="Sc_FileRenameCommit" xml:space="preserve"><value>名前の変更を確定</value></data>
+  <data name="Sc_FileRenameCancel" xml:space="preserve"><value>名前の変更を取り消す</value></data>
+  <data name="Sc_NoteFileRenameEditing" xml:space="preserve"><value>ファイル名をその場で編集中</value></data>
+
+  <data name="Sftp_CompressTo" xml:space="preserve">
+    <value>圧縮</value>
+  </data>
+  <data name="Sftp_CompressZip" xml:space="preserve">
+    <value>ZIP アーカイブ (.zip)</value>
+  </data>
+  <data name="Sftp_CompressTar" xml:space="preserve">
+    <value>TAR アーカイブ (.tar)</value>
+  </data>
+  <data name="Sftp_CompressTarGz" xml:space="preserve">
+    <value>TAR.GZ アーカイブ (.tar.gz)</value>
+  </data>
+  <data name="Sftp_CompressPrompt" xml:space="preserve">
+    <value>{0} に圧縮：アーカイブ名またはパス</value>
+  </data>
+  <data name="Sftp_Compressing" xml:space="preserve">
+    <value>サーバー上で圧縮中…</value>
+  </data>
+  <data name="Sftp_Extracting" xml:space="preserve">
+    <value>{0} を展開中…</value>
+  </data>
+  <data name="Sftp_ExtractingProgress" xml:space="preserve">
+    <value>展開中 ({0}/{1}) {2}…</value>
+  </data>
+  <data name="Sftp_ExtractHere" xml:space="preserve">
+    <value>ここに展開</value>
+  </data>
+  <data name="Sftp_ExtractToNamedFolder" xml:space="preserve">
+    <value>アーカイブ名のフォルダーに展開</value>
+  </data>
+  <data name="Sftp_ExtractTo" xml:space="preserve">
+    <value>展開先を指定…</value>
+  </data>
+  <data name="Sftp_ExtractToPrompt" xml:space="preserve">
+    <value>展開先フォルダー（存在しない場合は作成）</value>
+  </data>
+  <data name="Sftp_ArchiveInsideSource" xml:space="preserve">
+    <value>アーカイブを圧縮対象のフォルダー内に保存したり、圧縮対象の項目を置き換えたりすることはできません</value>
+  </data>
+  <data name="Sftp_ArchiveTargetIsFolder" xml:space="preserve">
+    <value>{0} はフォルダーです。別のアーカイブ名を指定してください</value>
+  </data>
+  <data name="Sftp_ArchiveReplaceBody" xml:space="preserve">
+    <value>「{0}」は既に存在します。新しいアーカイブで置き換えますか?</value>
+  </data>
+  <data name="Sftp_ArchiveToolMissingTitle" xml:space="preserve">
+    <value>サーバーに {0} がインストールされていません</value>
+  </data>
+  <data name="Sftp_ArchiveToolMissingBody" xml:space="preserve">
+    <value>この操作にはサーバー上の {0} が必要です。ターミナルで次のコマンドを実行してインストールしてから、もう一度お試しください:
+
+{1}</value>
+  </data>
+  <data name="Sftp_ArchiveToolMissingBodyGeneric" xml:space="preserve">
+    <value>この操作にはサーバー上の {0} が必要です。システムのパッケージマネージャーでインストールしてから、もう一度お試しください</value>
+  </data>
+  <data name="Sftp_CopyInstallCommand" xml:space="preserve">
+    <value>インストールコマンドをコピー</value>
+  </data>
+  <data name="Sftp_ArchiveNoSession" xml:space="preserve">
+    <value>セッションが切断されているため圧縮・展開できません</value>
+  </data>
+  <data name="Sftp_ArchiveNotPosix" xml:space="preserve">
+    <value>このサーバーでは圧縮・展開できません。ログインシェルが POSIX シェルではありません(Windows の cmd.exe / PowerShell など)。コマンドは送信していません</value>
+  </data>
+  <data name="Sftp_ArchiveShellUnknown" xml:space="preserve">
+    <value>サーバーのシェルの種類を判別できませんでした(コマンド実行が禁止されているか、SFTP 専用アカウントの可能性があります)。圧縮・展開コマンドは送信していません</value>
+  </data>
+  <data name="Sftp_ArchivePathNotPassable" xml:space="preserve">
+    <value>このセッションのファイル名エンコーディングではサーバーのコマンドに渡せない文字がパスに含まれています。コマンドは送信していません</value>
+  </data>
+  <data name="Sftp_ArchiveFailed" xml:space="preserve">
+    <value>圧縮・展開に失敗しました: {0}</value>
+  </data>
+
+  <data name="Editor_AutoRefresh" xml:space="preserve"><value>自動更新</value></data>
+  <data name="Editor_AutoRefreshTip" xml:space="preserve"><value>リモートの内容を再読み込みし、未保存の変更を上書きします。更新中も編集できます。</value></data>
+  <data name="Editor_RefreshInterval" xml:space="preserve"><value>更新間隔（ミリ秒、最小 100）</value></data>
+  <data name="Editor_RefreshMilliseconds" xml:space="preserve"><value>ms</value></data>
+  <data name="Editor_KeepViewPosition" xml:space="preserve"><value>表示位置を保持</value></data>
+  <data name="Editor_KeepViewPositionTip" xml:space="preserve"><value>更新時にスクロール位置、カーソル、選択範囲を保持します。オフの場合はファイル末尾に移動します。</value></data>
+  <data name="Editor_RefreshedStatus" xml:space="preserve"><value>更新済み · {0}</value></data>
+  <data name="Editor_RefreshFailed" xml:space="preserve"><value>自動更新を停止しました: {0}</value></data>
+  <data name="Editor_RefreshSourceEnded" xml:space="preserve"><value>接続元の接続またはファイルパネルが閉じられたため、自動更新を停止しました。</value></data>
+  <data name="Sftp_CopyDirectoryTitle" xml:space="preserve">
+    <value>フォルダーにコピー</value>
+  </data>
+  <data name="Sftp_CopyDirectoryPath" xml:space="preserve">
+    <value>保存先（確認時に存在しないフォルダーを作成）</value>
+  </data>
+  <data name="Sftp_CopyDirectoryConfirm" xml:space="preserve">
+    <value>このフォルダーを選択</value>
+  </data>
+  <data name="Sftp_CopyDirectoryFallback" xml:space="preserve">
+    <value>{0} を開けません。代わりに {1} を表示しています。</value>
+  </data>
+  <data name="Sftp_CopyDirectoryInsideSource" xml:space="preserve">
+    <value>フォルダーを自分自身やその配下にコピーまたは移動できません。</value>
+  </data>
+  <data name="Sftp_CopyDirectorySameSource" xml:space="preserve">
+    <value>同じ名前が存在します。別の名前を入力してください。</value>
+  </data>
+  <data name="AppWindowTitleFormat" xml:space="preserve">
+    <value>{0} - {1}</value>
+  </data>
+  <data name="Workbench_Session" xml:space="preserve">
+    <value>セッション</value>
+  </data>
+  <data name="Workbench_Edit" xml:space="preserve">
+    <value>編集</value>
+  </data>
+  <data name="Workbench_View" xml:space="preserve">
+    <value>表示</value>
+  </data>
+  <data name="Workbench_Terminal" xml:space="preserve">
+    <value>ターミナル</value>
+  </data>
+  <data name="Workbench_Tools" xml:space="preserve">
+    <value>ツール</value>
+  </data>
+  <data name="Workbench_Window" xml:space="preserve">
+    <value>ウィンドウ</value>
+  </data>
+  <data name="Workbench_Help" xml:space="preserve">
+    <value>ヘルプ</value>
+  </data>
+  <data name="Workbench_Save" xml:space="preserve">
+    <value>現在のレイアウトを保存</value>
+  </data>
+  <data name="Workbench_Reset" xml:space="preserve">
+    <value>既定のレイアウトに戻す</value>
+  </data>
+  <data name="Workbench_Words" xml:space="preserve">
+    <value>テキストの色付け</value>
+  </data>
+  <data name="TextColor_Text" xml:space="preserve">
+    <value>テキスト</value>
+  </data>
+  <data name="TextColor_Regex" xml:space="preserve">
+    <value>正規表現</value>
+  </data>
+  <data name="TextColor_Add" xml:space="preserve">
+    <value>追加</value>
+  </data>
+  <data name="TextColor_Edit" xml:space="preserve">
+    <value>変更</value>
+  </data>
+  <data name="TextColor_Apply" xml:space="preserve">
+    <value>適用</value>
+  </data>
+  <data name="TextColor_Profile" xml:space="preserve">
+    <value>端末接続</value>
+  </data>
+  <data name="TextColor_InvalidText" xml:space="preserve">
+    <value>空白以外のテキストを 1 行で入力してください。</value>
+  </data>
+  <data name="TextColor_Changed" xml:space="preserve">
+    <value>接続またはルールが変更されました。色付け画面を開き直してください。</value>
+  </data>
+  <data name="TextColor_Duplicate" xml:space="preserve">
+    <value>この接続には同じテキストのルールがあります。</value>
+  </data>
+  <data name="TextColor_DeleteAll" xml:space="preserve">
+    <value>「{0}」の強調表示ルール {1} 件をすべて削除しますか？接続は残ります。</value>
+  </data>
+  <data name="TextColor_ClearLast" xml:space="preserve">
+    <value>適用するとこのルールが削除されます。</value>
+  </data>
+  <data name="Workbench_EmptyColors" xml:space="preserve">
+    <value>ここを右クリックして色付けルールを追加します。</value>
+  </data>
+  <data name="Workbench_EmptyConnections" xml:space="preserve">
+    <value>保存した端末接続がありません</value>
+  </data>
+  <data name="Workbench_ColorError" xml:space="preserve">
+    <value>色付けルールの読み込みまたは保存に失敗しました。</value>
+  </data>
+  <data name="Workbench_Float" xml:space="preserve">
+    <value>フロート</value>
+  </data>
+  <data name="Sc_ColorSelection" xml:space="preserve">
+    <value>選択したターミナルのテキストに色を付ける</value>
+  </data>
+  <data name="Workbench_ConnectionColors" xml:space="preserve">
+    <value>テキストの色付け · 現在の接続</value>
+  </data>
+  <data name="Workbench_TemporaryColors" xml:space="preserve">
+    <value>テキストの色付け · 現在のタブのみ</value>
+  </data>
+  <data name="Workbench_SelectOneLine" xml:space="preserve">
+    <value>同じ行のテキストを選択してください。</value>
+  </data>
+  <data name="Workbench_RestoreDock" xml:space="preserve">
+    <value>元のドッキング位置に戻す</value>
+  </data>
+  <data name="Workbench_Dock" xml:space="preserve">
+    <value>ドッキング</value>
+  </data>
+  <data name="Workbench_AutoHide" xml:space="preserve">
+    <value>自動的に隠す</value>
+  </data>
+  <data name="Sftp_NoCopyName" xml:space="preserve">
+    <value>使用できる名前が見つかりません。</value>
+  </data>
+  <data name="Sftp_TargetRename" xml:space="preserve">
+    <value>移動・コピー先に「{0}」があります。新しい名前を入力してください。</value>
+  </data>
+  <data name="Sftp_CopyIncomplete" xml:space="preserve">
+    <value>コピーが完了しませんでした。</value>
+  </data>
+  <data name="Sftp_CopyCompleted" xml:space="preserve">
+    <value>{0} 件を {1} にコピーしました。</value>
+  </data>
+  <data name="Sftp_MoveCompleted" xml:space="preserve">
+    <value>{0} 件を {1} に移動しました。</value>
+  </data>
+  <data name="Sftp_DropCopyHere" xml:space="preserve">
+    <value>現在のディレクトリにコピーしますか？</value>
+  </data>
+  <data name="Sftp_DropCopyTo" xml:space="preserve">
+    <value>「{0}」にコピーしますか？</value>
+  </data>
+  <data name="Sftp_CreateAfterConfirm" xml:space="preserve">
+    <value>確定すると「{0}」を作成します。</value>
+  </data>
+  <data name="SetTerm_GlobalSudo" xml:space="preserve">
+    <value>すべてのコマンドを sudo で実行</value>
+  </data>
+  <data name="SetTerm_GlobalSudoHint" xml:space="preserve">
+    <value>対応する SSH コマンドに適用します。ファイル欄の S を非表示にし、保存済みの sudo -i をスキップします。サーバーがパスワードを求める場合があります。</value>
+  </data>
+  <data name="Sudo_LoginConflict" xml:space="preserve">
+    <value>sudo -i を設定するには、端末設定で「すべてのコマンドを sudo で実行」をオフにしてください。</value>
+  </data>
+  <data name="Sftp_InvalidTargetName" xml:space="preserve">
+    <value>パスを含めずにファイル名またはフォルダー名を入力してください。</value>
+  </data>
 </root>

@@ -85,12 +85,13 @@ public partial class MessageDialog : Window
     }
 
     /// <summary>
-    /// 多选按钮弹窗:按 <paramref name="choices" /> 顺序在按钮栏生成按钮,返回被点按钮的下标;
+    /// 多选按钮弹窗:返回被点按钮在 <paramref name="choices" /> 中的原始下标。
+    /// 若末项为取消，macOS 顺序将它放在最前，其他选项保持原序。
     /// 用户按 Esc 时返回 <paramref name="cancelResult" />。<paramref name="primaryIndex" />
     /// 指定的按钮以强调色渲染并作为默认(Enter)动作。用于“文件已存在:覆盖 / 全部覆盖 /
     /// 跳过 / 全部跳过”等超过两个选项的场景。
     /// </summary>
-    public static Task<int> ChooseAsync(Window owner,
+    public static async Task<int> ChooseAsync(Window owner,
         string title,
         string message,
         IReadOnlyList<string> choices,
@@ -102,9 +103,11 @@ public partial class MessageDialog : Window
         dialog.Configure(title, message, kind, Strings.OK, null, false);
         dialog._choiceMode = true;
         dialog._choiceCancelResult = cancelResult;
-        // 复用同一按钮栏:隐去默认的确认/取消,按选项动态铺按钮(顺序即下标)。
+        // 复用同一按钮栏，隐去默认按钮。点击结果捕获原始下标，与视觉位置无关。
         dialog.ConfirmButton.IsVisible = false;
         dialog.CancelButton.IsVisible = false;
+        // 仅末项是取消的选择框跟随用户偏好。覆盖 / 全部覆盖 / 跳过 / 全部跳过保持成组。
+        dialog.ButtonBar.Classes.Set("dialog-actions", cancelResult >= 0 && cancelResult == choices.Count - 1);
         for (int i = 0; i < choices.Count; i++)
         {
             int index = i;
@@ -117,7 +120,8 @@ public partial class MessageDialog : Window
             button.Click += (_, _) => dialog.CloseDeferred(index);
             dialog.ButtonBar.Children.Add(button);
         }
-        return dialog.ShowDialog<int>(owner);
+        // 系统关闭窗口时没有按钮结果。整数默认值 0 可能恰好是“覆盖”。
+        return await dialog.ShowDialog<int?>(owner) ?? cancelResult;
     }
 
     /// <summary>自定义内容(属性表、权限矩阵等):返回 true 表示用户点击了确认。</summary>

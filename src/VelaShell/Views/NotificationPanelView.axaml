@@ -8,18 +8,7 @@
              mc:Ignorable="d" d:DesignWidth="360" d:DesignHeight="480"
              x:Class="VelaShell.Views.NotificationPanelView"
              x:DataType="vm:NotificationPanelViewModel"
-             ClipToBounds="False">
-
-  <!-- 消息中心:非模态浮层,由侧边栏底部铃铛切换。版式沿用隧道面板(规范 §10):
-       bg-surface、圆角 6、1px border-secondary、阴影 blur16 y+4。
-       铃铛在侧边栏左下角,所以这张卡片锚在左下(见 MainWindow.axaml)。 -->
-
-  <!-- 拖表头挪位置(与文件传输提示同一套:PanelDragHandler)。位移相对默认锚点
-       (左下角)而非绝对坐标,窗口缩放后面板仍贴着相对位置;越界夹紧在 handler 里
-       (只有它知道父容器与自身的实际尺寸)。 -->
-  <UserControl.RenderTransform>
-    <TranslateTransform X="{Binding PanelOffsetX}" Y="{Binding PanelOffsetY}" />
-  </UserControl.RenderTransform>
+             ClipToBounds="True">
 
   <UserControl.Styles>
     <Style Selector="Button.row-action">
@@ -88,43 +77,22 @@
     </Style>
   </UserControl.Styles>
 
-  <!-- ClipToBounds="False":卡片铺满 UserControl,BoxShadow 画在边界外,
-       裁剪会把它切成"四角有黑块"(与隧道面板同一个坑)。 -->
-  <Border Width="360"
-          Background="{DynamicResource VelaBgSurface}"
+  <Border Background="{DynamicResource VelaBgSidebar}"
           BorderBrush="{DynamicResource VelaBorderSecondary}"
           BorderThickness="1"
-          CornerRadius="6"
-          BoxShadow="{DynamicResource VelaShadowWindow}">
-    <!-- 内层只负责把内容裁进圆角。两点要留意:
-         ① 不能把 ClipToBounds 写在外层卡片上 —— 那会连它自己的 BoxShadow 一起裁掉;
-         ② 半径 5 = 外层 6 − 1px 描边(子元素被布局在描边内侧,照抄 6 会盖住描边的圆弧段)。
-         没有这一层时,列表最后一行的未读竖条(通高实心色块)会一直画到卡片下沿,
-         把左下角顶成方角(用户反馈)。 -->
+          CornerRadius="6">
     <Border CornerRadius="5" ClipToBounds="True">
-    <StackPanel>
-
-      <!-- 标题栏(36px,兼拖拽手柄):铃铛 + 消息 + 未读数 | 只看未读 · 全部已读 · 清空 · 关闭。
-           Background 必须显式给(哪怕是 Transparent):null 背景的 Border 不参与命中测试,
-           拖拽事件根本到不了手柄上。 -->
-      <!-- 右侧内边距 16(左 12):列表的悬浮滚动条展开后约占 12px,压在右边缘的按钮上。
-           标题栏与每行的 x 用同一个右留白,滚动条出现时既不遮挡,两处也仍然对齐。 -->
-      <Border Name="DragHandle"
+    <Grid RowDefinitions="Auto,*">
+      <Border Name="NotificationHeader"
               Height="36" Padding="12,0,16,0"
-              Cursor="SizeAll"
               Background="Transparent"
               BorderBrush="{DynamicResource VelaBorderPrimary}"
               BorderThickness="0,0,0,1">
-        <Grid ColumnDefinitions="Auto,*,Auto,2,Auto,2,Auto,2,Auto">
+        <Grid ColumnDefinitions="Auto,*,Auto,2,Auto,2,Auto">
           <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
             <pc:LucideIcon Width="12" Height="12"
                            Data="{StaticResource Icon.bell}"
                            Foreground="{DynamicResource VelaAccent}" />
-            <TextBlock Text="{loc:Localize Notify_Title}"
-                       Foreground="{DynamicResource VelaTextPrimary}"
-                       FontFamily="{DynamicResource VelaUiMonoFont}"
-                       FontSize="{DynamicResource VelaFontSize12}" FontWeight="Medium"
-                       VerticalAlignment="Center" />
             <!-- 未读数徽标:VelaAccentDim 浅底 + 强调色字,与隧道/传输的数量徽标同一套(Design/AccentOnAccentTests)。 -->
             <Border Background="{DynamicResource VelaAccentDim}"
                     CornerRadius="8" Padding="6,1" VerticalAlignment="Center"
@@ -158,18 +126,11 @@
                            Data="{StaticResource Icon.trash-2}"
                            Foreground="{DynamicResource VelaTextTertiary}" />
           </Button>
-          <Button Grid.Column="8" Classes="row-action"
-                  ToolTip.Tip="{loc:Localize Notify_Close}"
-                  Command="{Binding CloseCommand}">
-            <pc:LucideIcon Width="12" Height="12"
-                           Data="{StaticResource Icon.x}"
-                           Foreground="{DynamicResource VelaTextTertiary}" />
-          </Button>
         </Grid>
       </Border>
 
       <!-- 空态 -->
-      <Border Padding="12,16" IsVisible="{Binding IsEmpty}">
+      <Border Grid.Row="1" Padding="12,16" IsVisible="{Binding IsEmpty}">
         <TextBlock Text="{Binding EmptyHint}"
                    Foreground="{DynamicResource VelaTextMuted}"
                    FontFamily="{DynamicResource VelaUiMonoFont}"
@@ -185,7 +146,7 @@
            只为可见的十来行生成容器。消息历史是会一直攒的(资讯源 + 更新 + 崩溃提示),
            攒到几百条时非虚拟化列表每次打开铃铛都要把它们全建一遍。
            ListBoxItem 的选中/悬停底色压掉:这是一张只读列表,没有"选中一条"的语义。 -->
-      <ListBox MaxHeight="440" ItemsSource="{Binding Items}"
+      <ListBox Grid.Row="1" ItemsSource="{Binding Items}"
                Background="Transparent" BorderThickness="0" Padding="0"
                ScrollViewer.VerticalScrollBarVisibility="Auto"
                ScrollViewer.HorizontalScrollBarVisibility="Disabled">
@@ -326,7 +287,7 @@
           </ListBox.ItemTemplate>
       </ListBox>
 
-    </StackPanel>
+    </Grid>
     </Border>
   </Border>
 </UserControl>

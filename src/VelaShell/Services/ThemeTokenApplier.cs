@@ -18,7 +18,7 @@ namespace VelaShell.Services;
 /// <b>怎么盖住 axaml 里的值</b>:Avalonia 的资源查找顺序是「字典自身的条目 → 它的
 /// ThemeDictionaries → 合并字典」。本类把整套令牌换进 <c>Application.Resources.ThemeDictionaries</c>
 /// 当前明暗那一格,于是盖得住 <c>VelaTokens.axaml</c> / <c>VelaShellTokens.axaml</c>(它们是合并字典),
-/// 而应用级的自有条目仍高于它 —— 用户的强调色覆盖(#3)照旧生效。
+/// 用户强调色与其派生的选区配色也在这个游离字典内生成，一次替换后同时生效。
 /// axaml 里那两套仍然保留:它们是 VelaDark / VelaLight 的编译期缺省,
 /// 设计器、headless 测试与本类跑起来之前的那一瞬间靠它们。
 /// </para>
@@ -38,26 +38,36 @@ internal static class ThemeTokenApplier
     /// 手上就是"切一下顿一下"。整格替换只发一次通知,同一棵树上实测 0.8 ms。
     /// </para>
     /// <para>
-    /// 主题字典的查找优先级高于合并字典,因此这一格盖得住 <c>VelaTokens.axaml</c> /
-    /// <c>VelaShellTokens.axaml</c> 里的同名条目;而应用级的**自有**条目仍高于它,
-    /// 用户的强调色覆盖(<see cref="ResetAccent" /> 与 <c>App.ApplyAccent</c>)照旧生效。
+    /// 主题字典的查找优先级高于合并字典，因此这一格盖得住 <c>VelaTokens.axaml</c> /
+    /// <c>VelaShellTokens.axaml</c> 里的同名条目。强调色预览与重置也走这次整套替换，
+    /// 避免前景、背景在分次资源通知间出现错配。
     /// </para>
     /// </summary>
-    public static void Apply(Application app, UiTheme theme)
+    public static void Apply(Application app, UiTheme theme, Color? accentOverride = null)
     {
         ArgumentNullException.ThrowIfNull(app);
         ArgumentNullException.ThrowIfNull(theme);
         var palette = new ResourceDictionary();
-        Fill(palette, theme);
+        Fill(palette, theme, accentOverride);
         app.Resources.ThemeDictionaries[theme.IsDark ? ThemeVariant.Dark : ThemeVariant.Light] = palette;
     }
 
     /// <summary>把主题的整套令牌写进给定字典(不负责挂到应用上,见 <see cref="Apply" />)。</summary>
-    public static void Fill(IResourceDictionary resources, UiTheme theme)
+    public static void Fill(IResourceDictionary resources, UiTheme theme, Color? accentOverride = null)
     {
         ArgumentNullException.ThrowIfNull(resources);
         ArgumentNullException.ThrowIfNull(theme);
         Dictionary<string, Color> tokens = BuildTokens(theme);
+        if (accentOverride is { } custom)
+        {
+            tokens["VelaAccent"] = custom;
+            tokens["VelaAccentDim"] = WithAlpha(custom, 0x30);
+            double brightness = (0.299 * custom.R + 0.587 * custom.G + 0.114 * custom.B) / 255.0;
+            tokens["VelaAccentForeground"] = Parse(brightness > 0.55
+                ? UiThemeCatalog.DefaultDark.Palette.AccentForeground
+                : UiThemeCatalog.DefaultLight.Palette.AccentForeground);
+            SetSelectionTokens(tokens, custom, tokens["VelaTextPrimary"]);
+        }
         foreach ((string key, Color color) in tokens)
         {
             resources[key] = new SolidColorBrush(color);
@@ -98,6 +108,28 @@ internal static class ThemeTokenApplier
     /// </remarks>
     private static readonly (string FluentKey, string TokenKey)[] FluentAliases =
     [
+        ("DockSurfaceWorkbenchBrush", "VelaBgPage"),
+        ("DockSurfaceSidebarBrush", "VelaBgSidebar"),
+        ("DockSurfaceEditorBrush", "VelaBgTerminal"),
+        ("DockSurfacePanelBrush", "VelaBgSidebar"),
+        ("DockSurfaceHeaderBrush", "VelaBgSidebar"),
+        ("DockSurfaceHeaderActiveBrush", "VelaBgSidebar"),
+        ("DockTabBackgroundBrush", "VelaBgPage"),
+        ("DockTabActiveForegroundBrush", "VelaTextPrimary"),
+        ("DockTabSelectedForegroundBrush", "VelaAccentText"),
+        ("DockTabForegroundBrush", "VelaTextSecondary"),
+        ("DockTabActiveIndicatorBrush", "VelaAccent"),
+        ("DockTabHoverBackgroundBrush", "VelaBgHover"),
+        ("DockTabActiveBackgroundBrush", "VelaBgActive"),
+        ("DockTargetIndicatorBrush", "VelaAccentDim"),
+        ("DockChromeButtonForegroundBrush", "VelaTextPrimary"),
+        ("DockChromeButtonHoverBackgroundBrush", "VelaBgHover"),
+        ("DockBorderSubtleBrush", "VelaBorderPrimary"),
+        ("DockBorderStrongBrush", "VelaBorderSecondary"),
+        ("DockSplitterIdleBrush", "VelaBgPage"),
+        ("DockSplitterHoverBrush", "VelaAccent"),
+        ("DockSplitterDragBrush", "VelaAccent"),
+        ("DockSeparatorBrush", "VelaBorderPrimary"),
         ("ComboBoxDropDownBackground", "VelaBgSurface"),
         ("ComboBoxDropDownBorderBrush", "VelaBorderSecondary"),
         ("ComboBoxDropDownGlyphForeground", "VelaTextSecondary"),
@@ -122,12 +154,12 @@ internal static class ThemeTokenApplier
         }
     }
 
-    /// <summary>用户自定义强调色会遮蔽的三个令牌(见 <see cref="ResetAccent" />)。</summary>
+    /// <summary>用户自定义强调色影响的令牌，包含配对的文本选区颜色。</summary>
     private static readonly string[] AccentKeys =
-        ["VelaAccent", "VelaAccentDim", "VelaAccentForeground"];
+        ["VelaAccent", "VelaAccentDim", "VelaAccentForeground", "VelaTextSelectionBackground", "VelaTextSelectionForeground"];
 
     /// <summary>
-    /// 把强调色三件套写回**当前主题自己**的值。用户清空自定义强调色时调用。
+    /// 把给定字典的强调色及选区令牌写回当前主题值；运行时重置使用 <see cref="Apply" /> 整体替换。
     /// <para>
     /// 不能改成从资源里把这几个键删掉:删掉会掉到 axaml 的编译期缺省(VelaDark / VelaLight
     /// 的紫),于是除这两套之外的每一套主题,强调色都会变成不属于它的那个紫。
@@ -162,6 +194,7 @@ internal static class ThemeTokenApplier
         Color bgPage = Parse(p.BgPage);
         Color bgTerminal = Parse(p.BgTerminal);
         Color accentForeground = Parse(p.AccentForeground);
+        (uint selectionBackground, uint selectionForeground) = TextSelectionContrast.PlainPair(accent.ToUInt32(), textPrimary.ToUInt32());
 
         // 遮罩:模态浮层压住底下的界面。一律偏黑 —— 亮色主题上铺一层浅遮罩读不出"下面那层
         // 不可点了",而这正是遮罩唯一要传达的事。掺三成窗口底色是为了不让它在带色相的主题
@@ -180,6 +213,8 @@ internal static class ThemeTokenApplier
             ["VelaAccentForeground"] = Parse(p.AccentForeground),
             ["VelaAccentText"] = accent,
             ["VelaTextPrimary"] = textPrimary,
+            ["VelaTextSelectionBackground"] = Color.FromUInt32(selectionBackground),
+            ["VelaTextSelectionForeground"] = Color.FromUInt32(selectionForeground),
             ["VelaTextSecondary"] = Parse(p.TextSecondary),
             ["VelaTextTertiary"] = textTertiary,
             ["VelaTextMuted"] = Parse(p.TextMuted),
@@ -188,6 +223,9 @@ internal static class ThemeTokenApplier
 
             // ——— 状态与语义 ———
             ["VelaStatusConnected"] = success,
+            // 小字号通知文字与表面底色的对比度至少为 4.5，保留主题的错误色和成功色。
+            ["VelaErrorText"] = Color.FromUInt32(TextSelectionContrast.ReadableForeground(error.ToUInt32(), Parse(p.BgSurface).ToUInt32())),
+            ["VelaSuccessText"] = Color.FromUInt32(TextSelectionContrast.ReadableForeground(success.ToUInt32(), Parse(p.BgSurface).ToUInt32())),
             ["VelaStatusConnecting"] = yellow,
             ["VelaStatusDisconnected"] = error,
             ["VelaWarning"] = warning,
@@ -225,11 +263,13 @@ internal static class ThemeTokenApplier
             ["VelaAccentPalette6"] = error,
             ["VelaAccentPalette7"] = Blend(info, accent, 0.5),
 
-            // ——— 同步输入通道徽章(A/B/C/D 四个广播组) ———
+            // ——— 同步输入通道徽章(A–F 六个广播组) ———
             ["VelaSyncChannelA"] = magenta,
             ["VelaSyncChannelB"] = info,
             ["VelaSyncChannelC"] = warning,
             ["VelaSyncChannelD"] = success,
+            ["VelaSyncChannelE"] = accent,
+            ["VelaSyncChannelF"] = error,
 
             // ——— 遮罩 ———
             // 两档:轻(点空白处即关的浮层)与重(模态抽屉/对话框)。
@@ -289,6 +329,34 @@ internal static class ThemeTokenApplier
             ["VelaShellRedDim"] = WithAlpha(error, dim),
             ["VelaShellMagentaDim"] = WithAlpha(magenta, dim),
             ["VelaShellSubtleDim"] = WithAlpha(textTertiary, subtleDim),
+
+            // ——— AI 团队成员身份色(头像、拓扑节点、时间轴条) ———
+            // 前五个是主题的种子色,顺序与改版前一致(老团队的成员颜色不变);其余由相邻色相两两混出,
+            // 十二名成员以内不撞色。不用 warning 单独占一格:亮色主题里它和 yellow 是同一个值。
+            ["VelaTeamColor0"] = info,
+            ["VelaTeamColor1"] = accent,
+            ["VelaTeamColor2"] = magenta,
+            ["VelaTeamColor3"] = yellow,
+            ["VelaTeamColor4"] = success,
+            ["VelaTeamColor5"] = Blend(warning, error, 0.5),
+            ["VelaTeamColor6"] = Blend(info, success, 0.5),
+            ["VelaTeamColor7"] = Blend(magenta, accent, 0.5),
+            ["VelaTeamColor8"] = Blend(success, yellow, 0.5),
+            ["VelaTeamColor9"] = Blend(info, accent, 0.5),
+            ["VelaTeamColor10"] = Blend(error, magenta, 0.5),
+            ["VelaTeamColor11"] = Blend(info, magenta, 0.5),
+            ["VelaTeamColor0Dim"] = WithAlpha(info, dim),
+            ["VelaTeamColor1Dim"] = WithAlpha(accent, dim),
+            ["VelaTeamColor2Dim"] = WithAlpha(magenta, dim),
+            ["VelaTeamColor3Dim"] = WithAlpha(yellow, dim),
+            ["VelaTeamColor4Dim"] = WithAlpha(success, dim),
+            ["VelaTeamColor5Dim"] = WithAlpha(Blend(warning, error, 0.5), dim),
+            ["VelaTeamColor6Dim"] = WithAlpha(Blend(info, success, 0.5), dim),
+            ["VelaTeamColor7Dim"] = WithAlpha(Blend(magenta, accent, 0.5), dim),
+            ["VelaTeamColor8Dim"] = WithAlpha(Blend(success, yellow, 0.5), dim),
+            ["VelaTeamColor9Dim"] = WithAlpha(Blend(info, accent, 0.5), dim),
+            ["VelaTeamColor10Dim"] = WithAlpha(Blend(error, magenta, 0.5), dim),
+            ["VelaTeamColor11Dim"] = WithAlpha(Blend(info, magenta, 0.5), dim),
             // 图表刻度文字的底片:曲线面积铺满时,直接写字会糊进填充里。
             ["VelaChartLabelBg"] = WithAlpha(bgTerminal, dark ? (byte)0xC0 : (byte)0xD0),
 
@@ -302,14 +370,7 @@ internal static class ThemeTokenApplier
             ["VelaHeat5"] = WithAlpha(error, dark ? (byte)0x66 : (byte)0x55),
 
             // ——— 滚动条(ScrollBarThemes.axaml 的控件模板按这几个键取色) ———
-            // 滑道是**唯一**带主题色的一支:它是正文底上凹下去的一道槽,必须跟着底色走。
-            // 原先它在 axaml 里按明暗写死两个值(Dracula 的 #232532 / Alucard 的 #EDE7D0),
-            // 于是 Tokyo Night、Nord、Sakura… 的滚动条槽都顶着别人的颜色。
-            // 取法:正文底压暗一档(暗色 15%、亮色 7%)。
-            // 不从窗口铬色/描边色去推 —— 那两支与正文底的关系逐主题不同,Gruvbox 的
-            // 铬色掺描边正好等于它自己的正文底 #282828,槽就此消失。压暗才是与底色**恒定**
-            // 的关系,十二套主题一视同仁。亮色那一档更浅是照 Windows 的比例(#FFFFFF → #F0F0F0)。
-            ["VelaScrollBarTrackFill"] = Blend(bgTerminal, Colors.Black, dark ? 0.85 : 0.93),
+            ["VelaScrollBarTrackFill"] = Parse("#00000000"),
             // 滑块与箭头**故意**不跟主题:它们是 Windows 滚动条那套中性灰(逐像素量的,
             // 见 ScrollBarThemes.axaml 的文件头)。滚动条是覆盖在内容之上的系统级构件,
             // 染上主题色反而会跟正文抢注意力 —— 这里只按明暗分两套。
@@ -323,6 +384,13 @@ internal static class ThemeTokenApplier
             ["VelaScrollBarButtonBackgroundPointerOver"] = Parse(dark ? "#1AFFFFFF" : "#14000000"),
             ["VelaScrollBarButtonBackgroundPressed"] = Parse(dark ? "#2EFFFFFF" : "#26000000"),
         };
+    }
+
+    private static void SetSelectionTokens(Dictionary<string, Color> tokens, Color accent, Color text)
+    {
+        (uint background, uint foreground) = TextSelectionContrast.PlainPair(accent.ToUInt32(), text.ToUInt32());
+        tokens["VelaTextSelectionBackground"] = Color.FromUInt32(background);
+        tokens["VelaTextSelectionForeground"] = Color.FromUInt32(foreground);
     }
 
     /// <summary>

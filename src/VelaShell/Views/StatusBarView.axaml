@@ -64,7 +64,7 @@
                            Foreground="{DynamicResource VelaWarning}" VerticalAlignment="Center"
                            IsVisible="{Binding IsMasterPasswordLocked}" />
             <pc:LucideIcon Width="13" Height="13" Data="{StaticResource Icon.lock-open}"
-                           Foreground="{DynamicResource VelaTextMuted}" VerticalAlignment="Center"
+                           Foreground="{DynamicResource VelaTextSecondary}" VerticalAlignment="Center"
                            IsVisible="{Binding !IsMasterPasswordLocked}" />
           </Panel>
         </Button>        <ctl:CapCenteredTextBlock Text="{Binding ConnectionInfo}"
@@ -76,6 +76,9 @@
              否则 XAML 空白折叠会在冒号前多出一个空格。 -->
         <ctl:CapCenteredTextBlock IsVisible="{Binding Latency, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"><Run Text="{loc:Localize Latency}" Foreground="{DynamicResource VelaTextTertiary}" /><Run Text=": " Foreground="{DynamicResource VelaTextTertiary}" /><Run Text="{Binding Latency}" Foreground="{DynamicResource VelaAccent}" /></ctl:CapCenteredTextBlock>
         <Border Classes="divider"
+                IsVisible="{Binding PacketLoss, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+        <ctl:CapCenteredTextBlock IsVisible="{Binding PacketLoss, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"><Run Text="{loc:Localize PacketLoss}" Foreground="{DynamicResource VelaTextTertiary}" /><Run Text=": " Foreground="{DynamicResource VelaTextTertiary}" /><Run Text="{Binding PacketLoss}" Foreground="{DynamicResource VelaAccent}" /></ctl:CapCenteredTextBlock>
+        <Border Classes="divider"
                 IsVisible="{Binding Uptime, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
         <ctl:CapCenteredTextBlock Foreground="{DynamicResource VelaTextTertiary}"
                                   Text="{Binding Uptime, StringFormat='↑ {0}'}"
@@ -84,6 +87,15 @@
                                   Text="{Binding StatusText}"
                                   IsVisible="{Binding StatusText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
       </StackPanel>
+
+      <!-- 容量只使用两组状态之间的余量，不移动右侧固定字段。 -->
+      <Border Grid.Column="1" Padding="10,0" ClipToBounds="True"
+              IsVisible="{Binding RemoteFreeSpace, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+        <ctl:CapCenteredTextBlock x:Name="RemoteFreeSpaceText" Text="{Binding RemoteFreeSpace}"
+                                  Foreground="{DynamicResource VelaTextSecondary}"
+                                  TextAlignment="Center" TextTrimming="CharacterEllipsis"
+                                  ToolTip.Tip="{Binding RemoteFreeSpace}" ToolTip.Placement="Top" />
+      </Border>
 
       <!-- 右侧分组(间距 12)。实时指标位于固定宽度的字段(终端类型 / 尺寸 / 编码)左侧,
            这样它们宽度变化时不会把静态文本挤来挤去(#4)。 -->
@@ -141,7 +153,7 @@
                                      TextTrimming="CharacterEllipsis"
                                      FontFamily="{DynamicResource VelaUiMonoFont}"
                                      FontSize="{DynamicResource VelaFontSize10}"
-                                     Foreground="{DynamicResource VelaTextMuted}" />
+                                     Foreground="{DynamicResource VelaTextSecondary}" />
                         </StackPanel>
                         <TextBlock Grid.Column="3" Margin="12,0,0,0"
                                    Text="{Binding Progress}"
@@ -189,10 +201,10 @@
         </Button>
         <Border Classes="divider" />
         <ctl:CapCenteredTextBlock Text="{Binding TerminalType}"
-                                  Foreground="{DynamicResource VelaTextMuted}" />
+                                  Foreground="{DynamicResource VelaTextSecondary}" />
         <Border Classes="divider" />
         <ctl:CapCenteredTextBlock Text="{Binding WindowSize}"
-                                  Foreground="{DynamicResource VelaTextMuted}" />
+                                  Foreground="{DynamicResource VelaTextSecondary}" />
         <Border Classes="divider" />
         <!-- 编码可点:弹出菜单当场切当前会话的编码。远端 locale 与本地不一致时,
              一屏乱码到底是 GBK 还是 UTF-8,试一下比翻设置快得多;只影响本会话,不写回设置。 -->
@@ -213,7 +225,7 @@
             </MenuFlyout>
           </Button.Flyout>
           <ctl:CapCenteredTextBlock Text="{Binding Encoding}"
-                                    Foreground="{DynamicResource VelaTextMuted}" />
+                                    Foreground="{DynamicResource VelaTextSecondary}" />
         </Button>
         <!-- 选区字符数:只有真的选中了东西才占位。 -->
         <Border Classes="divider" IsVisible="{Binding HasSelection}" />
@@ -237,7 +249,7 @@
             <pc:LucideIcon Width="13" Height="13" Data="{StaticResource Icon.bug}"
                            Foreground="{DynamicResource VelaAccent}" VerticalAlignment="Center" />
             <ctl:CapCenteredTextBlock Text="{loc:Localize StatusBar_IssuesLink}"
-                                      Foreground="{DynamicResource VelaTextMuted}" />
+                                      Foreground="{DynamicResource VelaTextSecondary}" />
           </StackPanel>
         </Button>
       </StackPanel>

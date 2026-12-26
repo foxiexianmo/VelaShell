@@ -1,0 +1,70 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:VelaShell.Presentation.ViewModels"
+             xmlns:views="using:VelaShell.Views"
+             xmlns:pc="using:VelaShell.Controls.Controls"
+             xmlns:loc="using:VelaShell.Localization"
+             mc:Ignorable="d" d:DesignWidth="260" d:DesignHeight="876"
+             x:Class="VelaShell.Views.RecentConnectionsView"
+             x:DataType="vm:SidebarViewModel">
+  <Grid RowDefinitions="Auto,*">
+              <!-- 清除在左、刷新在右。清除是破坏性操作,不直接绑命令 ——
+                   经确认框确认后才执行 ClearCommand(见 ClearRecentConnections_Click)。 -->
+              <StackPanel HorizontalAlignment="Right" Orientation="Horizontal" Spacing="2"
+                          VerticalAlignment="Center">
+                <Button x:Name="RecentConnectionsClear" Background="Transparent" Padding="0"
+                        Width="24" Height="24" CornerRadius="3" Cursor="Hand"
+                        Click="ClearRecentConnections_Click"
+                        ToolTip.Tip="{loc:Localize Sidebar_ClearRecent}"
+                        VerticalAlignment="Center">
+                  <pc:LucideIcon Width="13" Height="13" Data="{StaticResource Icon.trash-2}"
+                                 Foreground="{DynamicResource VelaTextTertiary}" />
+                </Button>
+                <Button x:Name="RecentConnectionsRefresh" Background="Transparent" Padding="0"
+                        Width="24" Height="24" CornerRadius="3" Cursor="Hand"
+                        Command="{Binding RecentConnections.RefreshCommand}"
+                        ToolTip.Tip="{loc:Localize Sidebar_RefreshRecent}"
+                        VerticalAlignment="Center">
+                  <pc:LucideIcon Width="13" Height="13" Data="{StaticResource Icon.history}"
+                                 Foreground="{DynamicResource VelaTextTertiary}" />
+                </Button>
+              </StackPanel>
+          <ScrollViewer x:Name="RecentConnectionsContent" Grid.Row="1"
+                        VerticalScrollBarVisibility="Auto">
+            <ItemsControl ItemsSource="{Binding RecentConnections.Connections}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:RecentConnectionItemViewModel">
+                  <!-- 右内边距 20 > 滚动条展开宽 16(VelaScrollBarSize):滚动条是覆盖式的,
+                       留 12 时展开的滑道会压住名称的省略号那一截。 -->
+                  <Border Height="32" Padding="12,0,20,0" Cursor="Hand"
+                          Background="Transparent" ToolTip.Tip="{Binding Tooltip}"
+                          DoubleTapped="RecentConnection_DoubleTapped">
+                    <Border.Styles>
+                      <Style Selector="Border:pointerover">
+                        <Setter Property="Background" Value="{DynamicResource VelaBgHover}" />
+                      </Style>
+                    </Border.Styles>
+                    <Grid ColumnDefinitions="Auto,*">
+                      <pc:LucideIcon Width="12" Height="12" Data="{StaticResource Icon.timer}"
+                                     Foreground="{DynamicResource VelaTextTertiary}"
+                                     VerticalAlignment="Center" Margin="0,0,8,0" />
+                      <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="1">
+                        <TextBlock Text="{Binding DisplayName}"
+                                   Foreground="{DynamicResource VelaTextSecondary}"
+                                   FontFamily="{DynamicResource VelaUiMonoFont}"
+                                   FontSize="{DynamicResource VelaFontSize11}" TextTrimming="CharacterEllipsis" />
+                        <TextBlock Text="{Binding RelativeTime}"
+                                   Foreground="{DynamicResource VelaTextMuted}"
+                                   FontFamily="{DynamicResource VelaUiMonoFont}"
+                                   FontSize="{DynamicResource VelaFontSize9}" />
+                      </StackPanel>
+                    </Grid>
+                  </Border>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </ScrollViewer>
+  </Grid>
+</UserControl>

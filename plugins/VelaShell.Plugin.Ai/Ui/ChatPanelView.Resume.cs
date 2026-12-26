@@ -1,6 +1,7 @@
 using Avalonia;
 using Avalonia.Controls;
 using Microsoft.Extensions.AI;
+using VelaShell.Behaviors;
 using VelaShell.Plugin.Ai.Chat;
 
 namespace VelaShell.Plugin.Ai.Ui;
@@ -35,13 +36,13 @@ public partial class ChatPanelView
         });
         var resume = new Button { Content = _loc["ResumeContinue"], Height = 24, Padding = new Thickness(12, 0) };
         var dismiss = new Button { Content = _loc["ResumeDismiss"], Height = 24, Padding = new Thickness(12, 0) };
-        ApplyThemeResource(resume, "VelaAccentPillButtonTheme");
-        ApplyThemeResource(dismiss, "VelaOutlineButtonTheme");
+        TextActionStyle.Apply(resume, TextActionRole.Primary);
+        TextActionStyle.Apply(dismiss, TextActionRole.Secondary);
         ToolTip.SetTip(resume, _loc["ResumeContinueTip"]);
         var buttons = new StackPanel { Orientation = Avalonia.Layout.Orientation.Horizontal, Spacing = 6 };
         buttons.Children.Add(resume);
         buttons.Children.Add(dismiss);
-        stack.Children.Add(buttons);
+        stack.Children.Add(DialogButtonOrder.Bind(buttons));
         var card = new Border { Classes = { "toolCard", "resumeCard" }, Child = stack };
         string conversationId = checkpoint.ConversationId;
 
@@ -131,7 +132,7 @@ public partial class ChatPanelView
         }
         string prompt = BuildResumePrompt(checkpoint, earlier);
         string display = _loc["ResumeDisplay"];
-        await SendAsync(display, fromUser: false,
+        await SendAsync(display, fromUser: false, userInitiated: true,
             prepared: new SteeringMessage(display, prompt, new ChatMessage(ChatRole.User, prompt)));
     }
 

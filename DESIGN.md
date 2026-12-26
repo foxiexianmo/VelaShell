@@ -10,6 +10,7 @@ VelaShell is a keyboard-first, high-density SSH/SFTP terminal client for ops and
 
 - **Platform**: .NET 11 + Avalonia 12.1, cross-platform desktop (Windows/Linux/macOS)
 - **Window**: Self-drawn frameless (`WindowDecorations="None"`), 28px custom title bar via `TitleBarView` (every window's title bar is 28px; see §4.2)
+- **Main-window title**: Use `VelaShell - <version>` in both the custom caption and the system title. Read the actual build version, retain prerelease suffixes, and exclude the internal Debug plugin-compatibility placeholder.
 - **Icon set**: Lucide (stroke weight 2, round caps, 24x24 viewBox scaled to 11-16px)
 - **Fonts**: Cascadia Mono (terminal, data, paths, keys) + Inter (UI chrome, buttons, settings); both interface faces follow Settings → Appearance → UI Font
 - **Theme switching**: Runtime dark/light/system, driven entirely by `DynamicResource` token swaps
@@ -160,6 +161,37 @@ with the user's per-colour overrides layered on top.
 
 ---
 
+### 2.8 Text selection
+
+Text selection uses an opaque background and a paired foreground. Do not reuse `VelaAccentDim`,
+the platform selection blue, or a fixed black foreground for selected text.
+
+| Token | VelaDark | VelaLight | Usage |
+|---|---|---|---|
+| `VelaTextSelectionBackground` | `#604B7F` | `#AEA0E3` | Opaque selected-text background |
+| `VelaTextSelectionForeground` | `#F8F8F2` | `#1F1F1F` | Paired foreground for ordinary selected text |
+
+`ThemeTokenApplier` derives the pair from the effective accent and primary text. Ordinary text
+targets a WCAG contrast ratio of **7:1**; the default pairs achieve 7.010:1 and 7.015:1. Named themes,
+custom-accent previews and resets replace the pair together with the rest of the theme dictionary.
+There is no separate setting. Bind both properties through `DynamicResource`.
+
+The shared `TextSelectionStyles.axaml` covers `TextBox` (including derived, read-only, dynamically
+created and template-contained inputs) and `SelectableTextBlock`. File-name editors, search and
+path inputs, dialogs and popups follow the same rule. The isolated plugin host compiles the same
+stylesheet by source link and receives both tokens in the existing theme snapshot.
+
+Coloured text in AvaloniaEdit, host/AI Markdown and the terminal retains its original syntax or
+ANSI foreground when it reaches **4.5:1** against the actual selection background. Otherwise,
+minimally tint or shade that foreground while retaining its hue where possible; change direction
+when the nearer endpoint cannot reach the threshold. Clearing selection restores the original
+colours and does not modify document or copied text. `TextSelectionContrast` in Core supplies the
+shared RGB calculation. Rich-text selection adapters apply it after syntax colouring. Terminal
+selection uses its existing palette-derived visible band and checks the final foreground/background
+after search, semantic and OSC 8 colouring, with a bounded cache keyed by both colours.
+
+---
+
 ## 3. Typography
 
 Two font families, both loaded as Avalonia resources. Both are *interface* fonts: they
@@ -202,23 +234,36 @@ view — a literal does not follow the setting.
 ### 4.1 Window Structure
 
 ```
-TitleBar (28px, bg-sidebar)
-├── Sidebar (260px, bg-sidebar)  ‖  RightArea
-│   ├── Toolbar (36px)           │   ├── TabBar (36px, bg-page)
-│   ├── SessionTree (fill)       │   ├── Terminal (fill, bg-terminal)
-│   ├── QuickConnect (320px)     │   ├── FileBrowser (220px default, collapsible)
-│   └── UserBar (40px)           │   └── BroadcastBar (optional)
+Menu and window controls (28px, bg-sidebar)
+ToolWorkspace (Dock.Avalonia, 4px margin)
+├── Explorer                     │   Document area (VelaDock)
+│                                │   ├── Terminal, file and plugin tabs
+└── Quick Commands / Recent      │   └── SSH file browser when visible
 StatusBar (24px, bg-sidebar)
 ```
+
+Tool dividers occupy 5 logical pixels. Bind the splitter surface to the current theme and accent. Use 78% opacity on hover and full opacity during a drag. Restore the idle surface after pointer exit. Terminal splits and two-pane file managers use the same hover and drag states.
+
+Docked and floating tools share the same 23px header and drag grip. Floating headers provide a 20px restore button with a 15px icon, a localized tooltip and an accessible name. Use a continuous 1px `VelaBorderSecondary` along the tool strip, its empty stretch and the auto-hide rail. The active tab joins the content above it.
+
+Double-clicking a docked tab floats that tool. Double-clicking a docked header floats the active tool. Double-clicking a floating header or grip maximizes or restores the entire window, preserving tab order and selection. Exclude header buttons from this gesture. Keep **Restore to original dock position** available in both window states.
+
+Dragging a bottom tab out of the strip moves only the pressed tool. Dragging the header or grip moves the group and keeps its selection. On Windows, float the tool or group as soon as the drag threshold is crossed, reusing the window when dragging a floating header. Move that window with the pointer at 60% opacity. Omit any separate label or outline. Restore full opacity on release or cancellation. A release away from the guides leaves the window at its new position. Esc or loss of capture restores the original dock position or floating coordinates.
+
+Show four workspace edge guides from the first drag. The terminal area offers four local split guides. Eligible tool groups also offer a center guide to merge tabs. Each guide is at most 44 logical pixels wide. Reduce the cross in narrow groups. Use `VelaBgSurface` and `VelaAccent` for the icons, with `VelaAccentDim` and a 1px accent outline for the drop preview. Hover and drop use the same Dock.Avalonia target.
+
+Text Colorizer uses 28px tree rows with `VelaUiMonoFont` and `VelaFontSize11`. Highlight only the selected row with `VelaBgHover`, including on pointer hover and when focus moves to a popup. Keep both swatches aligned on the right. Truncate long labels and show full text on hover.
+
+Terminal selection, swatches and the text rule menu open the same editor with `VelaUiFont` and `VelaFontSize11`. Keep both 16-slot ANSI palettes on Avalonia’s `ColorView` palette tab. Show the current choices, clear each channel separately and keep indices across themes. Only Apply saves the draft. Cancel and Esc discard it.
 
 ### 4.2 Standard Row Heights
 
 | Element | Height | Notes |
 |---|---|---|
-| Title bar | 28px | Every window: main window, standalone windows and dialogs (`Border.window-titlebar`, height set once in `Themes/WindowChrome.axaml`). Exceptions (no title bar, header stays 48px): the settings window, whose top-left strip is the navigation header (drag area, no window buttons); and the message dialog (notice / confirm / prompt), which has no close button — it closes from its button bar or Esc. Main window `bg-sidebar`, bottom 1px `VelaBorderPrimary`; window buttons are 27×27 squares (side = bar − 1px border). Dialogs use the same bar as the standalone windows (the recording player): a 15px Lucide icon in `VelaAccent` followed by a 13px SemiBold title at the left and a 27×27 close square flush with the top-right corner (not tagged `window-caption`, so macOS keeps it; a fixed-size dialog gets no maximize) — never the old 48px header's 16px filled icon, 14px title and rounded 24×24 ×. Every window whose buttons sit flush in the corner sets `ClipToBounds="True"` on its card, so the square hover fill follows the card's rounded corner instead of poking out of it (`WindowChromeCoverageTests` scans for it). Window-level actions sit in the title bar's action group, just left of the window buttons: icon-only `VelaTitleActionButtonTheme` buttons (24×22, 12px icon in `VelaTextMuted`, `VelaAccent` while a toggle is on), each with a tooltip and an automation name — the same group as the main window's global icons (the recording player's export / refresh / clean-up / auto-record, the resource monitor's pause, the remote editor's save, the diagnostics window's export report / re-run). An icon that stands in for a call to action which used to be a solid accent button lights up in `VelaAccent` while the action is due (the editor's save while there are unsaved changes). A status badge that names what the window is looking at (the resource monitor's host) may sit in front of them, no taller than the bar. Only a subtitle goes in a row below the title bar. On macOS windows with traffic lights take the system title bar height (28pt today) so the lights share its centre line |
+| Title bar | 28px | Every window: main window, standalone windows and dialogs (`Border.window-titlebar`, height set once in `Themes/WindowChrome.axaml`). Exceptions (no title bar, header stays 48px): the settings window, whose top-left strip is the navigation header (drag area, no window buttons); and the message dialog (notice / confirm / prompt), which has no close button — it closes from its button bar or Esc. Main window `bg-sidebar`, bottom 1px `VelaBorderPrimary`; window buttons are 27×27 squares (side = bar − 1px border). Dialogs use the same bar as the standalone windows (the recording player): a 15px Lucide icon in `VelaAccent` followed by a 13px SemiBold title at the left and a 27×27 close square flush with the top-right corner (not tagged `window-caption`, so macOS keeps it; a fixed-size dialog gets no maximize) — never the old 48px header's 16px filled icon, 14px title and rounded 24×24 ×. Every window whose buttons sit flush in the corner sets `ClipToBounds="True"` on its card, so the square hover fill follows the card's rounded corner instead of poking out of it (`WindowChromeCoverageTests` scans for it). Window-level actions sit in the title bar's action group, just left of the window buttons: icon-only `VelaTitleActionButtonTheme` buttons (24×22, 12px icon in `VelaTextMuted`, `VelaAccent` while a toggle is on), each with a tooltip and an automation name — use this group for standalone window actions (the recording player's export / refresh / clean-up / auto-record, the resource monitor's pause, the remote editor's save, the diagnostics window's export report / re-run). An icon that stands in for a call to action which used to be a solid accent button lights up in `VelaAccent` while the action is due (the editor's save while there are unsaved changes). A status badge that names what the window is looking at (the resource monitor's host) may sit in front of them, no taller than the bar. Only a subtitle goes in a row below the title bar. On macOS windows with traffic lights take the system title bar height (28pt today) so the lights share its centre line |
 | Tab bar | 36px | `bg-page`, contains 32px tab items. A horizontal strip sits above its pane, or below it when *Tab bar position* is Bottom (every pane at once; the 1px separator stays between strip and content, and the active line stays on the tab's top edge, which then faces the content). A pane whose tabs were moved to the left / right from the tab menu keeps that side. With *Show Tabs in Multiple Rows* on, every extra row adds 35px (rows are 35px tall, the 1px separator stays on the content side of the rows) |
 | Tab item | 32px | Active: `VelaTabActiveBg` + 2px top accent; inactive: `VelaTabInactiveBg`. Width follows the title; when one row is too narrow the widest tabs shrink first (title ellipsis, icons and the end button untouched) down to 120px, then the strip scrolls. A pinned tab sorts first and shows a pin (click = unpin) where the close `x` would be |
-| Toolbar | 36px | Sidebar toolbar, file browser header |
+| Toolbar | 36px | File browser header |
 | Column header | 26px | `VelaBgSurface`, bottom 1px `VelaBorderPrimary` |
 | Search / filter box | 28px | One height for every search or filter box outside dialog forms: the explorer filter and the quick-command search in the sidebar (`VelaFontSize10`), the task manager / trace route / audit log search and the field rows of the remote-search and directory-sync windows (`VelaFontSize11`). Settings pages and the tunnel panel use 30px inputs, dialog forms 32px. ⚠️ Fluent gives `TextBox`, `ComboBox`, `CheckBox`, `RadioButton` and friends `MinHeight="32"`, and `MinHeight` beats `Height`: a lone `Height` below 32 renders at 32 — always set `MinHeight` with it (the path editors' 22px uses `MinHeight="0"`). `InputMinHeightTests` scans for a missing one |
 | File row | 28px | `padding:[0,14]`, bottom 1px `VelaBorderPrimary` |
@@ -226,7 +271,7 @@ StatusBar (24px, bg-sidebar)
 | Session host row | 28px | `padding:[0,12,0,36]` (child indent) or `[0,12]` (root) |
 | Terminal info bar | 28px | Below tab bar |
 | Status bar | 24px | `bg-sidebar`, top 1px `VelaBorderPrimary` |
-| Sidebar user bar | 40px | Top 1px `VelaBorderPrimary` |
+| Docked tool header | 23px | Truncated title, dotted drag grip, menu, pin and close. A 2px accent line identifies the active group. Tool tabs sit below the content. |
 
 ### 4.3 Padding & Gaps
 
@@ -253,6 +298,21 @@ StatusBar (24px, bg-sidebar)
 One token, `VelaShadowWindow`, carries every float and self-drawn window card — the shadow
 language must not vary between overlays. It is two layers: a near one that firms up the edge and
 a far one that spreads.
+
+On Windows dialogs and tool windows use the shared template in `Themes/WindowChrome.axaml`.
+Its `WindowShadow` underlay draws the token outside the clipped content card; never put the
+shadow on a `ClipToBounds="True"` content border. Maximized and full-screen windows hide the
+underlay. The main window (`window-main`) keeps the framework template: opaque, with native DWM
+shadows and rounded corners in normal state, and no transparent inset. Its non-client rendering
+policy is reapplied after native style updates; maximized and full-screen windows disable that
+policy and use square corners. Normal state extends the DWM frame by one physical pixel on each
+edge: enabling non-client rendering alone does not establish a shadow-casting frame after
+`WM_NCCALCSIZE` removes the visible frame. Expanded states clear the extension. Cache successful
+extensions, and invalidate them on frame/style/composition changes or showing the window again;
+ordinary moves and resizes must not repeatedly recreate the frame. No transparent outer margin or
+negative glass margins are added. Saved sizes, snap layouts and edge resizing retain their existing
+geometry. macOS keeps native shadows and Wayland
+uses its decorations layer.
 
 | Theme | Token value |
 |---|---|
@@ -284,13 +344,31 @@ Upload button was an accent pill).
 
 | Role | Theme | Appearance |
 |---|---|---|
-| Primary action — upload, create, confirm | `VelaAccentPillButtonTheme` | `VelaAccentDim` fill (translucent), `VelaAccent` foreground for icon *and* label, `CornerRadius:3`, no border until focused |
-| Secondary action — cancel, close, browse | `VelaOutlineButtonTheme` | `Transparent` fill, 1px `VelaBorderPrimary`, `VelaTextSecondary` foreground, `CornerRadius:3`, `Height:28`, `Padding:[14,0]` |
-| Destructive action | `VelaOutlineButtonTheme` + `VelaError` foreground/border | Never a solid red fill |
+| Primary action — upload, create, confirm | `VelaAccentPillButtonTheme` | `VelaAccentDim` fill (translucent), `VelaAccent` foreground for icon *and* label, a persistent 1px `VelaAccent` outline, `CornerRadius:3`, `Height:28`, `Padding:[10,0]` |
+| Secondary action — cancel, close, browse | `VelaOutlineButtonTheme` | `Transparent` fill, 1px `VelaTextTertiary` outline (2px for keyboard focus, as on primary actions), `VelaTextSecondary` foreground, `CornerRadius:3`, `Height:28`, `Padding:[10,0]` |
+| Destructive action | `VelaDangerButtonTheme` | `VelaOutlineButtonTheme` with `VelaError` foreground/border (kept on hover/press/focus). Never a solid red fill |
+
+Sizes are part of the theme too — views do not set `Height`, `Padding` or `FontSize` on these buttons:
+
+| Size | Themes | Geometry |
+|---|---|---|
+| Default — dialog footers, form actions | `VelaAccentPillButtonTheme` / `VelaOutlineButtonTheme` / `VelaDangerButtonTheme` | `Height:28`, `Padding:[10,0]`, `FontSize:11` Medium |
+| Compact — toolbars, list rows | `VelaAccentPillCompactButtonTheme` / `VelaOutlineCompactButtonTheme` / `VelaDangerCompactButtonTheme` | `Height:24`, `Padding:[6,0]` |
+| Field — next to a 32px input (Browse, New, Unlock) | `VelaOutlineFieldButtonTheme` | `Height:32` |
+
+Dialogs and settings pages may use the global classes `dlg-primary` / `dlg-outline` / `dlg-danger`
+instead (`Themes/ButtonStyles.axaml`); do not redeclare them in a view.
+
+Style classes shared by several windows — caption buttons, form `field-label` / `field-hint` /
+`field-error`, `seg-tab`, status dots and `st-*` texts, toolbar and icon buttons, file-pane crumbs /
+column headers / rows, the connecting card — live in `Themes/CommonStyles.axaml`. Use the class;
+don't copy the style into a view. If a view needs a different look, give it a different class name
+rather than redefining the shared one locally (the global setters would still leak in).
 
 Rules:
 
-- **Primary is a translucent pill, not a solid fill.** `VelaAccentDim` is semi-transparent so it
+- Use these rounded-rectangle buttons for text actions, including icon-and-label buttons. Icon-only controls, tabs, list rows and inline links keep their own interaction styles.
+- **Primary is a translucent tint, not a solid fill.** `VelaAccentDim` is semi-transparent so it
   blends with a user background image; a solid `VelaAccent` block reads as too loud and sits on
   the image like a sticker.
 - **Both fills are transparent-friendly.** A row must not mix one button that blends into the
@@ -300,8 +378,8 @@ Rules:
   which does not inherit text foreground.
 - **Same action, same icon.** If an action has an icon anywhere (e.g. `Icon.upload` on the file
   browser toolbar), the dialog that performs the same action carries that icon too.
-- **Buttons in one action row share a height.** Set it on the primary; the outline theme already
-  defaults to 28.
+- **Dialog button order.** Declare a `dialog-actions` group in Windows order, with Cancel or Deny last. Keep unrelated tools outside the group. Use panel spacing so the gap works in either order. The General preference `UseMacOSButtonOrder` moves Cancel or Deny to the start, keeping the other choices in order. Move the controls themselves so Tab follows the visual order. Preserve the default action, initial focus, Escape handling and choice results. The settings footer previews the draft before Save applies it across windows.
+- **Buttons in one action row share a height.** Pick the same size variant for every button in the row.
 - Toolbar icon buttons are a separate role — see `.toolbar-btn` below — and may override
   `Height`/`Padding` to fit a 24px toolbar.
 - Title bar icon buttons are a third role: `VelaTitleActionButtonTheme` (24×22, `CornerRadius:3`,
@@ -317,6 +395,11 @@ Guarded by `DialogButtonStyleTests`.
 - Custom Avalonia control rendering Lucide path data
 - Properties: `Data="{StaticResource Icon.xxx}"`, `Width`, `Height`, `Foreground`
 - Icon geometries defined in `Icons.axaml` as `StreamGeometry` with key pattern `Icon.<name>`
+- `Glyph=` draws a multi-color logo instead (`pc:ColorGlyph`: filled layers, each with its own brand color, plus the
+  source viewBox; non-square boxes are fitted by the long side and centered). The tab icon logos live in
+  `Themes/TabLogoIcons.axaml` as `Icon.logo-<name>`. A layer without a color takes `Foreground`: that is how the
+  black parts of a source SVG stay visible on dark themes. Brand colors are literals there on purpose (the logo *is* the
+  brand, like the About page gradient); they never appear in views.
 
 #### ColorPickerField (`ctl:ColorPickerField`, `src/VelaShell/Controls`)
 - **Every place a user picks a color uses it** — Settings → Appearance (accent, terminal foreground / background /
@@ -341,10 +424,14 @@ Guarded by `DialogButtonStyleTests`.
   (`DefaultIconKey`) and `EmptyText` ("Follow protocol"), both in `VelaTextMuted`.
 - Flyout (bare content on the global `FlyoutPresenter` chrome, 224 wide): a wrap of 28px cells (`CornerRadius:4`,
   1px `VelaBorderPrimary`, 15px stroked icon in `VelaTextSecondary`; hover `VelaBgHover` + `VelaTextPrimary`; the current
-  one outlined in `VelaTextPrimary` 2px with its icon in `VelaAccent`; `:focus-visible` `VelaAccent` 2px) → a
+  one outlined in `VelaTextPrimary` 2px with its icon in `VelaAccent`; `:focus-visible` `VelaAccent` 2px) →
+  a 1px `VelaBorderPrimary` divider → a second wrap of the same cells holding the multi-color logos (operating systems,
+  databases, clouds), drawn in their own colors → a
   full-width `VelaOutlineButtonTheme` "Follow protocol" button, disabled while nothing is picked.
 - A click writes back and closes the flyout. The list is `SessionTabIcons` in Core (ids are lucide names, every one must
-  exist in `Icons.axaml`); each cell's tooltip and automation name is the icon's localized name.
+  exist in `Icons.axaml`; logos are `logo-<name>` with `IsLogo`, every one must exist in `TabLogoIcons.axaml`); each
+  cell's tooltip and automation name is the icon's localized name (brand names keep their official spelling per language: untranslated, except Alibaba Cloud /
+  Tencent Cloud, which are 阿里云 / 腾讯云 in Chinese).
 
 #### Type tile (`TypeTileTheme` in `ConnectionProfileView.axaml`)
 - The connection dialog's "choose a type" step: when one plugin tab carries several connection types (database:
@@ -395,6 +482,10 @@ Guarded by `DialogButtonStyleTests`.
 - Class: `.toolbar-btn` -- `Background:Transparent`, `Padding:6`, `Cursor:Hand`
 - Hover: `VelaBgHover` on `ContentPresenter`
 - Sizing: 24x24 for icon-only, auto for pill buttons
+
+#### Compact check box (`VelaCompactCheckBoxTheme`)
+- The upload picker, terminal file bar and remote editor use the same 14px check frame. The two bars use 24px hit areas and `VelaFontSize11` labels.
+- The editor status bar is at least 32px high. Center the refresh controls vertically, leaving 12px between groups and 4px between the 76×24 interval input and its unit.
 
 #### BreadcrumbSegment (`Button`)
 - Class: `.crumb` -- transparent bg, no border, `FontFamily:VelaUiMonoFont`, `FontSize:11`, `FontWeight:Medium`
@@ -455,16 +546,26 @@ The existing SFTP file browser is the primary reusable component for the dual-pa
 
 **Structure:**
 - Outer `Border`: `VelaBgTerminal` background, top 1px `VelaBorderPrimary`
-- Header (36px): breadcrumb path + upload pill + toolbar icons
+- The 36px header keeps Edit and Copy beside the breadcrumb path. An SSH terminal adds Change directory and a play button for one executable regular file without an extension. Global sudo clears and hides the compact `S` checkbox. When available, it sits 10 logical pixels before play and retains sudo in its tooltip and accessible name. Long paths yield room to actions.
+- Remote list drags show a copy glyph and ask before copying to the current folder or the folder under the pointer. Cross-pane and external drops retain their platform handling.
+- File notices use a 1px semantic border on `VelaBgSurface`. Use `VelaSuccessText` only after a whole batch succeeds. Otherwise use `VelaErrorText`. Both derive from the current palette with a minimum text contrast of 4.5∶1.
 - Column header (26px, `VelaBgSurface`): resizable columns with splitter handles
 - File list (`ListBox`): 28px rows, multi-select, context menu
 
 **Row anatomy (28px):**
 - Icon (13px): `VelaFileFolderIcon` for directories, `VelaTextTertiary` for files, `VelaTextTertiary` corner-left-up for `..`
 - Name: `VelaUiMonoFont` 11px, `VelaFileDirName` for dirs, `VelaTextSecondary` for files, `VelaTextSecondary` for parent
-- Metadata columns: `VelaUiMonoFont` 11px, `VelaTextTertiary`
+- Metadata columns: `VelaUiMonoFont` 11px, `VelaTextSecondary`
 
 **Selection:** `VelaBgHover` replaces default theme blue (style on `ListBoxItem:selected`)
+
+**Remote row gestures on Windows:** start dragging from anywhere in a file or directory row. A drop within the same
+list asks for copy confirmation. Leaving the list starts the existing platform drag for Explorer and other panes.
+Only empty list space starts marquee selection. Preserve Ctrl/Shift multi-selection and exclude `..`, scrollbars
+and column splitters. Keep the original source snapshot across panes. Local lists and the upload picker retain
+their existing marquee policy.
+
+**Inline filename editor:** Name labels in file panes and upload-picker rows/tiles share `InlineFileNameEditor`. Slow repeated name clicks, F2 and Rename enter the same input. The 22px input fits a 28px row, uses `VelaBgInput`, `VelaTextPrimary`, `VelaAccent`, `VelaUiMonoFont` and `VelaFontSize11`, and stays within the name column or tile. Only Enter commits, once. Focus loss, an empty-list-space click, Esc, or any other exit from editing cancels the draft and preserves the original name. Invalid drafts remain editable. Text editing is excluded from file activation, marquee selection, type-ahead and drag initiation. Fast double-click activation keeps its original meaning.
 
 **Parent row (`..`):** `VelaBgHover` background, no bottom border
 
@@ -514,8 +615,7 @@ Windows Explorer semantics, both orientations, application-wide (ScrollViewer, l
 
 - Lane: 16px, always reserved (`VelaScrollBarSize`) — expanding never shifts layout
 - Idle: 2px thumb hugging the outer edge (`CornerRadius:1`), no track, no arrows — Fluent's resting look, kept as-is
-- Expanded (pointer over the bar, or `AllowAutoHide=false`): `VelaScrollBarTrackFill` lane fades in, chevron buttons fade in at both ends, thumb becomes a 6px **centered** pill (`CornerRadius:3`) — *not* Fluent's full-width block
-- Colors are sampled pixel-for-pixel from a Windows 11 dark scrollbar, not invented: the lane is **one or two steps darker** than the surface it covers (reference: content `#191919`, lane `#171717`), never a lighter band; thumb and arrows are neutral grey `#959595`. Hence `VelaScrollBarTrackFill` = `#232532` dark / `#EDE7D0` light
+- Expanded (pointer over the bar, or `AllowAutoHide=false`): chevron buttons fade in at both ends and the thumb becomes a centered 6px pill (`CornerRadius:3`). The lane stays transparent in every theme, including while dragging.
 - Thumb fill: `VelaScrollBarThumbFill` → `…PointerOver` → `…Pressed`; arrows `VelaScrollBarArrowFill` with `…ButtonBackgroundPointerOver/Pressed` behind them
 - Chevrons use this file's own `VelaScrollBarArrow{Up,Down,Left,Right}` geometries (8×6.4 units, ~1.4px stroke at the 7px render size). Fluent's chevron paths are hairlines drawn for large sizes and turn into a grey smudge below ~12px
 - Transition: 0.1s on thumb padding/corner radius and on track/arrow opacity. Thickness is real layout (padding), never `RenderTransform` scaling — scaling would squash the round cap into an ellipse

@@ -15,7 +15,7 @@ public sealed class SettingsSnapshotTests : IDisposable
     private SonnetDbEngine? _engine;
     private readonly string _testDirectory;
 
-    private SonnetDbEngine Engine => _engine ??= new(Path.Combine(_testDirectory, "sonnetdb"));
+    private SonnetDbEngine Engine => _engine ??= SonnetDbTestTemplate.Open(Path.Combine(_testDirectory, "sonnetdb"));
 
     public SettingsSnapshotTests()
     {
@@ -29,6 +29,30 @@ public sealed class SettingsSnapshotTests : IDisposable
         if (Directory.Exists(_testDirectory))
         {
             Directory.Delete(_testDirectory, true);
+        }
+    }
+
+    [TestMethod]
+    public async Task ButtonOrder_SurvivesSavingAndReadingAFreshStartupSnapshot()
+    {
+        string? previous = VelaShellStoragePaths.RootDirectoryOverride;
+        VelaShellStoragePaths.RootDirectoryOverride = _testDirectory;
+        try
+        {
+            var service = new SonnetDbSettingsService(Engine);
+            Assert.IsFalse(service.GetStartupSnapshot().General.UseMacOSButtonOrder);
+            foreach (bool mac in new[] { true, false })
+            {
+                AppSettings settings = await service.GetSettingsAsync();
+                settings.General.UseMacOSButtonOrder = mac;
+                await service.SaveSettingsAsync(settings);
+                service = new SonnetDbSettingsService(Engine);
+                Assert.AreEqual(mac, service.GetStartupSnapshot().General.UseMacOSButtonOrder);
+            }
+        }
+        finally
+        {
+            VelaShellStoragePaths.RootDirectoryOverride = previous;
         }
     }
 

@@ -11,6 +11,9 @@ using Avalonia.Media.Immutable;
 using Avalonia.Media.TextFormatting;
 using Avalonia.Styling;
 using Avalonia.Threading;
+using Microsoft.Extensions.Logging;
+using VelaShell.Core.Logging;
+using VelaShell.Core.Models;
 using VelaShell.Core.OutputRules;
 using VelaShell.Core.Ssh;
 using VelaShell.Terminal.Emulation;
@@ -30,6 +33,8 @@ namespace VelaShell.Terminal.Rendering;
 /// </summary>
 public sealed partial class VelaTerminalControl : Control, ITerminalEmulator
 {
+    private static readonly ILogger Log = AppLog.For("VelaTerminalControl");
+
     private const int WheelScrollLines = 3;
     private const int FastWheelScrollMultiplier = 5;
 
@@ -287,8 +292,11 @@ public sealed partial class VelaTerminalControl : Control, ITerminalEmulator
     /// 两者都不改变正文一个像素,只失效叠加层,这正是拆层的意义。
     /// 外部宿主强制重绘时同样应当调本方法(见 <c>TerminalTabView.ForceFullRepaint</c>)。
     /// </remarks>
-    public void InvalidateTerminal()
+    public void InvalidateTerminal() => InvalidateLayers(forceBands: true);
+
+    private void InvalidateLayers(bool forceBands)
     {
+        UpdateAlternateBands(Bounds.Size, forceBands);
         InvalidateVisual();
         _overlay.InvalidateVisual();
         RaiseSelectionChangedIfNeeded();
@@ -565,6 +573,12 @@ public sealed partial class VelaTerminalControl : Control, ITerminalEmulator
     /// <summary>右键粘贴剪贴板(关闭 = 右键无动作)。</summary>
     public bool RightClickPaste { get; set; } = true;
 
+    /// <summary>正文有选区时 Shift+右键请求宿主显示选区操作。侧栏仍走自己的菜单。</summary>
+    public event Action<string>? SelectionMenuRequested;
+
+    /// <summary>有候选时由宿主优先使用 Tab 导航幽灵补全。</summary>
+    public bool TabPrioritizesGhostCompletion { get; set; }
+
     /// <summary>复制每行时去除行尾空白。</summary>
     public bool TrimTrailingWhitespaceOnCopy { get; set; } = true;
 
@@ -599,6 +613,30 @@ public sealed partial class VelaTerminalControl : Control, ITerminalEmulator
     /// 没人订阅时(独立使用控件、测试)控件按键入自己发。
     /// </remarks>
     public event Action<string>? CommandRerunRequested;
+
+    /// <summary>
+    /// 侧栏菜单里排在「复制」「重跑」之后的命令块动作(插件经 SDK 登记的,比如 AI 助手的「交给 AI 分析」)。
+    /// 每次弹菜单时问一次;null 或空表时菜单与原来一样。
+    /// </summary>
+    /// <remarks>
+    /// 控件不认识插件,也不该认识:谁登记了什么、交给谁,都是宿主的事。控件只管灰不灰、快照怎么切。
+    /// </remarks>
+    public Func<IReadOnlyList<CommandBlockMenuAction>>? CommandBlockActions { get; set; }
+
+    /// <summary>
+    /// 用户点了 <see cref="CommandBlockActions" /> 里的某一项:动作 id 与那一块的快照(命令、输出、退出码)。
+    /// </summary>
+    /// <remarks>
+    /// 输出只取块尾的 <see cref="CommandBlockActionOutputMaxLines" /> 行 / <see cref="CommandBlockActionOutputMaxChars" /> 字
+    /// (<see cref="CommandBlocks.OutputOf" />),看不见的字已剔掉。
+    /// </remarks>
+    public event Action<string, CommandBlockSnapshot>? CommandBlockActionInvoked;
+
+    /// <summary>交给命令块动作的输出最多保留的逻辑行数(从块尾往前数)。</summary>
+    internal const int CommandBlockActionOutputMaxLines = 200;
+
+    /// <summary>交给命令块动作的输出最多保留的字符数。</summary>
+    internal const int CommandBlockActionOutputMaxChars = 16_000;
 
     /// <summary>
     /// 选中时 Ctrl+C 复制:开 = 有选区时 Ctrl+C 复制选中内容而不发送中断(无选区
@@ -794,7 +832,8 @@ public sealed partial class VelaTerminalControl : Control, ITerminalEmulator
     public event Action<bool, bool, bool, bool, bool>? GutterOptionsChanged;
 
     /// <summary>侧栏右键菜单的本地化标签(行号 / 时间戳 / 折叠标记 / 空白 / 分隔线 / 复制这条命令 / 重跑),由上层按当前语言注入。</summary>
-    public GutterMenuLabels GutterMenu { get; set; } = new("行号", "时间戳", "折叠标记", "空白", "分隔线", "复制这条命令", "重跑这条命令");
+    public GutterMenuLabels GutterMenu { get; set; } =
+        new("行号", "时间戳", "折叠标记", "空白", "分隔线", "复制这条命令", "重跑这条命令");
 
     /// <summary>
     /// 启用操作系统输入法(中文/日文/韩文组字)。关闭 = 终端从不提供 IME 客户端。
@@ -928,6 +967,14 @@ public sealed partial class VelaTerminalControl : Control, ITerminalEmulator
 
     /// <summary>将原始主机输出字节喂入模拟器以解析并显示。</summary>
     public void Feed(byte[] data) => Emulator.Feed(data);
+
+    /// <inheritdoc />
+    public void BeginNewSession(string? separator)
+    {
+        ClearFolds();
+        ClearSelection();
+        Emulator.BeginNewSession(separator);
+    }
 
     /// <summary>Feed 的 span 重载:桥的合批热路径直喂复用缓冲,避免物化精确尺寸数组。</summary>
     public void Feed(ReadOnlySpan<byte> data) => Emulator.Feed(data);
@@ -1214,7 +1261,11 @@ public sealed partial class VelaTerminalControl : Control, ITerminalEmulator
         _scalingSource = null;
     }
 
-    private void OnScalingChanged(object? sender, EventArgs e) => RaisePtySizeChangedIfPixelsMoved();
+    private void OnScalingChanged(object? sender, EventArgs e)
+    {
+        RaisePtySizeChangedIfPixelsMoved();
+        InvalidateTerminal();
+    }
 
     private void ApplyThemePalette()
     {
@@ -1229,18 +1280,15 @@ public sealed partial class VelaTerminalControl : Control, ITerminalEmulator
         InvalidateTerminal();
     }
 
-    /// <summary>选区填充色的感知亮度;渲染热路径上逐个选中格与前景比对,故预先算好。</summary>
-    private double _selectionFillBrightness;
-
     /// <summary>
     /// 撞上选区底的前景 → 保色相推开明度之后的颜色(<see cref="SelectionContrast.ReadableOnSelection" />)。
     /// </summary>
     /// <remarks>
-    /// 那一步要走相对亮度的 <c>Math.Pow</c> 与二分,不能逐格算;而撞色的前景就那么几种(调色板里与选区底
-    /// 明度相近的那几个,外加偶尔的真彩色),按前景色记下来即可。选区色一变就整表作废;
+    /// 按最终前景和背景成对缓存计算结果，通道线性化由共享查表完成；搜索与链接着色不会绕过检查。
+    /// 选区色一变就整表作废;
     /// 真彩色输出可能撞出很多种,超过上限也整表清掉重来,不让它跟着输出一直长。
     /// </remarks>
-    private readonly Dictionary<uint, Rgba> _selectionForegroundCache = [];
+    private readonly Dictionary<ulong, Rgba> _selectionForegroundCache = [];
 
     /// <summary><see cref="_selectionForegroundCache" /> 的上限。</summary>
     private const int SelectionForegroundCacheLimit = 256;
@@ -1254,14 +1302,14 @@ public sealed partial class VelaTerminalControl : Control, ITerminalEmulator
     {
         TerminalPalette palette = Emulator.Palette;
         palette.SelectionBackground = SelectionContrast.Fill(palette.SelectionBackground, palette.DefaultBackground);
-        _selectionFillBrightness = SelectionContrast.Brightness(palette.SelectionBackground);
         _selectionForegroundCache.Clear();
     }
 
-    /// <summary>撞上选区底的前景该画成什么颜色(按前景色缓存,见 <see cref="_selectionForegroundCache" />)。</summary>
-    private Rgba SelectionForeground(Rgba foreground)
+    /// <summary>选中文字的实际绘制颜色，按最终前景与背景成对缓存。</summary>
+    private Rgba SelectionForeground(Rgba foreground, Rgba background)
     {
-        if (_selectionForegroundCache.TryGetValue(foreground.Packed, out Rgba cached))
+        ulong key = ((ulong)background.Packed << 32) | foreground.Packed;
+        if (_selectionForegroundCache.TryGetValue(key, out Rgba cached))
         {
             return cached;
         }
@@ -1269,8 +1317,8 @@ public sealed partial class VelaTerminalControl : Control, ITerminalEmulator
         {
             _selectionForegroundCache.Clear();
         }
-        Rgba readable = SelectionContrast.ReadableOnSelection(foreground, Emulator.Palette.SelectionBackground);
-        _selectionForegroundCache[foreground.Packed] = readable;
+        Rgba readable = SelectionContrast.ReadableOnSelection(foreground, background);
+        _selectionForegroundCache[key] = readable;
         return readable;
     }
 
@@ -1322,6 +1370,30 @@ public sealed partial class VelaTerminalControl : Control, ITerminalEmulator
         remove => Emulator.WorkingDirectoryChanged -= value;
     }
 
+    /// <inheritdoc />
+    public string? WorkingDirectoryHost => Emulator.WorkingDirectoryHost;
+
+    /// <summary>转发 OSC 633 的文件栏切目录回执。调用方只处理与本次请求匹配的结果。</summary>
+    public event Action<string>? DirectoryChangeReceipt
+    {
+        add => Emulator.DirectoryChangeReceipt += value;
+        remove => Emulator.DirectoryChangeReceipt -= value;
+    }
+
+    /// <inheritdoc />
+    public event Action? CommandStarted
+    {
+        add => Emulator.CommandStarted += value;
+        remove => Emulator.CommandStarted -= value;
+    }
+
+    /// <inheritdoc />
+    public event Action<int?>? CommandFinished
+    {
+        add => Emulator.CommandFinished += value;
+        remove => Emulator.CommandFinished -= value;
+    }
+
     /// <summary>
     /// 设置会话字符集(默认 UTF-8;支持 GBK/Big5 等)。**输入与输出同时换**。
     /// </summary>
@@ -1357,7 +1429,7 @@ public sealed partial class VelaTerminalControl : Control, ITerminalEmulator
             {
                 // 剪贴板被别的进程独占是常事(Windows 上尤其)。这里是 async void:
                 // 不兜住就是进程级未处理异常 —— 远端一次 yank 把整个应用带走。
-                System.Diagnostics.Trace.WriteLine($"[VelaTerminalControl] 远端剪贴板写入失败:{ex.Message}");
+                Log.LogWarning("远端剪贴板写入失败:{Error}", ex.Message);
             }
         });
     }
@@ -1502,7 +1574,7 @@ public sealed partial class VelaTerminalControl : Control, ITerminalEmulator
         }
         bool scrollStateChanged = scrollback != _lastScrollbackCount || _scrollOffset != offsetBefore;
         _lastScrollbackCount = scrollback;
-        InvalidateTerminal();
+        InvalidateLayers(forceBands: false);
         // 滚动几何没变(如 htop 原地重绘、进度条刷新)就不惊动滚动条等订阅者:
         // 稳态输出下这是每次 Feed 一趟的下游刷新,省掉是纯赚。
         if (scrollStateChanged)
@@ -1563,6 +1635,10 @@ public sealed partial class VelaTerminalControl : Control, ITerminalEmulator
     /// 宿主的共享密码填入据此不替用户按回车。
     /// </summary>
     public bool IsAtShellPrompt => CommandBlocks.IsAtShellPrompt(Emulator);
+
+    /// <summary>允许接收目录切换命令;未配置提示符标记时不要求安装 shell 集成。</summary>
+    public bool CanAcceptDirectoryChange => !Emulator.IsAlternateScreen
+        && (!Emulator.HasPromptMarks || CommandBlocks.IsIdleAtPrompt(Emulator));
 
     // ---- 幽灵文本(fish/Warp 式补全叠画)---------------------------------------
     //
@@ -2224,6 +2300,7 @@ public sealed partial class VelaTerminalControl : Control, ITerminalEmulator
         _overlay.Measure(finalSize);
         _overlay.Arrange(new Rect(finalSize));
         ApplyLayoutSize(finalSize);
+        UpdateAlternateBands(finalSize, force: true);
         return result;
     }
 
@@ -2453,8 +2530,9 @@ public sealed partial class VelaTerminalControl : Control, ITerminalEmulator
                 RenderGutter(context, screen, palette, rows);
             }
         }
-        using (context.PushTransform(Matrix.CreateTranslation(pad + GutterWidth(), pad)))
+        if (_alternateBands.Count == 0)
         {
+            using DrawingContext.PushedState transform = context.PushTransform(Matrix.CreateTranslation(pad + GutterWidth(), pad));
             for (int screenRow = 0; screenRow < rows; screenRow++)
             {
                 int absoluteRow = _screenToAbs[screenRow];
@@ -3208,7 +3286,9 @@ public sealed partial class VelaTerminalControl : Control, ITerminalEmulator
         var menu = new ContextMenu();
         if (absRow >= 0 && Emulator.HasPromptMarks && CommandBlocks.BlockAt(Emulator.Screen, absRow) is { } block)
         {
-            AddCommandBlockItems(menu, labels, CommandBlocks.CommandInputOf(Emulator.Screen, block));
+            CommandInput? input = CommandBlocks.CommandInputOf(Emulator.Screen, block);
+            AddCommandBlockItems(menu, labels, input);
+            AddCommandBlockActionItems(menu, block, input);
             menu.Items.Add(new Separator());
         }
         AddGutterMenuItem(menu, labels.LineNumber, ShowLineNumber, v => ShowLineNumber = v);
@@ -3278,6 +3358,56 @@ public sealed partial class VelaTerminalControl : Control, ITerminalEmulator
         };
         menu.Items.Add(copy);
         menu.Items.Add(rerun);
+    }
+
+    /// <summary>
+    /// 插件登记的命令块动作(<see cref="CommandBlockActions" />),一项一行;已知失败的块上用 <see cref="CommandBlockMenuAction.FailedTitle" />。
+    /// 没有登记时什么都不加。
+    /// </summary>
+    /// <remarks>
+    /// <para>灰掉的几种情形(每一项同一口径):</para>
+    /// <list type="bullet">
+    /// <item><b>这条命令还在跑</b>(块里有光标且 <see cref="TerminalEmulator.IsCommandRunning" />):输出还没完,
+    /// 交出去的是半截,退出码也还没有。</item>
+    /// <item><b>命令里夹着看不见的字</b>(<see cref="CommandInput.CanCopy" /> 为 false):多半是输出里伪造的标记,
+    /// 与「复制」「重跑」同一条口径。</item>
+    /// <item><b>命令切不出来、也没有输出</b>:没有东西可交。命令切不出来(老集成脚本不发 B)但有输出时照样能交,
+    /// 只是不带命令。</item>
+    /// </list>
+    /// <para>快照在菜单弹出时就切好:用户交出去的是他此刻在菜单里点的那一块。</para>
+    /// </remarks>
+    private void AddCommandBlockActionItems(ContextMenu menu, CommandBlock block, CommandInput? input)
+    {
+        if (CommandBlockActions?.Invoke() is not { Count: > 0 } actions)
+        {
+            return;
+        }
+        int cursorAbs = Emulator.Screen.ScrollbackCount + Emulator.Screen.CursorY;
+        bool running = Emulator.IsCommandRunning && cursorAbs >= block.PromptRow && cursorAbs <= block.LastRow;
+        bool usable = !running && (input is null ? block.HasOutput : input.CanCopy);
+        CommandBlockSnapshot? snapshot = usable
+            ? new CommandBlockSnapshot(
+                input?.Text,
+                CommandBlocks.OutputOf(Emulator.Screen, block, CommandBlockActionOutputMaxLines, CommandBlockActionOutputMaxChars),
+                block.ExitCode)
+            : null;
+        foreach (CommandBlockMenuAction action in actions)
+        {
+            var item = new MenuItem
+            {
+                Header = block.Failed && !string.IsNullOrWhiteSpace(action.FailedTitle) ? action.FailedTitle : action.Title,
+                IsEnabled = snapshot is not null
+            };
+            string id = action.Id;
+            item.Click += (_, _) =>
+            {
+                if (snapshot is not null)
+                {
+                    CommandBlockActionInvoked?.Invoke(id, snapshot);
+                }
+            };
+            menu.Items.Add(item);
+        }
     }
 
     /// <summary>把命令文本写进系统剪贴板(「复制这条命令」)。</summary>
@@ -3465,14 +3595,6 @@ public sealed partial class VelaTerminalControl : Control, ITerminalEmulator
             if (IsSelectedColumn(rowSpans, col))
             {
                 bg = palette.SelectionBackground;
-
-                // 选区底是不透明的,原本压在终端底上读得清的前景可能正好贴在明度相近的选区底上
-                // (Solarized Dark 的 ansi black #073642 落在自家选区上就是这么消失的)。撞上了才推,
-                // 而且保色相、只推明度:ls --color / git 的显式配色选中之后仍分得出谁是谁。
-                if (Math.Abs(SelectionContrast.Brightness(fg) - _selectionFillBrightness) < SelectionContrast.MinForegroundDelta)
-                {
-                    fg = SelectionForeground(fg);
-                }
             }
             if (rowSearchSpans is not null)
             {
@@ -3516,6 +3638,13 @@ public sealed partial class VelaTerminalControl : Control, ITerminalEmulator
                 {
                     fg = SemanticColor(palette, SemanticKind.Url);
                 }
+            }
+            if (IsSelectedColumn(rowSpans, col))
+            {
+                // 搜索、语义色及 OSC 8 都已落定；检查实际绘制的前景与底色，而不是之前的中间值。
+                uint opaque = TextSelectionContrast.Composite(bg.Packed, palette.DefaultBackground.Packed);
+                bg = new Rgba((byte)(opaque >> 24), (byte)(opaque >> 16), (byte)(opaque >> 8), (byte)opaque);
+                fg = SelectionForeground(fg, bg);
             }
             AppendBackground(context, y, bg, col, width, palette.DefaultBackground);
 
@@ -4285,6 +4414,15 @@ public sealed partial class VelaTerminalControl : Control, ITerminalEmulator
             }
         }
 
+        if (props.PointerUpdateKind == PointerUpdateKind.RightButtonPressed
+            && e.KeyModifiers.HasFlag(KeyModifiers.Shift) && HasSelectionAnchor
+            && SelectionMenuRequested is { } request && GetSelectedText() is { Length: > 0 } selected)
+        {
+            e.Handled = true;
+            request(selected);
+            return;
+        }
+
         // 在检测到的 URL 上 Ctrl+点击会用默认浏览器打开它(#9)。
         // 排除 Ctrl+Shift:那是"追加一段不连续选区",落在 URL 上也不该跳浏览器。
         if (
@@ -4935,7 +5073,7 @@ public sealed partial class VelaTerminalControl : Control, ITerminalEmulator
         }
         catch (Exception ex)
         {
-            System.Diagnostics.Trace.WriteLine($"[VelaTerminalControl] 打开链接失败 {url}:{ex}");
+            Log.LogWarning(ex, "打开链接失败 {Url}", url);
         }
     }
 

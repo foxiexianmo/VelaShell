@@ -16,7 +16,7 @@ namespace VelaShell.Views;
 /// 插件管理窗口(自绘卡片窗口,与资源监视器同规格):列出插件、启停、卸载、
 /// 撤销敏感能力授权、从本地 .vpx 或商店安装。
 /// </summary>
-public partial class PluginManagerWindow : Window
+public partial class PluginManagerWindow : DockToolView
 {
     private readonly DispatcherTimer _permissionRefresh = new() { Interval = TimeSpan.FromMilliseconds(500) };
     private bool _cancelOperations;
@@ -24,10 +24,8 @@ public partial class PluginManagerWindow : Window
     public PluginManagerWindow()
     {
         InitializeComponent();
-        WindowChrome.Apply(this, WindowChromeKind.Tool, ResizeGrips);
         _permissionRefresh.Tick += (_, _) => RefreshPermissions();
         Opened += (_, _) => { _permissionRefresh.Start(); RefreshPermissions(); };
-        Activated += (_, _) => RefreshPermissions();
         Closed += (_, _) =>
         {
             _permissionRefresh.Stop();
@@ -43,46 +41,7 @@ public partial class PluginManagerWindow : Window
             FireAndForget.Run(vm.RefreshPermissionGrantsAsync);
     }
 
-    private void Header_PointerPressed(object? sender, PointerPressedEventArgs e)
-    {
-        if (!e.GetCurrentPoint(this).Properties.IsLeftButtonPressed)
-        {
-            return;
-        }
-        if (e.ClickCount == 2)
-        {
-            ToggleMaximize();
-            e.Handled = true;
-            return;
-        }
-        this.BeginWindowMoveDrag(e);
-    }
-
-    /// <summary>缩放抓取区。只认左键:系统 sizing 模态循环只在左键弹起时退出(#116)。</summary>
-    private void ResizeEdge_PointerPressed(object? sender, PointerPressedEventArgs e)
-    {
-        if (!e.GetCurrentPoint(this).Properties.IsLeftButtonPressed)
-        {
-            return;
-        }
-        if (WindowState == WindowState.Normal
-            && sender is Border { Tag: string tag }
-            && Enum.TryParse(tag, out WindowEdge edge))
-        {
-            BeginResizeDrag(edge, e);
-        }
-    }
-
-    private void Minimize_Click(object? sender, RoutedEventArgs e) => WindowState = WindowState.Minimized;
-
-    private void Maximize_Click(object? sender, RoutedEventArgs e) => ToggleMaximize();
-
-    private void Close_Click(object? sender, RoutedEventArgs e) => this.PostClose();
-
     private void DismissNotice_Click(object? sender, RoutedEventArgs e) => ViewModel?.DismissNotice();
-
-    private void ToggleMaximize() =>
-        WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
 
     private void Toggle_Click(object? sender, RoutedEventArgs e)
     {
@@ -127,7 +86,7 @@ public partial class PluginManagerWindow : Window
         // 读布局那一下里插件管理窗口可能已经关了:那就不开了(属主没了,开出来的是一扇孤窗)。
         if (IsVisible)
         {
-            window.Show(this);
+            window.Show(Host);
         }
         else
         {
@@ -157,7 +116,7 @@ public partial class PluginManagerWindow : Window
         {
             return;
         }
-        bool confirmed = await MessageDialog.ConfirmAsync(this,
+        bool confirmed = await MessageDialog.ConfirmAsync(Host,
             Strings.Get("PluginManager_Uninstall"),
             Strings.Format("PluginManager_ConfirmUninstall", row.DisplayName),
             confirmText: Strings.Get("PluginManager_Uninstall"),
@@ -170,7 +129,7 @@ public partial class PluginManagerWindow : Window
 
     private void Install_Click(object? sender, RoutedEventArgs e) => RunPackageOperation(async vm =>
     {
-        IReadOnlyList<IStorageFile> files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
+        IReadOnlyList<IStorageFile> files = await Host.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
         {
             Title = Strings.Get("PluginManager_Install"),
             AllowMultiple = false,
@@ -219,7 +178,7 @@ public partial class PluginManagerWindow : Window
         bool trustPublisher = false;
         if (trust.State == VpxSignatureState.Unsigned)
         {
-            allowUntrusted = await MessageDialog.ConfirmAsync(this,
+            allowUntrusted = await MessageDialog.ConfirmAsync(Host,
                 Strings.Get("PluginManager_UntrustedTitle"),
                 Strings.Format("PluginManager_UnsignedWarning", Path.GetFileName(path)),
                 confirmText: Strings.Get("PluginManager_InstallAnyway"),
@@ -231,7 +190,7 @@ public partial class PluginManagerWindow : Window
         }
         else if (trust.State == VpxSignatureState.Untrusted)
         {
-            trustPublisher = await MessageDialog.ConfirmAsync(this,
+            trustPublisher = await MessageDialog.ConfirmAsync(Host,
                 Strings.Get("PluginManager_UntrustedTitle"),
                 Strings.Format("PluginManager_UntrustedWarning",
                     Path.GetFileName(path), trust.PublisherFingerprint ?? "(unavailable)"),
@@ -262,7 +221,7 @@ public partial class PluginManagerWindow : Window
                 // 失败方向朝着"信任更少",说清楚即可,不必回滚一次用户明确要的安装。
                 if (IsVisible)
                 {
-                    await MessageDialog.ShowMessageAsync(this,
+                    await MessageDialog.ShowMessageAsync(Host,
                         Strings.Get("PluginManager_UntrustedTitle"), ex.Message, MessageDialogKind.Error);
                 }
             }
@@ -284,7 +243,7 @@ public partial class PluginManagerWindow : Window
             return true;
         }
         if (!IsVisible) return false;
-        bool reset = await MessageDialog.ConfirmAsync(this,
+        bool reset = await MessageDialog.ConfirmAsync(Host,
             Strings.Get("PluginManager_TrustStoreBrokenTitle"),
             Strings.Format("PluginManager_TrustStoreBrokenWarning", error),
             confirmText: Strings.Get("PluginManager_TrustStoreReset"),
@@ -337,7 +296,7 @@ public partial class PluginManagerWindow : Window
             return;
         }
         PluginMarketVersion expected = new() { Id = row.Id, Version = version };
-        if (await vm.Store.DownloadAsync(expected) is not { } package)
+        if (await vm.DownloadUpdateAsync(row) is not { } package)
         {
             return;
         }
@@ -348,7 +307,7 @@ public partial class PluginManagerWindow : Window
             Func<string, CancellationToken, Task>? beforeReplace = null;
             if (openConnections > 0)
             {
-                bool disconnect = await MessageDialog.ConfirmAsync(this,
+                bool disconnect = await MessageDialog.ConfirmAsync(Host,
                     Strings.Get("PluginManager_ActiveConnectionsTitle"),
                     Strings.Format("PluginManager_ActiveConnectionsWarning", row.DisplayName, openConnections),
                     confirmText: Strings.Get("PluginManager_DisconnectAndUpdate"),
@@ -401,7 +360,7 @@ public partial class PluginManagerWindow : Window
         catch (PluginPublisherChangedException ex)
         {
             if (!IsVisible) return false;
-            bool approved = await MessageDialog.ConfirmAsync(this,
+            bool approved = await MessageDialog.ConfirmAsync(Host,
                 Strings.Get("PluginManager_PublisherChangedTitle"),
                 Strings.Format("PluginManager_PublisherChangedWarning",
                     ex.DisplayName, ex.PinnedFingerprint,
@@ -440,11 +399,12 @@ public partial class PluginManagerWindow : Window
 
     private void MarketInstall_Click(object? sender, EventArgs e)
     {
-        if (ViewModel?.Store.CreateInstallRequest() is not { } selected) return;
+        if (ViewModel?.Store is not { } store || store.CreateInstallRequest() is not { } selected) return;
+        string displayName = store.DetailDisplayName;
         RunPackageOperation(async vm =>
         {
             if (!await EnsureTrustStoreUsableAsync(vm) || !IsVisible) return;
-            if (await vm.Store.DownloadAsync(selected) is not { } path) return;
+            if (await vm.Store.DownloadAsync(selected, displayName) is not { } path) return;
             try { await InstallWithPromptsAsync(vm, path, selected); }
             finally { PluginManagerViewModel.DiscardDownloadedUpdate(path); }
         });
@@ -455,7 +415,7 @@ public partial class PluginManagerWindow : Window
     {
         if (e.Key == Key.Escape)
         {
-            this.PostClose();
+            RequestClose();
             e.Handled = true;
             return;
         }

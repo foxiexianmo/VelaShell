@@ -930,6 +930,12 @@
   <data name="Upload" xml:space="preserve">
     <value>上傳</value>
   </data>
+  <data name="StatusBar_LeftFreeSpace" xml:space="preserve">
+    <value>左側 · {0}</value>
+  </data>
+  <data name="StatusBar_RightFreeSpace" xml:space="preserve">
+    <value>右側 · {0}</value>
+  </data>
   <data name="FileBrowser_FreeSpace" xml:space="preserve">
     <value>可用 {0} / 共 {1}</value>
   </data>
@@ -946,7 +952,7 @@
     <value>下載</value>
   </data>
   <data name="DownloadAs" xml:space="preserve">
-    <value>下載為…</value>
+    <value>下載為</value>
   </data>
   <data name="Refresh" xml:space="preserve">
     <value>重新整理</value>
@@ -964,16 +970,43 @@
     <value>遠端欄上一層</value>
   </data>
   <data name="Sftp_BackLocalPane" xml:space="preserve">
-    <value>本機欄返回 (Alt+←)</value>
+    <value>本機欄返回 (Alt+← / XButton1)</value>
   </data>
   <data name="Sftp_ForwardLocalPane" xml:space="preserve">
-    <value>本機欄前進 (Alt+→)</value>
+    <value>本機欄前進 (Alt+→ / XButton2)</value>
   </data>
   <data name="Sftp_BackRemotePane" xml:space="preserve">
-    <value>遠端欄返回 (Alt+←)</value>
+    <value>遠端欄返回 (Alt+← / XButton1)</value>
   </data>
   <data name="Sftp_ForwardRemotePane" xml:space="preserve">
-    <value>遠端欄前進 (Alt+→)</value>
+    <value>遠端欄前進 (Alt+→ / XButton2)</value>
+  </data>
+  <data name="Sftp_SyncDirectoryToTerminal" xml:space="preserve">
+    <value>終端進入目前目錄</value>
+  </data>
+  <data name="Sftp_SyncDirectoryToTerminalNotIdle" xml:space="preserve">
+    <value>請先回到終端的命令提示符並清空目前輸入，再切換目錄。</value>
+  </data>
+  <data name="Sftp_SyncDirectoryToTerminalUnsafePath" xml:space="preserve">
+    <value>目錄名稱含有無法安全輸入終端的控制字元，終端目錄未變更。</value>
+  </data>
+  <data name="Sftp_RunFile" xml:space="preserve">
+    <value>執行程式</value>
+  </data>
+  <data name="Sftp_RunFileSudo" xml:space="preserve">
+    <value>S</value>
+  </data>
+  <data name="Sftp_RunDirectoryUnconfirmed" xml:space="preserve">
+    <value>無法確認目錄切換成功，未執行程式。</value>
+  </data>
+  <data name="Sftp_RunFileSudoTip" xml:space="preserve">
+    <value>使用 sudo 執行選取的程式</value>
+  </data>
+  <data name="Sftp_RunFileUnsafePath" xml:space="preserve">
+    <value>所選檔案的路徑無法安全輸入終端，未執行程式。</value>
+  </data>
+  <data name="Sftp_RunFileUnsupportedShell" xml:space="preserve">
+    <value>在此執行程式需要 Unix Shell。</value>
   </data>
   <data name="Sftp_FollowTerminal" xml:space="preserve">
     <value>跟隨終端機目錄(同步到終端機目前路徑)</value>
@@ -985,7 +1018,7 @@
     <value>編輯路徑 (Ctrl+L)</value>
   </data>
   <data name="Sftp_SearchOpen" xml:space="preserve">
-    <value>搜尋遠端檔案…</value>
+    <value>搜尋遠端檔案</value>
   </data>
   <data name="Sftp_FilterToggle" xml:space="preserve">
     <value>篩選目前的目錄</value>
@@ -994,7 +1027,7 @@
     <value>依名稱篩選</value>
   </data>
   <data name="Sftp_SearchHere" xml:space="preserve">
-    <value>在此目錄中搜尋…</value>
+    <value>在此目錄中搜尋</value>
   </data>
   <data name="Sftp_OpenTerminalHere" xml:space="preserve">
     <value>在此處開啟終端機</value>
@@ -1149,6 +1182,9 @@
   <data name="Disconnected" xml:space="preserve">
     <value>已中斷</value>
   </data>
+  <data name="PacketLoss" xml:space="preserve">
+    <value>丟包率</value>
+  </data>
   <data name="Latency" xml:space="preserve">
     <value>延遲</value>
   </data>
@@ -1222,7 +1258,7 @@
     <value>主機金鑰驗證</value>
   </data>
   <data name="BrowseKeyFile" xml:space="preserve">
-    <value>瀏覽…</value>
+    <value>瀏覽</value>
   </data>
   <data name="ConnectionProfile" xml:space="preserve">
     <value>連線設定</value>
@@ -1282,19 +1318,16 @@
     <value>選擇要上傳的檔案與資料夾</value>
   </data>
   <data name="Sftp_PickUploadHint" xml:space="preserve">
-    <value>選擇檔案與資料夾 —— 兩者可以一起選;直接輸入名稱即可定位</value>
+    <value>勾選要上傳的檔案與資料夾；輸入名稱可定位</value>
   </data>
   <data name="Sftp_PickUploadSelected" xml:space="preserve">
-    <value>已選 {0} 個檔案、{1} 個資料夾</value>
+    <value>已勾選 {0} 個檔案、{1} 個資料夾</value>
   </data>
   <data name="Sftp_PickerListView" xml:space="preserve">
     <value>清單檢視</value>
   </data>
   <data name="Sftp_PickerIconView" xml:space="preserve">
     <value>圖示檢視</value>
-  </data>
-  <data name="Sftp_GoUp" xml:space="preserve">
-    <value>上一層</value>
   </data>
   <data name="NewFolder" xml:space="preserve">
     <value>新增資料夾</value>
@@ -1306,25 +1339,16 @@
     <value>重新命名</value>
   </data>
   <data name="MoveTo" xml:space="preserve">
-    <value>移動到…</value>
+    <value>移動到</value>
   </data>
   <data name="MoveToPrompt" xml:space="preserve">
-    <value>移動到(目的地完整路徑)</value>
-  </data>
-  <data name="MoveSelectedToPrompt" xml:space="preserve">
-    <value>將選取項目移動到(目標資料夾)</value>
-  </data>
-  <data name="CopySelectedToPrompt" xml:space="preserve">
-    <value>將選取項目複製到(目標資料夾)</value>
+    <value>移至資料夾</value>
   </data>
   <data name="BatchOpPartialFailure" xml:space="preserve">
     <value>{0} 項失敗,首個錯誤:{1}</value>
   </data>
   <data name="CopyTo" xml:space="preserve">
-    <value>複製到…</value>
-  </data>
-  <data name="SftpCopyToPrompt" xml:space="preserve">
-    <value>輸入複製目標路徑</value>
+    <value>複製到</value>
   </data>
   <data name="CopyCurrentFolderPath" xml:space="preserve">
     <value>複製目前資料夾路徑</value>
@@ -1529,6 +1553,9 @@
   </data>
   <data name="Cmd_OpenLocalTerminal" xml:space="preserve">
     <value>開啟本機終端機:{0}</value>
+  </data>
+  <data name="Cmd_OpenDefaultLocalTerminal" xml:space="preserve">
+    <value>開啟預設本機終端機</value>
   </data>
   <data name="Cmd_OpenSettings" xml:space="preserve">
     <value>開啟設定</value>
@@ -1953,164 +1980,35 @@
   <data name="DiagSvc_WaitFix" xml:space="preserve">
     <value>等待修復後重試</value>
   </data>
-  <data name="LayoutTemplate_Title" xml:space="preserve">
-    <value>版面配置範本</value>
-  </data>
-  <data name="LayoutTemplate_SaveCurrent" xml:space="preserve">
-    <value>將目前的版面配置存為範本…</value>
-  </data>
-  <data name="LayoutTemplate_Manage" xml:space="preserve">
-    <value>管理版面配置範本…</value>
-  </data>
-  <data name="LayoutTemplate_None" xml:space="preserve">
-    <value>還沒有版面配置範本</value>
-  </data>
-  <data name="LayoutTemplate_ManageHint" xml:space="preserve">
-    <value>把分頁與分割窗格排好後存成範本,下次一鍵照原樣開啟這一組連線。範本只參照已儲存的連線,不含密碼。</value>
-  </data>
-  <data name="LayoutTemplate_EnterToOpen" xml:space="preserve">
-    <value>Enter 開啟</value>
-  </data>
-  <data name="LayoutTemplate_Summary" xml:space="preserve">
-    <value>{0} 個分頁 · {1} 個窗格</value>
-  </data>
-  <data name="LayoutTemplate_Open" xml:space="preserve">
-    <value>開啟這套版面配置</value>
-  </data>
-  <data name="LayoutTemplate_SaveTitle" xml:space="preserve">
-    <value>儲存版面配置範本</value>
-  </data>
-  <data name="LayoutTemplate_NamePrompt" xml:space="preserve">
-    <value>範本名稱:</value>
-  </data>
-  <data name="LayoutTemplate_DefaultName" xml:space="preserve">
-    <value>版面配置 {0}</value>
-  </data>
-  <data name="LayoutTemplate_ReplaceTitle" xml:space="preserve">
-    <value>取代版面配置範本</value>
-  </data>
-  <data name="LayoutTemplate_ReplaceMessage" xml:space="preserve">
-    <value>已經有一個叫「{0}」的版面配置範本了,要用目前的版面配置取代它嗎?</value>
-  </data>
-  <data name="LayoutTemplate_Replace" xml:space="preserve">
-    <value>取代</value>
-  </data>
-  <data name="LayoutTemplate_NameTaken" xml:space="preserve">
-    <value>已經有一個叫「{0}」的版面配置範本了,換個名字吧。</value>
-  </data>
-  <data name="LayoutTemplate_Saved" xml:space="preserve">
-    <value>已儲存版面配置範本「{0}」:{1} 個分頁,{2} 個窗格。</value>
-  </data>
-  <data name="LayoutTemplate_SavedPartially" xml:space="preserve">
-    <value>已儲存版面配置範本「{0}」。{1} 個分頁沒有存進去(外掛面板、沒儲存過的臨時連線無法重新開啟):{2}</value>
-  </data>
-  <data name="LayoutTemplate_NothingToSave" xml:space="preserve">
-    <value>目前的版面配置裡沒有能存進範本的分頁:只有已儲存的連線與本機終端機能重新開啟。</value>
-  </data>
-  <data name="LayoutTemplate_SaveFailed" xml:space="preserve">
-    <value>版面配置範本沒有儲存成功:{0}</value>
-  </data>
-  <data name="LayoutTemplate_DeleteFailed" xml:space="preserve">
-    <value>版面配置範本沒有刪除成功:{0}</value>
-  </data>
-  <data name="LayoutTemplate_Overwrite" xml:space="preserve">
-    <value>以目前的版面配置覆寫</value>
-  </data>
-  <data name="LayoutTemplate_OverwriteTitle" xml:space="preserve">
-    <value>覆寫版面配置範本</value>
-  </data>
-  <data name="LayoutTemplate_OverwriteMessage" xml:space="preserve">
-    <value>用目前的分割窗格與分頁覆寫「{0}」?原本儲存的排列會被取代。</value>
-  </data>
-  <data name="LayoutTemplate_RenameTitle" xml:space="preserve">
-    <value>重新命名版面配置範本</value>
-  </data>
-  <data name="LayoutTemplate_DeleteTitle" xml:space="preserve">
-    <value>刪除版面配置範本</value>
-  </data>
-  <data name="LayoutTemplate_DeleteMessage" xml:space="preserve">
-    <value>刪除版面配置範本「{0}」?只刪除範本本身,它參照的連線不受影響。</value>
-  </data>
-  <data name="LayoutTemplate_OpenSkipped" xml:space="preserve">
-    <value>版面配置範本「{0}」裡有 {1} 個分頁打不開,已略過:{2}</value>
-  </data>
-  <data name="LayoutTemplate_NothingToOpen" xml:space="preserve">
-    <value>版面配置範本「{0}」裡的分頁都打不開了(連線已刪除,或本機沒有對應的 shell)。</value>
-  </data>
-  <data name="LayoutTemplate_MissingProfile" xml:space="preserve">
-    <value>{0}(連線已刪除)</value>
-  </data>
-  <data name="LayoutTemplate_MissingShell" xml:space="preserve">
-    <value>{0}(本機沒有這個 shell)</value>
-  </data>
-  <data name="LayoutTemplate_MissingUnsupported" xml:space="preserve">
-    <value>{0}(此版本不支援)</value>
-  </data>
-  <data name="LayoutTemplate_ListSeparator" xml:space="preserve">
-    <value>、</value>
-  </data>
-  <data name="LayoutTemplate_Untitled" xml:space="preserve">
-    <value>未命名分頁</value>
-  </data>
-  <data name="LayoutTemplate_Export" xml:space="preserve">
-    <value>匯出…</value>
-  </data>
-  <data name="LayoutTemplate_Import" xml:space="preserve">
-    <value>匯入…</value>
-  </data>
-  <data name="LayoutTemplate_ExportDialogTitle" xml:space="preserve">
-    <value>匯出版面配置範本</value>
-  </data>
-  <data name="LayoutTemplate_ImportDialogTitle" xml:space="preserve">
-    <value>匯入版面配置範本</value>
-  </data>
-  <data name="LayoutTemplate_FileType" xml:space="preserve">
-    <value>VelaShell 版面配置範本</value>
-  </data>
-  <data name="LayoutTemplate_NothingToExport" xml:space="preserve">
-    <value>還沒有可匯出的版面配置範本。</value>
-  </data>
-  <data name="LayoutTemplate_Exported" xml:space="preserve">
-    <value>已匯出 {0} 個版面配置範本到 {1}。檔案裡只有連線設定的 Id 與開啟方式,不含密碼。</value>
-  </data>
-  <data name="LayoutTemplate_ExportFailed" xml:space="preserve">
-    <value>版面配置範本沒有匯出成功:{0}</value>
-  </data>
-  <data name="LayoutTemplate_ImportFailed" xml:space="preserve">
-    <value>檔案讀取失敗:{0}</value>
-  </data>
-  <data name="LayoutTemplate_ImportInvalid" xml:space="preserve">
-    <value>這不是 VelaShell 的版面配置範本檔案。</value>
-  </data>
-  <data name="LayoutTemplate_ImportEmpty" xml:space="preserve">
-    <value>檔案裡沒有可用的版面配置範本。</value>
-  </data>
-  <data name="LayoutTemplate_ImportConflictTitle" xml:space="preserve">
-    <value>有範本已經存在</value>
-  </data>
-  <data name="LayoutTemplate_ImportConflictMessage" xml:space="preserve">
-    <value>檔案裡有 {0} 個範本與本機已有的是同一個或同名:{1}。取代本機的,還是另存為新範本、兩份都留?</value>
-  </data>
-  <data name="LayoutTemplate_ImportReplace" xml:space="preserve">
-    <value>取代</value>
-  </data>
-  <data name="LayoutTemplate_ImportKeepBoth" xml:space="preserve">
-    <value>另存為新範本</value>
-  </data>
-  <data name="LayoutTemplate_Imported" xml:space="preserve">
-    <value>已匯入 {0} 個版面配置範本。</value>
-  </data>
-  <data name="LayoutTemplate_ImportedMissing" xml:space="preserve">
-    <value>已匯入 {0} 個版面配置範本;其中 {1} 個引用的連線本機沒有,開啟時會略過那些分頁。</value>
-  </data>
-  <data name="LayoutTemplate_CopyName" xml:space="preserve">
-    <value>{0} ({1})</value>
-  </data>
   <data name="Dock_AllTabs" xml:space="preserve">
     <value>所有分頁</value>
   </data>
   <data name="Dock_NewTab" xml:space="preserve">
     <value>新增分頁</value>
+  </data>
+  <data name="Dock_NewTabMenu" xml:space="preserve">
+    <value>開啟本機終端機或新增連線</value>
+  </data>
+  <data name="Dock_NewTabLocalShell" xml:space="preserve">
+    <value>開啟預設本機終端機 ({0})</value>
+  </data>
+  <data name="Dock_NewRemoteConnection" xml:space="preserve">
+    <value>新增遠端連線…</value>
+  </data>
+  <data name="Dock_LocalTerminalSection" xml:space="preserve">
+    <value>開啟本機終端機</value>
+  </data>
+  <data name="Dock_NoSessionOpenHintLocal" xml:space="preserve">
+    <value>從資源管理器選一台機器,新增一個遠端連線,或直接開啟本機終端機</value>
+  </data>
+  <data name="Empty_OpenLocalTerminal" xml:space="preserve">
+    <value>開啟本機終端機 ({0})</value>
+  </data>
+  <data name="LocalShell_DefaultTag" xml:space="preserve">
+    <value>預設</value>
+  </data>
+  <data name="Local_OpenTerminalHere" xml:space="preserve">
+    <value>在此處開啟本機終端機</value>
   </data>
   <data name="Dock_Close" xml:space="preserve">
     <value>關閉</value>
@@ -2177,6 +2075,12 @@
   </data>
   <data name="Editor_DiscardAndClose" xml:space="preserve">
     <value>捨棄並關閉</value>
+  </data>
+  <data name="Editor_CaretStatus" xml:space="preserve">
+    <value>行 {0}，列 {1}</value>
+  </data>
+  <data name="Editor_WordWrap" xml:space="preserve">
+    <value>自動換行</value>
   </data>
   <data name="Editor_LoadedStatusFallback" xml:space="preserve">
     <value>已載入 {0} 位元組 —— 不是合法 UTF-8,以 {1} 解碼</value>
@@ -2303,16 +2207,7 @@
     <value>終端機輸出已匯出:{0}</value>
   </data>
   <data name="Menu_AiAssistantTip" xml:space="preserve">
-    <value>AI 助手</value>
-  </data>
-  <data name="Menu_CommandPaletteTip" xml:space="preserve">
-    <value>命令面板 (Ctrl+P)</value>
-  </data>
-  <data name="Menu_SearchTerminalTip" xml:space="preserve">
-    <value>終端機搜尋 (Ctrl+F)</value>
-  </data>
-  <data name="Menu_TunnelTip" xml:space="preserve">
-    <value>隧道 (Ctrl+Shift+T)</value>
+    <value>VelaShell Copilot</value>
   </data>
   <data name="Monitor_Kernel" xml:space="preserve">
     <value>核心</value>
@@ -2517,6 +2412,9 @@
   </data>
   <data name="Msg_LocalShellStartFailed" xml:space="preserve">
     <value>啟動 {0} 失敗:{1}</value>
+  </data>
+  <data name="Msg_LocalShellMissingDirFallback" xml:space="preserve">
+    <value>啟動目錄 {0} 不存在,已改在使用者主目錄開啟</value>
   </data>
   <data name="Msg_MemTooltip" xml:space="preserve">
     <value>記憶體: {0} / {1} GB（{2:F1}%）</value>
@@ -2771,7 +2669,7 @@
     <value>檔案</value>
   </data>
   <data name="Profile_MoreProtocols" xml:space="preserve">
-    <value>取得更多協定…</value>
+    <value>取得更多協定</value>
   </data>
   <data name="Profile_PickTypeHeading" xml:space="preserve">
     <value>選擇連線類型</value>
@@ -2905,6 +2803,111 @@
   <data name="TabIcon_User" xml:space="preserve">
     <value>人像</value>
   </data>
+  <data name="TabIcon_Logo_Linux" xml:space="preserve">
+    <value>Linux</value>
+  </data>
+  <data name="TabIcon_Logo_Ubuntu" xml:space="preserve">
+    <value>Ubuntu</value>
+  </data>
+  <data name="TabIcon_Logo_Debian" xml:space="preserve">
+    <value>Debian</value>
+  </data>
+  <data name="TabIcon_Logo_Centos" xml:space="preserve">
+    <value>CentOS</value>
+  </data>
+  <data name="TabIcon_Logo_Rhel" xml:space="preserve">
+    <value>Red Hat Enterprise Linux</value>
+  </data>
+  <data name="TabIcon_Logo_Rocky" xml:space="preserve">
+    <value>Rocky Linux</value>
+  </data>
+  <data name="TabIcon_Logo_Almalinux" xml:space="preserve">
+    <value>AlmaLinux</value>
+  </data>
+  <data name="TabIcon_Logo_Fedora" xml:space="preserve">
+    <value>Fedora</value>
+  </data>
+  <data name="TabIcon_Logo_Opensuse" xml:space="preserve">
+    <value>openSUSE</value>
+  </data>
+  <data name="TabIcon_Logo_Archlinux" xml:space="preserve">
+    <value>Arch Linux</value>
+  </data>
+  <data name="TabIcon_Logo_Manjaro" xml:space="preserve">
+    <value>Manjaro</value>
+  </data>
+  <data name="TabIcon_Logo_Linuxmint" xml:space="preserve">
+    <value>Linux Mint</value>
+  </data>
+  <data name="TabIcon_Logo_Gentoo" xml:space="preserve">
+    <value>Gentoo</value>
+  </data>
+  <data name="TabIcon_Logo_Alpine" xml:space="preserve">
+    <value>Alpine Linux</value>
+  </data>
+  <data name="TabIcon_Logo_Kali" xml:space="preserve">
+    <value>Kali Linux</value>
+  </data>
+  <data name="TabIcon_Logo_Windows" xml:space="preserve">
+    <value>Windows</value>
+  </data>
+  <data name="TabIcon_Logo_Apple" xml:space="preserve">
+    <value>Apple</value>
+  </data>
+  <data name="TabIcon_Logo_Mysql" xml:space="preserve">
+    <value>MySQL</value>
+  </data>
+  <data name="TabIcon_Logo_Mariadb" xml:space="preserve">
+    <value>MariaDB</value>
+  </data>
+  <data name="TabIcon_Logo_Postgresql" xml:space="preserve">
+    <value>PostgreSQL</value>
+  </data>
+  <data name="TabIcon_Logo_Oracle" xml:space="preserve">
+    <value>Oracle</value>
+  </data>
+  <data name="TabIcon_Logo_Sqlserver" xml:space="preserve">
+    <value>SQL Server</value>
+  </data>
+  <data name="TabIcon_Logo_Db2" xml:space="preserve">
+    <value>Db2</value>
+  </data>
+  <data name="TabIcon_Logo_Sqlite" xml:space="preserve">
+    <value>SQLite</value>
+  </data>
+  <data name="TabIcon_Logo_Mongodb" xml:space="preserve">
+    <value>MongoDB</value>
+  </data>
+  <data name="TabIcon_Logo_Redis" xml:space="preserve">
+    <value>Redis</value>
+  </data>
+  <data name="TabIcon_Logo_Memcached" xml:space="preserve">
+    <value>Memcached</value>
+  </data>
+  <data name="TabIcon_Logo_Cassandra" xml:space="preserve">
+    <value>Cassandra</value>
+  </data>
+  <data name="TabIcon_Logo_Hbase" xml:space="preserve">
+    <value>HBase</value>
+  </data>
+  <data name="TabIcon_Logo_Neo4j" xml:space="preserve">
+    <value>Neo4j</value>
+  </data>
+  <data name="TabIcon_Logo_Aws" xml:space="preserve">
+    <value>AWS</value>
+  </data>
+  <data name="TabIcon_Logo_Azure" xml:space="preserve">
+    <value>Azure</value>
+  </data>
+  <data name="TabIcon_Logo_Google" xml:space="preserve">
+    <value>Google</value>
+  </data>
+  <data name="TabIcon_Logo_Aliyun" xml:space="preserve">
+    <value>阿里雲</value>
+  </data>
+  <data name="TabIcon_Logo_Tencentcloud" xml:space="preserve">
+    <value>騰訊雲</value>
+  </data>
   <data name="Profile_AesNote" xml:space="preserve">
     <value>(將使用 AES-256 加密儲存)</value>
   </data>
@@ -2912,7 +2915,7 @@
     <value>顯示名稱</value>
   </data>
   <data name="Profile_GroupPlaceholder" xml:space="preserve">
-    <value>選擇或輸入新群組名稱</value>
+    <value>選擇或輸入群組路徑（A &gt; B）</value>
   </data>
   <data name="Profile_ErrHostRequired" xml:space="preserve">
     <value>請填寫主機</value>
@@ -3269,7 +3272,7 @@
     <value>// 鋪在應用程式背後的圖片,可搭配下方的不透明度滑桿調整</value>
   </data>
   <data name="SetAppear_BackgroundImageBrowse" xml:space="preserve">
-    <value>瀏覽…</value>
+    <value>瀏覽</value>
   </data>
   <data name="SetAppear_BackgroundImageClear" xml:space="preserve">
     <value>清除</value>
@@ -3334,15 +3337,6 @@
   <data name="SetAppear_SelectionColorDesc" xml:space="preserve">
     <value>// 終端機文字選取時的背景色彩</value>
   </data>
-  <data name="SetAppear_SidebarLeft" xml:space="preserve">
-    <value>左側</value>
-  </data>
-  <data name="SetAppear_SidebarPosition" xml:space="preserve">
-    <value>側邊欄位置</value>
-  </data>
-  <data name="SetAppear_SidebarPositionDesc" xml:space="preserve">
-    <value>// 側邊欄顯示在視窗左側或右側</value>
-  </data>
   <data name="SetAppear_TabBarPosition" xml:space="preserve">
     <value>分頁列位置</value>
   </data>
@@ -3351,9 +3345,6 @@
   </data>
   <data name="SetAppear_MultiRowTabsDesc" xml:space="preserve">
     <value>// 分頁一列放不下時換到下一列,而不是縮窄後橫向捲動。分頁右鍵選單裡也能切換</value>
-  </data>
-  <data name="SetAppear_SidebarRight" xml:space="preserve">
-    <value>右側</value>
   </data>
   <data name="SetAppear_Subtitle" xml:space="preserve">
     <value>// 自訂應用程式的視覺風格</value>
@@ -3502,6 +3493,12 @@
   <data name="Main_CloseTabConfirmAction" xml:space="preserve">
     <value>關閉</value>
   </data>
+  <data name="SetGeneral_MacOSButtonOrder" xml:space="preserve">
+    <value>使用 macOS 按鈕順序</value>
+  </data>
+  <data name="SetGeneral_MacOSButtonOrderDesc" xml:space="preserve">
+    <value>// 勾選後，取消在左、確認在右。預設採用 Windows 順序，確認在左、取消在右。</value>
+  </data>
   <data name="SetGeneral_ConfirmBeforeClose" xml:space="preserve">
     <value>結束應用程式前確認</value>
   </data>
@@ -3572,7 +3569,7 @@
     <value>「{0}」裡帶著下面這些分類。只覆蓋勾選的,其餘設定保持不變;匯入後確認無誤再儲存。</value>
   </data>
   <data name="SetTransfer_ExportButton" xml:space="preserve">
-    <value>匯出…</value>
+    <value>匯出</value>
   </data>
   <data name="SetTransfer_ImportButton" xml:space="preserve">
     <value>匯入</value>
@@ -3652,12 +3649,6 @@
   <data name="SetGeneral_RestoreSessionsDesc" xml:space="preserve">
     <value>// 啟動時自動重連上次的工作階段</value>
   </data>
-  <data name="SetGeneral_RestoreLayout" xml:space="preserve">
-    <value>依上次的分割窗格還原</value>
-  </data>
-  <data name="SetGeneral_RestoreLayoutDesc" xml:space="preserve">
-    <value>// 還原工作階段時連同分割窗格、分頁順序與固定狀態一起還原</value>
-  </data>
   <data name="SetGeneral_SessionLogging" xml:space="preserve">
     <value>工作階段記錄</value>
   </data>
@@ -3725,10 +3716,10 @@
     <value>匯出金鑰</value>
   </data>
   <data name="SetKeys_ExportPublicKey" xml:space="preserve">
-    <value>匯出公鑰…</value>
+    <value>匯出公鑰</value>
   </data>
   <data name="SetKeys_ExportPrivateKey" xml:space="preserve">
-    <value>匯出私鑰…</value>
+    <value>匯出私鑰</value>
   </data>
   <data name="SetKeys_ExportPrivateKeyTitle" xml:space="preserve">
     <value>匯出私鑰</value>
@@ -3740,6 +3731,9 @@
   </data>
   <data name="SetKeys_ExportPrivateKeyConfirmButton" xml:space="preserve">
     <value>仍然匯出</value>
+  </data>
+  <data name="SetKeys_GenerateShort" xml:space="preserve">
+    <value>產生</value>
   </data>
   <data name="SetKeys_Generate" xml:space="preserve">
     <value>產生金鑰</value>
@@ -3820,10 +3814,10 @@
     <value>// 匯入 known_hosts，與命令列 ssh 共用一份信任基準（@cert-authority 與 @revoked 行進下面的受信主機 CA）；或把已信任主機匯出成 OpenSSH 格式</value>
   </data>
   <data name="KnownHosts_Import" xml:space="preserve">
-    <value>匯入…</value>
+    <value>匯入</value>
   </data>
   <data name="KnownHosts_Export" xml:space="preserve">
-    <value>匯出…</value>
+    <value>匯出</value>
   </data>
   <data name="KnownHosts_HashOnExport" xml:space="preserve">
     <value>匯出時雜湊主機名稱</value>
@@ -3990,12 +3984,6 @@
   <data name="SetSnippets_NewSnippet" xml:space="preserve">
     <value>新增片段</value>
   </data>
-  <data name="SetSnippets_ShowInSidebar" xml:space="preserve">
-    <value>在左側欄顯示快速命令</value>
-  </data>
-  <data name="SetSnippets_ShowInSidebarDesc" xml:space="preserve">
-    <value>在左側欄顯示可摺疊的快速命令面板。</value>
-  </data>
   <data name="SetSnippets_Subtitle" xml:space="preserve">
     <value>// 常用命令片段,可在快速命令面板中執行</value>
   </data>
@@ -4076,12 +4064,6 @@
   </data>
   <data name="SetSync_ScopeAppSettings" xml:space="preserve">
     <value>應用程式設定</value>
-  </data>
-  <data name="SetSync_ScopeLayoutTemplates" xml:space="preserve">
-    <value>版面配置範本</value>
-  </data>
-  <data name="SetSync_ScopeLayoutTemplatesDesc" xml:space="preserve">
-    <value>// 單獨一個檔案,按範本逐個合併;範本只記連線設定的 Id,另一台裝置上要有同一批連線(隨連線設定同步)才打得開</value>
   </data>
   <data name="SetSync_ScopeProfilesDesc" xml:space="preserve">
     <value>// 伺服器連線、分組與連接埠轉送隧道;本機獨有的連線不會被雲端刪除</value>
@@ -4366,6 +4348,45 @@
   <data name="SetTerm_ReportWorkingDirectoryDesc" xml:space="preserve">
     <value>連線後(以及之後 su / sudo 進入新 shell 時)靜默安裝目錄回報掛鉤,供檔案瀏覽器「跟隨終端機目錄」使用;關閉則不注入任何指令</value>
   </data>
+  <data name="SetTerm_LocalShellSection" xml:space="preserve">
+    <value>本機終端機</value>
+  </data>
+  <data name="SetTerm_DefaultLocalShell" xml:space="preserve">
+    <value>預設本機 Shell</value>
+  </data>
+  <data name="SetTerm_DefaultLocalShellDesc" xml:space="preserve">
+    <value>「開啟預設本機終端機」使用的 Shell;本機未安裝所選項目時自動採用第一個偵測到的</value>
+  </data>
+  <data name="SetTerm_DefaultLocalShellAuto" xml:space="preserve">
+    <value>自動(採用第一個偵測到的)</value>
+  </data>
+  <data name="SetTerm_LocalShellStartupDir" xml:space="preserve">
+    <value>啟動目錄</value>
+  </data>
+  <data name="SetTerm_LocalShellStartupDirDesc" xml:space="preserve">
+    <value>PowerShell / CMD / Git Bash 的起始目錄。支援絕對路徑、~ 與 %環境變數%;留空為使用者主目錄,目錄不存在時回退到主目錄</value>
+  </data>
+  <data name="SetTerm_WslStartupDir" xml:space="preserve">
+    <value>WSL 啟動目錄</value>
+  </data>
+  <data name="SetTerm_WslStartupDirDesc" xml:space="preserve">
+    <value>可填 Linux 路徑(~/src、/home/...)或 Windows 資料夾;留空為發行版家目錄 ~,比 /mnt/c 快得多</value>
+  </data>
+  <data name="SetTerm_SelectStartupFolder" xml:space="preserve">
+    <value>選擇啟動目錄</value>
+  </data>
+  <data name="SetTerm_TabPlusAction" xml:space="preserve">
+    <value>分頁列 + 按鈕</value>
+  </data>
+  <data name="SetTerm_TabPlusActionDesc" xml:space="preserve">
+    <value>分頁列末端 + 的動作;旁邊的 ▾ 一律列出所有本機 Shell</value>
+  </data>
+  <data name="SetTerm_TabPlusConnection" xml:space="preserve">
+    <value>新增連線</value>
+  </data>
+  <data name="SetTerm_TabPlusLocalShell" xml:space="preserve">
+    <value>開啟預設本機終端機</value>
+  </data>
   <data name="SetTerm_ShellIntegration" xml:space="preserve">
     <value>Shell 整合(命令區塊)</value>
   </data>
@@ -4415,7 +4436,7 @@
     <value>// 限制檔案傳輸的最大頻寬</value>
   </data>
   <data name="SetTransfer_Browse" xml:space="preserve">
-    <value>瀏覽…</value>
+    <value>瀏覽</value>
   </data>
   <data name="SetTransfer_ConflictAsk" xml:space="preserve">
     <value>詢問</value>
@@ -4796,7 +4817,7 @@
     <value>複製目前工作階段</value>
   </data>
   <data name="Sc_CompletionPopup" xml:space="preserve">
-    <value>顯示命令補全</value>
+    <value>開啟命令歷史</value>
   </data>
   <data name="Sc_DeleteWord" xml:space="preserve">
     <value>刪除前一個單字</value>
@@ -4908,9 +4929,6 @@ Windows 填 exe 完整路徑或命令名稱(如 notepad);Linux 填命令名稱(�
   </data>
   <data name="Sidebar_RefreshRecent" xml:space="preserve">
     <value>重新整理最近連線</value>
-  </data>
-  <data name="Sidebar_ToggleSection" xml:space="preserve">
-    <value>摺疊或展開此區域</value>
   </data>
   <data name="Svc_Active" xml:space="preserve">
     <value>活躍</value>
@@ -5026,18 +5044,6 @@ Windows 填 exe 完整路徑或命令名稱(如 notepad);Linux 填命令名稱(�
   <data name="SyncSvc_GistNotFound" xml:space="preserve">
     <value>Gist 不存在或權杖無權存取(請檢查 Gist Id 與權杖帳號)。</value>
   </data>
-  <data name="SyncSvc_LayoutsFailed" xml:space="preserve">
-    <value>(版面配置範本這次沒有同步:{0})</value>
-  </data>
-  <data name="SyncSvc_LayoutsLocked" xml:space="preserve">
-    <value>(版面配置範本這次略過:雲端那份是端對端加密的,本裝置沒設口令或口令不同)</value>
-  </data>
-  <data name="SyncSvc_LayoutsNewer" xml:space="preserve">
-    <value>(版面配置範本這次略過:雲端那份是更新版本的 VelaShell 寫的,本裝置升級之後才能同步)</value>
-  </data>
-  <data name="SyncSvc_LayoutsPushed" xml:space="preserve">
-    <value>(本機的版面配置範本改動也一併推上了雲端)</value>
-  </data>
   <data name="SyncSvc_MissingPayload" xml:space="preserve">
     <value>雲端資料缺少載荷。</value>
   </data>
@@ -5110,9 +5116,6 @@ Windows 填 exe 完整路徑或命令名稱(如 notepad);Linux 填命令名稱(�
   <data name="Transfer_CancelItemTip" xml:space="preserve">
     <value>取消這一項(這一批其餘照傳)</value>
   </data>
-  <data name="Transfer_CollapseTip" xml:space="preserve">
-    <value>收起(任務繼續於背景執行)</value>
-  </data>
   <data name="Transfer_Title" xml:space="preserve">
     <value>傳輸</value>
   </data>
@@ -5128,11 +5131,17 @@ Windows 填 exe 完整路徑或命令名稱(如 notepad);Linux 填命令名稱(�
   <data name="Tree_DuplicateConnection" xml:space="preserve">
     <value>複製連線</value>
   </data>
+  <data name="Tree_CopyHost" xml:space="preserve">
+    <value>複製IP/網域</value>
+  </data>
   <data name="Tree_DeleteGroup" xml:space="preserve">
     <value>刪除分組</value>
   </data>
   <data name="Tree_DeleteGroupConfirm" xml:space="preserve">
     <value>確定要刪除分組「{0}」嗎？群組內的 {1} 個連線會一併刪除，此操作無法復原。</value>
+  </data>
+  <data name="Tree_DeleteGroupConfirmSubtree" xml:space="preserve">
+    <value>確定刪除「{0}」及其下的 {1} 個子群組和 {2} 個連線嗎？此操作無法復原。</value>
   </data>
   <data name="Tree_DeleteGroupConfirmEmpty" xml:space="preserve">
     <value>確定要刪除空分組「{0}」嗎？此操作無法復原。</value>
@@ -5154,9 +5163,6 @@ Windows 填 exe 完整路徑或命令名稱(如 notepad);Linux 填命令名稱(�
   </data>
   <data name="Tunnel_AliasPlaceholder" xml:space="preserve">
     <value>MongoDB 轉發</value>
-  </data>
-  <data name="Tunnel_ClosePanel" xml:space="preserve">
-    <value>關閉面板</value>
   </data>
   <data name="Tunnel_DeleteTip" xml:space="preserve">
     <value>刪除隧道</value>
@@ -5340,6 +5346,12 @@ Windows 填 exe 完整路徑或命令名稱(如 notepad);Linux 填命令名稱(�
   </data>
   <data name="SyncInput_JoinChannelD" xml:space="preserve">
     <value>加入頻道 D</value>
+  </data>
+  <data name="SyncInput_JoinChannelE" xml:space="preserve">
+    <value>加入頻道 E</value>
+  </data>
+  <data name="SyncInput_JoinChannelF" xml:space="preserve">
+    <value>加入頻道 F</value>
   </data>
   <data name="SyncInput_LeaveAll" xml:space="preserve">
     <value>離開所有頻道</value>
@@ -5536,9 +5548,6 @@ Windows 填 exe 完整路徑或命令名稱(如 notepad);Linux 填命令名稱(�
   <data name="Msg_TunnelAutoStartRetried" xml:space="preserve">
     <value>隧道「{0}」（{1}）已建立。</value>
   </data>
-  <data name="Notify_Title" xml:space="preserve">
-    <value>訊息</value>
-  </data>
   <data name="Notify_Empty" xml:space="preserve">
     <value>暫無訊息</value>
   </data>
@@ -5556,9 +5565,6 @@ Windows 填 exe 完整路徑或命令名稱(如 notepad);Linux 填命令名稱(�
   </data>
   <data name="Notify_ClearAll" xml:space="preserve">
     <value>清空全部訊息</value>
-  </data>
-  <data name="Notify_Close" xml:space="preserve">
-    <value>關閉</value>
   </data>
   <data name="Notify_Remove" xml:space="preserve">
     <value>刪除這則訊息</value>
@@ -5624,7 +5630,7 @@ Windows 填 exe 完整路徑或命令名稱(如 notepad);Linux 填命令名稱(�
     <value>開啟日誌目錄</value>
   </data>
   <data name="SetAbout_ExportDiagnostics" xml:space="preserve">
-    <value>匯出診斷包…</value>
+    <value>匯出診斷包</value>
   </data>
   <data name="SetAbout_ExportDiagnosticsTip" xml:space="preserve">
     <value>收集診斷日誌、當機記錄、版本與外掛清單（傳輸記錄、外掛日誌等可另外勾選），依規則遮蓋主機名稱、使用者名稱、IP 等後打包成 zip 存到本機，不會上傳。遮蓋無法面面俱到，傳送前請先開啟檢查。</value>
@@ -5660,7 +5666,7 @@ Windows 填 exe 完整路徑或命令名稱(如 notepad);Linux 填命令名稱(�
     <value>沒有其他可收的日誌。</value>
   </data>
   <data name="DiagBundle_PickConfirm" xml:space="preserve">
-    <value>匯出…</value>
+    <value>匯出</value>
   </data>
   <data name="DiagBundle_OptionTransfer" xml:space="preserve">
     <value>傳輸記錄</value>
@@ -6013,9 +6019,6 @@ Windows 填 exe 完整路徑或命令名稱(如 notepad);Linux 填命令名稱(�
   <data name="Cmd_ProcessManager" xml:space="preserve">
     <value>工作管理員</value>
   </data>
-  <data name="Menu_ProcessManagerTip" xml:space="preserve">
-    <value>目前 SSH 工作階段的工作管理員</value>
-  </data>
   <data name="Proc_TitleFormat" xml:space="preserve">
     <value>{0} — 工作管理員</value>
   </data>
@@ -6217,6 +6220,9 @@ Windows 填 exe 完整路徑或命令名稱(如 notepad);Linux 填命令名稱(�
   <data name="Trace_Failed" xml:space="preserve">
     <value>追蹤失敗:{0}</value>
   </data>
+  <data name="Trace_AutoRotate" xml:space="preserve">
+    <value>自動旋轉</value>
+  </data>
   <data name="Trace_Continuous" xml:space="preserve">
     <value>持續追蹤</value>
   </data>
@@ -6242,7 +6248,7 @@ Windows 填 exe 完整路徑或命令名稱(如 notepad);Linux 填命令名稱(�
     <value>下載資料庫</value>
   </data>
   <data name="Trace_GeoPick" xml:space="preserve">
-    <value>選擇本機檔案…</value>
+    <value>選擇本機檔案</value>
   </data>
   <data name="Trace_GeoFileType" xml:space="preserve">
     <value>IP 歸屬地資料庫 (*.mmdb, *.gz)</value>
@@ -6257,7 +6263,7 @@ Windows 填 exe 完整路徑或命令名稱(如 notepad);Linux 填命令名稱(�
     <value>IP 歸屬地資料由 DB-IP.com 提供 (CC BY 4.0)</value>
   </data>
   <data name="XImport_Browse" xml:space="preserve">
-    <value>瀏覽…</value>
+    <value>瀏覽</value>
   </data>
   <data name="XImport_Rescan" xml:space="preserve">
     <value>重新掃描</value>
@@ -6303,6 +6309,9 @@ Windows 填 exe 完整路徑或命令名稱(如 notepad);Linux 填命令名稱(�
   </data>
   <data name="XImport_Duplicate" xml:space="preserve">
     <value>已存在</value>
+  </data>
+  <data name="SshCfgImport_NoteCompressionDisabled" xml:space="preserve">
+    <value>已忽略 OpenSSH 的 Compression yes。如需啟用終端機壓縮，請在「SSH 選項」中手動選擇模式。</value>
   </data>
   <data name="SshCfgImport_NoteForwardsImported" xml:space="preserve">
     <value>{0} 條連接埠轉送匯入為這條連線的通道（停止狀態，在通道面板裡啟動）。</value>
@@ -6447,7 +6456,7 @@ Windows 填 exe 完整路徑或命令名稱(如 notepad);Linux 填命令名稱(�
     <value>外掛「{0}」請求連線 {1}。它給出的理由:</value>
   </data>
   <data name="PluginManager_Install" xml:space="preserve">
-    <value>安裝 .vpx…</value>
+    <value>安裝 .vpx</value>
   </data>
   <data name="PluginManager_Uninstall" xml:space="preserve">
     <value>解除安裝</value>
@@ -6502,12 +6511,6 @@ Windows 填 exe 完整路徑或命令名稱(如 notepad);Linux 填命令名稱(�
   </data>
   <data name="PluginManager_UpdatesFound" xml:space="preserve">
     <value>{0} 個外掛程式有新版本。</value>
-  </data>
-  <data name="PluginManager_Updating" xml:space="preserve">
-    <value>正在更新“{0}”…</value>
-  </data>
-  <data name="PluginManager_UpdateFailed" xml:space="preserve">
-    <value>更新失敗：{0}</value>
   </data>
   <data name="PluginManager_ActiveConnectionsTitle" xml:space="preserve">
     <value>外掛程式存在作用中連線</value>
@@ -6606,7 +6609,7 @@ Windows 填 exe 完整路徑或命令名稱(如 notepad);Linux 填命令名稱(�
     <value>信任並連線</value>
   </data>
   <data name="XImport_MenuItemAll" xml:space="preserve">
-    <value>從其他工具匯入工作階段…</value>
+    <value>從其他工具匯入工作階段</value>
   </data>
   <data name="XImport_TitleAll" xml:space="preserve">
     <value>匯入工作階段</value>
@@ -6737,6 +6740,9 @@ Windows 填 exe 完整路徑或命令名稱(如 notepad);Linux 填命令名稱(�
   <data name="Msg_ProxyHttpSshPortHint" xml:space="preserve">
     <value>代理若不肯 CONNECT 到 22 連接埠,把代理類型改成 SOCKS5(如 127.0.0.1:10808);開著 TUN 模式的話改成「無代理」。</value>
   </data>
+  <data name="Msg_ProxyHttpsFtpUnsupported" xml:space="preserve">
+    <value>FTP 和 FTPS 無法透過 HTTPS 代理連線。請為此次連線選擇支援的代理。</value>
+  </data>
   <data name="Msg_ProxyHttpFtpHint" xml:space="preserve">
     <value>代理若不肯 CONNECT,把代理類型改成 SOCKS5;開著 TUN 模式的話改成「無代理」。</value>
   </data>
@@ -6852,7 +6858,7 @@ Windows 填 exe 完整路徑或命令名稱(如 notepad);Linux 填命令名稱(�
     <value>連線設定 {0} 已經不在了(可能剛被刪除),沒有變更。</value>
   </data>
   <data name="SshInfo_Menu" xml:space="preserve">
-    <value>連線資訊…</value>
+    <value>連線資訊</value>
   </data>
   <data name="SshInfo_Title" xml:space="preserve">
     <value>連線資訊</value>
@@ -7173,7 +7179,7 @@ Windows 填 exe 完整路徑或命令名稱(如 notepad);Linux 填命令名稱(�
     <value>對話方塊與視窗</value>
   </data>
   <data name="Sc_GroupAi" xml:space="preserve">
-    <value>AI 助理外掛</value>
+    <value>VelaShell Copilot外掛</value>
   </data>
   <data name="Sc_KeyLeftClick" xml:space="preserve">
     <value>左鍵</value>
@@ -7440,7 +7446,7 @@ Windows 填 exe 完整路徑或命令名稱(如 notepad);Linux 填命令名稱(�
     <value>取消工作階段重新命名</value>
   </data>
   <data name="Sc_AiClosePanel" xml:space="preserve">
-    <value>關閉 AI 次要視窗</value>
+    <value>關閉 VelaShell Copilot 視窗</value>
   </data>
   <data name="Sc_NoteDisconnected" xml:space="preserve">
     <value>僅在工作階段已中斷時</value>
@@ -7469,6 +7475,7 @@ Windows 填 exe 完整路徑或命令名稱(如 notepad);Linux 填命令名稱(�
   <data name="Sc_NoteListFocused" xml:space="preserve">
     <value>僅在清單取得焦點時</value>
   </data>
+  <data name="Sc_NoteFilePanePointer" xml:space="preserve"><value>滑鼠側鍵作用於游標所在的檔案欄，無需先點選</value></data>
   <data name="Sc_NoteFilePaneFocused" xml:space="preserve">
     <value>焦點在這一欄時(輸入框除外)</value>
   </data>
@@ -7700,7 +7707,7 @@ Windows 填 exe 完整路徑或命令名稱(如 notepad);Linux 填命令名稱(�
     <value>在兩欄各自選取目前目錄中不同的項目(僅目前一層)</value>
   </data>
   <data name="Sync_SynchronizeEllipsis" xml:space="preserve">
-    <value>同步…</value>
+    <value>同步</value>
   </data>
   <data name="Sync_SynchronizeTip" xml:space="preserve">
     <value>比較兩棵目錄樹並同步,或保持遠端目錄最新</value>
@@ -7718,7 +7725,7 @@ Windows 填 exe 完整路徑或命令名稱(如 notepad);Linux 填命令名稱(�
     <value>遠端目錄</value>
   </data>
   <data name="Sync_Browse" xml:space="preserve">
-    <value>瀏覽…</value>
+    <value>瀏覽</value>
   </data>
   <data name="Sync_Direction" xml:space="preserve">
     <value>方向</value>
@@ -8079,6 +8086,9 @@ Windows 填 exe 完整路徑或命令名稱(如 notepad);Linux 填命令名稱(�
   </data>
   <data name="SshErr_HostKeyAlgorithmMismatch" xml:space="preserve">
     <value>伺服器出示的是 {0} 金鑰,與協商出的主機金鑰演算法 {1} 不相符。</value>
+  </data>
+  <data name="SshErr_StrictKexRequired" xml:space="preserve">
+    <value>未協商嚴格金鑰交換。請升級 SSH 伺服器，或在兩個方向都使用 AES-GCM。</value>
   </data>
   <data name="SshErr_HostKeyTooShort" xml:space="preserve">
     <value>伺服器的 RSA 主機金鑰只有 {0} 位元,低於要求的 {1} 位元。</value>
@@ -8458,11 +8468,26 @@ Windows 填 exe 完整路徑或命令名稱(如 notepad);Linux 填命令名稱(�
   <data name="Profile_SshLegacyAlgorithmsHint" xml:space="preserve">
     <value>在預設清單之後追加 diffie-hellman-group14-sha1、ssh-rsa(SHA-1)與 hmac-sha1,只有對端一個現代演算法都不支援時才會用上。這些演算法已經不安全,只對連不上的舊交換器、舊系統開啟。</value>
   </data>
-  <data name="Profile_SshCompression" xml:space="preserve">
-    <value>啟用壓縮(適合高延遲 / 低頻寬連線)</value>
+  <data name="Profile_TerminalCompression" xml:space="preserve">
+    <value>終端機壓縮</value>
   </data>
-  <data name="Profile_SshCompressionHint" xml:space="preserve">
-    <value>延遲較高(跨境、跨洋,往返 100 ms 以上)或頻寬吃緊時建議開啟:終端輸出與文字檔能省下大量流量。區域網路、或主要傳輸圖片 / 壓縮檔這類已壓縮資料時不建議開啟 —— 只會白白多佔 CPU。伺服器不支援時自動退回不壓縮。</value>
+  <data name="Profile_TerminalCompressionOff" xml:space="preserve">
+    <value>關閉</value>
+  </data>
+  <data name="Profile_TerminalCompressionInput" xml:space="preserve">
+    <value>僅輸入（用戶端到伺服器）</value>
+  </data>
+  <data name="Profile_TerminalCompressionBoth" xml:space="preserve">
+    <value>輸入與輸出（雙向）</value>
+  </data>
+  <data name="Profile_TerminalCompressionHint" xml:space="preserve">
+    <value>伺服器支援時，登入後才會開始壓縮。僅壓縮輸入可以減少貼上大段文字時的流量。這條連線上的隧道、SOCKS、X11 和 SFTP 共用同一條壓縮串流。若它們轉送不受你控制的流量，同時你又在這條連線上輸入密碼，請保持關閉。</value>
+  </data>
+  <data name="Profile_TerminalCompressionConfirm" xml:space="preserve">
+    <value>我管理這台伺服器，並已確認其 SSH 編碼器使用僅 Huffman 編碼的 DEFLATE，或採取等效措施來防止字典比對。</value>
+  </data>
+  <data name="Profile_TerminalCompressionRisk" xml:space="preserve">
+    <value>勾選後，即使伺服器使用 LZ77，VelaShell 也會接受壓縮輸出。字典比對可能透過封包長度洩露敏感資訊。請確認伺服器已採用 OpenSSH 10.6 的修正或同等措施。無法確認時請選擇僅壓縮輸入。</value>
   </data>
   <data name="Profile_SshObscureKeystrokeTiming" xml:space="preserve">
     <value>按鍵時序混淆</value>
@@ -8870,7 +8895,7 @@ Windows 填 exe 完整路徑或命令名稱(如 notepad);Linux 填命令名稱(�
     <value>複製螢幕擷取畫面</value>
   </data>
   <data name="XServer_SaveScreenshot" xml:space="preserve">
-    <value>螢幕擷取畫面另存為…</value>
+    <value>螢幕擷取畫面另存為</value>
   </data>
   <data name="XServer_SaveScreenshotTitle" xml:space="preserve">
     <value>儲存螢幕擷取畫面</value>
@@ -9546,7 +9571,7 @@ Windows 填 exe 完整路徑或命令名稱(如 notepad);Linux 填命令名稱(�
     <value>(參照的共用憑證已不存在)</value>
   </data>
   <data name="Profile_CredNew" xml:space="preserve">
-    <value>新增…</value>
+    <value>新增</value>
   </data>
   <data name="Profile_CredNewTip" xml:space="preserve">
     <value>用表單裡現有的使用者名稱與密碼 / 金鑰新增一條共用憑證,並讓這條連線使用它</value>
@@ -9699,17 +9724,14 @@ Windows 填 exe 完整路徑或命令名稱(如 notepad);Linux 填命令名稱(�
   <data name="SetSnippets_MultilineHint" xml:space="preserve">
     <value>// 多行命令使用括號貼上；目標未啟用時可能立即逐行執行，是否詢問沿用多行貼上確認設定。</value>
   </data>
-  <data name="Sidebar_More" xml:space="preserve">
-    <value>更多</value>
-  </data>
   <data name="Tree_ImportFile" xml:space="preserve">
-    <value>匯入連線檔案…</value>
+    <value>匯入連線檔案</value>
   </data>
   <data name="Tree_ExportAll" xml:space="preserve">
-    <value>匯出全部連線…</value>
+    <value>匯出全部連線</value>
   </data>
   <data name="Tree_SaveCsvTemplate" xml:space="preserve">
-    <value>儲存 CSV 匯入範本…</value>
+    <value>儲存 CSV 匯入範本</value>
   </data>
   <data name="Tree_SortGroupsByName" xml:space="preserve">
     <value>分組依名稱排序</value>
@@ -9719,6 +9741,9 @@ Windows 填 exe 完整路徑或命令名稱(如 notepad);Linux 填命令名稱(�
   </data>
   <data name="Tree_ExpandAll" xml:space="preserve">
     <value>全部展開</value>
+  </data>
+  <data name="Tree_LoadingSessions" xml:space="preserve">
+    <value>正在載入連線…</value>
   </data>
   <data name="Tree_FilterPlaceholder" xml:space="preserve">
     <value>依名稱、主機、標籤、備註篩選</value>
@@ -9739,10 +9764,10 @@ Windows 填 exe 完整路徑或命令名稱(如 notepad);Linux 填命令名稱(�
     <value>下移</value>
   </data>
   <data name="Tree_ExportGroup" xml:space="preserve">
-    <value>匯出此分組…</value>
+    <value>匯出此分組</value>
   </data>
   <data name="Tree_ImportIntoGroup" xml:space="preserve">
-    <value>匯入到此分組…</value>
+    <value>匯入到此分組</value>
   </data>
   <data name="Tree_OpenSelected" xml:space="preserve">
     <value>開啟 {0} 個連線</value>
@@ -9757,10 +9782,10 @@ Windows 填 exe 完整路徑或命令名稱(如 notepad);Linux 填命令名稱(�
     <value>確定要刪除選取的 {0} 個連線嗎？此操作無法復原。</value>
   </data>
   <data name="Tree_BatchEdit" xml:space="preserve">
-    <value>批次修改…</value>
+    <value>批次修改</value>
   </data>
   <data name="Tree_ExportSelected" xml:space="preserve">
-    <value>匯出所選…</value>
+    <value>匯出所選</value>
   </data>
   <data name="Tree_OpenManyTitle" xml:space="preserve">
     <value>開啟連線</value>
@@ -9787,7 +9812,7 @@ Windows 填 exe 完整路徑或命令名稱(如 notepad);Linux 填命令名稱(�
     <value>這些連線都開不出終端，沒有可以同步輸入的（SFTP、FTP 與工作台開出來的不是終端）。</value>
   </data>
   <data name="Tree_SyncedNoFreeChannel" xml:space="preserve">
-    <value>四個同步輸入頻道（A–D）都在使用中。先關閉一個頻道再試。</value>
+    <value>六個同步輸入頻道（A–F）都在使用中。先關閉一個頻道再試。</value>
   </data>
   <data name="Tree_SyncedDone" xml:space="preserve">
     <value>{0} 個終端已加入同步輸入頻道 {1}</value>
@@ -9824,6 +9849,15 @@ Windows 填 exe 完整路徑或命令名稱(如 notepad);Linux 填命令名稱(�
   </data>
   <data name="SessFile_NotVelaShell" xml:space="preserve">
     <value>這不是 VelaShell 匯出的連線檔案。</value>
+  </data>
+  <data name="SessFile_InvalidGroupTree" xml:space="preserve">
+    <value>檔案包含重複的群組 ID 或無效的父子關係。</value>
+  </data>
+  <data name="SessFile_GroupPathTooDeep" xml:space="preserve">
+    <value>群組路徑最多可包含 {0} 層。</value>
+  </data>
+  <data name="SessImport_GroupCountFmt" xml:space="preserve">
+    <value>群組數：{0}</value>
   </data>
   <data name="SessFile_SectionInvalid" xml:space="preserve">
     <value>檔案中的「{0}」部分格式不正確：{1}</value>
@@ -10027,7 +10061,7 @@ Windows 填 exe 完整路徑或命令名稱(如 notepad);Linux 填命令名稱(�
     <value>可用 Excel 編輯後再匯入的表格。只含常用欄位（名稱、主機、連接埠、使用者名稱、分組、驗證、跳板主機……），不含密碼。</value>
   </data>
   <data name="SessExport_SshConfigHint" xml:space="preserve">
-    <value>寫成 ~/.ssh/config 的 Host 區塊：SSH / SFTP 連線的主機、使用者、私鑰與憑證、跳板主機、壓縮、agent 轉送、演算法與連接埠轉送。不含密碼；其他協定略過。</value>
+    <value>寫成 ~/.ssh/config 的 Host 區塊：SSH / SFTP 連線的主機、使用者、私鑰與憑證、跳板主機、agent 轉送、演算法與連接埠轉送。不含密碼；其他協定略過。</value>
   </data>
   <data name="SessExport_IncludeSecrets" xml:space="preserve">
     <value>包含密碼等敏感資訊</value>
@@ -10054,7 +10088,7 @@ Windows 填 exe 完整路徑或命令名稱(如 notepad);Linux 填命令名稱(�
     <value>兩次輸入的口令不一致。</value>
   </data>
   <data name="SessExport_ExportButton" xml:space="preserve">
-    <value>匯出…</value>
+    <value>匯出</value>
   </data>
   <data name="SessExport_Failed" xml:space="preserve">
     <value>匯出失敗：{0}</value>
@@ -10127,6 +10161,21 @@ Windows 填 exe 完整路徑或命令名稱(如 notepad);Linux 填命令名稱(�
   </data>
   <data name="Tree_DragGroupBefore" xml:space="preserve">
     <value>移到「{0}」之前</value>
+  </data>
+  <data name="Tree_DragGroupInside" xml:space="preserve">
+    <value>移入「{0}」</value>
+  </data>
+  <data name="Tree_NewRootGroup" xml:space="preserve">
+    <value>新增群組</value>
+  </data>
+  <data name="Tree_NewChildGroup" xml:space="preserve">
+    <value>新增子群組</value>
+  </data>
+  <data name="Tree_RenameGroupFailed" xml:space="preserve">
+    <value>無法重新命名群組。請輸入名稱，不可與同層群組同名，也不可包含 &gt;。</value>
+  </data>
+  <data name="Tree_GroupNamePrompt" xml:space="preserve">
+    <value>請輸入群組名稱</value>
   </data>
   <data name="Tree_DragGroupToEnd" xml:space="preserve">
     <value>移到最後</value>
@@ -10354,9 +10403,6 @@ Windows 填 exe 完整路徑或命令名稱(如 notepad);Linux 填命令名稱(�
   <data name="Relay_CacheFailed" xml:space="preserve">
     <value>無法存取本機傳輸快取。請檢查磁碟剩餘空間及暫存目錄權限後重試。</value>
   </data>
-  <data name="AiRegion_Pin" xml:space="preserve"><value>固定 / 自動隱藏 AI 助手</value></data>
-  <data name="AiRegion_Collapse" xml:space="preserve"><value>摺疊 AI 助手（保留對話）</value></data>
-  <data name="AiRegion_Hide" xml:space="preserve"><value>隱藏 AI 助手</value></data>
   <data name="MasterPassword_ConnectWhileLocked" xml:space="preserve"><value>已儲存的密碼被主密碼鎖著,這次沒有解鎖:請在登入框裡手動輸入,這次輸入的密碼不會儲存。</value></data>
   <data name="MasterPassword_ReconnectLocked" xml:space="preserve"><value>已儲存的密碼被主密碼鎖著,沒有重新連線。解鎖(狀態列的鎖形圖示)後再重新連線。</value></data>
   <data name="MasterPassword_AutoReconnectLocked" xml:space="preserve"><value>已鎖定:自動重新連線不會彈出解鎖框。解鎖(狀態列的鎖形圖示)後會自動重試一次,也可以按 Enter 或 Ctrl+R 重新連線。</value></data>
@@ -10427,11 +10473,11 @@ Windows 填 exe 完整路徑或命令名稱(如 notepad);Linux 填命令名稱(�
   <data name="SetGeneral_MasterPasswordStatusLocked" xml:space="preserve"><value>已開啟 · 鎖著</value></data>
   <data name="SetGeneral_MasterPasswordRecovery" xml:space="preserve"><value>有復原碼</value></data>
   <data name="SetGeneral_MasterPasswordNoRecovery" xml:space="preserve"><value>沒有復原碼</value></data>
-  <data name="SetGeneral_MasterPasswordEnable" xml:space="preserve"><value>開啟…</value></data>
-  <data name="SetGeneral_MasterPasswordUnlock" xml:space="preserve"><value>解鎖…</value></data>
+  <data name="SetGeneral_MasterPasswordEnable" xml:space="preserve"><value>開啟</value></data>
+  <data name="SetGeneral_MasterPasswordUnlock" xml:space="preserve"><value>解鎖</value></data>
   <data name="SetGeneral_MasterPasswordLockNow" xml:space="preserve"><value>立即鎖定</value></data>
-  <data name="SetGeneral_MasterPasswordChange" xml:space="preserve"><value>修改…</value></data>
-  <data name="SetGeneral_MasterPasswordDisable" xml:space="preserve"><value>關閉…</value></data>
+  <data name="SetGeneral_MasterPasswordChange" xml:space="preserve"><value>修改</value></data>
+  <data name="SetGeneral_MasterPasswordDisable" xml:space="preserve"><value>關閉</value></data>
   <data name="SetGeneral_AutoLock" xml:space="preserve"><value>閒置後自動鎖定(分鐘)</value></data>
   <data name="SetGeneral_AutoLockDesc" xml:space="preserve"><value>// VelaShell 的視窗這麼多分鐘沒有鍵盤、滑鼠操作就鎖定;0 = 不自動鎖。只在開了主密碼時起作用</value></data>
   <data name="SetGeneral_LockOnSystemLock" xml:space="preserve"><value>系統鎖定畫面時鎖定</value></data>
@@ -10472,9 +10518,15 @@ Windows 填 exe 完整路徑或命令名稱(如 notepad);Linux 填命令名稱(�
   <data name="PluginMarket_NoStableRelease" xml:space="preserve"><value>暫無可安裝的正式版。</value></data>
   <data name="PluginMarket_InstalledVersion" xml:space="preserve"><value>已安裝：{0}</value></data>
   <data name="PluginMarket_Ready" xml:space="preserve"><value>與目前 VelaShell 版本相容。</value></data>
-  <data name="PluginMarket_Downloading" xml:space="preserve"><value>正在下載外掛套件…</value></data>
   <data name="PluginMarket_Cancelled" xml:space="preserve"><value>已取消下載。</value></data>
   <data name="PluginMarket_CancelDownload" xml:space="preserve"><value>取消下載</value></data>
+  <data name="PluginTransfer_UpdateTitle" xml:space="preserve"><value>正在下載更新 · {0}</value></data>
+  <data name="PluginTransfer_InstallTitle" xml:space="preserve"><value>正在下載外掛套件 · {0}</value></data>
+  <data name="PluginTransfer_SizeKnown" xml:space="preserve"><value>已下載 {0} / {1}</value></data>
+  <data name="PluginTransfer_SizeUnknown" xml:space="preserve"><value>已下載 {0}</value></data>
+  <data name="PluginTransfer_Speed" xml:space="preserve"><value>下載速度：{0}/秒</value></data>
+  <data name="PluginTransfer_Eta" xml:space="preserve"><value>預估剩餘時間：{0}</value></data>
+  <data name="PluginTransfer_Installing" xml:space="preserve"><value>正在安裝 · {0}</value></data>
   <data name="PluginMarket_OpenWeb" xml:space="preserve"><value>在網站查看</value></data>
   <data name="PluginMarket_PackageMismatch" xml:space="preserve"><value>下載的套件與所選外掛或版本不符，已停止安裝。</value></data>
   <data name="PluginMarket_IncompatiblePackage" xml:space="preserve"><value>此外掛套件需要 {0}，請先更新 VelaShell。</value></data>
@@ -10484,11 +10536,537 @@ Windows 填 exe 完整路徑或命令名稱(如 notepad);Linux 填命令名稱(�
   <data name="PluginManager_HostModeInProcessTip" xml:space="preserve"><value>在 VelaShell 處理程序內執行:啟動最快,但外掛當機或洩漏會影響 VelaShell 本身。</value></data>
   <data name="PluginManager_HostModeIsolatedTip" xml:space="preserve"><value>在獨立處理程序中執行:外掛當機不會拖垮 VelaShell,並會自動重新啟動。</value></data>
   <data name="PluginManager_GrantBadge" xml:space="preserve"><value>敏感權限</value></data>
-  <data name="PluginManager_GrantBadgeTip" xml:space="preserve"><value>此外掛目前持有敏感能力授權(終端輸入或上傳)。可在「…」選單中撤銷。</value></data>
-  <data name="PluginManager_MoreActions" xml:space="preserve"><value>更多操作</value></data>
+  <data name="PluginManager_GrantBadgeTip" xml:space="preserve"><value>此外掛目前持有敏感能力授權(終端輸入或上傳)。可在此外掛列中撤銷授權。</value></data>
   <data name="PluginManager_FilterHint" xml:space="preserve"><value>依名稱、ID 或作者篩選</value></data>
   <data name="PluginManager_NoMatches" xml:space="preserve"><value>沒有與「{0}」相符的外掛。</value></data>
   <data name="PluginManager_Summary" xml:space="preserve"><value>共 {0} 個外掛 · {1} 個執行中</value></data>
   <data name="PluginManager_SummaryWithUpdates" xml:space="preserve"><value>共 {0} 個外掛 · {1} 個執行中 · {2} 個可更新</value></data>
   <data name="PluginManager_DismissNotice" xml:space="preserve"><value>關閉提示</value></data>
+  <data name="Sftp_UploadMappings" xml:space="preserve"><value>目錄對應</value></data>
+  <data name="Sftp_UploadMappingsHint" xml:space="preserve"><value>選擇映射以切換本機目錄和上傳目標，按右鍵管理映射。</value></data>
+  <data name="Sftp_UploadMappingsEmpty" xml:space="preserve"><value>暫無映射，在此處按右鍵新增。</value></data>
+  <data name="Sftp_UploadMappingCurrent" xml:space="preserve"><value>上一次映射</value></data>
+  <data name="Sftp_UploadChooseDirectory" xml:space="preserve"><value>選擇目錄</value></data>
+  <data name="Sftp_UploadSelectAll" xml:space="preserve"><value>全選／取消全選</value></data>
+  <data name="Sftp_UploadTarget" xml:space="preserve"><value>上傳至 {0}：{1}</value></data>
+  <data name="Sftp_UploadMappingUnavailable" xml:space="preserve"><value>映射目錄無法使用：{0}。</value></data>
+  <data name="Sftp_UploadMemorySaveFailed" xml:space="preserve"><value>無法儲存上傳選擇，本次執行期間仍會保留。</value></data>
+  <data name="Sftp_UploadDirectoryPickerFailed" xml:space="preserve"><value>無法選擇目錄：{0}</value></data>
+  <data name="Sftp_UploadMappingAdd" xml:space="preserve"><value>新增映射</value></data>
+  <data name="Sftp_UploadMappingDelete" xml:space="preserve"><value>刪除映射</value></data>
+  <data name="Sftp_UploadMappingBindTitle" xml:space="preserve"><value>綁定上傳目錄映射</value></data>
+  <data name="Sftp_UploadMappingRemote" xml:space="preserve"><value>遠端目錄</value></data>
+  <data name="Sftp_UploadMappingLocal" xml:space="preserve"><value>本機目錄</value></data>
+  <data name="Sftp_UploadMappingTipRemote" xml:space="preserve"><value>遠端目錄:</value></data>
+  <data name="Sftp_UploadMappingTipLocal" xml:space="preserve"><value>本機目錄:</value></data>
+  <data name="Sftp_UploadRemoteName" xml:space="preserve"><value>遠端: </value></data>
+  <data name="Sftp_UploadLocalName" xml:space="preserve"><value>本機: </value></data>
+  <data name="Sftp_UploadAddChild" xml:space="preserve"><value>新增子項</value></data>
+  <data name="Sftp_UploadRecheck" xml:space="preserve"><value>重新檢測</value></data>
+  <data name="Sftp_UploadChecking" xml:space="preserve"><value>正在檢測遠端目錄…</value></data>
+  <data name="Sftp_UploadMissing" xml:space="preserve"><value>遠端目錄不存在。</value></data>
+  <data name="Sftp_UploadNotDirectory" xml:space="preserve"><value>遠端路徑不是目錄。</value></data>
+  <data name="Sftp_UploadCheckFailed" xml:space="preserve"><value>無法檢測遠端目錄。{0}</value></data>
+  <data name="Sftp_UploadRebind" xml:space="preserve"><value>繫結</value></data>
+  <data name="Sftp_UploadRebindPrompt" xml:space="preserve"><value>是否更新對應目錄？&#10;&#10;遠端目錄: {0}&#10;原本機目錄: {1}&#10;新本機目錄: {2}</value></data>
+  <data name="Sftp_UploadRebindDuplicate" xml:space="preserve"><value>已有相同的目錄對應，原繫結保持不變。</value></data>
+  <data name="Sftp_UploadRebindStale" xml:space="preserve"><value>目錄對應已變更或刪除，請重新開啟上傳視窗。</value></data>
+  <data name="Sftp_UploadRebindFailed" xml:space="preserve"><value>儲存失敗，原繫結保持不變，請重試。</value></data>
+  <data name="Sftp_UploadMappingPath" xml:space="preserve"><value>目錄路徑</value></data>
+  <data name="Sftp_UploadMappingOpen" xml:space="preserve"><value>開啟目錄</value></data>
+  <data name="Sftp_UploadMappingChoose" xml:space="preserve"><value>選擇</value></data>
+  <data name="Sftp_UploadMappingParent" xml:space="preserve"><value>上一層</value></data>
+  <data name="Sftp_UploadMappingInvalidRemote" xml:space="preserve"><value>無法解析遠端目錄。</value></data>
+  <data name="Sftp_UploadMappingInvalidLocal" xml:space="preserve"><value>請輸入本機目錄路徑。</value></data>
+  <data name="Sftp_UploadMappingRemoteUnavailable" xml:space="preserve"><value>無法開啟遠端目錄：{0}。已保留原映射。</value></data>
+  <data name="Sftp_DragPathTooLong" xml:space="preserve"><value>無法拖出路徑過長的項目：{0}</value></data>
+  <data name="Sftp_DragNotDropped" xml:space="preserve"><value>請先將檔案放到本機目錄。</value></data>
+  <data name="Sftp_DragUnsafeCache" xml:space="preserve"><value>拖出下載快取無法使用。</value></data>
+  <data name="Sftp_DragSourceChanged" xml:space="preserve"><value>遠端檔案在準備後發生變化：{0}</value></data>
+  <data name="Sftp_DragFailed" xml:space="preserve"><value>拖出下載失敗：{0}</value></data>
+  <data name="Sftp_DragAwaitingDelivery" xml:space="preserve"><value>已下載，等待系統接收</value></data>
+  <data name="ChannelManager_PauseSelected" xml:space="preserve"><value>暫停所選</value></data>
+  <data name="ChannelManager_NotJoinedFilter" xml:space="preserve"><value>未加入</value></data>
+  <data name="ChannelManager_All" xml:space="preserve"><value>全部終端</value></data>
+  <data name="ChannelManager_ColumnStatus" xml:space="preserve"><value>狀態</value></data>
+  <data name="ChannelManager_Selected" xml:space="preserve"><value>已選取 {0} 項</value></data>
+  <data name="ChannelManager_Paused" xml:space="preserve"><value>已暫停</value></data>
+  <data name="ChannelManager_Title" xml:space="preserve"><value>頻道管理</value></data>
+  <data name="ChannelManager_Empty" xml:space="preserve"><value>沒有符合的已開啟終端。</value></data>
+  <data name="ChannelManager_Syncing" xml:space="preserve"><value>同步中</value></data>
+  <data name="ChannelManager_NotJoined" xml:space="preserve"><value>未加入</value></data>
+  <data name="ChannelManager_ColumnTerminal" xml:space="preserve"><value>終端</value></data>
+  <data name="ChannelManager_ResumeSelected" xml:space="preserve"><value>恢復所選</value></data>
+  <data name="ChannelManager_LeaveSelected" xml:space="preserve"><value>離開所選頻道</value></data>
+  <data name="ChannelManager_Search" xml:space="preserve"><value>搜尋終端</value></data>
+  <data name="ChannelManager_MoveTo" xml:space="preserve"><value>加入 / 移至</value></data>
+  <data name="ChannelManager_MatrixHint" xml:space="preserve"><value>每個終端僅加入一個頻道</value></data>
+  <data name="ChannelManager_ColumnSelection" xml:space="preserve"><value>選取</value></data>
+  <data name="ChannelManager_ChannelA" xml:space="preserve"><value>頻道A</value></data>
+  <data name="ChannelManager_ChannelB" xml:space="preserve"><value>頻道B</value></data>
+  <data name="ChannelManager_ChannelC" xml:space="preserve"><value>頻道C</value></data>
+  <data name="ChannelManager_ChannelD" xml:space="preserve"><value>頻道D</value></data>
+  <data name="ChannelManager_ChannelE" xml:space="preserve"><value>頻道E</value></data>
+  <data name="ChannelManager_ChannelF" xml:space="preserve"><value>頻道F</value></data>
+  <data name="ChannelManager_Heading" xml:space="preserve"><value>終端與頻道</value></data>
+  <data name="Msg_SshReconnectBoundary" xml:space="preserve"><value>----- {0} 已重新連線 · 新 SSH 工作階段 -----</value></data>
+  <data name="SetGeneral_PreserveOutputOnSshReconnect" xml:space="preserve"><value>SSH 重新連線時保留終端機輸出</value></data>
+  <data name="SetGeneral_PreserveOutputOnSshReconnectDesc" xml:space="preserve"><value>手動或自動重新連線成功後，以附時間的分隔線區分新舊工作階段。關閉後會清除此分頁的畫面和捲動記錄。</value></data>
+  <data name="PluginUpgrade_Title" xml:space="preserve"><value>需要更新插件</value></data>
+  <data name="PluginUpgrade_Message" xml:space="preserve"><value>以下插件無法在目前的 VelaShell 能力下執行。目前版本：{0}
+
+{1}
+
+要開啟「關於」並檢查更新嗎？</value></data>
+  <data name="PluginUpgrade_Requirement" xml:space="preserve"><value>• {0} 需要 {1}</value></data>
+  <data name="PluginUpgrade_CheckUpdates" xml:space="preserve"><value>檢查更新</value></data>
+
+  <data name="Tray_HiddenToTray" xml:space="preserve">
+    <value>VelaShell 仍在系統匣中執行。點擊系統匣圖示以顯示視窗。</value>
+  </data>
+
+  <data name="Boot_NewWindowRequiresDataRoot" xml:space="preserve">
+    <value>此資料目錄已在使用中。若要開啟獨立視窗，請指定不同的 --data-root。</value>
+  </data>
+  <data name="LocalShell_ElevatedName" xml:space="preserve">
+    <value>{0} (系統管理員)</value>
+  </data>
+  <data name="Dock_ElevatedTerminalSection" xml:space="preserve">
+    <value>以系統管理員身分開啟</value>
+  </data>
+  <data name="Msg_ElevatedShellCanceled" xml:space="preserve">
+    <value>未取得系統管理員授權,{0} 沒有啟動</value>
+  </data>
+  <data name="Msg_ElevatedShellWaitingTitle" xml:space="preserve">
+    <value>等待系統管理員授權:{0}</value>
+  </data>
+  <data name="Msg_ElevatedShellPendingTitle" xml:space="preserve">
+    <value>需要系統管理員授權</value>
+  </data>
+  <data name="Msg_ElevatedShellPendingDetail" xml:space="preserve">
+    <value>{0} 以系統管理員身分執行,不會自動啟動。按 Enter 或按「重新連線」,在 UAC 提示中確認後啟動。</value>
+  </data>
+  <data name="Terminal_ElevatedTip" xml:space="preserve">
+    <value>以系統管理員身分執行。這個分頁不加入同步輸入,外掛與 AI 助理也無法讀寫它。</value>
+  </data>
+  <data name="SetTerm_ShowElevatedShells" xml:space="preserve">
+    <value>提供「以系統管理員身分執行」入口</value>
+  </data>
+  <data name="SetTerm_ShowElevatedShellsDesc" xml:space="preserve">
+    <value>在 ▾ 選單和命令面板中列出 PowerShell / CMD 的系統管理員版本;每開一個分頁都要確認 UAC</value>
+  </data>
+  <data name="Cmd_CommandHistory" xml:space="preserve">
+    <value>命令歷史</value>
+  </data>
+  <data name="CommandHistory_SearchPlaceholder" xml:space="preserve">
+    <value>搜尋命令、主機與目錄 —— 空格隔開的每個詞都要符合</value>
+  </data>
+  <data name="CommandHistory_ScopeLabel" xml:space="preserve">
+    <value>主機範圍</value>
+  </data>
+  <data name="CommandHistory_ScopeAll" xml:space="preserve">
+    <value>全部主機</value>
+  </data>
+  <data name="CommandHistory_ScopeCurrent" xml:space="preserve">
+    <value>目前工作階段的主機</value>
+  </data>
+  <data name="CommandHistory_OnlyFailed" xml:space="preserve">
+    <value>只看失敗</value>
+  </data>
+  <data name="CommandHistory_ColumnTime" xml:space="preserve">
+    <value>時間</value>
+  </data>
+  <data name="CommandHistory_ColumnHost" xml:space="preserve">
+    <value>主機</value>
+  </data>
+  <data name="CommandHistory_ColumnDirectory" xml:space="preserve">
+    <value>目錄</value>
+  </data>
+  <data name="CommandHistory_ColumnCommand" xml:space="preserve">
+    <value>命令</value>
+  </data>
+  <data name="CommandHistory_ColumnExit" xml:space="preserve">
+    <value>結束碼</value>
+  </data>
+  <data name="CommandHistory_ColumnDuration" xml:space="preserve">
+    <value>耗時</value>
+  </data>
+  <data name="CommandHistory_Copy" xml:space="preserve">
+    <value>複製命令</value>
+  </data>
+  <data name="CommandHistory_Insert" xml:space="preserve">
+    <value>插入到終端機</value>
+  </data>
+  <data name="CommandHistory_ClearAll" xml:space="preserve">
+    <value>清除全部</value>
+  </data>
+  <data name="CommandHistory_ClearTitle" xml:space="preserve">
+    <value>清除命令歷史</value>
+  </data>
+  <data name="CommandHistory_ClearMessage" xml:space="preserve">
+    <value>刪除本機儲存的全部命令歷史?此操作無法復原。</value>
+  </data>
+  <data name="CommandHistory_Empty" xml:space="preserve">
+    <value>還沒有命令。在終端機中執行的命令會出現在這裡。</value>
+  </data>
+  <data name="CommandHistory_NoMatch" xml:space="preserve">
+    <value>沒有符合目前搜尋與篩選條件的命令。</value>
+  </data>
+  <data name="CommandHistory_Count" xml:space="preserve">
+    <value>共 {1} 筆,顯示 {0} 筆</value>
+  </data>
+  <data name="CommandHistory_NoCurrentSession" xml:space="preserve">
+    <value>沒有作用中的終端機 —— 切到一個終端機分頁後才能依它的主機篩選。</value>
+  </data>
+  <data name="CommandHistory_Inserted" xml:space="preserve">
+    <value>已插入到目前終端機(未執行)。</value>
+  </data>
+  <data name="CommandHistory_NoTerminal" xml:space="preserve">
+    <value>沒有可以插入的已連線終端機。</value>
+  </data>
+  <data name="CommandHistory_Copied" xml:space="preserve">
+    <value>命令已複製。</value>
+  </data>
+  <data name="MasterPassword_QuickUnlockNameWindowsHello" xml:space="preserve">
+    <value>Windows Hello</value>
+  </data>
+  <data name="MasterPassword_QuickUnlockNameTouchId" xml:space="preserve">
+    <value>Touch ID</value>
+  </data>
+  <data name="MasterPassword_QuickUnlockButton" xml:space="preserve">
+    <value>使用 {0} 解鎖</value>
+  </data>
+  <data name="MasterPassword_QuickUnlockPromptWindows" xml:space="preserve">
+    <value>解鎖 VelaShell 中儲存的密碼</value>
+  </data>
+  <data name="MasterPassword_QuickUnlockPromptMac" xml:space="preserve">
+    <value>解鎖已儲存的密碼</value>
+  </data>
+  <data name="MasterPassword_QuickUnlockEnableTitle" xml:space="preserve">
+    <value>開啟 {0} 解鎖</value>
+  </data>
+  <data name="MasterPassword_QuickUnlockEnableDesc" xml:space="preserve">
+    <value>輸入目前的主密碼。之後可以用 {0} 代替輸入主密碼來解鎖 VelaShell。主密碼和復原碼照樣有效;{0} 失效時(被重設、指紋變了、資料目錄換了電腦)改用主密碼即可。設定過程中系統會請你驗證一到兩次。</value>
+  </data>
+  <data name="MasterPassword_QuickUnlockEnableButton" xml:space="preserve">
+    <value>開啟</value>
+  </data>
+  <data name="MasterPassword_QuickUnlockEnabled" xml:space="preserve">
+    <value>已開啟 {0} 解鎖。</value>
+  </data>
+  <data name="MasterPassword_QuickUnlockDisabled" xml:space="preserve">
+    <value>已關閉 {0} 解鎖。</value>
+  </data>
+  <data name="MasterPassword_QuickUnlockCanceled" xml:space="preserve">
+    <value>已取消驗證,可以改為輸入主密碼。</value>
+  </data>
+  <data name="MasterPassword_QuickUnlockUnavailable" xml:space="preserve">
+    <value>此刻無法用 {0} 解鎖,請輸入主密碼。</value>
+  </data>
+  <data name="MasterPassword_QuickUnlockSetupFailed" xml:space="preserve">
+    <value>無法設定 {0}:{1}</value>
+  </data>
+  <data name="SetGeneral_QuickUnlock" xml:space="preserve">
+    <value>快速解鎖</value>
+  </data>
+  <data name="SetGeneral_QuickUnlockDesc" xml:space="preserve">
+    <value>用 {0} 代替輸入主密碼來解鎖。它是另一把鑰匙,不是第二重驗證。</value>
+  </data>
+  <data name="SetGeneral_QuickUnlockStatusOn" xml:space="preserve">
+    <value>已開啟</value>
+  </data>
+  <data name="SetGeneral_QuickUnlockStatusOff" xml:space="preserve">
+    <value>未開啟</value>
+  </data>
+  <data name="SetGeneral_QuickUnlockStatusUnavailable" xml:space="preserve">
+    <value>這台電腦無法使用:{0}</value>
+  </data>
+  <data name="SetGeneral_QuickUnlockEnable" xml:space="preserve">
+    <value>開啟</value>
+  </data>
+  <data name="SetGeneral_QuickUnlockDisable" xml:space="preserve">
+    <value>關閉</value>
+  </data>
+  <data name="MasterPassword_QuickUnlockNoTpm" xml:space="preserve">
+    <value>這台電腦沒有可用的 TPM 2.0。沒有它時 Windows Hello 只用軟體儲存金鑰,PIN 可能被離線猜出,快速解鎖會比主密碼更弱</value>
+  </data>
+  <data name="MasterPassword_QuickUnlockNoBiometrics" xml:space="preserve">
+    <value>Touch ID 無法使用,或者還沒有登錄指紋</value>
+  </data>
+  <data name="MasterPassword_QuickUnlockUnsignedBuild" xml:space="preserve">
+    <value>這個版本沒有 Touch ID 所需的鑰匙圈授權簽章(需要 Developer ID 簽章的版本)</value>
+  </data>
+  <data name="LockScreen_Title" xml:space="preserve">
+    <value>VelaShell 已鎖定</value>
+  </data>
+  <data name="LockScreen_Description" xml:space="preserve">
+    <value>主密碼保護已開啟。解鎖後才能檢視和使用工作階段、檔案與設定。</value>
+  </data>
+  <data name="LockScreen_Checking" xml:space="preserve">
+    <value>正在檢查主密碼…</value>
+  </data>
+  <data name="LockScreen_OrUsePassword" xml:space="preserve">
+    <value>或輸入主密碼</value>
+  </data>
+  <data name="LockScreen_QuickUnlockHint" xml:space="preserve">
+    <value>解鎖後可以在 設定 → 一般 → 隱私與安全 中開啟 {0},下次直接用它解鎖。</value>
+  </data>
+  <data name="LockScreen_ContinueLocked" xml:space="preserve">
+    <value>先不解鎖,繼續使用</value>
+  </data>
+  <data name="LockScreen_Back" xml:space="preserve">
+    <value>返回</value>
+  </data>
+  <data name="SetTerm_TabGhostPriority" xml:space="preserve"><value>Tab 優先幽靈補全</value></data>
+  <data name="SetTerm_TabGhostPriorityDesc" xml:space="preserve"><value>只有一個候選時，Tab / Shift+Tab 直接填入；多個候選時循環選擇，Enter 填入；沒有候選時使用 shell 原生補全。</value></data>
+  <data name="Sc_SuggestTabCycle" xml:space="preserve"><value>填入唯一幽靈候選或循環選擇</value></data>
+  <data name="Sc_NoteTabGhostPriority" xml:space="preserve"><value>開啟 Tab 優先；單項直接填入</value></data>
+  <data name="Sc_NoteSingleSuggestion" xml:space="preserve"><value>僅一項時直接填入，不彈清單</value></data>
+  <data name="Sc_NoteTabNativeFallback" xml:space="preserve"><value>Tab 優先關閉或無候選</value></data>
+  <data name="Svc_DirectorySuggestions" xml:space="preserve"><value>目錄</value></data>
+  <data name="Sc_NoteGhostVisible" xml:space="preserve"><value>建議清單或行內幽靈可見時</value></data>
+  <data name="Svc_CommandHistory" xml:space="preserve"><value>命令歷史</value></data>
+  <data name="Sftp_ConfirmUnavailable" xml:space="preserve"><value>檔案瀏覽器的確認視窗無法使用，本次傳輸已停止。</value></data>
+  <data name="Transfer_BatchFinished" xml:space="preserve"><value>本批檔案傳輸已結束。</value></data>
+  <data name="Sc_FileRenameCommit" xml:space="preserve"><value>確認重新命名</value></data>
+  <data name="Sc_FileRenameCancel" xml:space="preserve"><value>取消重新命名</value></data>
+  <data name="Sc_NoteFileRenameEditing" xml:space="preserve"><value>原位編輯檔案名稱時</value></data>
+
+  <data name="Sftp_CompressTo" xml:space="preserve">
+    <value>壓縮為</value>
+  </data>
+  <data name="Sftp_CompressZip" xml:space="preserve">
+    <value>ZIP 壓縮檔 (.zip)</value>
+  </data>
+  <data name="Sftp_CompressTar" xml:space="preserve">
+    <value>TAR 封存檔 (.tar)</value>
+  </data>
+  <data name="Sftp_CompressTarGz" xml:space="preserve">
+    <value>TAR.GZ 壓縮檔 (.tar.gz)</value>
+  </data>
+  <data name="Sftp_CompressPrompt" xml:space="preserve">
+    <value>壓縮為 {0}：壓縮檔名稱或路徑</value>
+  </data>
+  <data name="Sftp_Compressing" xml:space="preserve">
+    <value>正在伺服器上壓縮…</value>
+  </data>
+  <data name="Sftp_Extracting" xml:space="preserve">
+    <value>正在解壓縮 {0}…</value>
+  </data>
+  <data name="Sftp_ExtractingProgress" xml:space="preserve">
+    <value>正在解壓縮（{0}/{1}）{2}…</value>
+  </data>
+  <data name="Sftp_ExtractHere" xml:space="preserve">
+    <value>解壓縮到目前資料夾</value>
+  </data>
+  <data name="Sftp_ExtractToNamedFolder" xml:space="preserve">
+    <value>解壓縮到同名資料夾</value>
+  </data>
+  <data name="Sftp_ExtractTo" xml:space="preserve">
+    <value>解壓縮到…</value>
+  </data>
+  <data name="Sftp_ExtractToPrompt" xml:space="preserve">
+    <value>解壓縮到目錄（不存在會自動建立）</value>
+  </data>
+  <data name="Sftp_ArchiveInsideSource" xml:space="preserve">
+    <value>壓縮檔不能儲存到被壓縮的資料夾裡，也不能取代被壓縮的項目</value>
+  </data>
+  <data name="Sftp_ArchiveTargetIsFolder" xml:space="preserve">
+    <value>{0} 是一個資料夾，請換一個壓縮檔名稱</value>
+  </data>
+  <data name="Sftp_ArchiveReplaceBody" xml:space="preserve">
+    <value>「{0}」已存在，要用新的壓縮檔取代嗎？</value>
+  </data>
+  <data name="Sftp_ArchiveToolMissingTitle" xml:space="preserve">
+    <value>伺服器上沒有安裝 {0}</value>
+  </data>
+  <data name="Sftp_ArchiveToolMissingBody" xml:space="preserve">
+    <value>這個操作需要伺服器上的 {0}。請在終端機裡執行下面的命令安裝後重試：
+
+{1}</value>
+  </data>
+  <data name="Sftp_ArchiveToolMissingBodyGeneric" xml:space="preserve">
+    <value>這個操作需要伺服器上的 {0}，請用系統的套件管理員安裝後重試</value>
+  </data>
+  <data name="Sftp_CopyInstallCommand" xml:space="preserve">
+    <value>複製安裝命令</value>
+  </data>
+  <data name="Sftp_ArchiveNoSession" xml:space="preserve">
+    <value>工作階段已中斷，無法壓縮或解壓縮</value>
+  </data>
+  <data name="Sftp_ArchiveNotPosix" xml:space="preserve">
+    <value>這台伺服器無法壓縮或解壓縮：它的登入 shell 不是 POSIX shell（例如 Windows 的 cmd.exe / PowerShell）。沒有送出任何命令</value>
+  </data>
+  <data name="Sftp_ArchiveShellUnknown" xml:space="preserve">
+    <value>無法確認伺服器的 shell 類型（可能禁止了執行命令，或者帳號只開放了 SFTP），沒有送出壓縮或解壓縮命令</value>
+  </data>
+  <data name="Sftp_ArchivePathNotPassable" xml:space="preserve">
+    <value>路徑裡有無法按本工作階段的檔名編碼交給伺服器命令的字元，沒有送出任何命令</value>
+  </data>
+  <data name="Sftp_ArchiveFailed" xml:space="preserve">
+    <value>壓縮/解壓縮失敗：{0}</value>
+  </data>
+
+  <data name="Editor_AutoRefresh" xml:space="preserve"><value>自動重新整理</value></data>
+  <data name="Editor_AutoRefreshTip" xml:space="preserve"><value>重新讀取遠端內容並覆寫未儲存的修改；重新整理期間仍可編輯。</value></data>
+  <data name="Editor_RefreshInterval" xml:space="preserve"><value>重新整理間隔（毫秒，最小 100）</value></data>
+  <data name="Editor_RefreshMilliseconds" xml:space="preserve"><value>ms</value></data>
+  <data name="Editor_KeepViewPosition" xml:space="preserve"><value>保持檢視位置</value></data>
+  <data name="Editor_KeepViewPositionTip" xml:space="preserve"><value>重新整理時保持捲動位置、游標和選取範圍；不勾選則移至檔案結尾。</value></data>
+  <data name="Editor_RefreshedStatus" xml:space="preserve"><value>已重新整理 · {0}</value></data>
+  <data name="Editor_RefreshFailed" xml:space="preserve"><value>自動重新整理已停止：{0}</value></data>
+  <data name="Editor_RefreshSourceEnded" xml:space="preserve"><value>來源連線或檔案面板已關閉，自動重新整理已停止。</value></data>
+  <data name="Sftp_CopyDirectoryTitle" xml:space="preserve">
+    <value>複製到目錄</value>
+  </data>
+  <data name="Sftp_CopyDirectoryPath" xml:space="preserve">
+    <value>目標目錄（確認後自動建立不存在的目錄）</value>
+  </data>
+  <data name="Sftp_CopyDirectoryConfirm" xml:space="preserve">
+    <value>選擇此目錄</value>
+  </data>
+  <data name="Sftp_CopyDirectoryFallback" xml:space="preserve">
+    <value>無法開啟 {0}，已顯示 {1}。</value>
+  </data>
+  <data name="Sftp_CopyDirectoryInsideSource" xml:space="preserve">
+    <value>無法將資料夾複製或移至自身或其子目錄。</value>
+  </data>
+  <data name="Sftp_CopyDirectorySameSource" xml:space="preserve">
+    <value>此名稱已存在，請重新命名。</value>
+  </data>
+  <data name="AppWindowTitleFormat" xml:space="preserve">
+    <value>{0} - {1}</value>
+  </data>
+  <data name="Workbench_Session" xml:space="preserve">
+    <value>工作階段</value>
+  </data>
+  <data name="Workbench_Edit" xml:space="preserve">
+    <value>編輯</value>
+  </data>
+  <data name="Workbench_View" xml:space="preserve">
+    <value>檢視</value>
+  </data>
+  <data name="Workbench_Terminal" xml:space="preserve">
+    <value>終端機</value>
+  </data>
+  <data name="Workbench_Tools" xml:space="preserve">
+    <value>工具</value>
+  </data>
+  <data name="Workbench_Window" xml:space="preserve">
+    <value>視窗</value>
+  </data>
+  <data name="Workbench_Help" xml:space="preserve">
+    <value>說明</value>
+  </data>
+  <data name="Workbench_Save" xml:space="preserve">
+    <value>儲存目前配置</value>
+  </data>
+  <data name="Workbench_Reset" xml:space="preserve">
+    <value>重設預設版面配置</value>
+  </data>
+  <data name="Workbench_Words" xml:space="preserve">
+    <value>文字著色器</value>
+  </data>
+  <data name="TextColor_Text" xml:space="preserve">
+    <value>文字</value>
+  </data>
+  <data name="TextColor_Regex" xml:space="preserve">
+    <value>規則運算式</value>
+  </data>
+  <data name="TextColor_Add" xml:space="preserve">
+    <value>新增</value>
+  </data>
+  <data name="TextColor_Edit" xml:space="preserve">
+    <value>修改</value>
+  </data>
+  <data name="TextColor_Apply" xml:space="preserve">
+    <value>套用</value>
+  </data>
+  <data name="TextColor_Profile" xml:space="preserve">
+    <value>終端機連線</value>
+  </data>
+  <data name="TextColor_InvalidText" xml:space="preserve">
+    <value>請輸入單行非空白文字。</value>
+  </data>
+  <data name="TextColor_Changed" xml:space="preserve">
+    <value>連線或規則已變更，請重新開啟著色視窗。</value>
+  </data>
+  <data name="TextColor_Duplicate" xml:space="preserve">
+    <value>此連線已有相同文字的著色規則。</value>
+  </data>
+  <data name="TextColor_DeleteAll" xml:space="preserve">
+    <value>刪除「{0}」的全部 {1} 條醒目提示規則？將保留終端機連線。</value>
+  </data>
+  <data name="TextColor_ClearLast" xml:space="preserve">
+    <value>套用後將移除此著色規則。</value>
+  </data>
+  <data name="Workbench_EmptyColors" xml:space="preserve">
+    <value>在這裡按右鍵新增文字著色規則。</value>
+  </data>
+  <data name="Workbench_EmptyConnections" xml:space="preserve">
+    <value>沒有已儲存的終端機連線</value>
+  </data>
+  <data name="Workbench_ColorError" xml:space="preserve">
+    <value>無法讀取或儲存文字著色規則。</value>
+  </data>
+  <data name="Workbench_Float" xml:space="preserve">
+    <value>浮動</value>
+  </data>
+  <data name="Sc_ColorSelection" xml:space="preserve">
+    <value>為選取的終端機文字著色</value>
+  </data>
+  <data name="Workbench_ConnectionColors" xml:space="preserve">
+    <value>文字著色 · 目前連線</value>
+  </data>
+  <data name="Workbench_TemporaryColors" xml:space="preserve">
+    <value>文字著色 · 僅目前分頁</value>
+  </data>
+  <data name="Workbench_SelectOneLine" xml:space="preserve">
+    <value>請選取同一行內的文字進行著色。</value>
+  </data>
+  <data name="Workbench_RestoreDock" xml:space="preserve">
+    <value>還原至原停駐位置</value>
+  </data>
+  <data name="Workbench_Dock" xml:space="preserve">
+    <value>停駐</value>
+  </data>
+  <data name="Workbench_AutoHide" xml:space="preserve">
+    <value>自動隱藏</value>
+  </data>
+  <data name="Sftp_NoCopyName" xml:space="preserve">
+    <value>找不到可用的新名稱。</value>
+  </data>
+  <data name="Sftp_TargetRename" xml:space="preserve">
+    <value>目標目錄已有「{0}」，請重新命名。</value>
+  </data>
+  <data name="Sftp_CopyIncomplete" xml:space="preserve">
+    <value>複製未全部完成。</value>
+  </data>
+  <data name="Sftp_CopyCompleted" xml:space="preserve">
+    <value>已成功複製 {0} 個項目至 {1}。</value>
+  </data>
+  <data name="Sftp_MoveCompleted" xml:space="preserve">
+    <value>已成功移動 {0} 個項目至 {1}。</value>
+  </data>
+  <data name="Sftp_DropCopyHere" xml:space="preserve">
+    <value>是否複製到目前目錄？</value>
+  </data>
+  <data name="Sftp_DropCopyTo" xml:space="preserve">
+    <value>是否複製到「{0}」？</value>
+  </data>
+  <data name="Sftp_CreateAfterConfirm" xml:space="preserve">
+    <value>確認後將自動建立目錄「{0}」。</value>
+  </data>
+  <data name="SetTerm_GlobalSudo" xml:space="preserve">
+    <value>所有命令以 sudo 身分執行</value>
+  </data>
+  <data name="SetTerm_GlobalSudoHint" xml:space="preserve">
+    <value>適用於支援 sudo 的 SSH 命令。啟用後隱藏檔案列的 S，並略過已儲存的 sudo -i 命令。伺服器可能會要求輸入密碼。</value>
+  </data>
+  <data name="Sudo_LoginConflict" xml:space="preserve">
+    <value>若要設定 sudo -i，請先在終端設定中關閉「所有命令以 sudo 身分執行」。</value>
+  </data>
+  <data name="Sftp_InvalidTargetName" xml:space="preserve">
+    <value>請輸入檔案或資料夾名稱，不要包含路徑。</value>
+  </data>
 </root>

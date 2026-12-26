@@ -238,6 +238,7 @@ public static class ShortcutCatalog
                     Bound(keymap, "view.sidebar"),
                     Bound(keymap, "tools.files"),
                     Bound(keymap, "tools.tunnel"),
+                    Bound(keymap, "tools.history"),
                     Bound(keymap, "terminal.linegutter"),
                 ]
             ),
@@ -273,16 +274,18 @@ public static class ShortcutCatalog
             ),
             Group("Sc_GroupCompletion",
                 [
-                    Item("Sc_CompletionPopup", [Alt, "Enter"]),
+                    Item("Sc_CompletionPopup", [Alt, "Enter"], "Sc_NoteSingleSuggestion"),
                     Item("Sc_SuggestNext", ["Down"], "Sc_NoteSuggestOpen"),
                     Item("Sc_SuggestPrev", ["Up"], "Sc_NoteSuggestOpen"),
                     Item("Sc_SuggestAccept", ["Enter"], "Sc_NoteSuggestOpen"),
-                    Item("Sc_SuggestDismiss", ["Esc"], "Sc_NoteSuggestOpen"),
+                    Item("Sc_SuggestDismiss", ["Esc"], "Sc_NoteGhostVisible"),
                     // Ctrl+C(取消当前行)与点击终端正文同样收起弹层:按键/点击照常
                     // 下发给终端,只是顺手收口面板(#315)。
                     Item("Sc_SuggestDismiss", [Ctrl, "C"], "Sc_NoteSuggestOpen"),
                     Item("Sc_SuggestDismiss", [K("Sc_KeyLeftClick")], "Sc_NoteSuggestOpen"),
-                    Item("Sc_SuggestNative", ["Tab"]),
+                    Item("Sc_SuggestTabCycle", ["Tab"], "Sc_NoteTabGhostPriority"),
+                    Item("Sc_SuggestPrev", [Shift, "Tab"], "Sc_NoteTabGhostPriority"),
+                    Item("Sc_SuggestNative", ["Tab"], "Sc_NoteTabNativeFallback"),
                     Item("Sc_GhostAccept", ["Right"]),
                     Item("Sc_GhostAccept", ["End"]),
                 ]
@@ -307,6 +310,7 @@ public static class ShortcutCatalog
                     Item("Sc_AppendBlockSelection", [Ctrl, Shift, Alt, K("Sc_KeyDrag")]),
                     Item("Sc_BypassMouseReport", [Shift, K("Sc_KeyDrag")], "Sc_NoteMouseReporting"),
                     Item("Sc_RightClickPaste", [K("Sc_KeyRightClick")], "Sc_NoteOptional"),
+                    Item("Sc_ColorSelection", [Shift, K("Sc_KeyRightClick")]),
                     Item("Sc_ZoomFont", [Ctrl, K("Sc_KeyWheel")]),
                     Item("Sc_FastScroll", [Alt, K("Sc_KeyWheel")]),
                     // 停靠区的三个鼠标手势:不写进来就只有读过源码的人知道它们存在。
@@ -347,6 +351,8 @@ public static class ShortcutCatalog
                     // 资源管理器口径,与任务管理器的 F5 / Delete 一致;本地栏、远端栏都有(Views/FilePaneKeys)。
                     Item("Sc_RefreshDirectory", ["F5"], "Sc_NoteFilePaneFocused"),
                     Item("Sc_RenameSelected", ["F2"], "Sc_NoteListFocused"),
+                    Item("Sc_FileRenameCommit", ["Enter"], "Sc_NoteFileRenameEditing"),
+                    Item("Sc_FileRenameCancel", ["Esc"], "Sc_NoteFileRenameEditing"),
                     Item("Sc_DeleteSelected", ["Delete"], "Sc_NoteListFocused"),
                     // 头部工具条上可收起的过滤框(Views/FilePaneFilter)。
                     Item("Sc_FilterClear", ["Esc"], "Sc_NoteFilterFocused"),
@@ -354,6 +360,8 @@ public static class ShortcutCatalog
                     // 焦点在文件栏里时,主窗口的 Alt+方向移焦把左右两个方向让给这两条(Views/FilePaneKeys)。
                     Item("Sc_NavigateBack", [Alt, "←"], "Sc_NoteFilePaneFocused"),
                     Item("Sc_NavigateForward", [Alt, "→"], "Sc_NoteFilePaneFocused"),
+                    Item("Sc_NavigateBack", ["XButton1"], "Sc_NoteFilePanePointer"),
+                    Item("Sc_NavigateForward", ["XButton2"], "Sc_NoteFilePanePointer"),
                 ]
             ),
             Group("Sc_GroupFileOperations",

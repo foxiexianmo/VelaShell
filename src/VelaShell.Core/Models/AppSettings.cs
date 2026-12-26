@@ -148,6 +148,17 @@ public class AppSettings
             General.AutoDownloadUpdatesOptInMigrated = true;
         }
 
+        // 只升级旧版出厂组合，迁移后用户仍可自行设回 3 次、5 秒。
+        if (!General.FixedReconnectIntervalMigrated)
+        {
+            if (General is { MaxRetries: 3, ReconnectIntervalSeconds: 5 })
+            {
+                General.MaxRetries = GeneralOptions.DefaultMaxRetries;
+                General.ReconnectIntervalSeconds = GeneralOptions.DefaultReconnectIntervalSeconds;
+            }
+            General.FixedReconnectIntervalMigrated = true;
+        }
+
         // 代理默认值已改回 none(见 ProxyOptions.Type)。旧迁移会把落盘的 none 抬成 system,
         // 现在只打标记、不改类型:落盘的 none 原样保留;已落盘的 system 分不清是旧默认还是
         // 用户所选,同样不动。
@@ -226,6 +237,10 @@ public class AppSettings
     private void NormalizeOutputRules()
     {
         TerminalBehavior ??= new();
+        TerminalBehavior.DefaultLocalShellId ??= string.Empty;
+        TerminalBehavior.LocalShellStartupDirectory ??= string.Empty;
+        TerminalBehavior.WslStartupDirectory ??= string.Empty;
+        TerminalBehavior.TabPlusAction = TabPlusActions.Normalize(TerminalBehavior.TabPlusAction);
         List<OutputRule> rules = [.. (TerminalBehavior.OutputRules ?? []).Where(rule => rule is not null)];
         if (rules.Count > OutputRuleLimits.MaxRules)
         {
@@ -322,21 +337,6 @@ public class GeneralOptions : ObservableOptions
         set => Set(ref field, value);
     } = true;
 
-    /// <summary>
-    /// 「恢复会话」时是否连同上次的分屏一起还原:窗格的方向与比例、各窗格里的标签顺序、选中的标签、固定状态。
-    /// 只在 <see cref="RestoreSessionsOnStartup" /> 开着时起作用。
-    /// </summary>
-    /// <remarks>
-    /// 默认关:关着时恢复会话照旧是把上次在线的连接逐条重连进一个窗格(<see cref="LastOpenProfileIds" />)。
-    /// 开着时退出时另记一份布局(SonnetDB 的 <c>layout_session</c> 集合,不进设置、不随同步与导出走),
-    /// 启动时按它重连并排好;还原的范围与逐条重连同一口径 —— 退出时在线的连接,外加本地终端。
-    /// </remarks>
-    public bool RestoreLayoutOnStartup
-    {
-        get;
-        set => Set(ref field, value);
-    }
-
     /// <summary>启动时是否检查应用更新。</summary>
     public bool CheckUpdatesOnStartup
     {
@@ -369,12 +369,19 @@ public class GeneralOptions : ObservableOptions
         set => Set(ref field, value);
     } = 60;
 
+    /// <summary>默认每轮自动重连最多尝试 60 次。</summary>
+    public const int DefaultMaxRetries = 60;
+    /// <summary>默认每两秒安排一次自动重连。</summary>
+    public const int DefaultReconnectIntervalSeconds = 2;
+    /// <summary>旧版重连默认组合已迁移，之后以用户保存的数值为准。</summary>
+    public bool FixedReconnectIntervalMigrated { get; set; }
+
     /// <summary>最大自动重连次数(自动重连的唯一次数来源,设置审计 C-02/N-06)。</summary>
     public int MaxRetries
     {
         get;
         set => Set(ref field, value);
-    } = 3;
+    } = DefaultMaxRetries;
 
     // 数据与存储
     /// <summary>是否记录终端会话日志。</summary>
@@ -422,6 +429,13 @@ public class GeneralOptions : ObservableOptions
     public bool AutoDownloadUpdatesOptInMigrated { get; set; }
 
     // 行为
+    /// <summary>对话框将取消按钮放在确认按钮左边。默认采用 Windows 顺序,确认在左。</summary>
+    public bool UseMacOSButtonOrder
+    {
+        get;
+        set => Set(ref field, value);
+    }
+
     /// <summary>退出应用前确认;开启“最小化到托盘”后点关闭按钮只隐藏窗口,不触发本确认(设置审计 C-03)。</summary>
     public bool ConfirmBeforeClose
     {
@@ -493,12 +507,19 @@ public class GeneralOptions : ObservableOptions
         set => Set(ref field, value);
     } = true;
 
+    /// <summary>在同一 SSH 标签重连时保留终端输出并显示会话分隔行。</summary>
+    public bool PreserveOutputOnSshReconnect
+    {
+        get;
+        set => Set(ref field, value);
+    } = true;
+
     /// <summary>自动重连的间隔时间(秒)。</summary>
     public int ReconnectIntervalSeconds
     {
         get;
         set => Set(ref field, value);
-    } = 5;
+    } = DefaultReconnectIntervalSeconds;
 
     // 通知
     /// <summary>连接断开时播放提示音(作用域是 SSH 断开事件,设置审计 N-01)。</summary>
@@ -805,6 +826,13 @@ public class AppearanceOptions : ObservableOptions
 /// <summary>设置 - 终端(设计 08FpM;字体/字号/回滚沿用 AppSettings 顶层字段)。</summary>
 public class TerminalBehaviorOptions : ObservableOptions
 {
+    /// <summary>有幽灵候选时 Tab 优先导航候选,Enter 填入;默认关闭,Tab 保持 shell 原生语义。</summary>
+    public bool TabPrioritizesGhostCompletion
+    {
+        get;
+        set => Set(ref field, value);
+    }
+
     /// <summary>行间距倍数;1.0 = 字体自然行高(与历史版本渲染一致)。</summary>
     public double LineHeight
     {
@@ -823,12 +851,19 @@ public class TerminalBehaviorOptions : ObservableOptions
         set => Set(ref field, value);
     }
 
+    /// <summary>为可提权的 SSH 命令添加 sudo。文件栏局部开关和登录 shell 提权与它互斥。</summary>
+    public bool RunCommandsWithSudo
+    {
+        get;
+        set => Set(ref field, value);
+    } = true;
+
     /// <summary>
     /// 新连接的远程会话是否自动打开 SFTP 文件浏览器。只决定标签首次连接时面板的
     /// 初始状态,保存后即对之后的新连接生效;本项只由用户在设置页改动,标签上手动
     /// 开/关面板不会回写它(#377)。每个标签此后的开/关由用户在该标签上
-    /// 的操作各自记忆,互不影响。面板不显示时不做任何 SFTP 拉取(文件列表、
-    /// 属主/属组等),首次展开才加载。
+    /// 的操作各自记忆,互不影响。面板不显示时不做面板的 SFTP 刷新(文件列表、
+    /// 属主/属组等),首次展开才加载;终端目录补全独立按需枚举目录。
     /// </summary>
     public bool AutoOpenFileBrowser
     {
@@ -1070,6 +1105,68 @@ public class TerminalBehaviorOptions : ObservableOptions
         get;
         set => Set(ref field, value ?? []);
     } = [];
+
+    /// <summary>
+    /// 默认本地 Shell 标识(如 pwsh / powershell / cmd / wsl / gitbash);留空 = 自动取本机探测到的第一项。
+    /// </summary>
+    public string DefaultLocalShellId
+    {
+        get;
+        set => Set(ref field, value ?? string.Empty);
+    } = string.Empty;
+
+    /// <summary>
+    /// Windows 本地 Shell(PowerShell / CMD / Git Bash)的默认启动目录;留空 = 用户主目录。
+    /// </summary>
+    public string LocalShellStartupDirectory
+    {
+        get;
+        set => Set(ref field, value ?? string.Empty);
+    } = string.Empty;
+
+    /// <summary>
+    /// WSL 的默认启动目录;留空或 <c>~</c> = Linux 发行版家目录。
+    /// </summary>
+    public string WslStartupDirectory
+    {
+        get;
+        set => Set(ref field, value ?? string.Empty);
+    } = string.Empty;
+
+    /// <summary>
+    /// 是否在「▾」菜单、命令面板与本地文件栏右键里列出「以管理员身份运行」的本地终端(#854,仅 Windows)。
+    /// 默认列出 —— 每开一个都要过 UAC,入口本身不放开任何权限;不想看到的人在设置里关掉。
+    /// 企业要整体禁用走策略(<c>HKLM\SOFTWARE\Policies\VelaShell</c> 的 <c>DisableElevatedLocalShell</c>),不靠这个开关。
+    /// </summary>
+    public bool ShowElevatedLocalShells
+    {
+        get;
+        set => Set(ref field, value);
+    } = true;
+
+    /// <summary>
+    /// 标签栏「+」主按钮的动作:<see cref="TabPlusActions.Connection" />(新建连接,默认)
+    /// 或 <see cref="TabPlusActions.LocalShell" />(直接打开默认本地终端)。旁边的「▾」不受影响。
+    /// </summary>
+    public string TabPlusAction
+    {
+        get;
+        set => Set(ref field, value ?? TabPlusActions.Connection);
+    } = TabPlusActions.Connection;
+}
+
+/// <summary><see cref="TerminalBehaviorOptions.TabPlusAction" /> 的取值。</summary>
+public static class TabPlusActions
+{
+    /// <summary>「+」打开新建连接对话框(默认)。</summary>
+    public const string Connection = "connection";
+
+    /// <summary>「+」直接打开默认本地终端;本机没有本地 shell 时仍走新建连接。</summary>
+    public const string LocalShell = "localShell";
+
+    /// <summary>不认识的值一律当默认。</summary>
+    public static string Normalize(string? value) =>
+        string.Equals(value, LocalShell, StringComparison.OrdinalIgnoreCase) ? LocalShell : Connection;
 }
 
 /// <summary>设置 - 文件传输(设计 HGwa7)。</summary>

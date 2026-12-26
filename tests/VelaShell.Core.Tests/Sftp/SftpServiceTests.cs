@@ -589,6 +589,25 @@ public class SftpServiceTests
     }
 
     [TestMethod]
+    [DataRow("rwx------", true, false, true)]
+    [DataRow("rw---x---", true, false, true)]
+    [DataRow("rw------x", true, false, true)]
+    [DataRow("rw-r--r--", true, false, false)]
+    [DataRow("rwxr-xr-x", true, true, false)]
+    [DataRow("rwxr-xr-x", false, false, false)]
+    public async Task ListDirectoryAsync_OnlyRegularNonLinksWithExecuteBitsCanRun(
+        string permissions, bool regular, bool link, bool expected)
+    {
+        SftpEntry file = CreateMockSftpFile("program", "/srv/program", 1024, false, permissions)
+            with { IsRegularFile = regular, IsSymbolicLink = link };
+        _sftpClient.ListDirectoryAsync("/srv", Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult<IEnumerable<SftpEntry>>([file]));
+
+        List<RemoteFileInfo> rows = await _sftpService.ListDirectoryAsync(_sessionId, "/srv");
+        Assert.AreEqual(expected, rows.Single().IsExecutableFile);
+    }
+
+    [TestMethod]
     public async Task ListDirectoryAsync_ReturnsRemoteFileInfoArray()
     {
         // Arrange
@@ -1275,6 +1294,30 @@ public class SftpServiceTests
         Assert.AreEqual("4242", first[1].Owner, "服务端也不认识的回退数字");
         Assert.AreEqual("deploy", second[0].Owner);
         await _sftpClient.Received(1).LookupNamesAsync(
+            Arg.Any<IReadOnlyList<int>>(), Arg.Any<IReadOnlyList<int>>(), Arg.Any<CancellationToken>());
+    }
+
+    /// <summary>
+    /// 终端 cd 补全只要子目录名:不查属主 / 属组(不往对端发 getent),文件与 . / .. 不算。
+    /// </summary>
+    [TestMethod]
+    public async Task ListSubdirectoryNamesAsync_ReturnsDirectoryNamesOnly_WithoutIdentityLookup()
+    {
+        ISshClientWrapper sshClient = GivenIdentityLookupReturns(IdentityLookupOutput);
+        _sftpClient.ListDirectoryAsync("/work", Arg.Any<CancellationToken>())
+                   .Returns(Task.FromResult<IEnumerable<SftpEntry>>(
+                   [
+                       CreateMockSftpFile(".", "/work/.", 0, true, "drwxr-xr-x"),
+                       CreateMockSftpFile("..", "/work/..", 0, true, "drwxr-xr-x"),
+                       CreateMockSftpFile("src", "/work/src", 0, true, "drwxr-xr-x"),
+                       CreateMockSftpFile("readme.md", "/work/readme.md", 12, false, "-rw-r--r--"),
+                   ]));
+
+        IReadOnlyList<string> names = await _sftpService.ListSubdirectoryNamesAsync(_sessionId, "/work");
+
+        CollectionAssert.AreEqual(new[] { "src" }, names.ToArray());
+        await sshClient.DidNotReceive().RunCommandAsync(Arg.Any<string>(), Arg.Any<CancellationToken>());
+        await _sftpClient.DidNotReceive().LookupNamesAsync(
             Arg.Any<IReadOnlyList<int>>(), Arg.Any<IReadOnlyList<int>>(), Arg.Any<CancellationToken>());
     }
 

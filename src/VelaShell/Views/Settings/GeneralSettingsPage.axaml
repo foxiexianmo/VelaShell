@@ -27,14 +27,6 @@
       </StackPanel>
       <ToggleSwitch Grid.Column="1" IsChecked="{Binding General.RestoreSessionsOnStartup}" VerticalAlignment="Center" />
     </Grid>
-    <!-- 按上次的分屏恢复:只在开了恢复会话时有意义,关着就置灰。默认关 —— 关着时恢复会话照旧逐条重连进一个窗格。 -->
-    <Grid ColumnDefinitions="*,Auto" IsEnabled="{Binding General.RestoreSessionsOnStartup}">
-      <StackPanel Spacing="2">
-        <TextBlock Classes="row-label" Text="{loc:Localize SetGeneral_RestoreLayout}" />
-        <TextBlock Classes="row-desc" Text="{loc:Localize SetGeneral_RestoreLayoutDesc}" />
-      </StackPanel>
-      <ToggleSwitch Grid.Column="1" IsChecked="{Binding General.RestoreLayoutOnStartup}" VerticalAlignment="Center" />
-    </Grid>
     <Grid ColumnDefinitions="*,Auto">
       <StackPanel Spacing="2">
         <TextBlock Classes="row-label" Text="{loc:Localize SetGeneral_MinimizeToTray}" />
@@ -178,6 +170,15 @@
     <TextBlock Classes="section-title" Text="{loc:Localize SetGeneral_BehaviorSection}" />
     <Grid ColumnDefinitions="*,Auto">
       <StackPanel Spacing="2">
+        <TextBlock Classes="row-label" Text="{loc:Localize SetGeneral_MacOSButtonOrder}" />
+        <TextBlock Classes="row-desc" Text="{loc:Localize SetGeneral_MacOSButtonOrderDesc}" TextWrapping="Wrap" />
+      </StackPanel>
+      <CheckBox Grid.Column="1" x:Name="MacOSButtonOrderCheckBox" VerticalAlignment="Center" Margin="0,0,14,0"
+                AutomationProperties.Name="{loc:Localize SetGeneral_MacOSButtonOrder}"
+                IsChecked="{Binding General.UseMacOSButtonOrder}" />
+    </Grid>
+    <Grid ColumnDefinitions="*,Auto">
+      <StackPanel Spacing="2">
         <TextBlock Classes="row-label" Text="{loc:Localize SetGeneral_ConfirmBeforeClose}" />
         <TextBlock Classes="row-desc" Text="{loc:Localize SetGeneral_ConfirmBeforeCloseDesc}" />
       </StackPanel>
@@ -245,7 +246,7 @@
         <TextBlock Classes="row-label" Text="{loc:Localize SetGeneral_MaxRetries}" />
         <TextBlock Classes="row-desc" Text="{loc:Localize SetGeneral_MaxRetriesDesc}" />
       </StackPanel>
-      <NumericUpDown Grid.Column="1" Width="80" Value="{Binding General.MaxRetries}" Minimum="1" Maximum="20" Increment="1" FormatString="0" VerticalAlignment="Center" />
+      <NumericUpDown Grid.Column="1" Width="80" Value="{Binding General.MaxRetries}" Minimum="1" Maximum="100" Increment="1" FormatString="0" VerticalAlignment="Center" />
     </Grid>
     <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding General.AutoReconnect}">
       <StackPanel Spacing="2">
@@ -253,6 +254,14 @@
         <TextBlock Classes="row-desc" Text="{loc:Localize SetGeneral_ReconnectIntervalDesc}" />
       </StackPanel>
       <NumericUpDown Grid.Column="1" Width="80" Value="{Binding General.ReconnectIntervalSeconds}" Minimum="1" Maximum="300" Increment="1" FormatString="0" VerticalAlignment="Center" />
+    </Grid>
+
+    <Grid ColumnDefinitions="*,Auto">
+      <StackPanel Spacing="2">
+        <TextBlock Classes="row-label" Text="{loc:Localize SetGeneral_PreserveOutputOnSshReconnect}" />
+        <TextBlock Classes="row-desc" Text="{loc:Localize SetGeneral_PreserveOutputOnSshReconnectDesc}" />
+      </StackPanel>
+      <ToggleSwitch Grid.Column="1" IsChecked="{Binding General.PreserveOutputOnSshReconnect}" VerticalAlignment="Center" />
     </Grid>
 
     <Border Classes="sep" />
@@ -279,6 +288,21 @@
                 IsVisible="{Binding MasterPasswordSettings.IsEnabled}" Click="MasterPasswordChange_Click" />
         <Button Classes="dlg-danger" Content="{loc:Localize SetGeneral_MasterPasswordDisable}"
                 IsVisible="{Binding MasterPasswordSettings.IsEnabled}" Click="MasterPasswordDisable_Click" />
+      </StackPanel>
+    </Grid>
+    <!-- 快速解锁(Windows Hello / Touch ID):主密码开着、这台设备有这一项时显示。它是与主密码、恢复码并列的又一把钥匙,不是第二因子;
+         开启要输当前主密码,关闭只减少进门的路、直接做。用不了时状态里写明原因、不给开(macOS 的 ad-hoc 签名包就是这样)。 -->
+    <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding MasterPasswordSettings.ShowsQuickUnlock}">
+      <StackPanel Spacing="2">
+        <TextBlock Classes="row-label" Text="{loc:Localize SetGeneral_QuickUnlock}" />
+        <TextBlock Classes="row-desc" Text="{Binding MasterPasswordSettings.QuickUnlockDescription}" />
+        <TextBlock x:Name="QuickUnlockStatus" Classes="row-desc" Text="{Binding MasterPasswordSettings.QuickUnlockStatusText}" />
+      </StackPanel>
+      <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+        <Button x:Name="QuickUnlockEnableButton" Classes="dlg-outline" Content="{loc:Localize SetGeneral_QuickUnlockEnable}"
+                IsVisible="{Binding MasterPasswordSettings.CanEnableQuickUnlock}" Click="QuickUnlockEnable_Click" />
+        <Button x:Name="QuickUnlockDisableButton" Classes="dlg-outline" Content="{loc:Localize SetGeneral_QuickUnlockDisable}"
+                IsVisible="{Binding MasterPasswordSettings.CanDisableQuickUnlock}" Click="QuickUnlockDisable_Click" />
       </StackPanel>
     </Grid>
     <TextBlock Classes="row-desc"

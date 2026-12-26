@@ -114,6 +114,17 @@ public sealed class DualSftpDocumentViewModel : ReactiveObject, ISftpDocumentCon
     /// <summary>右栏。</summary>
     public FileBrowserViewModel RightFiles { get; }
 
+    /// <summary>状态栏跟随本标签最后操作的一栏，首次打开时显示左栏。</summary>
+    internal bool IsRightPaneActive
+    {
+        get;
+        set => this.RaiseAndSetIfChanged(ref field, value);
+    }
+
+    // 标签状态灯取两侧较差值，容量只关心当前一侧。
+    internal bool ActivePaneConnected =>
+        (IsRightPaneActive ? _right : _left).Session is null or { Status: SessionStatus.Connected };
+
     /// <summary>左栏所用的连接配置。</summary>
     public SessionProfile LeftProfile => _left.Profile;
 

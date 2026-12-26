@@ -7,10 +7,12 @@ using Avalonia.Media;
 using Avalonia.Styling;
 using Avalonia.Threading;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+using VelaShell.Behaviors;
 using VelaShell.Controls.DependencyInjection;
 using VelaShell.Core.Data;
-using VelaShell.Core.Layouts;
 using VelaShell.Core.Localization;
+using VelaShell.Core.Logging;
 using VelaShell.Core.Models;
 using VelaShell.Core.Recording;
 using VelaShell.Core.Services;
@@ -38,6 +40,10 @@ namespace VelaShell;
 /// </summary>
 public class App : Application
 {
+    private static readonly ILogger SecretsLog = AppLog.For("Secrets");
+    private static readonly ILogger SyncLog = AppLog.For("Sync");
+    private static readonly ILogger VelaShellLog = AppLog.For("VelaShell");
+
     /// <summary>
     /// 拆除 DI 容器的时限。要装得下最慢那个插件的停用
     /// (<c>PluginManagerOptions.DeactivationTimeout</c>,2 秒)外加其余服务的收尾 ——
@@ -52,6 +58,9 @@ public class App : Application
     private ServiceProvider? _serviceProvider;
     private AppSettings? _startupSettings;
     private readonly SyncDebounceLifecycle _syncDebounce = new();
+
+    /// <summary>自动同步的防抖:连续保存只推最后一次。生产恒为 5 秒;测试经 init 缩短,不必真等 5 秒。</summary>
+    internal TimeSpan AutoSyncDebounce { get; init; } = TimeSpan.FromSeconds(5);
     private IThemeService? _themeService;
     private TrayIconService? _trayIconService;
     private Services.MasterPassword.MasterPasswordAutoLock? _autoLock;
@@ -62,6 +71,9 @@ public class App : Application
 
     /// <summary>托盘图标当前是否挂载(主窗口据此决定“关闭时最小化到托盘”是否可用)。</summary>
     public bool TrayIconActive => _trayIconService?.IsActive == true;
+
+    /// <summary>提示主窗口已隐藏到托盘。</summary>
+    public void NotifyTrayHidden() => _trayIconService?.NotifyHidden();
 
     /// <summary>加载 XAML、构建 DI 容器,并接线主题/本地化等应用级服务。</summary>
     public override void Initialize()
@@ -118,11 +130,14 @@ public class App : Application
                     () => sp.GetService<MainWindowViewModel>(),
                     sp.GetRequiredService<ISshConnectionService>(),
                     sp.GetRequiredService<Infrastructure.Plugins.PluginPermissionGate>()))
-            // 插件终端能力:读取/搜索终端缓冲 + 授权回写(经主窗口视图模型解析会话仿真器)。
+            // 插件登记的终端命令块动作(侧栏右键菜单),全进程一份;主窗口视图模型按它列菜单、把点过的块交回去。
+            .AddSingleton<Services.Plugins.CommandBlockActionRegistry>()
+            // 插件终端能力:读取/搜索终端缓冲 + 授权回写(经主窗口视图模型解析会话仿真器)+ 命令块动作登记。
             .AddSingleton<Func<string, IPluginLogger, PluginSdk.Terminal.ITerminalApi>>(sp =>
                 (pluginId, log) => new Services.Plugins.HostTerminal(pluginId, log,
                     () => sp.GetService<MainWindowViewModel>(),
-                    sp.GetRequiredService<Infrastructure.Plugins.PluginPermissionGate>()))
+                    sp.GetRequiredService<Infrastructure.Plugins.PluginPermissionGate>(),
+                    sp.GetRequiredService<Services.Plugins.CommandBlockActionRegistry>()))
             // 插件终端视图能力:出借宿主的终端仿真器(VT 解析 + 屏幕缓冲 + 输入编码),
             // 外观跟随宿主当前的终端设置。仅进程内插件可用 —— 交出去的是活的原生控件。
             .AddSingleton<PluginSdk.TerminalView.ITerminalViewApi>(sp =>
@@ -145,11 +160,12 @@ public class App : Application
             // keyboard-interactive(2FA / OTP):服务端要动态码时弹框问。
             .AddSingleton<IKeyboardInteractivePrompt, KeyboardInteractivePromptDialogService>()
             .AddSingleton<ISudoPrompt, SudoPromptDialogService>()
-            // 主密码的交互式解锁框(启动时、主动连接、手动重连、插件读机密…):模态于此刻活动的窗口。
-            // 「忘了主密码」之后的那句说明投成主窗口的浮层提示。
+            // 主密码的交互式解锁(启动时、主动连接、手动重连、插件读机密…):交给主窗口的锁屏,等它解开;
+            // 锁屏用不上时(没有主窗口、有模态框开着)才弹解锁框。「忘了主密码」之后的那句说明投成主窗口的浮层提示。
             .AddSingleton<IMasterPasswordPrompt>(sp => new Services.MasterPassword.MasterPasswordPromptDialogService(
                 () => sp.GetService<IMasterPasswordService>(),
-                notice => sp.GetService<MainWindowViewModel>()?.Toasts.Info(notice)))
+                notice => sp.GetService<MainWindowViewModel>()?.Toasts.Info(notice),
+                () => sp.GetService<MainWindowViewModel>()))
             .AddSingleton(_ => new TailscaleSshCheckDialogService(() =>
                 (Current?.ApplicationLifetime as IClassicDesktopStyleApplicationLifetime)?.MainWindow))
             .AddSingleton<Func<TailscaleSshCheckNotification, Task>>(sp =>
@@ -178,6 +194,8 @@ public class App : Application
             .AddSingleton<BackgroundUpdateDownload>(sp =>
                 () => sp.GetRequiredService<SettingsViewModel>().DownloadUpdateInBackgroundAsync())
             .AddSingleton(sp => new WindowLayoutStore(sp.GetService<IAppDataStore>()))
+            .AddSingleton(sp => new UploadPickerStateStore(sp.GetService<IAppDataStore>()))
+            .AddSingleton(sp => new RemoteDirectoryPickerStateStore(sp.GetService<IAppDataStore>()))
             .AddSingleton<QuickCommandsViewModel>()
             .AddSingleton<SettingsViewModel>()
             .AddSingleton<MainWindowViewModel>()
@@ -198,7 +216,7 @@ public class App : Application
                 }
                 catch (Exception ex)
                 {
-                    System.Diagnostics.Trace.WriteLine($"[Secrets] Master key warm-up failed: {ex.Message}");
+                    SecretsLog.LogWarning("Master key warm-up failed: {Error}", ex.Message);
                 }
             });
         }
@@ -242,7 +260,7 @@ public class App : Application
                 // 主题 id 没变(还是 "system"),所以 ThemeChanged 不会响 —— 但整套颜色换了。
                 // 不吆喝这一声,隔离插件的令牌快照就停在上一套配色上,而插件里一次性取色的
                 // 地方(转换器、语法高亮定义)在进程内也一样停着。
-                _themeService?.NotifySystemVariantChanged();
+                _themeService?.NotifyResourcesChanged();
             }
         };
         ApplyThemeVariant(_themeService.CurrentTheme);
@@ -282,6 +300,13 @@ public class App : Application
                 // 已显示后才把折叠和多行设置套上，会触发一次可见的布局跳变。
                 viewModel.PrepareForStartup(startupSettings);
             }
+            // 数据目录里有主密码的头:第一帧就盖上锁屏,等问清了锁没锁再决定收不收(问状态要解析密钥,不在这里等)。
+            // 只看文件在不在,不读内容 —— 头孤立、读不出来这些情形由之后的状态说清楚。
+            if (_serviceProvider?.GetService<Infrastructure.Persistence.VelaShellStoragePaths>() is { } lockPaths
+                && File.Exists(lockPaths.SecretKeyFile + Infrastructure.Persistence.MasterKeyResolver.HeaderSuffix))
+            {
+                viewModel.BeginProvisionalLockScreen();
+            }
             var mainWindow = new MainWindow { DataContext = viewModel };
             if (_startupSettings is { } startupAppearanceSettings)
             {
@@ -302,7 +327,7 @@ public class App : Application
             StartupRegistration.Apply(_startupSettings?.General.LaunchAtStartup == true);
 
             // ssh:// / sftp:// 协议关联同理:设置是唯一事实,启动时把系统状态拉回来对齐。
-            UrlProtocolRegistration.Apply(_startupSettings?.Security.RegisterUrlProtocols == true);
+            _ = UrlProtocolRegistration.ApplyAsync(_startupSettings?.Security.RegisterUrlProtocols == true);
 
             // Xshell 兼容登录:命令行里那条请求已在 Program 里入队,这里接上处理器一并放行;
             // 之后由别的进程转发来的请求也走同一个入口。管道监听要等主窗口在手 ——
@@ -325,11 +350,12 @@ public class App : Application
             {
                 SessionLogService.CleanupExpired(logRetentionDays);
                 TransferLogService.CleanupExpired(transferLogDirectory, transferLogRetentionDays);
-                RemoteEditLog.CleanupExpired();
                 if (_serviceProvider?.GetService<Infrastructure.Persistence.VelaShellStoragePaths>() is { } storagePaths)
                     Infrastructure.Plugins.PluginPackageDownloads.Sweep(storagePaths.PluginUpdateDirectory);
                 StagedRelaySource.SweepStale();
                 Infrastructure.XServer.SftpXServerDragDownloader.CleanupStaleDownloads();
+                RemoteDragDownload.Cleanup();
+                RemoteDragDownload.Cleanup(RemoteDragStaging.DefaultRoot);
                 // 内置编辑器崩溃留下的临时副本(关窗才删,进程没了就没人删):7 天没碰过的清掉。
                 BuiltInEditTempFiles.SweepStale(BuiltInEditTempFiles.TempBase, DateTime.UtcNow);
                 // 外部编辑的副本按状态标记分:干净的同样 7 天后清;有未传改动的(含没有标记的旧副本)是草稿,
@@ -375,8 +401,14 @@ public class App : Application
                     Dispatcher.UIThread.Post(() =>
                     {
                         StartupRegistration.Apply(settings.General.LaunchAtStartup);
-                        UrlProtocolRegistration.Apply(settings.Security.RegisterUrlProtocols);
+                        _ = UrlProtocolRegistration.ApplyAsync(settings.Security.RegisterUrlProtocols);
                         _trayIconService?.SetEnabled(settings.General.MinimizeToTray);
+                        if (!Resources.TryGetValue(DialogButtonOrder.ResourceKey, out object? current) ||
+                            !Equals(current, settings.General.UseMacOSButtonOrder))
+                        {
+                            Resources[DialogButtonOrder.ResourceKey] = settings.General.UseMacOSButtonOrder;
+                            _themeService?.NotifyResourcesChanged();
+                        }
                     });
             }
 
@@ -389,8 +421,7 @@ public class App : Application
                     syncService,
                     _serviceProvider.GetService<ISettingsService>(),
                     _serviceProvider.GetService<IQuickCommandRepository>(),
-                    markLocalChangedFirst: quickCommandLoad?.Migrated == true,
-                    layoutTemplates: _serviceProvider.GetService<LayoutTemplateStore>()
+                    markLocalChangedFirst: quickCommandLoad?.Migrated == true
                 );
             }
 
@@ -439,10 +470,12 @@ public class App : Application
                         // 退回信号引入之前的行为。10 秒远大于实测最慢的冷启动首帧(7.6 s)。
                         await FirstFrameSignal.WaitAsync(TimeSpan.FromSeconds(10));
                         await pluginManager.StartAsync();
+                        await Dispatcher.UIThread.InvokeAsync(
+                            async () => await mainWindow.PromptForPluginUpgradeAsync(pluginManager));
                     }
                     catch (Exception ex)
                     {
-                        System.Diagnostics.Trace.WriteLine($"[VelaShell] Plugin startup failed: {ex}");
+                        VelaShellLog.LogWarning(ex, "Plugin startup failed");
                     }
                 });
             }
@@ -497,8 +530,7 @@ public class App : Application
         IGistSyncService syncService,
         ISettingsService? settingsService,
         IQuickCommandRepository? quickCommandRepository,
-        bool markLocalChangedFirst = false,
-        LayoutTemplateStore? layoutTemplates = null
+        bool markLocalChangedFirst = false
     )
     {
         _ = Task.Run(async () =>
@@ -520,46 +552,37 @@ public class App : Application
                         // 不打扰用户(启动时弹窗很烦),但也别彻底吞掉:令牌过期、网络不通、
                         // 代理挡住这些都会落在这儿,原先连一行记录都没有,只能在调试器里看见
                         // 一个没头没尾的 HttpRequestException。
-                        System.Diagnostics.Trace.WriteLine($"[Sync] Startup auto-sync failed: {result.Message}");
+                        SyncLog.LogWarning("Startup auto-sync failed: {Message}", result.Message);
                     }
                 }
             }
             catch (Exception ex)
             {
-                System.Diagnostics.Trace.WriteLine($"[Sync] Startup auto-sync threw: {ex.Message}");
+                SyncLog.LogWarning("Startup auto-sync threw: {Error}", ex.Message);
             }
         });
         settingsService?.SettingsSaved += _ => QueueAutoSyncUnlessApplyingRemote(syncService);
         quickCommandRepository?.Changed += (_, _) =>
                 QueueAutoSyncUnlessApplyingRemote(syncService);
-        // 布局模板只有本机的增删改报 Changed;同步合并写进来的报的是 SyncApplied,不会又触发一次推送。
-        // 只排一次同步,不给主载荷打「本机改过」:模板不在主载荷里,按 Id 逐条合并、与主载荷的「较新者胜」各管各的。
-        // 打了标记,双端都改的那一轮比时间时刚存过模板的这台就成了「较新」,把自己旧的设置与连接整份推上去,
-        // 盖掉别的设备刚改的。不打标记,同步照样走「两边一致 → 核对」或「云端改过 → 拉取」,模板在那两处合并并推上去。
-        layoutTemplates?.Changed += (_, _) => QueueAutoSyncUnlessApplyingRemote(syncService, markLocalChanged: false);
     }
 
-    private void QueueAutoSyncUnlessApplyingRemote(IGistSyncService syncService, bool markLocalChanged = true)
+    private void QueueAutoSyncUnlessApplyingRemote(IGistSyncService syncService)
     {
         if (!syncService.IsApplyingRemote)
         {
-            QueueAutoSync(syncService, markLocalChanged);
+            QueueAutoSync(syncService);
         }
     }
 
     /// <summary>防抖 5 秒后同步一次。</summary>
     /// <param name="syncService">同步服务。</param>
-    /// <param name="markLocalChanged">先给主载荷打「本机改过」标记;只动了布局模板时为 false(见 <see cref="WireAutoSync" />)。</param>
-    private void QueueAutoSync(IGistSyncService syncService, bool markLocalChanged)
+    private void QueueAutoSync(IGistSyncService syncService)
     {
         _ = Task.Run(async () =>
         {
             try
             {
-                if (markLocalChanged)
-                {
-                    await syncService.MarkLocalChangedAsync();
-                }
+                await syncService.MarkLocalChangedAsync();
                 SyncSettings config = await syncService.GetSyncSettingsAsync();
                 if (config is not { Enabled: true, AutoSync: true })
                 {
@@ -573,7 +596,7 @@ public class App : Application
                 }
                 // 经 ContinueWith 观察取消而非 await 已取消任务:被取代/退出是防抖的
                 // 常态路径,不该每次都在调试输出里刷一发 TaskCanceledException。
-                var delay = Task.Delay(TimeSpan.FromSeconds(5), token);
+                var delay = Task.Delay(AutoSyncDebounce, token);
                 await delay.ContinueWith(static _ => { }, CancellationToken.None,
                     TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
                 if (delay.IsCanceled)
@@ -719,6 +742,7 @@ public class App : Application
                 .GetRequiredService<ISettingsService>()
                 .GetStartupSnapshot();
             _startupSettings = settings;
+            Resources[DialogButtonOrder.ResourceKey] = settings.General.UseMacOSButtonOrder;
             // 启动画面读的是保存设置时写的镜像文件;从没保存过设置的老配置还没有它,
             // 这里按刚读出来的设置对齐一次(内容没变时不写盘)。放后台,不占首帧。
             _ = Task.Run(() => Infrastructure.Persistence.StartupAppearance.Mirror(
@@ -800,52 +824,23 @@ public class App : Application
         }
         // 具名主题:**先贴令牌再换基底**。反过来的话,切到那一格时它还装着上一套主题的调色板,
         // 整棵树要先按旧色重解析一遍、下一句再重解析一遍 —— 白白多一次全树解析,还会闪一下旧色。
-        ThemeTokenApplier.Apply(this, selected);
+        ThemeTokenApplier.Apply(this, selected, ParseAccent(_themeService?.AccentColor));
         RequestedThemeVariant = selected.IsDark ? ThemeVariant.Dark : ThemeVariant.Light;
-        ApplyAccent(_themeService?.AccentColor);
     }
 
     /// <summary>当前实际生效的主题:“跟随系统”按应用的实际变体落到 VelaDark / VelaLight。</summary>
     private UiTheme CurrentUiTheme =>
         UiThemeCatalog.Resolve(_themeService?.CurrentTheme, ActualThemeVariant != ThemeVariant.Light);
 
-    /// <summary>把当前主题的令牌贴到应用资源;强调色覆盖必须随后重贴,否则被主题的 accent 盖掉。</summary>
-    private void ApplyThemeTokens()
-    {
-        ThemeTokenApplier.Apply(this, CurrentUiTheme);
-        ApplyAccent(_themeService?.AccentColor);
-    }
+    /// <summary>主题与强调色配对派生后一次替换，选区前景和背景始终同步。</summary>
+    private void ApplyThemeTokens() => ThemeTokenApplier.Apply(this, CurrentUiTheme, ParseAccent(_themeService?.AccentColor));
 
-    /// <summary>
-    /// 通过在应用层级遮蔽主题强调色画刷,实时应用强调色覆盖;
-    /// 每个 <c>DynamicResource VelaAccent</c> 无需重启即更新(#3)。
-    /// null/空值会移除覆盖,恢复主题默认的强调色。
-    /// </summary>
+    private static Color? ParseAccent(string? hex) => Color.TryParse(hex, out Color color) ? color : null;
+
+    /// <summary>自定义强调色及清空／取消预览共用整组资源替换。</summary>
     private void ApplyAccent(string? hex)
     {
-        if (string.IsNullOrWhiteSpace(hex))
-        {
-            // 回到当前主题自己的强调色。**不能删键** —— 删了会掉到 axaml 的编译期缺省
-            // (VelaDark / VelaLight 的紫),Tokyo Night 之类的主题就会顶着一个不属于
-            // 自己的强调色跑。
-            ThemeTokenApplier.ResetAccent(Resources, CurrentUiTheme);
-            return;
-        }
-        if (!Color.TryParse(hex, out Color color))
-        {
-            return;
-        }
-        Resources["VelaAccent"] = new SolidColorBrush(color);
-        // 暗色变体:相同色相、约 19% 不透明度,对应设计稿中的 #RRGGBB30 令牌。
-        Resources["VelaAccentDim"] = new SolidColorBrush(
-            new Color(0x30, color.R, color.G, color.B)
-        );
-
-        // 自定义强调色的配对前景按亮度自动选:亮底深字、深底浅字,
-        // 避免用户挑深色 accent 后按钮文字(令牌随主题固定)对比不足。
-        double luminance = (0.299 * color.R + 0.587 * color.G + 0.114 * color.B) / 255.0;
-        Resources["VelaAccentForeground"] = new SolidColorBrush(
-            luminance > 0.55 ? Color.Parse("#0A0E14") : Color.Parse("#FFFBEB")
-        );
+        if (!string.IsNullOrWhiteSpace(hex) && !Color.TryParse(hex, out _)) return;
+        ThemeTokenApplier.Apply(this, CurrentUiTheme, ParseAccent(hex));
     }
 }

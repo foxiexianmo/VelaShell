@@ -7,6 +7,7 @@ using Avalonia.Platform.Storage;
 using Avalonia.VisualTree;
 using ReactiveUI.Primitives;
 using VelaShell.Core.Resources;
+using VelaShell.Controls;
 using VelaShell.Core.Sftp;
 using VelaShell.ViewModels;
 using FireAndForget = VelaShell.Services.FireAndForget;
@@ -29,8 +30,10 @@ public partial class LocalFilePaneView : UserControl
     public LocalFilePaneView()
     {
         InitializeComponent();
+        _rename = CreateRename();
         DataContextChanged += (_, _) =>
         {
+            BindRename();
             if (DataContext is LocalFilePaneViewModel vm)
             {
                 vm.ConfirmDelete = ConfirmAsync;
@@ -47,7 +50,8 @@ public partial class LocalFilePaneView : UserControl
                 list,
                 overlay,
                 item => item is LocalFileEntry { IsParentEntry: false },
-                e => !MarqueeSelection.IsDndSurface(e.Source, FileList, e.GetPosition(FileList))
+                e => !InlineFileNameEditor.IsInput(e.Source)
+                    && !MarqueeSelection.IsDndSurface(e.Source, FileList, e.GetPosition(FileList))
             );
         }
 
@@ -75,11 +79,15 @@ public partial class LocalFilePaneView : UserControl
         // 登记在本地栏上,焦点在远端栏时由远端栏自己的 Ctrl+L 接。输入框收起后焦点回到列表。
         // F5 / F2 / Delete 同一个处理器(见 FilePaneKeys)。
         AddHandler(KeyDownEvent, OnLocalPaneKeyDownTunnel, RoutingStrategies.Tunnel);
+        FilePaneKeys.AttachMouseNavigation(this, () => _rename.IsEditing);
         PathBar.EditFinished += (_, _) => FileList.FocusSelectedOrFirstRow();
+        AttachedToVisualTree += (_, _) => BindRename();
+        DetachedFromVisualTree += (_, _) => UnbindRename();
     }
 
     private void OnLocalPaneKeyDownTunnel(object? sender, KeyEventArgs e)
     {
+        if (InlineFileNameEditor.IsInput(e.Source)) return;
         if (DataContext is not LocalFilePaneViewModel vm)
         {
             return;
@@ -173,6 +181,7 @@ public partial class LocalFilePaneView : UserControl
     /// </summary>
     private void OnFileDoubleTapped(object? sender, TappedEventArgs e)
     {
+        if (InlineFileNameEditor.IsInput(e.Source)) return;
         if (DataContext is not LocalFilePaneViewModel vm || sender is not ListBox { SelectedItem: LocalFileEntry entry })
         {
             return;
@@ -242,6 +251,11 @@ public partial class LocalFilePaneView : UserControl
 
     private void OnLocalDragPointerPressedTunnel(object? sender, PointerPressedEventArgs e)
     {
+        if (InlineFileNameEditor.IsInput(e.Source))
+        {
+            ResetLocalDragGesture();
+            return;
+        }
         _selectionAtPress.Clear();
         if (!e.GetCurrentPoint(FileList).Properties.IsLeftButtonPressed
             || FileList.SelectedItems is not { } selected)
@@ -407,12 +421,12 @@ public partial class LocalFilePaneView : UserControl
             if (this.FindAncestorOfType<SftpDocumentView>()?.DataContext is not SftpDocumentViewModel sftpVm) return;
 
             // 由路径解析远端条目,且不修改远端的选中集合。
-            RemoteFileInfoViewModel[] entries = remotePaths
+            IReadOnlyList<RemoteFileInfoViewModel> entries = FileBrowserView.ActiveDragEntries(sftpVm.RemoteFiles, e.DataTransfer) ?? remotePaths
                 .Select(p => sftpVm.RemoteFiles.Files.FirstOrDefault(f => f.FullPath == p))
                 .Where(e => e is not null && !e.IsParentEntry)
                 .ToArray()!;
 
-            if (entries.Length > 0)
+            if (entries.Count > 0)
             {
                 try
                 {

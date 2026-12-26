@@ -20,10 +20,10 @@ public sealed partial class ResourceMonitorUiTests
         OnUi(() =>
         {
             UseChinese();
-            (ResourceMonitorWindow window, ResourceMonitorWindowViewModel vm) = OpenWarm(WithGpu());
+            (ToolTestWindow<ResourceMonitorWindow> window, ResourceMonitorWindowViewModel vm) = OpenWarm(WithGpu());
             try
             {
-                Border titleBar = Named<Border>(window, "TitleBarStrip");
+                StackPanel titleBar = Named<StackPanel>(window, "TitleActions");
                 Border badge = Named<Border>(window, "HostBadge");
                 Button pause = Named<Button>(window, "PauseButton");
                 Assert.Contains(titleBar, badge.GetVisualAncestors(), "主机标识要在标题栏里");

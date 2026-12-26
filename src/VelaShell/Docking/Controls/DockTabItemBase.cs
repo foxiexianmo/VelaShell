@@ -136,7 +136,8 @@ public abstract class DockTabItemBase : UserControl
             workspace.ActivateDocument(document);
             _owner?.WorkspaceControl?.DragController.OnTabPressed(this, e);
         }
-        else if (point.Properties.IsRightButtonPressed)
+        // 终端菜单直接使用被点击的文档，按下时切换会话可能重建标签条，导致松开时菜单打不开。
+        else if (point.Properties.IsRightButtonPressed && document is not TerminalDocument)
         {
             workspace.ActivateDocument(document);
         }

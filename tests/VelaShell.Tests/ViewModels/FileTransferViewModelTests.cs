@@ -232,22 +232,14 @@ public class FileTransferViewModelTests
 
     [TestMethod]
     [TestCategory("FileTransfer")]
-    public void AddTransfer_ShowsPanelBeforeTheRowLands_SoNoRowIsEverAddedWhileHidden()
+    public void RowsAndClearCompleted_DoNotChangeWindowVisibility()
     {
-        // 这条是空白区的真正修复点。面板隐藏期间加进来的行会占住高度(面板因此顶到
-        // 280px 上限、滚动条也在)却渲染不出来 —— 之前 100 条历史正是这么进来的。
-        // 只要"集合非空 ⇔ 面板可见"这条不变量成立,就再没有行能在隐藏状态下入列。
-        bool visibleWhenRowLanded = false;
-        _vm.Transfers.CollectionChanged += (_, _) => visibleWhenRowLanded = _vm.IsPanelVisible;
-
-        _vm.AddTransfer(CreateTask(status: TransferStatus.InProgress));
-
-        Assert.IsTrue(visibleWhenRowLanded, "行落进集合时面板必须已经可见。");
-        Assert.IsTrue(_vm.IsPanelVisible);
-
-        // 反向:清空后面板收起,不留一个空壳挂在界面上。
-        _vm.Transfers.Clear();
+        _vm.AddTransfer(CreateTask(status: TransferStatus.Completed));
         Assert.IsFalse(_vm.IsPanelVisible);
+        _vm.ShowPanel();
+        _vm.ClearCompletedCommand.Execute().Subscribe();
+        Assert.IsEmpty(_vm.Transfers);
+        Assert.IsTrue(_vm.IsPanelVisible);
     }
 
     [TestMethod]
@@ -370,9 +362,9 @@ public class FileTransferViewModelTests
 
     [TestMethod]
     [TestCategory("FileTransfer")]
-    public void ShowPanel_ReopensToast_ForReviewingHistory()
+    public void ShowPanel_ReopensWindow_ForReviewingHistory()
     {
-        // A finished transfer leaves the toast collapsed but its history retained.
+        _vm.ShowPanel();
         _vm.AddTransfer(CreateTask(status: TransferStatus.Completed, remotePath: "/home/user/done.txt"));
         _vm.HidePanelCommand.Execute().Subscribe();
         Assert.IsFalse(_vm.IsPanelVisible);
@@ -423,14 +415,13 @@ public class FileTransferViewModelTests
 
     [TestMethod]
     [TestCategory("FileTransfer")]
-    public void EndPreparing_WithNothingPlanned_HidesPanelAgain()
+    public void EndPreparing_WithNothingPlanned_KeepsWindowOpen()
     {
-        // 计划为空(全部冲突跳过/取消)时退出准备态,面板不残留。
         _vm.BeginPreparing();
         Assert.IsTrue(_vm.IsPanelVisible);
         _vm.EndPreparing();
         Assert.IsFalse(_vm.IsPreparing);
-        Assert.IsFalse(_vm.IsPanelVisible);
+        Assert.IsTrue(_vm.IsPanelVisible);
     }
 
     [TestMethod]
@@ -605,18 +596,21 @@ public class FileTransferViewModelTests
 
     [TestMethod]
     [TestCategory("FileTransfer")]
-    public void ShowPanelTransient_ShowsPanel_WithoutPinningIt()
+    public void ClosingDuringScan_KeepsBatchRunningUntilNextExplicitShow()
     {
-        // 完成通知展开面板,但自动隐藏倒计时照常进行(ShowPanel 则会钉住面板)。
-        _vm.AddTransfer(CreateTask(status: TransferStatus.Completed, remotePath: "/home/user/done.txt"));
+        using var cts = new CancellationTokenSource();
+        _vm.BeginPreparing();
         _vm.HidePanelCommand.Execute().Subscribe();
+        Guid id = _vm.BeginBatch(2, cts);
+        _vm.AddTransfer(CreateTask(status: TransferStatus.Completed));
+        _vm.NotifyBatchItemSettled(id);
+        _vm.AddTransfer(CreateTask(status: TransferStatus.Failed));
+        _vm.EndBatch(id);
+        Assert.IsFalse(cts.IsCancellationRequested);
+        Assert.HasCount(2, _vm.Transfers);
         Assert.IsFalse(_vm.IsPanelVisible);
-        _vm.ShowPanelTransient();
+        _vm.BeginPreparing();
         Assert.IsTrue(_vm.IsPanelVisible);
-        // 隐藏倒计时已排定:指针进入应暂停、离开应重启,而不是像 ShowPanel 那样清掉挂起状态。
-        _vm.SetPointerOver(true);
-        _vm.SetPointerOver(false);
-        Assert.IsTrue(_vm.IsPanelVisible); // 3 秒倒计时尚未到期,面板仍在
     }
 
     [TestMethod]

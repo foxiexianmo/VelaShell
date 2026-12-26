@@ -264,6 +264,76 @@ public class MainWindowViewModelTests
 
     [TestMethod]
     [TestCategory("SyncInput")]
+    public Task ChannelManager_GroupSelectsMatchingOpenInstances_NotSavedProfilesOrHiddenTabs() =>
+        Avalonia.Headless.HeadlessUnitTestSession.GetOrStartForAssembly(GetType().Assembly).RunOnUiAsync(() =>
+        {
+            var host = new MainWindowViewModel();
+            SessionTreeViewModel tree = host.Sidebar.SessionTree = new(Substitute.For<ISessionRepository>());
+            var profile = new SessionProfile { Name = "gateway", Host = "edge.example" };
+            var root = new SessionTreeNodeViewModel(Guid.NewGuid(), "Production", true) { IsExpanded = false };
+            var child = new SessionTreeNodeViewModel(Guid.NewGuid(), "East", true);
+            child.Children.Add(new(profile.Id, profile.Name, false));
+            for (int i = 0; i < 300; i++) child.Children.Add(new(Guid.NewGuid(), $"saved-{i}", false));
+            root.Children.Add(child);
+            tree.Nodes.Add(root);
+            var first = new TerminalTabViewModel(FakeTerminal.Emulator()) { Title = "gateway", Profile = profile, ConnectionStatus = SessionStatus.Connected };
+            var second = new TerminalTabViewModel(FakeTerminal.Emulator()) { Title = "gateway", Profile = profile, ConnectionStatus = SessionStatus.Connected };
+            host.Layout.AddDocument(new TerminalDocument(first));
+            host.Layout.AddDocument(new TerminalDocument(second));
+            first.JoinSyncChannel(SyncInputChannel.A);
+            first.ToggleSyncPauseCommand.Execute().Subscribe();
+            second.JoinSyncChannel(SyncInputChannel.B);
+            using var manager = new ChannelManagerViewModel(host);
+            Assert.AreEqual("Production (2)", manager.Rows.Single().Label);
+            manager.ToggleSelection(manager.Rows.Single());
+            manager.SearchText = "edge.example";
+            Assert.AreSequenceEqual(["gateway #1", "gateway #2"], [.. manager.Rows.Where(r => !r.IsGroup).Select(r => r.Label)], SequenceOrder.InAnyOrder);
+            manager.FilterIndex = 2;
+            manager.Move(SyncInputChannel.D);
+            Assert.AreEqual(SyncInputChannel.D, first.SyncChannel);
+            Assert.IsTrue(first.IsSyncPaused);
+            Assert.AreEqual(SyncInputChannel.B, second.SyncChannel);
+            Assert.IsTrue(manager.IsEmpty);
+            Assert.IsFalse(manager.CanLeave);
+            manager.FilterIndex = 0;
+            manager.SearchText = "Production > East";
+            Assert.HasCount(4, manager.Rows);
+            manager.SearchText = "";
+            Assert.AreEqual("Production (2)", manager.Rows.Single().Label);
+        });
+
+    [TestMethod]
+    [TestCategory("SyncInput")]
+    public Task ChannelManager_OfflineAndRemovedMembers_AreNotBroadcastTargets() =>
+        Avalonia.Headless.HeadlessUnitTestSession.GetOrStartForAssembly(GetType().Assembly).RunOnUiAsync(() =>
+        {
+            var host = new MainWindowViewModel();
+            var offline = new TerminalTabViewModel(FakeTerminal.Emulator()) { Title = "offline" };
+            var live = new TerminalTabViewModel(FakeTerminal.Emulator()) { Title = "live", ConnectionStatus = SessionStatus.Connected };
+            host.Layout.AddDocument(new TerminalDocument(offline));
+            var doc = new TerminalDocument(live);
+            host.Layout.AddDocument(doc);
+            offline.JoinSyncChannel(SyncInputChannel.C);
+            using var manager = new ChannelManagerViewModel(host);
+            manager.ToggleSelection(manager.Rows.Single(r => r.IsGroup));
+            manager.Move(SyncInputChannel.B);
+            manager.SetPaused(true);
+            Assert.AreEqual(SyncInputChannel.C, offline.SyncChannel);
+            Assert.IsFalse(offline.IsSyncPaused);
+            Assert.AreEqual(SyncInputChannel.B, live.SyncChannel);
+            Assert.IsTrue(live.IsSyncPaused);
+            manager.SetPaused(false);
+            Assert.IsFalse(live.IsSyncPaused);
+            host.Layout.RemoveDocument(doc);
+            manager.Leave();
+            Assert.IsNull(offline.SyncChannel);
+            Assert.IsFalse(manager.CanMove);
+            Assert.HasCount(2, manager.Rows);
+            Assert.DoesNotContain(r => r.Label == "live", manager.Rows);
+        });
+
+    [TestMethod]
+    [TestCategory("SyncInput")]
     public void SyncChannel_JoinPauseLeave_UpdatesTabState()
     {
         var tab = new TerminalTabViewModel(FakeTerminal.Emulator());
@@ -378,15 +448,13 @@ public class MainWindowViewModelTests
     public void PrepareForStartup_AppliesLayoutStateBeforeTheWindowIsShown()
     {
         ISettingsService settingsService = Substitute.For<ISettingsService>();
-        settingsService.GetStateAsync().Returns(Task.FromResult(new AppState { SidebarCollapsed = true }));
         var vm = new MainWindowViewModel(settingsService: settingsService);
         var settings = new AppSettings { Appearance = new() { MultiRowTabs = true } };
 
         vm.PrepareForStartup(settings);
 
-        Assert.IsTrue(vm.Sidebar.IsCollapsed);
         Assert.IsTrue(vm.Layout.MultiRowTabs);
-        settingsService.Received(1).GetStateAsync();
+        settingsService.DidNotReceive().GetStateAsync();
     }
 
     /// <summary>
@@ -449,6 +517,86 @@ public class MainWindowViewModelTests
     /// 票据顺着异步上下文传到连接流程里建标签的那一下。
     /// </summary>
     [TestMethod]
+    public async Task CloneSessionInPane_DisconnectedSourceWinsOverActiveAndEmptyPanes()
+    {
+        var workflow = Substitute.For<IConnectionWorkflowService>();
+        workflow.ConnectProfileAsync(Arg.Any<SessionProfile>(), Arg.Any<CancellationToken>())
+            .Returns(Task.FromException<SshSession>(new Core.Ssh.VelaSshConnectionException("offline")));
+        var vm = new MainWindowViewModel(workflow, Substitute.For<Core.Ssh.ISshConnectionService>(), FakeTerminal.Emulator);
+        var profile = new SessionProfile
+        {
+            Name = "build", Host = "build.invalid", Username = "user", JumpHostProfileId = Guid.NewGuid(),
+            Terminal = new() { Encoding = "UTF-8" }
+        };
+        var source = new TerminalTabViewModel(FakeTerminal.Emulator())
+        {
+            Profile = profile, ConnectionStatus = SessionStatus.Disconnected, StartupDirectoryOverride = "/tmp"
+        };
+        var original = new TerminalDocument(source);
+        var other = new TerminalDocument(new TerminalTabViewModel(FakeTerminal.Emulator()));
+        vm.Layout.AddDocument(original);
+        vm.Layout.AddDocument(other);
+        vm.Layout.SplitDocument(other, DockOrientation.Horizontal);
+        vm.Layout.SplitDocument(other, DockOrientation.Vertical);
+        var pane = vm.Layout.FindGroup(original)!;
+        var empty = vm.Layout.AllGroups().Single(g => g.Documents.Count == 0);
+        vm.InteractiveAuthenticator = async input =>
+        {
+            await Task.Yield();
+            vm.Layout.ActivateDocument(other);
+            input.Password = "new";
+            return input;
+        };
+
+        var copy = await vm.CloneSessionInPaneAsync(source);
+
+        Assert.IsNotNull(copy);
+        Assert.AreSame(copy, vm.ActiveTerminalTab);
+        Assert.AreSame(copy, ((TerminalDocument)pane.Documents.Last()).Terminal);
+        Assert.IsEmpty(empty.Documents);
+        Assert.AreEqual(SessionStatus.Disconnected, copy.ConnectionStatus);
+        Assert.AreEqual(SessionStatus.Disconnected, source.ConnectionStatus);
+        Assert.IsNull(copy.StartupDirectoryOverride);
+        Assert.AreEqual(profile.Id, copy.Profile!.Id);
+        Assert.AreEqual(profile.JumpHostProfileId, copy.Profile.JumpHostProfileId);
+        Assert.AreEqual(profile.Terminal.Encoding, copy.Profile.Terminal!.Encoding);
+        Assert.AreNotSame(profile.Terminal, copy.Profile.Terminal);
+        Assert.IsTrue(string.IsNullOrEmpty(profile.Password));
+        Assert.AreEqual("new", copy.Profile.Password);
+        Assert.IsTrue(pane.Documents.Contains(original));
+    }
+
+    [TestMethod]
+    [DataRow(false)]
+    [DataRow(true)]
+    public async Task CloneSessionInPane_AuthenticationFailureOrCancellationLeavesSourceConnected(bool cancelled)
+    {
+        var workflow = Substitute.For<IConnectionWorkflowService>();
+        Exception error = cancelled
+            ? new Core.Ssh.VelaSshAuthenticationCancelledException("cancelled")
+            : new Core.Ssh.VelaSshAuthenticationException("rejected");
+        workflow.ConnectProfileAsync(Arg.Any<SessionProfile>(), Arg.Any<CancellationToken>())
+            .Returns(Task.FromException<SshSession>(error));
+        var vm = new MainWindowViewModel(workflow, Substitute.For<Core.Ssh.ISshConnectionService>(), FakeTerminal.Emulator);
+        var sessionId = Guid.NewGuid();
+        var source = new TerminalTabViewModel(FakeTerminal.Emulator())
+        {
+            Profile = new() { Host = "test.invalid", Username = "user", Password = "test" },
+            SessionId = sessionId, ConnectionStatus = SessionStatus.Connected
+        };
+        vm.Layout.AddDocument(new TerminalDocument(source));
+
+        var copy = await vm.CloneSessionInPaneAsync(source);
+
+        Assert.IsNull(copy);
+        Assert.AreSame(source, vm.TerminalTabs.Single());
+        Assert.AreSame(source, vm.ActiveTerminalTab);
+        Assert.IsTrue(source.IsConnected);
+        Assert.AreEqual(sessionId, source.SessionId);
+        Assert.AreEqual(cancelled, string.IsNullOrEmpty(vm.LastConnectionError));
+    }
+
+    [TestMethod]
     public async Task OpenNewTabInPane_TheNewTabLandsInThePressedPane_EvenWithAnEmptyPaneElsewhere()
     {
         IConnectionWorkflowService workflow = Substitute.For<IConnectionWorkflowService>();
@@ -483,25 +631,6 @@ public class MainWindowViewModelTests
         var later = new TerminalDocument(new TerminalTabViewModel(FakeTerminal.Emulator()));
         vm.Layout.AddDocument(later);
         Assert.AreSame(empty, vm.Layout.FindGroup(later));
-    }
-
-    [TestMethod]
-    [TestCategory("QuickCommands")]
-    public void SettingsSaved_UpdatesQuickCommandsPanelVisibility()
-    {
-        ISettingsService settingsService = Substitute.For<ISettingsService>();
-        IQuickCommandRepository repository = Substitute.For<IQuickCommandRepository>();
-        var vm = new MainWindowViewModel(
-            settingsService: settingsService,
-            quickCommands: new QuickCommandsViewModel(repository)
-        );
-
-        Assert.IsFalse(vm.Sidebar.IsQuickCommandsVisible);
-        settingsService.SettingsSaved += Raise.Event<Action<AppSettings>>(
-            new AppSettings { Appearance = new() { ShowQuickCommandsPanel = true } }
-        );
-
-        Assert.IsTrue(vm.Sidebar.IsQuickCommandsVisible);
     }
 
     /// <summary>
@@ -623,49 +752,6 @@ public class MainWindowViewModelTests
 
         Assert.IsNotNull(vm.NotificationsCommand);
         Assert.IsNotNull(vm.RecentConnections);
-    }
-
-    [TestMethod]
-    [TestCategory("Sidebar")]
-    public async Task InitializeAsync_RestoresAndPersistsSidebarLayoutState()
-    {
-        ISettingsService settingsService = Substitute.For<ISettingsService>();
-        settingsService.GetSettingsAsync().Returns(new AppSettings());
-        settingsService
-            .GetStateAsync()
-            .Returns(
-                new AppState
-                {
-                    SidebarQuickCommandsExpanded = false,
-                    SidebarQuickCommandsHeight = 245,
-                    SidebarRecentConnectionsExpanded = true,
-                    SidebarRecentConnectionsHeight = 275,
-                }
-            );
-        var vm = new MainWindowViewModel(settingsService: settingsService);
-
-        await vm.InitializeAsync();
-
-        Assert.IsFalse(vm.Sidebar.QuickCommandsExpanded);
-        Assert.AreEqual(245, vm.Sidebar.QuickCommandsHeight);
-        Assert.IsTrue(vm.Sidebar.RecentConnectionsExpanded);
-        Assert.AreEqual(275, vm.Sidebar.RecentConnectionsHeight);
-
-        vm.Sidebar.QuickCommandsExpanded = true;
-        vm.Sidebar.QuickCommandsHeight = 310;
-        vm.Sidebar.RecentConnectionsExpanded = false;
-        await vm.PersistSidebarStateAsync();
-
-        await settingsService
-            .Received()
-            .SaveStateAsync(
-                Arg.Is<AppState>(state =>
-                    state.SidebarQuickCommandsExpanded
-                    && state.SidebarQuickCommandsHeight == 310
-                    && !state.SidebarRecentConnectionsExpanded
-                    && state.SidebarRecentConnectionsHeight == 275
-                )
-            );
     }
 
     /// <summary>构造带设置桩的 VM 并完成初始化,用于验证 SFTP 面板按设置决定新标签初始状态。</summary>

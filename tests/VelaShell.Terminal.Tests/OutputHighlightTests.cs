@@ -70,6 +70,35 @@ public sealed class OutputHighlightTests
     }
 
     [TestMethod]
+    public void RemovingProfileHighlightRepaintsExistingOutputAndRestoresRemainingRules()
+    {
+        Run((window, control) =>
+        {
+            var profile = Guid.NewGuid();
+            var local = Rule("ready", fg: 2, bg: 4);
+            local.Scope = OutputRuleScopes.Profile;
+            local.ScopeId = profile;
+            var global = Rule("ready", fg: 6);
+            control.FeedRemote("ready"u8);
+            Paint(window);
+            Assert.IsNull(control.UserHighlightAtForTest(0, 0));
+            control.OutputRules = OutputRuleCompiler.Build([local, global], profile, null);
+            Paint(window);
+            Assert.AreEqual(4, control.UserHighlightAtForTest(0, 0)!.Value.Background);
+            control.OutputRules = OutputRuleCompiler.Build([global], profile, null);
+            Paint(window);
+            var fallback = control.UserHighlightAtForTest(0, 0)!.Value;
+            Assert.AreEqual(6, fallback.Foreground);
+            Assert.IsFalse(fallback.HasBackground);
+            control.OutputRules = OutputRuleSet.Empty;
+            Paint(window);
+            Assert.IsNull(control.UserHighlightAtForTest(0, 0));
+            control.FeedRemote("\r\nready"u8);
+            Assert.IsNull(control.UserHighlightAtForTest(1, 0));
+        });
+    }
+
+    [TestMethod]
     public void WideCharacters_MapToTheirScreenColumns()
     {
         Run((_, control) =>

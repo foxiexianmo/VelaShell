@@ -9,12 +9,13 @@ using Avalonia.Styling;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using ReactiveUI.Primitives;
 using VelaShell.Core.Credentials;
 using VelaShell.Core.Data;
 using VelaShell.Core.Diagnostics;
 using VelaShell.Core.Import;
-using VelaShell.Core.Layouts;
+using VelaShell.Core.Logging;
 using VelaShell.Core.Models;
 using VelaShell.Core.Processes;
 using VelaShell.Core.Resources;
@@ -23,6 +24,8 @@ using VelaShell.Core.Ssh;
 using VelaShell.Docking;
 using VelaShell.Docking.Controls;
 using VelaShell.Infrastructure.Diagnostics;
+using VelaShell.Infrastructure.Plugins;
+using VelaShell.PluginSdk;
 using VelaShell.Presentation.Services;
 using VelaShell.Presentation.ViewModels;
 using VelaShell.Security;
@@ -34,32 +37,9 @@ namespace VelaShell.Views;
 /// <summary>应用主窗口:自绘无边框标题栏、侧边栏与终端主区的宿主,统筹连接、设置、会话恢复与关闭链路。</summary>
 public partial class MainWindow : Window
 {
-    /// <summary>任务管理器窗口尺寸在文档存储里的键。</summary>
-    private const string ProcessManagerLayoutKey = "processManager";
-
-    /// <summary>链路追踪窗口尺寸在文档存储里的键。</summary>
-    private const string TraceRouteLayoutKey = "traceRoute";
-
-    /// <summary>资源监视窗口尺寸在文档存储里的键。</summary>
-    private const string ResourceMonitorLayoutKey = "resourceMonitor";
-
-    /// <summary>插件管理窗口尺寸与位置在文档存储里的键。</summary>
-    private const string PluginManagerLayoutKey = "pluginManager";
-
-    /// <summary>「管理布局模板」窗口尺寸与位置在文档存储里的键。</summary>
-    private const string LayoutTemplatesLayoutKey = "layoutTemplates";
-
-    /// <summary>开着(或正在读布局、还没 Show)的「管理布局模板」窗口;读布局那一下之间连点两次也只开一扇。</summary>
-    private LayoutTemplatesWindow? _layoutTemplatesWindow;
-
-    /// <summary>每个会话至多一扇任务管理器窗口,按会话标识去重。</summary>
-    private readonly Dictionary<Guid, ProcessManagerView> _processManagers = [];
-
-    /// <summary>每个会话至多一扇资源监视窗口,按会话标识去重。</summary>
-    private readonly Dictionary<Guid, ResourceMonitorWindow> _resourceMonitors = [];
-
-    /// <summary>每个追踪目标至多一扇窗口,按目标主机去重。</summary>
-    private readonly Dictionary<string, TraceRouteWindow> _traceWindows = [with(StringComparer.OrdinalIgnoreCase)];
+    private static readonly ILogger ConnectLog = AppLog.For("Connect");
+    private static readonly ILogger CredLog = AppLog.For("Cred");
+    private static readonly ILogger SecretsLog = AppLog.For("Secrets");
 
     /// <summary>连接信息窗口尺寸在文档存储里的键。</summary>
     private const string ConnectionInfoLayoutKey = "connectionInfo";
@@ -73,8 +53,6 @@ public partial class MainWindow : Window
     /// <summary>开着的会话健康巡检窗口(全程至多一扇)。</summary>
     private SessionHealthCheckWindow? _healthCheckWindow;
 
-    private IDisposable? _fileBrowserVisibilitySub;
-    private IDisposable? _sidebarCollapsedSub;
     private bool _forceClose;
     private bool _confirmationInProgress;
     private bool _standaloneSftpShutdownInProgress;
@@ -127,47 +105,12 @@ public partial class MainWindow : Window
         Deactivated += (_, _) => (DataContext as MainWindowViewModel)?.StatusMetrics.SetReduced(true);
     }
 
-    /// <summary>
-    /// 面板重新打开时恢复的文件区高度(§6 拖拽放大)。默认 360
-    /// = 侧边栏最近连接块(320) + 底栏(40),使文件区顶部分隔条
-    /// 与侧边栏的树/最近连接分隔条处于同一水平线上。
-    /// </summary>
-    private double _lastFileRowHeight = 360;
-
-    /// <summary>折叠态侧栏的图标细条宽度(与 SidebarView 的 CollapsedRail 一致)。</summary>
-    private const double SidebarRailWidth = 40;
-
-    /// <summary>展开态侧栏的最小宽度,与 MainWindow.axaml 的 ColumnDefinition 保持一致。</summary>
-    private const double SidebarMinWidth = 180;
-
-    /// <summary>
-    /// 侧栏展开时的宽度。**必须存在字段里**:折叠后列宽是 40,此时若去设置里切换
-    /// 侧栏左右位置,ApplySidebarPosition 从列上读到的就是 40,展开回来会缩成细条。
-    /// </summary>
-    private double _lastSidebarWidth = 260;
-
-    private bool _sidebarCollapsed;
-
-    /// <summary>侧栏折叠/展开的动画时长与缓动:沿用停靠区的 0:0:0.18 + CubicEaseOut(DockGroupControl)。</summary>
-    private static readonly TimeSpan SidebarAnimationDuration = TimeSpan.FromMilliseconds(180);
-
-    private static readonly Easing SidebarAnimationEasing = new CubicEaseOut();
-
-    private DispatcherTimer? _sidebarAnimation;
-
-    /// <summary>
-    /// 侧栏动画是否已启用。启动阶段回填持久化的折叠态必须是瞬时的 ——
-    /// 否则窗口刚出来就自己收一下,像是卡了一帧,而不是用户要的那个过渡。
-    /// </summary>
-    private bool _sidebarAnimationsEnabled;
-
     private AppSettings? _settings;
 
     private ISettingsService? _settingsService;
 
     /// <summary>「记住上次」的位置、尺寸与最大化,关闭时回写(#529)。</summary>
     private readonly MainWindowPlacement _placement;
-    private bool _sidebarOnRight;
 
     // 注意:窗口的 DataContext 必须在构造之后(在 App 的对象初始化器中)再赋值:
     // 若过早设置,子视图的编译期绑定(x:DataType = 各自 VM)会在 InitializeComponent 期间
@@ -184,29 +127,23 @@ public partial class MainWindow : Window
         // macOS 换成系统外框(红绿灯、圆角与阴影);其余平台保持自绘无边框,外观不变。
         // 抓取区交给它:最大化 / 全屏时让位,macOS 上由系统提供边缘缩放。
         WindowChrome.Apply(this, WindowChromeKind.Main, this.FindControl<Panel>("ResizeGrips"));
-        if (this.FindControl<SidebarView>("SidebarHost") is { } sidebar)
-        {
-            sidebar.OpenConnectionProfileRequested += OnOpenConnectionProfileRequested;
-            sidebar.RecentConnectRequested += OnSidebarRecentConnectRequested;
-            sidebar.SettingsRequested += (_, _) => _ = OpenSettingsAsync();
-            sidebar.PluginsRequested += (_, _) => OpenPluginManager();
-            sidebar.ImportSessionsRequested += (_, _) => _ = OpenSessionImportDialogAsync();
-        }
+        DocumentSource.Children.Remove(DockHost);
         // 标签条上的「+」:停靠层只报是哪一格,在那一格里走 Ctrl+T 同一条新建逻辑。
         if (this.FindControl<DockWorkspaceControl>("DockHost") is { } dockHost)
         {
             dockHost.NewTabRequested += pane => (DataContext as MainWindowViewModel)?.OpenNewTabInPane(pane);
+            // 「+」旁边的「▾」:本机有本地 shell(Windows)才接,没接时停靠层不显示它。
+            if (LocalShellCatalog.DetectShells().Count > 0)
+            {
+                dockHost.NewTabMenuRequested += ShowNewTabMenu;
+            }
         }
         DataContextChanged += (_, _) =>
         {
-            HookFileBrowserVisibility();
-            HookSidebarCollapsed();
-            RestoreAiRegion();
-            UpdateAiRegionSize();
+            InitializeWorkbench();
             ApplyKeymap(_keymapService?.Current ?? ShortcutKeymap.Default);
+            HookLockScreen();
         };
-        ContentAreaGrid.SizeChanged += (_, _) => UpdateAiRegionSize();
-        SidebarHost.SizeChanged += (_, _) => UpdateAiRegionSize();
         // 全局键位按当前键位表登记(设置 → 快捷键可改键、解绑),设置保存后整表重建。
         _keymapService = ShortcutKeymapService.Resolve();
         if (_keymapService is { } keymapService)
@@ -225,6 +162,7 @@ public partial class MainWindow : Window
         ActualThemeVariantChanged += (_, _) =>
             ApplyBackgroundOpacities(_lastImageOpacity, _lastContentOpacity);
         Opened += OnWindowOpened;
+        Closed += (_, _) => DisposeWorkbench();
         Opened += (_, _) =>
             Win32WindowChrome.Attach(
                 this,
@@ -244,207 +182,10 @@ public partial class MainWindow : Window
         ArgumentNullException.ThrowIfNull(settings);
         _settings = settings;
         ApplyWindowAppearance(settings);
-        RestoreAiRegion();
         _startupAppearanceApplied = true;
     }
 
-    private void RestoreAiRegion()
-    {
-        if (DataContext is MainWindowViewModel vm && _settings is { } settings)
-            vm.AiAssistant.Restore(settings.Appearance.AiPanelWidth, settings.Appearance.AiPanelPinned);
-    }
-
-    private void UpdateAiRegionSize()
-    {
-        if (DataContext is MainWindowViewModel vm)
-        {
-            double width = ContentAreaGrid.Bounds.Width;
-            // 固定时保留主区 400px 和两条 5px 分隔;浮层只扣除边条与抓取区。
-            vm.AiAssistant.SetAvailableWidth(width - SidebarHost.Bounds.Width - 410,
-                Math.Max(0, width - AiAssistantRegionViewModel.RailWidth - 5));
-        }
-    }
-
-    // ---- 原生窗口效果 ----------------------------------------------------------
-    // 自绘窗体的 DWM 框架语义(阴影、Win11 圆角、最大化动画、贴靠布局面板)统一由
-    // Win32WindowChrome 负责,任务管理器等其他自绘窗体共用同一套,外观才一致。
-
     private TitleBarView? TitleBar => this.FindControl<TitleBarView>("TitleBarHost");
-
-    /// <summary>
-    /// 随 FileBrowser.IsVisible 切换折叠/展开文件区行。WhenAnyValue
-    /// 直接跟踪 FileBrowser 属性本身,因此每个标签重绑定时会自动重新订阅。
-    /// </summary>
-    private void HookFileBrowserVisibility()
-    {
-        _fileBrowserVisibilitySub?.Dispose();
-        _fileBrowserVisibilitySub = null;
-        if (DataContext is not MainWindowViewModel vm)
-        {
-            return;
-        }
-        _fileBrowserVisibilitySub = vm.WhenAnyValue(x => x.FileBrowser.IsVisible)
-            .Subscribe(visible => Dispatcher.UIThread.Post(() => SetFileRowsVisible(visible)));
-    }
-
-    private void SetFileRowsVisible(bool visible)
-    {
-        if (this.FindControl<Grid>("MainAreaGrid") is not { RowDefinitions.Count: >= 3 } grid)
-        {
-            return;
-        }
-        RowDefinition splitterRow = grid.RowDefinitions[1];
-        RowDefinition fileRow = grid.RowDefinitions[2];
-        if (visible)
-        {
-            splitterRow.Height = new(5);
-            fileRow.MinHeight = 120;
-            fileRow.Height = new(Math.Max(_lastFileRowHeight, 120));
-        }
-        else
-        {
-            // 记住用户拖出的高度,以便重新打开时恢复。
-            if (fileRow.Height is { IsAbsolute: true, Value: > 0 })
-            {
-                _lastFileRowHeight = fileRow.Height.Value;
-            }
-            fileRow.MinHeight = 0;
-            fileRow.Height = new(0);
-            splitterRow.Height = new(0);
-        }
-    }
-
-    /// <summary>
-    /// 随 Sidebar.IsCollapsed 收放侧栏列宽。与 <see cref="HookFileBrowserVisibility" /> 同一套写法:
-    /// WhenAnyValue 跟踪 Sidebar 属性本身,侧栏视图模型整体替换时会自动重新订阅。
-    /// </summary>
-    private void HookSidebarCollapsed()
-    {
-        _sidebarCollapsedSub?.Dispose();
-        _sidebarCollapsedSub = null;
-        if (DataContext is not MainWindowViewModel vm)
-        {
-            return;
-        }
-        _sidebarCollapsedSub = vm.WhenAnyValue(x => x.Sidebar.IsCollapsed)
-            .Subscribe(collapsed => Dispatcher.UIThread.Post(() => SetSidebarCollapsed(collapsed)));
-    }
-
-    /// <summary>
-    /// 把侧栏列在「展开宽度」与「40px 图标细条」之间切换,并连带收起拖拽条 ——
-    /// 细条没有可调的宽度,留着分隔条只会让人拖出一个既不是细条也不是侧栏的中间态。
-    /// 侧栏里显示哪一副面孔由 SidebarView 自己按同一个状态位决定。
-    /// </summary>
-    private void SetSidebarCollapsed(bool collapsed)
-    {
-        if (
-            this.FindControl<SidebarView>("SidebarHost") is not { Parent: Grid contentGrid }
-            || contentGrid.ColumnDefinitions.Count < 3
-        )
-        {
-            return;
-        }
-        _sidebarCollapsed = collapsed;
-        ColumnDefinitions cols = contentGrid.ColumnDefinitions;
-        ColumnDefinition sidebarCol = cols[_sidebarOnRight ? 2 : 0];
-        if (collapsed)
-        {
-            // 记住用户拖出来的宽度,以便展开时恢复(与文件区 _lastFileRowHeight 同一处置)。
-            if (sidebarCol.Width is { IsAbsolute: true } width && width.Value >= SidebarMinWidth)
-            {
-                _lastSidebarWidth = width.Value;
-            }
-        }
-
-        // 动画途中列宽会一路低于 MinWidth(180),约束不摘掉就会被顶回去、动画走不动;
-        // 分隔条则在整个过程中收起 —— 半途中的中间宽度不是一个能拖的状态。
-        // 展开落定后由 FinishSidebarCollapse 把两者装回去。
-        sidebarCol.MinWidth = 0;
-        cols[1].Width = new(0);
-        SidebarSplitterLine.IsVisible = false;
-        SidebarSplitter.IsVisible = false;
-
-        double target = collapsed ? SidebarRailWidth : _lastSidebarWidth;
-        if (!_sidebarAnimationsEnabled)
-        {
-            StopSidebarAnimation();
-            sidebarCol.Width = new(target);
-            FinishSidebarCollapse(cols, sidebarCol, collapsed);
-            return;
-        }
-
-        // 起点取当前实际宽度,连点折叠/展开时从半路接着走,不会先跳回端点再动。
-        double from = sidebarCol.ActualWidth > 0
-            ? sidebarCol.ActualWidth
-            : (collapsed ? _lastSidebarWidth : SidebarRailWidth);
-        AnimateSidebarWidth(sidebarCol, from, target,
-                            () => FinishSidebarCollapse(cols, sidebarCol, collapsed));
-    }
-
-    /// <summary>动画落定后的收尾:只有展开态才重新装上宽度下限与可拖拽的分隔条。</summary>
-    private void FinishSidebarCollapse(ColumnDefinitions cols, ColumnDefinition sidebarCol, bool collapsed)
-    {
-        if (collapsed)
-        {
-            return;
-        }
-        sidebarCol.MinWidth = SidebarMinWidth;
-        cols[1].Width = new(5);
-        SidebarSplitterLine.IsVisible = true;
-        SidebarSplitter.IsVisible = true;
-    }
-
-    /// <summary>
-    /// 把侧栏列宽从 <paramref name="from" /> 推到 <paramref name="to" />。
-    /// </summary>
-    /// <remarks>
-    /// 自己按帧推而不是挂 Transitions:列宽是 <see cref="GridLength" />,而 ColumnDefinition
-    /// 并非 Animatable,套不上过渡。但时长与缓动直接复用停靠区那套(DockGroupControl 的
-    /// <c>0:0:0.18</c> + <c>CubicEaseOut</c>),整个应用的动效口径仍然只有一份。
-    /// 注意这期间终端会随列宽逐帧 reflow —— 与用户拖动分隔条完全同一条路径(终端有意不对
-    /// resize 做防抖,见 VelaTerminalControl.ApplyGrid 的注释),故负载与一次快速拖拽相当。
-    /// </remarks>
-    private void AnimateSidebarWidth(ColumnDefinition column, double from, double to, Action onCompleted)
-    {
-        StopSidebarAnimation();
-        if (Math.Abs(to - from) < 1)
-        {
-            column.Width = new(to);
-            onCompleted();
-            return;
-        }
-        long startedAt = Stopwatch.GetTimestamp();
-        DispatcherTimer timer = new(DispatcherPriority.Render)
-        {
-            Interval = TimeSpan.FromMilliseconds(16)
-        };
-        timer.Tick += (_, _) =>
-        {
-            double progress = Math.Clamp(
-                Stopwatch.GetElapsedTime(startedAt) / SidebarAnimationDuration, 0, 1);
-            column.Width = new(from + ((to - from) * SidebarAnimationEasing.Ease(progress)));
-            if (progress < 1)
-            {
-                return;
-            }
-            // DispatcherTimer 被调度器强引用,不停表会一直唤醒本窗口(同 TerminalTabView 的处置)。
-            timer.Stop();
-            if (ReferenceEquals(_sidebarAnimation, timer))
-            {
-                _sidebarAnimation = null;
-            }
-            column.Width = new(to);
-            onCompleted();
-        };
-        _sidebarAnimation = timer;
-        timer.Start();
-    }
-
-    private void StopSidebarAnimation()
-    {
-        _sidebarAnimation?.Stop();
-        _sidebarAnimation = null;
-    }
 
     private void OnWindowOpened(object? sender, EventArgs e) => FireAndForget.Run(async () =>
     {
@@ -468,10 +209,7 @@ public partial class MainWindow : Window
             // 放在打点之后:信号一响等待方就会开始装载程序集,那笔开销不该算进首帧。
             FirstFrameSignal.Signal();
         }, DispatcherPriority.Background);
-        // 启动期的侧栏状态回填(设置/AppState 异步读回来的折叠态)不做动画,过了这一阵才开闸。
-        // 用定时器而不是接在某个初始化步骤之后:回填是视图模型那边异步完成的,这里等不到确切时机,
-        // 而"启动后短暂静默"本身就是这道闸要表达的全部意思。
-        DispatcherTimer.RunOnce(() => _sidebarAnimationsEnabled = true, TimeSpan.FromSeconds(1));
+        RestoreWorkbench();
         if (DataContext is MainWindowViewModel vm)
         {
             vm.TerminalSearchRequested += OnTerminalSearchRequested;
@@ -525,20 +263,10 @@ public partial class MainWindow : Window
             // 工具菜单“连接诊断”:对当前标签的配置打开诊断中心(设计 RGXg1)。
             vm.DiagnosticsRequested += profile =>
                 Dispatcher.UIThread.Post(() => _ = OpenDiagnosticsDialogAsync(profile));
-            // 标题栏“任务管理器”:每个会话最多一扇窗,非模态。
-            vm.ProcessManagerRequested += (sessionId, label) =>
-                Dispatcher.UIThread.Post(() => _ = OpenProcessManagerAsync(sessionId, label));
-
-            vm.ResourceMonitorRequested += (sessionId, label) =>
-                Dispatcher.UIThread.Post(() => _ = OpenResourceMonitorAsync(sessionId, label));
-            // 布局模板:标题栏下拉与命令面板发起的存 / 改名 / 删除以本窗口为属主弹框;
-            // 管理窗口开着时它传自己的那份(见 LayoutTemplatesWindow)。
-            vm.LayoutTemplates.Dialogs = new LayoutTemplateDialogs(this);
-            vm.LayoutTemplates.ManagerRequested += () =>
-                Dispatcher.UIThread.Post(() => FireAndForget.Run(() => ShowLayoutTemplatesWindowAsync(vm.LayoutTemplates)));
-            // 标题栏"链路追踪":每个目标最多一扇窗,非模态。
-            vm.TraceRouteRequested += (host, label) =>
-                Dispatcher.UIThread.Post(() => _ = OpenTraceRouteAsync(vm, host, label));
+            vm.ProcessManagerRequested += (id, label) => Dispatcher.UIThread.Post(() => ShowProcesses(id, label));
+            vm.ResourceMonitorRequested += (id, label) => Dispatcher.UIThread.Post(() => ShowMonitor(id, label));
+            vm.CommandHistoryRequested += () => Dispatcher.UIThread.Post(() => _tools?.Show("history"));
+            vm.TraceRouteRequested += (host, label) => Dispatcher.UIThread.Post(() => ShowTrace(vm, host, label));
             // 标签右键 / 命令面板"连接信息":每个标签最多一扇窗,非模态。
             vm.ConnectionInfoRequested += tab =>
                 Dispatcher.UIThread.Post(() => FireAndForget.Run(() => OpenConnectionInfoAsync(vm, tab)));
@@ -605,9 +333,10 @@ public partial class MainWindow : Window
                     new SessionTreeActions(this, vm, treeServices).Attach(tree);
                 }
             }
+            // 主密码开着、锁着:盖上锁屏(App 里看到主密码的头时已先临时盖上),解锁之前什么都做不了;
+            // 启动时恢复的会话也等它解开。不等它 —— 会话树照常在锁屏底下载入。
+            _ = vm.ShowLockScreenAtStartupAsync();
             await vm.InitializeAsync();
-            // 主密码开着、锁着:主窗口出现之后弹一次解锁框(可取消;下面恢复的会话与它共用同一个框)。不等它。
-            _ = vm.PromptUnlockAtStartupAsync();
         }
 
         // 外观/行为设置:启动时应用一次,设置保存后热更新。
@@ -639,10 +368,6 @@ public partial class MainWindow : Window
                 {
                     ApplyWindowAppearance(loadedSettings);
                 }
-                if (!_startupAppearanceApplied)
-                {
-                    RestoreAiRegion();
-                }
                 // 键位表的服务可能早于设置载入就建好了(那时只能给出厂键位),这里补一次。
                 _keymapService?.Update(_settings.Shortcuts);
             }
@@ -661,12 +386,6 @@ public partial class MainWindow : Window
     private async Task RestoreSessionsAsync(AppSettings? settings)
     {
         if (settings?.General.RestoreSessionsOnStartup != true || DataContext is not MainWindowViewModel vm)
-        {
-            return;
-        }
-        // 「按上次的分屏恢复」(默认关):有退出时记下的布局就按它重连并排好;没有(刚打开这个开关、
-        // 上次退出时什么都没连着、布局读不出来)才退回下面的逐条重连。
-        if (settings.General.RestoreLayoutOnStartup && await vm.LayoutTemplates.RestoreSessionLayoutAsync())
         {
             return;
         }
@@ -750,7 +469,6 @@ public partial class MainWindow : Window
     {
         AppearanceOptions a = settings.Appearance;
         ApplyWindowOpacity(a.WindowOpacityPercent);
-        ApplySidebarPosition(a.SidebarPosition == "right");
         // 与侧边栏位置一样跟着外观预览走:保存时视图模型还会再应用一次(同值,不重排)。
         (DataContext as MainWindowViewModel)?.ApplyTabBarPosition(a);
         ApplyBackgroundImage(a);
@@ -770,7 +488,6 @@ public partial class MainWindow : Window
         AppearanceOptions a = left.Appearance;
         AppearanceOptions b = right.Appearance;
         return a.WindowOpacityPercent == b.WindowOpacityPercent
-            && string.Equals(a.SidebarPosition, b.SidebarPosition, StringComparison.Ordinal)
             && string.Equals(a.TabBarPosition, b.TabBarPosition, StringComparison.Ordinal)
             && string.Equals(a.BackgroundImagePath, b.BackgroundImagePath, StringComparison.Ordinal)
             && a.BackgroundImageOpacity == b.BackgroundImageOpacity
@@ -963,46 +680,6 @@ public partial class MainWindow : Window
 
     private void ApplyWindowOpacity(int percent) => Opacity = Math.Clamp(percent, 10, 100) / 100.0;
 
-    /// <summary>侧边栏位置(设置 → 外观):交换侧边栏与主区所在列,分隔条留在中间。</summary>
-    private void ApplySidebarPosition(bool right)
-    {
-        if (right == _sidebarOnRight)
-        {
-            return;
-        }
-        if (
-            this.FindControl<SidebarView>("SidebarHost") is not { } sidebar
-            || this.FindControl<Grid>("MainAreaGrid") is not { } main
-            || sidebar.Parent is not Grid contentGrid
-            || contentGrid.ColumnDefinitions.Count < 3
-        )
-        {
-            return;
-        }
-        _sidebarOnRight = right;
-        ColumnDefinitions cols = contentGrid.ColumnDefinitions;
-        int sidebarCol = right ? 2 : 0;
-        int mainCol = right ? 0 : 2;
-
-        // 保留用户拖出来的侧边栏宽度。**只认展开态的列宽**:折叠时列宽是 40(细条),
-        // 拿它当"用户宽度"记下来,展开回去侧栏就缩成一条 40px 的残条了。
-        GridLength sidebarWidth = cols[right ? 0 : 2].Width;
-        if (!_sidebarCollapsed && sidebarWidth is { IsAbsolute: true } dragged && dragged.Value >= SidebarMinWidth)
-        {
-            _lastSidebarWidth = dragged.Value;
-        }
-        cols[sidebarCol].Width = new(_sidebarCollapsed ? SidebarRailWidth : _lastSidebarWidth);
-        cols[sidebarCol].MinWidth = _sidebarCollapsed ? 0 : SidebarMinWidth;
-        cols[sidebarCol].MaxWidth = 520;
-        cols[mainCol].Width = new(1, GridUnitType.Star);
-        cols[mainCol].MinWidth = 400;
-        cols[mainCol].MaxWidth = double.PositiveInfinity;
-        Grid.SetColumn(sidebar, sidebarCol);
-        Grid.SetColumn(main, mainCol);
-        // 折叠态细条要贴住侧栏的外缘(左栏贴左、右栏贴右),否则折叠动画里它会站错边。
-        sidebar.SetRailEdge(right);
-    }
-
     /// <summary>托盘“退出”/关闭确认后的真正退出:跳过托盘拦截与确认弹窗。</summary>
     public void ForceClose()
     {
@@ -1029,6 +706,7 @@ public partial class MainWindow : Window
             {
                 e.Cancel = true;
                 Hide();
+                app.NotifyTrayHidden();
                 base.OnClosing(e);
                 return;
             }
@@ -1060,6 +738,7 @@ public partial class MainWindow : Window
             base.OnClosing(e);
             return;
         }
+        _tools?.PrepareForExit();
         EndTextInputSessionBeforeClose();
         base.OnClosing(e);
     }
@@ -1134,17 +813,7 @@ public partial class MainWindow : Window
     /// </summary>
     private void PersistWindowBounds(AppSettings? settings)
     {
-        if (DataContext is MainWindowViewModel sidebarStateViewModel)
-        {
-            try
-            {
-                sidebarStateViewModel.PersistSidebarStateAsync().GetAwaiter().GetResult();
-            }
-            catch
-            {
-                // 侧栏布局保存失败不阻塞窗口关闭。
-            }
-        }
+
         if (_settingsService is null || settings is null)
         {
             return;
@@ -1153,11 +822,6 @@ public partial class MainWindow : Window
         bool rememberSessions = settings.General.RestoreSessionsOnStartup;
         try
         {
-            if (DataContext is MainWindowViewModel aiViewModel)
-            {
-                settings.Appearance.AiPanelWidth = aiViewModel.AiAssistant.PreferredWidth;
-                settings.Appearance.AiPanelPinned = aiViewModel.AiAssistant.IsPinned;
-            }
             if (rememberWindow)
             {
                 _placement.SaveTo(settings.Appearance);
@@ -1178,20 +842,6 @@ public partial class MainWindow : Window
                         )
                         .Distinct(),
                 ];
-                // 按上次的分屏恢复:另记一份布局(只记在线的标签,口径同上);开关关着时清掉旧的,
-                // 免得哪天重新打开它、又赶上没正常退出,启动时还原出一份很久以前的布局。
-                // 单独兜住:布局没记上不该连累上面那份连接清单与窗口位置也存不进去。
-                try
-                {
-                    LayoutTemplate? layout = settings.General.RestoreLayoutOnStartup
-                                                 ? vm.LayoutTemplates.CaptureSessionLayout()
-                                                 : null;
-                    vm.LayoutTemplates.SaveSessionLayoutAsync(layout).GetAwaiter().GetResult();
-                }
-                catch (Exception ex) when (ex is not OutOfMemoryException)
-                {
-                    Trace.WriteLine($"[VelaShell] Saving the session layout failed: {ex.Message}");
-                }
             }
             _settingsService.SaveSettingsAsync(settings).GetAwaiter().GetResult();
         }
@@ -1201,18 +851,6 @@ public partial class MainWindow : Window
         }
     }
 
-    /// <summary>菜单/命令面板内的终端查找 → 打开当前可见终端视图的搜索栏。</summary>
-    private void OnTerminalSearchRequested(object? sender, EventArgs e)
-    {
-        foreach (TerminalTabView view in this.GetVisualDescendants().OfType<TerminalTabView>())
-        {
-            if (view.IsEffectivelyVisible)
-            {
-                view.OpenSearch();
-                return;
-            }
-        }
-    }
 
     private void OnSharedPasswordFillRequested(object? sender, EventArgs e)
     {
@@ -1249,7 +887,6 @@ public partial class MainWindow : Window
         _ = vm.TryConnectRecentAsync(entry);
     }
 
-    private void OnOpenConnectionProfileRequested(object? sender, EventArgs e) => _ = OpenProfileDialogAsync(null);
 
     /// <summary>
     /// 打开「导入会话」弹窗:对话框自身会自动扫描全部已注册来源(Xshell / WinSCP …)并智能勾选;
@@ -1386,7 +1023,8 @@ public partial class MainWindow : Window
             // 「凭据来源」下拉的候选(#550)。
             app.Services.GetService<ISharedCredentialRepository>(),
             // 「系统密钥库」认证的选钥列表(Windows 的证书存储、TPM、智能卡)。
-            app.Services.GetService<ISystemKeyStore>()
+            app.Services.GetService<ISystemKeyStore>(),
+            globalSudo: _settings?.TerminalBehavior.RunCommandsWithSudo ?? true
         )
         {
             // 协议栏底部「获取更多协议…」:插件管理器是非模态的,在那边启用的协议经注册表的
@@ -1472,124 +1110,6 @@ public partial class MainWindow : Window
         }
         window.Show(this);
         viewModel.TryStart(profiles);
-    }
-
-    /// <summary>
-    /// 打开(或前置)某个会话的任务管理器窗口。非模态 —— 用户要一边看进程一边在终端里
-    /// 敲命令;同一会话重复点击只把已开的窗口激活,不再叠一扇。
-    /// </summary>
-    private async Task OpenProcessManagerAsync(Guid sessionId, string label)
-    {
-        if (_processManagers.TryGetValue(sessionId, out ProcessManagerView? existing))
-        {
-            existing.Activate();
-            return;
-        }
-        if (Application.Current is not App app
-            || app.Services?.GetService<IRemoteProcessService>() is not { } processService)
-        {
-            return;
-        }
-        var window = new ProcessManagerView
-        {
-            DataContext = new ProcessManagerViewModel(processService, sessionId, label),
-        };
-        _processManagers[sessionId] = window;
-        window.Closed += (_, _) => _processManagers.Remove(sessionId);
-
-        // 尺寸与位置记忆:所有会话共用一条记录 —— 用户调的是"这个面板多大、摆在哪块屏",不是"这台服务器的面板"。
-        if (app.Services?.GetService<WindowLayoutStore>() is { } layoutStore)
-        {
-            await layoutStore.RememberAsync(ProcessManagerLayoutKey, window);
-        }
-        window.Show(this);
-    }
-
-    /// <summary>
-    /// 打开(或前置)某个会话的资源监视窗口。与任务管理器同样按会话去重、非模态、记忆尺寸与位置 ——
-    /// 用户要一边盯曲线一边在终端里敲命令。
-    /// </summary>
-    private async Task OpenResourceMonitorAsync(Guid sessionId, string label)
-    {
-        if (_resourceMonitors.TryGetValue(sessionId, out ResourceMonitorWindow? existing))
-        {
-            existing.Activate();
-            return;
-        }
-        if (Application.Current is not App app
-            || app.Services?.GetService<ISessionMetricsService>() is not { } metricsService)
-        {
-            return;
-        }
-        var window = new ResourceMonitorWindow
-        {
-            DataContext = new ResourceMonitorWindowViewModel(metricsService, sessionId, label),
-        };
-        _resourceMonitors[sessionId] = window;
-        window.Closed += (_, _) => _resourceMonitors.Remove(sessionId);
-
-        // 尺寸与位置记忆:所有会话共用一条记录(同任务管理器)。
-        if (app.Services?.GetService<WindowLayoutStore>() is { } layoutStore)
-        {
-            await layoutStore.RememberAsync(ResourceMonitorLayoutKey, window);
-        }
-        window.Show(this);
-    }
-
-    /// <summary>
-    /// 打开(或前置)「管理布局模板」窗口。非模态:用户要一边看着它,一边在主窗口里把分屏排成想存的样子。
-    /// </summary>
-    private async Task ShowLayoutTemplatesWindowAsync(LayoutTemplatesViewModel templates)
-    {
-        if (_layoutTemplatesWindow is { } open)
-        {
-            if (open.IsVisible)
-            {
-                if (open.WindowState == WindowState.Minimized)
-                {
-                    open.WindowState = WindowState.Normal;
-                }
-                open.Activate();
-            }
-            return;
-        }
-        var window = new LayoutTemplatesWindow { DataContext = templates };
-        _layoutTemplatesWindow = window;
-        window.Closed += (_, _) => _layoutTemplatesWindow = null;
-        // 尺寸与位置记忆(同任务管理器、插件管理)。
-        if (Application.Current is App app && app.Services?.GetService<WindowLayoutStore>() is { } layoutStore)
-        {
-            await layoutStore.RememberAsync(LayoutTemplatesLayoutKey, window);
-        }
-        window.Show(this);
-    }
-
-    /// <summary>打开(或前置)某个目标的链路追踪窗口。非模态,尺寸与位置与任务管理器一样记忆。</summary>
-    private async Task OpenTraceRouteAsync(MainWindowViewModel vm, string host, string label)
-    {
-        if (_traceWindows.TryGetValue(host, out TraceRouteWindow? existing))
-        {
-            existing.Activate();
-            return;
-        }
-        IServiceProvider? services = (Application.Current as App)?.Services;
-        IIpGeolocationService? geo = services?.GetService<IIpGeolocationService>();
-        ISettingsService? settings = services?.GetService<ISettingsService>();
-        var viewModel = new TraceRouteViewModel(
-            vm.TraceRouteService,
-            geo,
-            // 用户选过一次就记住,下次开窗直接加载 —— 这一项不进设置页,入口只在追踪窗口里。
-            path => _ = RememberGeoDatabaseAsync(settings, path)
-        );
-        viewModel.PointAt(host, label);
-        var window = new TraceRouteWindow { DataContext = viewModel };
-        _traceWindows[host] = window;
-        window.Closed += (_, _) => _traceWindows.Remove(host);
-        if (Application.Current is App app && app.Services?.GetService<WindowLayoutStore>() is { } layoutStore)
-        {
-            await layoutStore.RememberAsync(TraceRouteLayoutKey, window);
-        }
-        window.Show(this);
     }
 
     /// <summary>打开(或前置并刷新)一个标签的连接信息窗口。非模态,尺寸与位置与链路追踪一样记忆。</summary>
@@ -1680,7 +1200,7 @@ public partial class MainWindow : Window
     }
 
     /// <summary>打开设置窗口;<paramref name="section" /> 非空时直接落到那一分区。</summary>
-    private async Task OpenSettingsAsync(SettingsSectionKey? section = null)
+    private async Task OpenSettingsAsync(SettingsSectionKey? section = null, bool checkForUpdates = false)
     {
         if (Application.Current is not App app || app.Services?.GetService<SettingsViewModel>() is not { } settingsViewModel)
         {
@@ -1693,40 +1213,54 @@ public partial class MainWindow : Window
             settingsViewModel.SelectSection(target);
         }
         var dialog = new SettingsView { DataContext = settingsViewModel };
+        if (checkForUpdates)
+        {
+            dialog.Opened += (_, _) => FireAndForget.Run(async () =>
+                await settingsViewModel.CheckUpdatesCommand.Execute().FirstAsync());
+        }
         await dialog.ShowDialog(this);
     }
 
-    private PluginManagerWindow? _pluginManagerWindow;
-
-    /// <summary>打开(或聚焦已开的)插件管理窗口。</summary>
-    private void OpenPluginManager() => FireAndForget.Run(OpenPluginManagerAsync);
-
-    /// <summary>打开(或聚焦已开的)插件管理窗口;非模态,尺寸与位置记忆同任务管理器。</summary>
-    private async Task OpenPluginManagerAsync()
+    /// <summary>提示用户升级宿主,以恢复因版本要求不满足而未启用的插件。</summary>
+    public async Task PromptForPluginUpgradeAsync(PluginManager pluginManager)
     {
-        if (_pluginManagerWindow is { } existing)
-        {
-            existing.Activate();
-            return;
-        }
-        if (Application.Current is not App { Services: { } services }
-            || services.GetService<Infrastructure.Plugins.PluginManager>() is not { } manager)
+        ArgumentNullException.ThrowIfNull(pluginManager);
+        if (!IsVisible)
         {
             return;
         }
-        var viewModel = new PluginManagerViewModel(manager,
-            services.GetService<Infrastructure.Plugins.PluginPermissionGate>(),
-            services.GetService<Infrastructure.Plugins.Market.IPluginMarketClient>(),
-            services.GetService<Infrastructure.Plugins.PluginNotificationService>());
-        // 先占住槽位再去读布局:读的那一下里再点一次侧栏,只会激活这一扇,不会叠出第二扇。
-        PluginManagerWindow window = new() { DataContext = viewModel };
-        _pluginManagerWindow = window;
-        window.Closed += (_, _) => _pluginManagerWindow = null;
-        if (services.GetService<WindowLayoutStore>() is { } layoutStore)
+
+        (PluginDescriptor Plugin, string? Blocker)[] blockedPlugins = [.. pluginManager.Plugins
+            .Where(static plugin => plugin.State == PluginState.Incompatible && plugin.Manifest is not null)
+            .Select(plugin =>
+            {
+                PluginManifest manifest = plugin.Manifest!;
+                return (Plugin: plugin, Blocker: pluginManager.DescribeUpdateBlocker(
+                    manifest.ApiLevel, manifest.MinHostVersion, manifest.MinSdkVersion));
+            })
+            .Where(static item => item.Blocker is not null)
+            .OrderBy(static item => item.Plugin.Manifest!.DisplayName, StringComparer.CurrentCultureIgnoreCase)];
+        if (blockedPlugins.Length == 0)
         {
-            await layoutStore.RememberAsync(PluginManagerLayoutKey, window);
+            return;
         }
-        window.Show(this);
+
+        string requirements = string.Join(Environment.NewLine,
+            blockedPlugins.Select(item => Strings.Format(
+                "PluginUpgrade_Requirement",
+                item.Plugin.Manifest!.DisplayName,
+                item.Blocker!)));
+        bool checkUpdates = await MessageDialog.ConfirmAsync(
+            this,
+            Strings.Get("PluginUpgrade_Title"),
+            Strings.Format("PluginUpgrade_Message", pluginManager.HostVersion, requirements),
+            Strings.Get("PluginUpgrade_CheckUpdates"),
+            Strings.Cancel,
+            MessageDialogKind.Warning);
+        if (checkUpdates && IsVisible)
+        {
+            await OpenSettingsAsync(SettingsSectionKey.About, checkForUpdates: true);
+        }
     }
 
     /// <summary>
@@ -1896,7 +1430,7 @@ public partial class MainWindow : Window
                 catch (Exception ex)
                 {
                     // 说不出原因就按「解不开」说,不影响弹框。
-                    Trace.WriteLine($"[Secrets] Master key status unavailable for the login prompt: {ex.Message}");
+                    SecretsLog.LogWarning("Master key status unavailable for the login prompt: {Error}", ex.Message);
                 }
             }
             // 主密码锁着:说的是「锁着」,不是「密钥不在」。
@@ -1932,7 +1466,7 @@ public partial class MainWindow : Window
             catch (Exception ex) when (ex is IOException or InvalidOperationException)
             {
                 // 没存进去不影响这一次连接:副本上带着刚输的那一份。
-                Trace.WriteLine($"[Cred] Updating shared credential {updated.Id} failed: {ex.Message}");
+                CredLog.LogWarning("Updating shared credential {Id} failed: {Error}", updated.Id, ex.Message);
             }
         }
         if (result.SaveAsConnection && services?.GetService<IConnectionWorkflowService>() is { } workflow)
@@ -1948,7 +1482,7 @@ public partial class MainWindow : Window
             catch (Exception ex) when (ex is IOException or InvalidOperationException or ArgumentException)
             {
                 // 没存成不影响这一次连接:副本上带着刚输的凭据,照常去连,只是仍是一条临时连接。
-                Trace.WriteLine($"[Connect] Saving temporary profile {copy.Id} as a connection failed: {ex.Message}");
+                ConnectLog.LogWarning("Saving temporary profile {Id} as a connection failed: {Error}", copy.Id, ex.Message);
                 (DataContext as MainWindowViewModel)?.Toasts.Error(Strings.Format("Auth_SaveAsConnectionFailed", ex.Message));
             }
         }
@@ -2066,6 +1600,11 @@ public partial class MainWindow : Window
     /// </summary>
     private void ApplyKeymap(ShortcutKeymap keymap)
     {
+        if (DataContext is MainWindowViewModel { IsLockScreenVisible: true })
+        {
+            KeyBindings.Clear(); // 锁屏期间一条都不登记:按键全交给锁屏上的输入框,解锁后按当前键位表重建
+            return;
+        }
         if (DataContext is MainWindowViewModel vm)
         {
             ShortcutKeyBindings.Apply(KeyBindings, keymap, vm.ShortcutCommand);
@@ -2087,6 +1626,7 @@ public partial class MainWindow : Window
     {
         if (e.KeyModifiers != Avalonia.Input.KeyModifiers.Alt
             || DataContext is not MainWindowViewModel vm
+            || vm.IsLockScreenVisible
             || !vm.Layout.HasMultipleGroups
             || vm.RunCommand is null
             // 焦点在文件栏里时 Alt+← / Alt+→ 是那一栏的后退 / 前进(资源管理器口径),这里让路。

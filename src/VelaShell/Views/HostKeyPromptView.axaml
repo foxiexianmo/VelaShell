@@ -35,36 +35,13 @@
       <Setter Property="FontSize" Value="{DynamicResource VelaFontSize12}" />
     </Style>
     <Style Selector="Button.trust">
-      <Setter Property="Background" Value="{DynamicResource VelaAccent}" />
-      <Setter Property="Foreground" Value="{DynamicResource VelaAccentForeground}" />
-      <Setter Property="Height" Value="30" />
-      <Setter Property="Padding" Value="14,0" />
-      <Setter Property="CornerRadius" Value="4" />
-      <Setter Property="Cursor" Value="Hand" />
-      <Setter Property="FontSize" Value="{DynamicResource VelaFontSize11}" />
-      <Setter Property="FontWeight" Value="Medium" />
+      <Setter Property="Theme" Value="{StaticResource VelaAccentPillButtonTheme}" />
     </Style>
     <Style Selector="Button.reject">
-      <Setter Property="Background" Value="Transparent" />
-      <Setter Property="Foreground" Value="{DynamicResource VelaError}" />
-      <Setter Property="BorderBrush" Value="{DynamicResource VelaBorderSecondary}" />
-      <Setter Property="BorderThickness" Value="1" />
-      <Setter Property="Height" Value="30" />
-      <Setter Property="Padding" Value="12,0" />
-      <Setter Property="CornerRadius" Value="4" />
-      <Setter Property="Cursor" Value="Hand" />
-      <Setter Property="FontSize" Value="{DynamicResource VelaFontSize11}" />
+      <Setter Property="Theme" Value="{StaticResource VelaDangerButtonTheme}" />
     </Style>
     <Style Selector="Button.trust-once">
-      <Setter Property="Background" Value="Transparent" />
-      <Setter Property="Foreground" Value="{DynamicResource VelaTextSecondary}" />
-      <Setter Property="BorderBrush" Value="{DynamicResource VelaBorderSecondary}" />
-      <Setter Property="BorderThickness" Value="1" />
-      <Setter Property="Height" Value="30" />
-      <Setter Property="Padding" Value="12,0" />
-      <Setter Property="CornerRadius" Value="4" />
-      <Setter Property="Cursor" Value="Hand" />
-      <Setter Property="FontSize" Value="{DynamicResource VelaFontSize11}" />
+      <Setter Property="Theme" Value="{StaticResource VelaOutlineButtonTheme}" />
     </Style>
   </Window.Styles>
 
@@ -205,13 +182,9 @@
       <Border Grid.Row="2" Padding="20,0"
               BorderBrush="{DynamicResource VelaBorderPrimary}"
               BorderThickness="0,1,0,0">
-        <!-- 三选项与主流 SSH 客户端一致:取消(拒绝)/ 仅本次信任(不落盘,
-             本次运行有效)/ 永久信任(写入已信任主机)。 -->
-        <StackPanel Orientation="Horizontal" Spacing="8"
+        <!-- 仅本次信任(本次运行有效,不落盘) / 永久信任(写入已信任主机) / 取消。 -->
+        <StackPanel Classes="dialog-actions" Orientation="Horizontal" Spacing="8"
                     HorizontalAlignment="Right" VerticalAlignment="Center">
-          <Button Classes="reject"
-                  Content="{loc:Localize Cancel}"
-                  Command="{Binding CancelCommand}" />
           <Button Classes="trust-once"
                   Content="{loc:Localize TrustOnce}"
                   Command="{Binding TrustOnceCommand}"
@@ -220,6 +193,9 @@
                   Content="{loc:Localize TrustPermanently}"
                   Command="{Binding TrustPermanentlyCommand}"
                   ToolTip.Tip="{loc:Localize HostKey_TrustPermanentlyTip}" />
+          <Button Classes="reject"
+                  Content="{loc:Localize Cancel}"
+                  Command="{Binding CancelCommand}" />
         </StackPanel>
       </Border>
     </Grid>

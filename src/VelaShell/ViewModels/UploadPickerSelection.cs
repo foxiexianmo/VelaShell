@@ -1,0 +1,607 @@
+using System.Collections.ObjectModel;
+using System.Collections.Specialized;
+using System.ComponentModel;
+using ReactiveUI;
+using ReactiveUI.Primitives;
+using VelaShell.Core.Models;
+using VelaShell.Core.Resources;
+using VelaShell.Core.Sftp;
+using VelaShell.Services;
+
+namespace VelaShell.ViewModels;
+
+/// <summary>按 Id 复用的映射条目,更新标记不重建或移动列表中的控件。</summary>
+internal sealed class UploadMappingItem(UploadDirectoryMapping mapping, bool isCurrent, UploadRemoteDirectory? directory = null) : ReactiveObject
+{
+    public UploadRemoteDirectory Directory { get; } = directory ?? new(mapping.RemotePath, false);
+    public UploadDirectoryMapping Mapping { get; private set; } = mapping;
+    public bool IsCurrent { get; private set => this.RaiseAndSetIfChanged(ref field, value); } = isCurrent;
+    public string RemotePath => Mapping.RemotePath;
+    public string LocalPath => Mapping.LocalPath;
+    public string RemoteName => RemotePath.TrimEnd('/') is { Length: > 0 } path ? path[(path.LastIndexOf('/') + 1)..] : "/";
+    public string LocalName => DirectoryName(LocalPath);
+
+    private static string DirectoryName(string path)
+    {
+        string trimmed = path.TrimEnd('/', '\\');
+        if (trimmed.Length == 0 || (trimmed.Length == 2 && char.IsLetter(trimmed[0]) && trimmed[1] == ':'))
+        {
+            return path;
+        }
+        return trimmed[(trimmed.LastIndexOfAny(['/', '\\']) + 1)..];
+    }
+
+    public void Update(UploadDirectoryMapping value, bool current)
+    {
+        string remote = RemotePath;
+        string local = LocalPath;
+        Mapping = value;
+        if (remote != RemotePath)
+        {
+            this.RaisePropertyChanged(nameof(RemotePath));
+            this.RaisePropertyChanged(nameof(RemoteName));
+        }
+        if (local != LocalPath)
+        {
+            this.RaisePropertyChanged(nameof(LocalPath));
+            this.RaisePropertyChanged(nameof(LocalName));
+        }
+        IsCurrent = current;
+    }
+}
+
+/// <summary>上传专用勾选与映射状态,独立于文件列表的高亮和定位。</summary>
+internal sealed partial class UploadPickerSelection : IDisposable
+{
+    private static readonly StringComparer PathComparer = OperatingSystem.IsWindows()
+        ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal;
+    private readonly LocalFilePaneViewModel _browser;
+    private readonly UploadPickerStateStore _store;
+    private readonly UploadPickerContext? _context;
+    private readonly HashSet<string> _checked = [with(PathComparer)];
+    private string _directory;
+    private bool _disposed;
+    private long _restoreVersion;
+    private long _saveVersion;
+    private Task _pendingSave = Task.CompletedTask;
+    private Task _pendingOperation = Task.CompletedTask;
+    private CancellationTokenSource? _mappingNavigation;
+    private bool _stopping;
+    private Task? _closeSave;
+
+    public UploadPickerSelection(LocalFilePaneViewModel browser, UploadPickerStateStore store, UploadPickerContext? context,
+        ISftpService? service = null, Guid sessionId = default, CancellationToken lifetime = default)
+    {
+        _service = service;
+        _session = sessionId;
+        _lifetime = CancellationTokenSource.CreateLinkedTokenSource(lifetime);
+        _browser = browser;
+        _store = store;
+        _context = context is null ? null : context with
+        {
+            RemotePath = RemoteDirectoryBookmark.NormalizeRemotePath(context.RemotePath),
+        };
+        TargetRemotePath = _context?.RemotePath ?? string.Empty;
+        _directory = browser.CurrentPath;
+        browser.PropertyChanged += OnBrowserPropertyChanged;
+        browser.Entries.CollectionChanged += OnEntriesChanged;
+    }
+
+    public event EventHandler? Changed;
+    public ObservableCollection<UploadMappingItem> Mappings { get; } = [];
+    public UploadMappingTree Tree { get; } = new();
+    private bool _browsed;
+    public UploadMappingItem? ActiveMapping => Mappings.FirstOrDefault(m => m.Mapping.Id == ActiveMappingId);
+    public bool CanRebind => _browsed && !IsRestoring && !IsSubmitting && !_browser.IsDirectoryLoading
+        && TargetAvailable && ActiveMapping is { } item && !PathComparer.Equals(item.LocalPath, NormalizeDirectory(_browser.CurrentPath));
+    public string? ErrorMessage { get; private set; }
+    public string TargetRemotePath { get; private set; }
+    public string ServerName => _context?.ServerName ?? string.Empty;
+    public Guid? ActiveMappingId { get; private set; }
+    public bool CanManageMappings => _context?.ProfileId is not null;
+    public bool IsRestoring { get; private set; }
+    public IReadOnlyList<LocalFileEntry> CheckedEntries =>
+        [.. _browser.Entries.Where(entry => !entry.IsParentEntry && _checked.Contains(entry.FullPath))];
+    public bool HasEntries => _browser.Entries.Any(entry => !entry.IsParentEntry);
+    public bool? AllChecked => CheckedEntries.Count == 0 ? false
+        : _browser.Entries.Where(entry => !entry.IsParentEntry).All(IsChecked) ? true : null;
+
+    public bool IsChecked(LocalFileEntry entry) => !entry.IsParentEntry && _checked.Contains(entry.FullPath);
+
+    public void SetChecked(LocalFileEntry entry, bool value)
+    {
+        if (_disposed || _stopping || IsRestoring || IsSubmitting || entry.IsParentEntry || !_browser.Entries.Contains(entry))
+        {
+            return;
+        }
+        bool changed = value ? _checked.Add(entry.FullPath) : _checked.Remove(entry.FullPath);
+        if (changed)
+        {
+            ErrorMessage = null;
+            Save(userChangedChecks: true);
+            RaiseChanged();
+        }
+    }
+
+    public void SetAll(bool value)
+    {
+        if (_disposed || _stopping || IsRestoring || IsSubmitting)
+        {
+            return;
+        }
+        _checked.Clear();
+        if (value)
+        {
+            _checked.UnionWith(_browser.Entries.Where(entry => !entry.IsParentEntry).Select(entry => entry.FullPath));
+        }
+        ErrorMessage = null;
+        Save(userChangedChecks: true);
+        RaiseChanged();
+    }
+
+    public async Task InitializeAsync()
+    {
+        long version = ++_restoreVersion;
+        IsRestoring = true;
+        RaiseChanged();
+        try
+        {
+            UploadPickerState state = await _store.LoadAsync();
+            if (!IsCurrent(version))
+            {
+                return;
+            }
+            SetMappings(state);
+            if (CanCheckRemote)
+            {
+                UploadRemoteDirectory entry = DirectoryFor(TargetRemotePath);
+                await CheckAsync(entry, entry.Start(), _lifetime.Token);
+                if (!IsCurrent(version)) { return; }
+                FireAndForget.Run(() => ScanAsync(includeTarget: false));
+            }
+            UploadDirectoryMapping? exact = state.Mappings.Where(item => item.ProfileId == _context?.ProfileId
+                && item.RemotePath == _context?.RemotePath && TargetAvailable).OrderByDescending(item => item.SavedOrder).FirstOrDefault();
+            UploadDirectoryMapping? mapping = exact;
+            if (exact is not null && _context?.ProfileId is { } profile
+                && state.LastUploadedMappings.TryGetValue(profile, out Guid last))
+            {
+                // 最近上传只在入口远端目录的几条本地绑定之间挑:指向别的远端目录的记录不能接管目标,
+                // 否则主面板停在入口目录,文件却静默传进另一个目录。
+                mapping = state.Mappings.FirstOrDefault(item => item.ProfileId == profile && item.Id == last
+                    && item.RemotePath == _context.RemotePath) ?? exact;
+            }
+            if (mapping is not null)
+            {
+                ActiveMappingId = mapping.Id;
+                TargetRemotePath = mapping.RemotePath;
+                UpdateMarkers();
+            }
+            bool restored = mapping is not null && await NavigateAsync(mapping.LocalPath);
+            if (!IsCurrent(version))
+            {
+                return;
+            }
+            if (mapping is not null && !restored)
+            {
+                ErrorMessage = Strings.Format("Sftp_UploadMappingUnavailable", mapping.LocalPath);
+            }
+            string[] paths = restored ? mapping!.CheckedPaths : CanManageMappings ? [] : state.CheckedPaths;
+            if (!restored)
+            {
+                restored = await NavigateAsync(state.LocalPath);
+            }
+            if (!restored && IsCurrent(version))
+            {
+                await _browser.LoadInitialAsync();
+                paths = [];
+            }
+            if (!IsCurrent(version))
+            {
+                return;
+            }
+            _directory = _browser.CurrentPath;
+            if (mapping is null && CanManageMappings && TargetAvailable && _browser.CurrentPath.Length > 0 && _browser.ErrorMessage is null)
+            {
+                (UploadPickerState addedState, bool saved, Guid mappingId) = await _store.AddMappingAsync(_context!, _browser.CurrentPath);
+                if (!IsCurrent(version))
+                {
+                    return;
+                }
+                ActiveMappingId = mappingId;
+                AcceptState(addedState, saved);
+                paths = [];
+            }
+            RestoreChecks(paths);
+        }
+        finally
+        {
+            FinishRestore(version);
+        }
+    }
+
+    public Task ApplyMappingAsync(UploadMappingItem item, Func<string, CancellationToken, Task<bool>>? navigateRemote = null)
+    {
+        Task operation = ApplyMappingCoreAsync(item, navigateRemote);
+        _pendingOperation = operation;
+        return operation;
+    }
+
+    private async Task ApplyMappingCoreAsync(UploadMappingItem item, Func<string, CancellationToken, Task<bool>>? navigateRemote)
+    {
+        if (_disposed || _stopping || IsSubmitting || !item.Directory.Available || _lifetime.IsCancellationRequested) { return; }
+        CancelMappingNavigation();
+        using var navigation = CancellationTokenSource.CreateLinkedTokenSource(_lifetime.Token);
+        _mappingNavigation = navigation;
+        long version = ++_restoreVersion;
+        ++_saveVersion;
+        IsRestoring = true;
+        bool applied = false;
+        RaiseChanged();
+        try
+        {
+            // 重新读取,避免点击时携带的 UI 快照比刚完成的勾选保存更旧。
+            UploadPickerState state = await _store.LoadAsync();
+            UploadDirectoryMapping? mapping = state.Mappings.FirstOrDefault(candidate =>
+                candidate.Id == item.Mapping.Id && candidate.ProfileId == _context?.ProfileId);
+            if (!IsCurrent(version) || mapping is null)
+            {
+                return;
+            }
+            LocalFilePaneViewModel.PreparedDirectory prepared;
+            try
+            {
+                prepared = await _browser.PrepareDirectoryAsync(mapping.LocalPath, navigation.Token);
+            }
+            catch (Exception ex) when (ex is not OutOfMemoryException and not OperationCanceledException)
+            {
+                if (IsCurrent(version))
+                {
+                    ErrorMessage = Strings.Format("Sftp_UploadMappingUnavailable", mapping.LocalPath);
+                }
+                return;
+            }
+            if (!IsCurrent(version) || navigation.IsCancellationRequested) { return; }
+            if (navigateRemote is not null)
+            {
+                bool opened;
+                try { opened = await navigateRemote(mapping.RemotePath, navigation.Token); }
+                catch (Exception ex) when (ex is not OutOfMemoryException and not OperationCanceledException) { opened = false; }
+                if (!IsCurrent(version) || navigation.IsCancellationRequested) { return; }
+                if (!opened)
+                {
+                    ErrorMessage = Strings.Format("Sftp_UploadMappingRemoteUnavailable", mapping.RemotePath);
+                    if (CanCheckRemote) { item.Directory.Complete(ErrorMessage); }
+                    return;
+                }
+            }
+            if (IsCurrent(version))
+            {
+                _browser.CommitPreparedDirectory(prepared, navigation.Token);
+                ActiveMappingId = mapping.Id;
+                TargetRemotePath = mapping.RemotePath;
+                _browsed = false;
+                RestoreChecks(mapping.CheckedPaths);
+                _directory = _browser.CurrentPath;
+                ErrorMessage = null;
+                SetMappings(state);
+                Tree.Reveal(mapping.Id);
+                applied = true;
+            }
+        }
+        catch (OperationCanceledException) when (navigation.IsCancellationRequested || !IsCurrent(version))
+        {
+            // 取消、被新选择取代或窗口关闭,均不提交暂存结果。
+        }
+        finally
+        {
+            if (ReferenceEquals(_mappingNavigation, navigation)) { _mappingNavigation = null; }
+            FinishRestore(version, applied);
+        }
+    }
+
+    public Task AddMappingAsync(string remotePath, string localPath)
+    {
+        Task operation = AddMappingCoreAsync(remotePath, localPath);
+        _pendingOperation = operation;
+        return operation;
+    }
+
+    private async Task AddMappingCoreAsync(string remotePath, string localPath)
+    {
+        if (_disposed || _stopping || !CanManageMappings || IsRestoring || IsSubmitting)
+        {
+            return;
+        }
+        (UploadPickerState state, bool saved, Guid mappingId) = await _store.AddMappingAsync(_context! with { RemotePath = remotePath }, localPath);
+        if (!_disposed && !_stopping)
+        {
+            // 绑定对话框确认时已重新列举两侧目录,该结果比之前发出的后台检查更新。
+            DirectoryFor(RemoteDirectoryBookmark.NormalizeRemotePath(remotePath)).Complete(null);
+            AcceptState(state, saved);
+            await ApplyMappingAsync(Mappings.Single(item => item.Mapping.Id == mappingId));
+        }
+    }
+
+    public async Task RebindAsync(bool confirmed)
+    {
+        if (!CanRebind || ActiveMapping is not { } item || _context?.ProfileId is not { } profile) { return; }
+        if (!confirmed)
+        {
+            await ApplyMappingAsync(item);
+            return;
+        }
+        long version = ++_restoreVersion;
+        ++_saveVersion;
+        IsRestoring = true;
+        RaiseChanged();
+        try
+        {
+            (UploadPickerState state, UploadRebindResult result) = await _store.RebindAsync(
+                profile, item.Mapping.Id, item.LocalPath, _browser.CurrentPath, [.. CheckedEntries.Select(e => e.FullPath)]);
+            if (!IsCurrent(version)) { return; }
+            if (result == UploadRebindResult.Saved)
+            {
+                _browsed = false;
+                SetMappings(state);
+            }
+            ErrorMessage = result switch
+            {
+                UploadRebindResult.Saved => null,
+                UploadRebindResult.Duplicate => Strings.Get("Sftp_UploadRebindDuplicate"),
+                UploadRebindResult.Stale => Strings.Get("Sftp_UploadRebindStale"),
+                _ => Strings.Get("Sftp_UploadRebindFailed"),
+            };
+        }
+        finally { FinishRestore(version, save: false); }
+    }
+
+    public Task DeleteMappingAsync(UploadMappingItem item)
+    {
+        Task operation = DeleteMappingCoreAsync(item);
+        _pendingOperation = operation;
+        return operation;
+    }
+
+    private async Task DeleteMappingCoreAsync(UploadMappingItem item)
+    {
+        if (_disposed || _stopping || IsSubmitting || _context?.ProfileId is not { } profile)
+        {
+            return;
+        }
+        CancelMappingNavigation();
+        long version = ++_restoreVersion;
+        ++_saveVersion;
+        IsRestoring = true;
+        if (ActiveMappingId == item.Mapping.Id)
+        {
+            ActiveMappingId = null;
+            _checked.Clear();
+            UpdateMarkers();
+        }
+        RaiseChanged();
+        try
+        {
+            (UploadPickerState state, bool saved) = await _store.DeleteMappingAsync(profile, item.Mapping.Id);
+            if (IsCurrent(version))
+            {
+                ErrorMessage = null;
+                AcceptState(state, saved);
+            }
+        }
+        finally
+        {
+            if (IsCurrent(version))
+            {
+                IsRestoring = false;
+                RaiseChanged();
+            }
+        }
+    }
+
+    public UploadSelectionResult? Submit()
+    {
+        if (_disposed || _stopping || !TargetAvailable || IsRestoring || _browser.IsDirectoryLoading || CheckedEntries.Count == 0)
+        {
+            return null;
+        }
+        var result = new UploadSelectionResult([.. CheckedEntries.Select(entry => entry.FullPath)], TargetRemotePath, ActiveMappingId);
+        Save(userChangedChecks: true);
+        if (_context?.ProfileId is { } profile && ActiveMappingId is { } id)
+        {
+            _pendingSave = MarkUploadedAsync(++_saveVersion, profile, id);
+        }
+        return result;
+    }
+
+    private async Task MarkUploadedAsync(long version, Guid profile, Guid id)
+    {
+        (UploadPickerState state, bool saved) = await _store.MarkUploadedAsync(profile, id);
+        if (!_disposed && version == _saveVersion)
+        {
+            AcceptState(state, saved);
+        }
+    }
+
+    public async Task FlushAsync()
+    {
+        // 导航结束时还会排入一次保存,先等操作结束再取最新写入。
+        try { await _pendingOperation; }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            // 操作入口负责显示错误;关闭时仍要排空其他已经排队的写入。
+        }
+        await _pendingSave;
+    }
+
+    public Task PrepareCloseAsync()
+    {
+        if (_closeSave is not null) { return _closeSave; }
+        _stopping = true;
+        _lifetime.Cancel();
+        CancelMappingNavigation();
+        ++_restoreVersion;
+        ++_saveVersion;
+        return _closeSave = FlushStoreOnCloseAsync();
+    }
+
+    private async Task FlushStoreOnCloseAsync()
+    {
+        // 等待已经入队的写入,不等待可能忽略取消的目录列举。停止后不会再提交新写入。
+        await _store.LoadAsync();
+        await _pendingSave;
+    }
+
+    private void CancelMappingNavigation()
+    {
+        CancellationTokenSource? previous = _mappingNavigation;
+        _mappingNavigation = null;
+        previous?.Cancel();
+    }
+    public void ReportError(string message) { ErrorMessage = message; RaiseChanged(); }
+    private bool IsCurrent(long version) => !_disposed && !_stopping && !_lifetime.IsCancellationRequested && version == _restoreVersion;
+
+    private void FinishRestore(long version, bool save = true)
+    {
+        if (IsCurrent(version))
+        {
+            IsRestoring = false;
+            if (save) { Save(); }
+            RaiseChanged();
+        }
+    }
+
+    private async Task<bool> NavigateAsync(string path)
+    {
+        if (_disposed || string.IsNullOrWhiteSpace(path))
+        {
+            return false;
+        }
+        try
+        {
+            string canonical = RemoteDirectoryBookmark.NormalizeLocalPath(path);
+            await _browser.NavigateToAsync(canonical);
+            return !_disposed && _browser.ErrorMessage is null && PathComparer.Equals(_browser.CurrentPath, canonical);
+        }
+        catch (Exception ex) when (ex is ArgumentException or IOException or UnauthorizedAccessException or NotSupportedException)
+        {
+            return false;
+        }
+    }
+
+    private void RestoreChecks(IEnumerable<string> paths)
+    {
+        _checked.Clear();
+        _checked.UnionWith(paths);
+        ReconcileChecks();
+    }
+
+    private void OnBrowserPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (!IsRestoring && e.PropertyName == nameof(LocalFilePaneViewModel.CurrentPath)
+            && !PathComparer.Equals(NormalizeDirectory(_directory), NormalizeDirectory(_browser.CurrentPath)))
+        {
+            _directory = _browser.CurrentPath;
+            _browsed = true;
+            _checked.Clear();
+            ErrorMessage = null;
+        }
+        RaiseChanged();
+    }
+
+    private void OnEntriesChanged(object? sender, NotifyCollectionChangedEventArgs e)
+    {
+        if (!IsRestoring)
+        {
+            ReconcileChecks();
+            Save();
+        }
+        RaiseChanged();
+    }
+
+    private void ReconcileChecks() => _checked.IntersectWith(
+        _browser.Entries.Where(entry => !entry.IsParentEntry).Select(entry => entry.FullPath));
+    private static string NormalizeDirectory(string path) => path.Length == 0 ? path
+        : RemoteDirectoryBookmark.NormalizeLocalPath(path);
+
+    private void Save(bool userChangedChecks = false)
+    {
+        if (!_disposed && !_stopping && _browser.CurrentPath.Length > 0 && (_browser.ErrorMessage is null || userChangedChecks))
+        {
+            _pendingSave = SaveCoreAsync(++_saveVersion, ActiveMappingId, NormalizeDirectory(_browser.CurrentPath), [.. _checked]);
+        }
+    }
+
+    private async Task SaveCoreAsync(long version, Guid? id, string directory, string[] paths)
+    {
+        (UploadPickerState state, bool saved) = await _store.SaveSelectionAsync(_context, id, directory, paths, updateMapping: true);
+        if (!_disposed && version == _saveVersion)
+        {
+            AcceptState(state, saved);
+        }
+    }
+
+    private void AcceptState(UploadPickerState state, bool saved)
+    {
+        SetMappings(state);
+        if (!saved)
+        {
+            ErrorMessage = Strings.Get("Sftp_UploadMemorySaveFailed");
+        }
+        RaiseChanged();
+    }
+
+    private void SetMappings(UploadPickerState state)
+    {
+        UploadDirectoryMapping[] incoming = [.. state.Mappings.Where(item => item.ProfileId == _context?.ProfileId)];
+        var branches = new HashSet<string>(StringComparer.Ordinal);
+        var ids = incoming.Select(item => item.Id).ToHashSet();
+        for (int i = Mappings.Count - 1; i >= 0; i--)
+        {
+            if (!ids.Contains(Mappings[i].Mapping.Id))
+            {
+                branches.Add(UploadMappingTree.Branch(Mappings[i].RemotePath));
+                Mappings.RemoveAt(i);
+            }
+        }
+        var existing = Mappings.ToDictionary(item => item.Mapping.Id);
+        foreach (UploadDirectoryMapping mapping in incoming)
+        {
+            if (existing.TryGetValue(mapping.Id, out UploadMappingItem? row))
+            {
+                row.Update(mapping.Clone(), mapping.Id == ActiveMappingId);
+            }
+            else
+            {
+                branches.Add(UploadMappingTree.Branch(mapping.RemotePath));
+                Mappings.Add(new(mapping.Clone(), mapping.Id == ActiveMappingId, DirectoryFor(mapping.RemotePath)));
+            }
+        }
+        if (branches.Count > 0) { Tree.Update(Mappings, branches); }
+    }
+
+    private void UpdateMarkers()
+    {
+        foreach (UploadMappingItem item in Mappings) { item.Update(item.Mapping, item.Mapping.Id == ActiveMappingId); }
+    }
+
+    private void RaiseChanged()
+    {
+        if (!_disposed)
+        {
+            Changed?.Invoke(this, EventArgs.Empty);
+        }
+    }
+
+    public void Dispose()
+    {
+        if (_disposed) { return; }
+        _disposed = true;
+        _stopping = true;
+        _lifetime.Cancel();
+        _lifetime.Dispose();
+        CancelMappingNavigation();
+        ++_restoreVersion;
+        _browser.PropertyChanged -= OnBrowserPropertyChanged;
+        _browser.Entries.CollectionChanged -= OnEntriesChanged;
+    }
+}

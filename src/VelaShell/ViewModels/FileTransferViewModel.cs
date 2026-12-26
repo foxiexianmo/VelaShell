@@ -1,9 +1,10 @@
 using System.Collections.ObjectModel;
 using System.Collections.Specialized;
-using Avalonia.Threading;
+using Microsoft.Extensions.Logging;
 using ReactiveUI;
 using ReactiveUI.Primitives;
 using VelaShell.Core.Data;
+using VelaShell.Core.Logging;
 using VelaShell.Core.Models;
 using VelaShell.Core.Resources;
 using VelaShell.Core.Sftp;
@@ -11,11 +12,12 @@ using VelaShell.Core.Sftp;
 namespace VelaShell.ViewModels;
 
 /// <summary>
-/// 文件传输面板(toast)的视图模型:聚合活动/历史传输项,驱动准备扫描、
-/// 可取消批量传输、徽标计数与自动隐藏等交互逻辑。
+/// 文件传输工具窗口的视图模型。队列和进度独立于窗口的开关状态。
 /// </summary>
 public class FileTransferViewModel : ReactiveObject, IDraggablePanel
 {
+    private static readonly ILogger Log = AppLog.For("VelaShell");
+
     /// <summary>面板位置的存储位置(IAppDataStore 的用途之一即 UI 配置)。</summary>
     private const string LayoutCollection = "ui-layout";
 
@@ -69,8 +71,6 @@ public class FileTransferViewModel : ReactiveObject, IDraggablePanel
     // 可空:单元测试与无存储的宿主不提供,面板位置与传输队列只在本次运行内保持。
     private readonly IAppDataStore? _dataStore;
 
-    private IDisposable? _autoHide;
-
     /// <summary>
     /// 当前所有活动批次(一个文件夹/多文件的下载或上传各算一个),按批次 id 索引。
     /// </summary>
@@ -86,9 +86,6 @@ public class FileTransferViewModel : ReactiveObject, IDraggablePanel
     /// 现在每个批次拿自己的 id,只结算自己那一份。
     /// </remarks>
     private readonly Dictionary<Guid, ActiveBatch> _batches = [];
-
-    private bool _hidePending;
-    private bool _isPointerOver;
 
     // 准备阶段(上传/下载前的目录扫描):大文件夹的扫描可能持续数秒,期间面板立即弹出、
     // 徽标随发现的文件数递增,让用户知道处理已经开始。
@@ -113,7 +110,6 @@ public class FileTransferViewModel : ReactiveObject, IDraggablePanel
         Transfers = [];
         Transfers.CollectionChanged += OnTransfersChanged;
         PausedBatches = [];
-        PausedBatches.CollectionChanged += OnPausedBatchesChanged;
         PurgeLegacyHistory();
         RestorePausedBatches();
         CancelTransferCommand = ReactiveCommand.Create<Guid>(CancelTransfer);
@@ -169,11 +165,6 @@ public class FileTransferViewModel : ReactiveObject, IDraggablePanel
             return;
         }
         PausedBatches.Insert(0, new PausedTransferBatchViewModel(batch, reason));
-        // 需要用户处理的东西:面板亮出来,不跟着自动隐藏走(见 NotifyTaskSettled)。
-        _autoHide?.Dispose();
-        _autoHide = null;
-        _hidePending = false;
-        IsPanelVisible = true;
     }
 
     /// <summary>
@@ -246,28 +237,22 @@ public class FileTransferViewModel : ReactiveObject, IDraggablePanel
             {
                 IReadOnlyList<PausedTransferBatch> restored = await Journal.LoadAsync().ConfigureAwait(true);
                 // 新的在上面,与本次运行里停下的(插在最上面)同一个顺序;还原出来的都比它们旧,接在后面。
+                bool added = false;
                 foreach (PausedTransferBatch batch in restored.Reverse())
                 {
                     if (PausedBatches.All(p => p.BatchId != batch.BatchId))
                     {
                         PausedBatches.Add(new PausedTransferBatchViewModel(batch, PausedBatchReason.Restored));
+                        added = true;
                     }
                 }
+                if (added) ShowPanel();
             }
             catch (Exception ex) when (ex is not OutOfMemoryException)
             {
                 // 读不出来就当没有:队列只是锦上添花,不能让启动因此出错。
-                System.Diagnostics.Trace.WriteLine($"[VelaShell] Transfer queue restore failed: {ex.Message}");
+                Log.LogWarning("Transfer queue restore failed: {Error}", ex.Message);
             }
-        }
-    }
-
-    private void OnPausedBatchesChanged(object? sender, NotifyCollectionChangedEventArgs e)
-    {
-        IsPanelVisible = Transfers.Count > 0 || PausedBatches.Count > 0;
-        if (PausedBatches.Count == 0)
-        {
-            NotifyTaskSettled();
         }
     }
 
@@ -402,8 +387,7 @@ public class FileTransferViewModel : ReactiveObject, IDraggablePanel
     public string PreparingText => Strings.Format("Msg_ScanningTransferFiles", _preparingCount);
 
     /// <summary>
-    /// 浮窗仅在有内容且未被手动收起时存在(规范 §9):
-    /// 新任务会淡入显示,点关闭(x)只是隐藏 —— 任务继续运行。
+    /// 工具窗口是否已打开。切换到同组的其他标签不改变这个值。
     /// </summary>
     public bool IsPanelVisible
     {
@@ -430,22 +414,19 @@ public class FileTransferViewModel : ReactiveObject, IDraggablePanel
     public ReactiveCommand<RxVoid, RxVoid> CancelAllCommand { get; }
 
     /// <summary>
-    /// 进入准备(目录扫描)状态:浮窗立即弹出并显示实时文件计数,
+    /// 进入准备(目录扫描)状态，显示工具窗口及实时文件计数，
     /// 这样选择一个大文件夹时不会再像什么都没发生。由 <see cref="BeginBatch" />
     /// (扫描完成、传输开始)或 <see cref="EndPreparing" /> 结束。
     /// </summary>
-    public void BeginPreparing()
+    public void BeginPreparing() => BeginPreparing(showPanel: true);
+
+    internal void BeginPreparing(bool showPanel)
     {
         _preparingCount = 0;
         IsPreparing = true;
         this.RaisePropertyChanged(nameof(PendingCount));
         this.RaisePropertyChanged(nameof(PreparingText));
-
-        // 面板立即可见;挂起中的自动隐藏作废(新一轮任务开始了)。
-        _autoHide?.Dispose();
-        _autoHide = null;
-        _hidePending = false;
-        IsPanelVisible = true;
+        if (showPanel) ShowPanel();
     }
 
     /// <summary>更新准备扫描过程中迄今发现的文件实时计数。</summary>
@@ -461,8 +442,7 @@ public class FileTransferViewModel : ReactiveObject, IDraggablePanel
     }
 
     /// <summary>
-    /// 不启动批次即离开准备状态(计划为空、取消或出错)。当
-    /// <see cref="BeginBatch" /> 已接管时为无操作。若扫描未产出可显示内容则再次隐藏浮窗。
+    /// 不启动批次即离开准备状态(计划为空、取消或出错)。窗口保持原来的开关状态。
     /// </summary>
     public void EndPreparing()
     {
@@ -473,14 +453,6 @@ public class FileTransferViewModel : ReactiveObject, IDraggablePanel
         _preparingCount = 0;
         IsPreparing = false;
         this.RaisePropertyChanged(nameof(PendingCount));
-        if (Transfers.Count == 0 && PausedBatches.Count == 0)
-        {
-            IsPanelVisible = false;
-        }
-        else
-        {
-            NotifyTaskSettled();
-        }
     }
 
     /// <summary>
@@ -517,15 +489,12 @@ public class FileTransferViewModel : ReactiveObject, IDraggablePanel
         this.RaisePropertyChanged(nameof(PendingCount));
     }
 
-    /// <summary>结束指定批次;全部批次都结束后浮窗才恢复空闲徽标与自动隐藏。</summary>
+    /// <summary>结束指定批次，更新徽标。</summary>
     /// <param name="batchId"><see cref="BeginBatch" /> 返回的批次 id。</param>
     public void EndBatch(Guid batchId)
     {
         _batches.Remove(batchId);
         this.RaisePropertyChanged(nameof(IsBatchActive));
-        this.RaisePropertyChanged(nameof(PendingCount));
-
-        // 批次结束后重新评估自动隐藏(批次期间曾抑制了它)。
         NotifyTaskSettled();
     }
 
@@ -558,27 +527,17 @@ public class FileTransferViewModel : ReactiveObject, IDraggablePanel
         }
     }
 
-    /// <summary>
-    /// 重新打开传输浮窗(通过工具栏“传输历史”按钮),以便查看过往与
-    /// 正在进行的传输。取消任何待定的自动隐藏,并保持显示直到用户用 x 收起。
-    /// </summary>
+    /// <summary>已打开时仍可能被同组标签遮住，由工作区在原位置唤出。</summary>
+    internal event Action? ActivationRequested;
+
+    /// <summary>完成提醒独立于工具窗口，关闭窗口后仍可收到提醒。</summary>
+    internal Action? NotifyCompletion { get; init; }
+
+    /// <summary>新传输或用户明确要求查看历史时调用一次，追加明细和更新状态不激活窗口。</summary>
     public void ShowPanel()
     {
-        _autoHide?.Dispose();
-        _autoHide = null;
-        _hidePending = false;
-        IsPanelVisible = true;
-    }
-
-    /// <summary>
-    /// 传输完成通知用的临时展开:面板可见,但不像 <see cref="ShowPanel" /> 那样锁定——
-    /// 自动隐藏倒计时照常进行(指针悬停时照常暂停)。修复完成通知把面板钉死在界面上、
-    /// 只能手动关闭的问题。
-    /// </summary>
-    public void ShowPanelTransient()
-    {
-        IsPanelVisible = true;
-        NotifyTaskSettled();
+        if (IsPanelVisible) ActivationRequested?.Invoke();
+        else IsPanelVisible = true;
     }
 
     private void OnTransfersChanged(object? sender, NotifyCollectionChangedEventArgs e)
@@ -601,7 +560,6 @@ public class FileTransferViewModel : ReactiveObject, IDraggablePanel
                 item.PropertyChanged -= OnTransferItemChanged;
             }
         }
-        IsPanelVisible = Transfers.Count > 0 || PausedBatches.Count > 0;
     }
 
     private void OnTransferItemChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
@@ -613,47 +571,11 @@ public class FileTransferViewModel : ReactiveObject, IDraggablePanel
         }
     }
 
-    /// <summary>
-    /// 任务完成时调用;一旦没有活动项,浮窗会停留约 3 秒显示完成状态,
-    /// 随后淡出(规范 §9.4)。指针在浮窗内时暂停倒计时 —— 仅当指针离开后才开始(或重启)计时。
-    /// </summary>
+    /// <summary>任务结束时只刷新计数，不改变工具窗口状态。</summary>
     public void NotifyTaskSettled()
     {
         this.RaisePropertyChanged(nameof(ActiveCount));
         this.RaisePropertyChanged(nameof(PendingCount));
-        _autoHide?.Dispose();
-        _autoHide = null;
-
-        // 批次有剩余文件时、任一单文件传输仍在进行时、扫描正在规划下一批次时,或还有停下来等用户处理的批次时,保持浮窗开启。
-        if (ActiveCount > 0 || IsBatchActive || IsPreparing || PausedBatches.Count > 0)
-        {
-            _hidePending = false;
-            return;
-        }
-        _hidePending = true;
-        if (!_isPointerOver)
-        {
-            ScheduleAutoHide();
-        }
-    }
-
-    /// <summary>
-    /// 由视图在指针进入/离开时调用:进入时暂停任何待定的自动隐藏,
-    /// 以便用户查看结果;离开时恢复 3 秒倒计时。
-    /// </summary>
-    public void SetPointerOver(bool isOver)
-    {
-        _isPointerOver = isOver;
-        if (isOver)
-        {
-            _autoHide?.Dispose();
-            _autoHide = null;
-            return;
-        }
-        if (_hidePending && ActiveCount == 0)
-        {
-            ScheduleAutoHide();
-        }
     }
 
     // ---- 面板拖拽位置 ----
@@ -732,8 +654,7 @@ public class FileTransferViewModel : ReactiveObject, IDraggablePanel
     // ---- 传输历史 ----
     //
     // 曾经把最近 100 条传输落盘、启动时恢复进面板(dcc4ceb),现已整体移除:
-    //   1. 这是个浮动 toast,只该反映本次会话正在发生的事;重启后还挂着上次的
-    //      已完成/已失败记录不是用户要的。
+    //   1. 工具窗口只显示本次运行的历史和可恢复的暂停队列。
     //   2. 恢复发生在构造期,而面板此刻还是隐藏的 —— 这 100 行加进集合后占着高度
     //      (面板因此顶到 280px 上限、滚动条也在),却画不出来,于是列表下方一大片空白。
     //      真正渲染出来的只有面板可见之后才加入的那几行。
@@ -759,19 +680,6 @@ public class FileTransferViewModel : ReactiveObject, IDraggablePanel
                 // 清不掉也无所谓:没人再读它了。
             }
         }
-    }
-
-    private void ScheduleAutoHide()
-    {
-        _autoHide = DispatcherTimer.RunOnce(() =>
-        {
-            if (ActiveCount != 0 || _isPointerOver || PausedBatches.Count > 0)
-            {
-                return;
-            }
-            IsPanelVisible = false;
-            _hidePending = false;
-        }, TimeSpan.FromSeconds(3));
     }
 
     /// <summary>新增一个传输任务;插入列表顶部,使进行中的传输无需滚动即可看到。</summary>

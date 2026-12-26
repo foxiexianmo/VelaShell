@@ -59,19 +59,20 @@
         <TextBlock x:Name="OperationError" Text="{Binding ErrorMessage}" TextWrapping="Wrap"
                    IsVisible="{Binding ErrorMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
                    Foreground="{DynamicResource VelaError}" />
-        <WrapPanel Orientation="Horizontal" HorizontalAlignment="Right">
+        <WrapPanel Classes="dialog-actions" Orientation="Horizontal" HorizontalAlignment="Right"
+                   ItemSpacing="8" LineSpacing="4" Margin="0,0,0,4">
           <Button x:Name="OpenBrowserButton" Content="{loc:Localize Ssh_TailscaleCheckOpenBrowser}"
                   AutomationProperties.Name="{loc:Localize Ssh_TailscaleCheckOpenBrowser}"
-                  Command="{Binding OpenBrowserCommand}" Height="28" Margin="0,0,8,4"
-                  Theme="{StaticResource VelaAccentPillButtonTheme}" />
+                  Command="{Binding OpenBrowserCommand}"
+                  Theme="{StaticResource VelaAccentPillButtonTheme}"/>
           <Button x:Name="CopyLinkButton" Content="{loc:Localize Ssh_TailscaleCheckCopyLink}"
                   AutomationProperties.Name="{loc:Localize Ssh_TailscaleCheckCopyLink}"
-                  Command="{Binding CopyLinkCommand}" Margin="0,0,8,4"
-                  Theme="{StaticResource VelaOutlineButtonTheme}" />
+                  Command="{Binding CopyLinkCommand}"
+                  Theme="{StaticResource VelaOutlineButtonTheme}"/>
           <Button x:Name="CancelButton" Content="{loc:Localize Cancel}"
-                  AutomationProperties.Name="{loc:Localize Cancel}" Click="Cancel_Click" Margin="0,0,0,4"
+                  AutomationProperties.Name="{loc:Localize Cancel}" Click="Cancel_Click"
                   IsEnabled="{Binding !IsCompleted}"
-                  Theme="{StaticResource VelaOutlineButtonTheme}" />
+                  Theme="{StaticResource VelaOutlineButtonTheme}"/>
         </WrapPanel>
       </StackPanel>
     </StackPanel>

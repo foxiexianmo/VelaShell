@@ -1,11 +1,15 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless;
+using Avalonia.Input;
 using Avalonia.Media;
+using Avalonia.Media.Imaging;
 using Avalonia.Styling;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
+using VelaShell.Behaviors;
 using VelaShell.Core.Models;
+using VelaShell.Tests.TestSupport;
 using VelaShell.ViewModels;
 using VelaShell.Views;
 
@@ -31,6 +35,84 @@ public class DialogButtonStyleTests
     [ClassInitialize]
     public static void Init(TestContext _) =>
         _session = HeadlessUnitTestSession.GetOrStartForAssembly(typeof(DialogButtonStyleTests).Assembly);
+
+    [TestMethod]
+    [DataRow(false)]
+    [DataRow(true)]
+    public Task Confirmation_OrderDoesNotChangeEnterOrEscape(bool mac) => _session.RunOnUiAsync(async () =>
+    {
+        var owner = new Window();
+        owner.Show();
+        try
+        {
+            foreach (bool accept in new[] { true, false })
+            {
+                Task<bool> result = MessageDialog.ConfirmAsync(owner, "保存设置", "是否保存本次更改？", "保存", "取消");
+                var dialog = owner.OwnedWindows.OfType<MessageDialog>().Single();
+                dialog.Resources[DialogButtonOrder.ResourceKey] = mac;
+                Dispatcher.UIThread.RunJobs();
+                Button confirm = ButtonNamed(dialog, "ConfirmButton");
+                Button cancel = ButtonNamed(dialog, "CancelButton");
+                Assert.IsTrue(confirm.IsDefault && cancel.IsCancel);
+                Assert.IsTrue(mac ? cancel.Bounds.Right < confirm.Bounds.Left : confirm.Bounds.Right < cancel.Bounds.Left);
+                if (accept)
+                {
+                    Capture(dialog, mac ? "confirm-macos" : "confirm-windows");
+                    dialog.KeyPress(Key.Enter, RawInputModifiers.None, PhysicalKey.Enter, null);
+                }
+                else
+                {
+                    Button first = mac ? cancel : confirm;
+                    Button second = mac ? confirm : cancel;
+                    first.Focus();
+                    dialog.KeyPress(Key.Tab, RawInputModifiers.None, PhysicalKey.Tab, null);
+                    Dispatcher.UIThread.RunJobs();
+                    Assert.IsTrue(second.IsFocused, "Tab 应从左侧按钮移到右侧按钮");
+                    dialog.KeyPress(Key.Escape, RawInputModifiers.None, PhysicalKey.Escape, null);
+                }
+                Dispatcher.UIThread.RunJobs();
+                Assert.IsTrue(result.IsCompleted);
+                bool confirmed = await result;
+                Assert.AreEqual(accept, confirmed);
+            }
+        }
+        finally { owner.Close(); }
+    });
+
+    [TestMethod]
+    public Task Choices_MovingCancelKeepsOriginalIndices_AndSkipIsNotCancel() => _session.RunOnUiAsync(async () =>
+    {
+        var owner = new Window();
+        owner.Show();
+        try
+        {
+            async Task CheckAsync(string[] choices, int cancelResult, string[] expected)
+            {
+                Task<int> result = MessageDialog.ChooseAsync(owner, "选择", "选择操作", choices, cancelResult: cancelResult);
+                var dialog = owner.OwnedWindows.OfType<MessageDialog>().Single();
+                dialog.Resources[DialogButtonOrder.ResourceKey] = true;
+                Dispatcher.UIThread.RunJobs();
+                Button[] buttons = [.. dialog.ButtonBar.Children.OfType<Button>().Where(b => b.IsVisible).OrderBy(b => b.Bounds.X)];
+                Assert.AreSequenceEqual(expected, buttons.Select(b => (string)b.Content!).ToArray());
+                buttons[0].RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+                Dispatcher.UIThread.RunJobs();
+                Assert.IsTrue(result.IsCompleted);
+                int index = await result;
+                Assert.AreEqual(Array.IndexOf(choices, expected[0]), index);
+            }
+            await CheckAsync(["替换", "保留两者", "取消"], 2, ["取消", "替换", "保留两者"]);
+            await CheckAsync(["覆盖", "全部覆盖", "跳过", "全部跳过"], 2, ["覆盖", "全部覆盖", "跳过", "全部跳过"]);
+        }
+        finally { owner.Close(); }
+    });
+
+    internal static void Capture(Window window, string name)
+    {
+        if (Environment.GetEnvironmentVariable("VELASHELL_UI_ARTIFACTS") is not { Length: > 0 } path) return;
+        Directory.CreateDirectory(path);
+        using WriteableBitmap frame = window.CaptureRenderedFrame() ?? throw new AssertFailedException("未取得对话框渲染帧");
+        frame.Save(Path.Combine(path, name + ".png"), PngBitmapEncoderOptions.Default);
+    }
 
     [TestMethod]
     public void AccentPillTheme_PaintsItsContentInAccent()
@@ -81,9 +163,18 @@ public class DialogButtonStyleTests
                 // (默认按钮是实底灰,和旁边透明的药丸完全不是一套东西)。
                 Button cancel = SiblingButtons(confirm).Single(b => b != confirm);
                 Assert.AreEqual(Theme("VelaOutlineButtonTheme"), cancel.Theme, "取消按钮没走描边方案");
+                Assert.IsTrue(confirm.Bounds.Right < cancel.Bounds.Left);
 
                 // 两个按钮等高,否则一条动作条上高低不齐。
                 Assert.AreEqual(confirm.Bounds.Height, cancel.Bounds.Height);
+                foreach (Button action in new[] { confirm, cancel })
+                {
+                    Border outline = action.GetVisualDescendants().OfType<Border>()
+                        .First(b => b.TemplatedParent == action);
+                    Assert.AreEqual(new CornerRadius(3), outline.CornerRadius,
+                        "确认和取消都应是圆角 3 的矩形，而不是两端半圆的药丸");
+                    Assert.AreEqual(new Thickness(1), outline.BorderThickness);
+                }
             }
             finally
             {
@@ -143,6 +234,13 @@ public class DialogButtonStyleTests
                 Button deny = ButtonNamed(window, "DenyButton");
                 Button once = ButtonNamed(window, "AllowOnceButton");
                 Button session = ButtonNamed(window, "AllowForSessionButton");
+
+                Assert.IsTrue(once.Bounds.Right < session.Bounds.Left && session.Bounds.Right < deny.Bounds.Left);
+                Capture(window, "agent-windows");
+                window.Resources[DialogButtonOrder.ResourceKey] = true;
+                Dispatcher.UIThread.RunJobs();
+                Assert.IsTrue(deny.Bounds.Right < once.Bounds.Left && once.Bounds.Right < session.Bounds.Left);
+                Capture(window, "agent-macos");
 
                 Assert.IsTrue(deny.IsDefault, "回车必须落在拒绝上");
                 Assert.IsTrue(deny.IsCancel, "Esc 必须落在拒绝上");

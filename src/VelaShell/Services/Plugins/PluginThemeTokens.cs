@@ -16,7 +16,7 @@ namespace VelaShell.Services.Plugins;
 /// </summary>
 internal static class PluginThemeTokens
 {
-    /// <summary>在 UI 线程枚举并解析全部 Vela* 令牌(画刷/颜色/数值/字体)。</summary>
+    /// <summary>在 UI 线程枚举并解析全部 Vela* 令牌(画刷/颜色/数值/字体/布尔值)。</summary>
     public static Task<IReadOnlyList<ThemeTokenDto>> CollectAsync() =>
         Dispatcher.UIThread.InvokeAsync(CollectOnUiThread).GetTask();
 
@@ -73,6 +73,7 @@ internal static class PluginThemeTokens
         ISolidColorBrush brush => new(key, "brush", brush.Color.ToString()),
         Color color => new(key, "color", color.ToString()),
         double number => new(key, "double", number.ToString(CultureInfo.InvariantCulture)),
+        bool flag => new(key, "bool", flag.ToString()),
         FontFamily font when PortableFontFallback(font) is { Length: > 0 } fallback => new(key, "font", fallback),
         _ => null // 渐变画刷/几何/控件模板等不外发:插件按语义用纯色令牌足够
     };

@@ -626,6 +626,7 @@ public sealed class TerminalEmulator : IVtActions
                 // 用户自己在 rc 里发的同样认。
                 if (p.Count > 1 && ParseOsc7Path(p[1]) is { Length: > 0 } dir)
                 {
+                    WorkingDirectoryHost = ParseOsc7Host(p[1]);
                     WorkingDirectoryChanged?.Invoke(dir);
                 }
                 break;
@@ -634,6 +635,7 @@ public sealed class TerminalEmulator : IVtActions
                 // 裸的 OSC 9(iTerm2 的桌面通知)与目录无关,故必须先认第二个参数是不是 "9"。
                 if (p.Count > 2 && p[1] == "9" && ParsePlainPath(JoinFrom(p, 2)) is { Length: > 0 } cwd9)
                 {
+                    WorkingDirectoryHost = null;
                     WorkingDirectoryChanged?.Invoke(cwd9);
                 }
                 break;
@@ -642,9 +644,15 @@ public sealed class TerminalEmulator : IVtActions
                 // 发的是通用的 OSC 7,这里认 633 是为了**白捡**已经为 VS Code 配过 rc 的用户:
                 // 他们什么都不用改,跟随就能工作。A/B/C/D 与 OSC 133 同义,直接并到同一套命令块标记上。
                 SetPromptMark(p);
+                if (p.Count == 3 && p[1] == "P" && p[2].StartsWith("VelaCd=", StringComparison.Ordinal))
+                {
+                    DirectoryChangeReceipt?.Invoke(p[2]["VelaCd=".Length..]);
+                    break;
+                }
                 if (p.Count > 2 && p[1] == "P"
                     && ParseKeyedPath(JoinFrom(p, 2), "Cwd=") is { Length: > 0 } cwd633)
                 {
+                    WorkingDirectoryHost = null;
                     WorkingDirectoryChanged?.Invoke(cwd633);
                 }
                 break;
@@ -653,6 +661,7 @@ public sealed class TerminalEmulator : IVtActions
                 // 用户已有的配置(iTerm2 官方安装脚本会把它写进 rc)。
                 if (p.Count > 1 && ParseKeyedPath(JoinFrom(p, 1), "CurrentDir=") is { Length: > 0 } cwd1337)
                 {
+                    WorkingDirectoryHost = null;
                     WorkingDirectoryChanged?.Invoke(cwd1337);
                 }
                 break;
@@ -708,7 +717,13 @@ public sealed class TerminalEmulator : IVtActions
                     _promptRow = row;
                     HasPromptMarks = true;
                     // 新提示符 = 上一条命令无论如何都结束了(有的集成不发 D,或 D 丢在了半路)。
+                    // 那一条也得对外报一声「结束了」,只是不知道退出码 —— 不然命令历史里它一直悬着。
+                    bool unfinished = IsCommandRunning;
                     IsCommandRunning = false;
+                    if (unfinished)
+                    {
+                        CommandFinished?.Invoke(null);
+                    }
                     break;
                 }
             case 'B':
@@ -721,16 +736,21 @@ public sealed class TerminalEmulator : IVtActions
                     row.InputEnd = CursorColumnForMark();
                     HasPromptMarks = true;
                     IsCommandRunning = true;
+                    CommandStarted?.Invoke();
                     break;
                 }
             case 'D':
-                if (_promptRow is { } prompt)
                 {
-                    prompt.ExitCode = ParseExitCode(p);
-                    _promptRow = null;
+                    int? exitCode = ParseExitCode(p);
+                    if (_promptRow is { } prompt)
+                    {
+                        prompt.ExitCode = exitCode;
+                        _promptRow = null;
+                    }
+                    IsCommandRunning = false;
+                    CommandFinished?.Invoke(exitCode);
+                    break;
                 }
-                IsCommandRunning = false;
-                break;
         }
     }
 
@@ -805,6 +825,14 @@ public sealed class TerminalEmulator : IVtActions
             }
         }
         return null;
+    }
+
+    /// <summary>OSC 7 载荷 <c>file://host/path</c> 里的主机段(<c>file:///path</c> 时为空串)。</summary>
+    private static string ParseOsc7Host(string payload)
+    {
+        const string scheme = "file://";
+        int slash = payload.IndexOf('/', scheme.Length);
+        return slash < 0 ? payload[scheme.Length..] : payload[scheme.Length..slash];
     }
 
     /// <summary>从 OSC 7 载荷 file://host/path 提取绝对路径(百分号编码按需解码);非法/非绝对路径返回 null。</summary>
@@ -944,6 +972,28 @@ public sealed class TerminalEmulator : IVtActions
     /// <summary>OSC 7 当前工作目录变更(绝对路径)。事件来自 feed 线程,消费者需自行编组到 UI 线程。</summary>
     public event Action<string>? WorkingDirectoryChanged;
 
+    /// <summary>文件栏切目录回执，内容为本次请求标识和退出码。不要据此修改目录跟随状态。</summary>
+    internal event Action<string>? DirectoryChangeReceipt;
+
+    /// <inheritdoc cref="ITerminalEmulator.WorkingDirectoryHost" />
+    public string? WorkingDirectoryHost { get; private set; }
+
+    /// <summary>
+    /// 对端 shell 报「命令开始执行」(<c>OSC 133 ; C</c>,633 同义)。事件来自 feed 线程,消费者需自行编组到 UI 线程。
+    /// </summary>
+    public event Action? CommandStarted;
+
+    /// <summary>
+    /// 一条命令结束:收到 <c>OSC 133 ; D[;退出码]</c>(没报或报的不是数字时参数为 null),
+    /// 或者 <c>A</c>(新提示符)到来时上一条仍标着在跑 —— 那种集成不发 <c>D</c>,以 null 补发一次。
+    /// 事件来自 feed 线程,消费者需自行编组到 UI 线程。
+    /// </summary>
+    /// <remarks>
+    /// <c>D</c> 不论之前有没有 <c>C</c> 都报:bash 的集成每画一次提示符都发 <c>D;$?</c>,空回车也发,
+    /// 这种没有 <c>C</c> 在前的 <c>D</c> 该不该算数由消费者判断。
+    /// </remarks>
+    public event Action<int?>? CommandFinished;
+
     /// <summary>收到 BEL(0x07)。</summary>
     public event Action? Bell;
 
@@ -978,9 +1028,17 @@ public sealed class TerminalEmulator : IVtActions
         _feedTimestamp = DateTime.Now;
         // DecodeSpan 复用 sink 的内部缓冲,parser 只读遍历不留引用——全程零 string 物化。
         ReadOnlySpan<char> decoded = _utf8.DecodeSpan(bytes);
-        if (decoded.Length > 0)
+        try
         {
-            _parser.Parse(decoded);
+            if (decoded.Length > 0)
+            {
+                _parser.Parse(decoded);
+            }
+        }
+        finally
+        {
+            // 大输出的临时解码数组只需活到这次同步解析结束,避免把峰值变成常驻容量。
+            _utf8.ReleaseBuffer();
         }
         Updated?.Invoke();
     }
@@ -1610,7 +1668,21 @@ public sealed class TerminalEmulator : IVtActions
         _pendingWrap = false;
     }
 
-    private void FullReset()
+    /// <summary>旧 SSH 流可能停在半个字符或控制序列中，直接复位解析器，不向旧流追加转义序列。</summary>
+    public void BeginNewSession(string? separator)
+    {
+        FullReset(preserveHistory: separator is not null);
+        if (separator is not null)
+        {
+            _feedTimestamp = DateTime.Now;
+            _parser.Parse(separator);
+            _parser.Parse("\r\n");
+            _lastGraphic = -1; // 本地分隔线不是远端可用 REP 重复的字符。
+        }
+        Updated?.Invoke();
+    }
+
+    private void FullReset(bool preserveHistory = false)
     {
         SoftReset();
         _tabStops = BuildDefaultTabs(Screen.Columns);
@@ -1618,13 +1690,23 @@ public sealed class TerminalEmulator : IVtActions
         {
             SwitchAlternate(false);
         }
+        if (preserveHistory)
+        {
+            Screen.ArchiveVisibleRows();
+            ScreenGeneration++;
+        }
+        else
+        {
+            Screen.ClearScrollback();
+        }
         Screen.ResetToBlank(Blank());
-        Screen.ClearScrollback();
-        // RIS 之后整个缓冲区(含回滚)已被清空,没有任何格还引用旧句柄 ——
-        // 这是唯一能安全整表回收 OSC 8 链接的时机。
+        if (Screen.ScrollbackCount == 0)
+        {
+            Hyperlinks.Clear(); // 回滚行上的 OSC 8 句柄仍需按原表解析。
+        }
         _link = 0;
+        _singleShift = -1;
         _lastGraphic = -1;
-        Hyperlinks.Clear();
         _promptRow = null;
         HasPromptMarks = false;
         IsCommandRunning = false;

@@ -62,16 +62,7 @@
     </Style>
   </UserControl.Styles>
 
-  <!-- 560px 命令面板,与设计帧 FN5dM 匹配 -->
-  <Border Width="560"
-          MaxHeight="460"
-          VerticalAlignment="Top"
-          Margin="0,120,0,0"
-          Background="{DynamicResource VelaBgSurface}"
-          BorderBrush="{DynamicResource VelaBorderSecondary}"
-          BorderThickness="1"
-          CornerRadius="8"
-          BoxShadow="{DynamicResource VelaShadowWindow}">
+  <Border Background="{DynamicResource VelaBgSidebar}">
     <DockPanel>
 
       <!-- Search bar -->
@@ -103,15 +94,12 @@
         </Grid>
       </Border>
 
-      <!-- Footer:底角圆角(外框 8 - 边 1 = 7)必须与面板一致,否则不透明背景的
-           直角会盖住外框的圆角描边,看起来像边框断开。 -->
       <Border DockPanel.Dock="Bottom"
               Height="32"
               Padding="16,0"
               Background="{DynamicResource VelaBgInput}"
               BorderBrush="{DynamicResource VelaBorderPrimary}"
-              BorderThickness="0,1,0,0"
-              CornerRadius="0,0,7,7">
+              BorderThickness="0,1,0,0">
         <Grid ColumnDefinitions="*,Auto" VerticalAlignment="Center">
           <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="12">
             <StackPanel Orientation="Horizontal" Spacing="4">
@@ -154,7 +142,7 @@
            就再也打不出字了。选中态仍由视图模型的 IsSelected 驱动,ListBox 自己那套
            选中底色已在下面的样式里压掉 —— 表头行本来也不该显出被选中的样子。 -->
       <ListBox x:Name="ResultsList"
-               ItemsSource="{Binding Rows}" MaxHeight="360"
+               ItemsSource="{Binding Rows}"
                Focusable="False"
                Background="Transparent" BorderThickness="0" Padding="0"
                ScrollViewer.VerticalScrollBarVisibility="Auto"

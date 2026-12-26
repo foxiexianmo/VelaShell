@@ -1,0 +1,56 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:pc="using:VelaShell.Controls.Controls"
+             x:Class="VelaShell.Views.WordColorsView" x:ClassModifier="internal"
+             FontFamily="{DynamicResource VelaUiMonoFont}" FontSize="{DynamicResource VelaFontSize11}">
+  <UserControl.Styles>
+    <!-- 一行只包含标题，不给选中节点的子树铺底色。 -->
+    <Style Selector="TreeViewItem">
+      <Setter Property="Template">
+        <ControlTemplate>
+          <StackPanel>
+            <Grid Name="ColorRow" Height="28" ColumnDefinitions="Auto,*" Background="Transparent">
+              <ToggleButton Name="Expand" Width="28" Height="28" Focusable="False" Padding="0"
+                            IsChecked="{Binding IsExpanded, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}">
+                <ToggleButton.Template>
+                  <ControlTemplate>
+                    <Panel Background="Transparent">
+                      <pc:LucideIcon Width="12" Height="12" Foreground="{DynamicResource VelaTextSecondary}"
+                                     Data="{StaticResource Icon.chevron-right}" IsVisible="{Binding !$parent[ToggleButton].IsChecked}" />
+                      <pc:LucideIcon Width="12" Height="12" Foreground="{DynamicResource VelaTextSecondary}"
+                                     Data="{StaticResource Icon.chevron-down}" IsVisible="{Binding $parent[ToggleButton].IsChecked}" />
+                    </Panel>
+                  </ControlTemplate>
+                </ToggleButton.Template>
+              </ToggleButton>
+              <ContentPresenter Name="PART_HeaderPresenter" Grid.Column="1" Margin="0,0,8,0"
+                                HorizontalContentAlignment="Stretch" VerticalContentAlignment="Center"
+                                Content="{TemplateBinding Header}" ContentTemplate="{TemplateBinding HeaderTemplate}" />
+            </Grid>
+            <ItemsPresenter Name="PART_ItemsPresenter" IsVisible="{TemplateBinding IsExpanded}"
+                            ItemsPanel="{TemplateBinding ItemsPanel}" />
+          </StackPanel>
+        </ControlTemplate>
+      </Setter>
+    </Style>
+    <Style Selector="TreeViewItem.rule /template/ ToggleButton#Expand">
+      <Setter Property="IsVisible" Value="False" />
+    </Style>
+    <Style Selector="TreeViewItem.rule /template/ ContentPresenter#PART_HeaderPresenter">
+      <Setter Property="Margin" Value="44,0,8,0" />
+    </Style>
+    <Style Selector="TreeViewItem /template/ Grid#ColorRow:pointerover, TreeViewItem:selected /template/ Grid#ColorRow">
+      <Setter Property="Background" Value="{DynamicResource VelaBgHover}" />
+    </Style>
+    <Style Selector="TreeViewItem TextBlock, TextBlock.message">
+      <Setter Property="FontFamily" Value="{DynamicResource VelaUiMonoFont}" />
+      <Setter Property="FontSize" Value="{DynamicResource VelaFontSize11}" />
+      <Setter Property="Foreground" Value="{DynamicResource VelaTextSecondary}" />
+    </Style>
+  </UserControl.Styles>
+  <DockPanel ContextRequested="OnContextRequested" Background="Transparent">
+    <TextBlock Name="Message" DockPanel.Dock="Top" Classes="message" Margin="8" TextWrapping="Wrap" IsVisible="False" />
+    <TreeView Name="Connections" Background="Transparent" Padding="0"
+              ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.VerticalScrollBarVisibility="Auto" />
+  </DockPanel>
+</UserControl>

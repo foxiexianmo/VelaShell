@@ -1,4 +1,4 @@
-<Window xmlns="https://github.com/avaloniaui"
+<viewshell:DockToolView xmlns:viewshell="using:VelaShell.Views" xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
@@ -10,34 +10,11 @@
         mc:Ignorable="d" d:DesignWidth="1120" d:DesignHeight="750"
         x:Class="VelaShell.Views.ResourceMonitorWindow"
         x:DataType="vm:ResourceMonitorWindowViewModel"
-        Icon="/Assets/velashell.ico"
-        Title="{loc:Localize Monitor_Title}"
-        Width="1296" Height="836"
-        MinWidth="976" MinHeight="636"
-        WindowStartupLocation="CenterOwner">
+        ClipToBounds="True">
 
-  <!-- 资源监视窗口(设计帧 XQTSJ/l6zvbI/j0NcGX/St1My/gwmD7/OHvJS)。窗体规格与任务管理器、
-       链路追踪一致:按平台的卡片外框(见 WindowChrome)+ 自绘缩放抓取区。
-       头部 56、左导航 200、内容区 padding 16 / 卡片间距 12,均按设计规范。 -->
 
-  <Window.Styles>
-    <Style Selector="Button.caption">
-      <Setter Property="Background" Value="Transparent" />
-      <Setter Property="BorderThickness" Value="0" />
-      <Setter Property="CornerRadius" Value="0" />
-      <Setter Property="Width" Value="27" />
-      <Setter Property="Height" Value="27" />
-      <Setter Property="Padding" Value="0" />
-      <Setter Property="HorizontalContentAlignment" Value="Center" />
-      <Setter Property="VerticalContentAlignment" Value="Center" />
-    </Style>
-    <Style Selector="Button.caption:pointerover /template/ ContentPresenter">
-      <Setter Property="Background" Value="{DynamicResource VelaBgHover}" />
-    </Style>
-    <Style Selector="Button.caption-close:pointerover /template/ ContentPresenter">
-      <Setter Property="Background" Value="{DynamicResource VelaDangerHover}" />
-    </Style>
 
+  <UserControl.Styles>
 
     <!-- 左导航项:3px 强调竖条 + 46×30 迷你趋势 + 名称/读数 -->
     <Style Selector="Button.nav">
@@ -248,32 +225,14 @@
       <Setter Property="RadiusY" Value="1" />
       <Setter Property="VerticalAlignment" Value="Center" />
     </Style>
-  </Window.Styles>
+  </UserControl.Styles>
 
   <Panel>
-    <Border x:Name="RootCard" Classes="window-card"
+    <Border x:Name="RootCard"
  ClipToBounds="True"
             Background="{DynamicResource VelaBgSurface}"
             BorderBrush="{DynamicResource VelaBorderSecondary}">
       <Grid RowDefinitions="Auto,Auto,*">
-
-        <!-- ── 标题栏(28,与全部窗口一致):标题 | 主机标识 + 暂停 | 窗口按钮。
-             主机标识与暂停原先在副标题行右边,现在与主窗口的全局功能图标组一样收进标题栏。 ── -->
-        <Border x:Name="TitleBarStrip" Grid.Row="0"
-                Background="{DynamicResource VelaBgSurface}"
-                Classes="window-card-top window-titlebar"
-                PointerPressed="Header_PointerPressed">
-          <Grid ColumnDefinitions="*,Auto,Auto" Margin="20,0,0,0">
-            <!-- 让位块只在 macOS 上显出来,给系统红绿灯让位(Themes/WindowChrome.axaml)。 -->
-            <DockPanel Grid.Column="0">
-              <Panel Classes="traffic-light-spacer" DockPanel.Dock="Left" />
-              <TextBlock Text="{loc:Localize Monitor_Title}"
-                         VerticalAlignment="Center"
-                         Foreground="{DynamicResource VelaTextPrimary}"
-                         FontFamily="{DynamicResource VelaUiFont}"
-                         FontSize="{DynamicResource VelaFontSize13}" FontWeight="SemiBold"
-                         TextTrimming="CharacterEllipsis" />
-            </DockPanel>
             <StackPanel x:Name="TitleActions" Grid.Column="1" Orientation="Horizontal" Spacing="6"
                         VerticalAlignment="Center" Margin="12,0,10,0">
               <!-- 主机标识:连通时绿点,断开时灰点;名字长了截断,悬停看全名。 -->
@@ -313,29 +272,10 @@
                 </Panel>
               </Button>
             </StackPanel>
-            <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Top">
-              <Button Classes="caption window-caption" Click="Minimize_Click">
-                <pc:LucideIcon Width="12" Height="12" Data="{StaticResource Icon.minus}"
-                               Foreground="{DynamicResource VelaTextSecondary}" />
-              </Button>
-              <Button Classes="caption window-caption" Click="Maximize_Click">
-                <pc:LucideIcon Width="10" Height="10" Data="{StaticResource Icon.square}"
-                               Foreground="{DynamicResource VelaTextSecondary}" />
-              </Button>
-              <Button Classes="caption caption-close window-caption" Click="Close_Click">
-                <pc:LucideIcon Width="12" Height="12" Data="{StaticResource Icon.x}"
-                               Foreground="{DynamicResource VelaTextSecondary}" />
-              </Button>
-            </StackPanel>
-          </Grid>
-        </Border>
-
-        <!-- ── 副标题行:只剩采样说明。同样可拖动,与标题栏同底色,读作一块头部。 ── -->
         <Border Grid.Row="1" Padding="20,6,14,6"
                 Background="{DynamicResource VelaBgSurface}"
                 BorderBrush="{DynamicResource VelaBorderPrimary}"
-                BorderThickness="0,0,0,1"
-                PointerPressed="Header_PointerPressed">
+                BorderThickness="0,0,0,1">
           <TextBlock Text="{Binding HeaderSubtitle}"
                      VerticalAlignment="Center"
                      Foreground="{DynamicResource VelaTextMuted}"
@@ -974,7 +914,7 @@
                         <Button Classes="item" Classes.selected="{Binding IsSelected}"
                                 Height="152" Width="220" CornerRadius="8"
                                 Background="{DynamicResource VelaBgInput}"
-                                Command="{Binding $parent[Window].((vm:ResourceMonitorWindowViewModel)DataContext).SelectGpuCommand}"
+                                Command="{Binding $parent[viewshell:DockToolView].((vm:ResourceMonitorWindowViewModel)DataContext).SelectGpuCommand}"
                                 CommandParameter="{Binding}">
                             <StackPanel Spacing="6" Margin="10">
                               <Grid ColumnDefinitions="*,Auto">
@@ -1348,7 +1288,7 @@
                                    内层圆角,表现为"圆角没了"。选中态用强调色描边。 -->
                               <Button Classes="item" Classes.selected="{Binding IsSelected}"
                                       Height="82" Margin="0,0,0,8"
-                                      Command="{Binding $parent[Window].((vm:ResourceMonitorWindowViewModel)DataContext).SelectDiskCommand}"
+                                      Command="{Binding $parent[viewshell:DockToolView].((vm:ResourceMonitorWindowViewModel)DataContext).SelectDiskCommand}"
                                       CommandParameter="{Binding}">
                                   <!-- 三段各归其位:名称/型号/活动率贴顶,容量与占用率贴底,
                                        占用条撑在中间。全塞进 StackPanel 时三行会挤在卡片上半截。 -->
@@ -1501,7 +1441,7 @@
                         <Button Classes="item" Classes.selected="{Binding IsSelected}"
                                 Height="132" Width="288" CornerRadius="8"
                                 Background="{DynamicResource VelaBgInput}"
-                                Command="{Binding $parent[Window].((vm:ResourceMonitorWindowViewModel)DataContext).SelectNicCommand}"
+                                Command="{Binding $parent[viewshell:DockToolView].((vm:ResourceMonitorWindowViewModel)DataContext).SelectNicCommand}"
                                 CommandParameter="{Binding}">
                             <DockPanel Margin="10">
                               <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" Margin="0,0,0,6">
@@ -1696,16 +1636,5 @@
         </Grid>
       </Grid>
     </Border>
-
-    <Panel x:Name="ResizeGrips" ZIndex="200">
-      <Border Tag="North" Height="16" VerticalAlignment="Top" Margin="22,0" Background="Transparent" Cursor="TopSide" PointerPressed="ResizeEdge_PointerPressed" />
-      <Border Tag="South" Height="16" VerticalAlignment="Bottom" Margin="22,0" Background="Transparent" Cursor="BottomSide" PointerPressed="ResizeEdge_PointerPressed" />
-      <Border Tag="West" Width="16" HorizontalAlignment="Left" Margin="0,22" Background="Transparent" Cursor="LeftSide" PointerPressed="ResizeEdge_PointerPressed" />
-      <Border Tag="East" Width="16" HorizontalAlignment="Right" Margin="0,22" Background="Transparent" Cursor="RightSide" PointerPressed="ResizeEdge_PointerPressed" />
-      <Border Tag="NorthWest" Width="22" Height="22" HorizontalAlignment="Left" VerticalAlignment="Top" Background="Transparent" Cursor="TopLeftCorner" PointerPressed="ResizeEdge_PointerPressed" />
-      <Border Tag="NorthEast" Width="22" Height="22" HorizontalAlignment="Right" VerticalAlignment="Top" Background="Transparent" Cursor="TopRightCorner" PointerPressed="ResizeEdge_PointerPressed" />
-      <Border Tag="SouthWest" Width="22" Height="22" HorizontalAlignment="Left" VerticalAlignment="Bottom" Background="Transparent" Cursor="BottomLeftCorner" PointerPressed="ResizeEdge_PointerPressed" />
-      <Border Tag="SouthEast" Width="22" Height="22" HorizontalAlignment="Right" VerticalAlignment="Bottom" Background="Transparent" Cursor="BottomRightCorner" PointerPressed="ResizeEdge_PointerPressed" />
-    </Panel>
   </Panel>
-</Window>
+</viewshell:DockToolView>

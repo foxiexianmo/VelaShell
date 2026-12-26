@@ -1,6 +1,9 @@
+using Avalonia;
 using Avalonia.Headless;
+using VelaShell.Behaviors;
 using VelaShell.PluginSdk.Rpc;
 using VelaShell.Services.Plugins;
+using VelaShell.Tests.TestSupport;
 
 namespace VelaShell.Tests.Views;
 
@@ -13,6 +16,30 @@ public sealed class PluginThemeTokensTests
     [ClassInitialize]
     public static void Init(TestContext _) =>
         _session = HeadlessUnitTestSession.GetOrStartForAssembly(typeof(PluginThemeTokensTests).Assembly);
+
+    [TestMethod]
+    public Task ButtonOrder_IsIncludedInIsolatedPluginResources() => _session.RunOnUiAsync(async () =>
+    {
+        var resources = Application.Current!.Resources;
+        const string key = DialogButtonOrder.ResourceKey;
+        bool present = resources.TryGetValue(key, out object? previous);
+        try
+        {
+            foreach (bool mac in new[] { true, false })
+            {
+                resources[key] = mac;
+                var tokens = await PluginThemeTokens.CollectAsync();
+                ThemeTokenDto token = tokens.Single(t => t.Key == key);
+                Assert.AreEqual("bool", token.Kind);
+                Assert.AreEqual(mac, bool.Parse(token.Value));
+            }
+        }
+        finally
+        {
+            if (present) resources[key] = previous;
+            else resources.Remove(key);
+        }
+    });
 
     [TestMethod]
     public void Collect_ResolvesBrushDoubleAndFontTokens()

@@ -113,13 +113,6 @@ public class SyncViewModel : ReactiveObject
         set => this.RaiseAndSetIfChanged(ref field, value);
     } = true;
 
-    /// <summary>是否同步布局模板(Gist 里单独一个文件,按模板合并)。</summary>
-    public bool SyncLayoutTemplates
-    {
-        get;
-        set => this.RaiseAndSetIfChanged(ref field, value);
-    } = true;
-
     // ———— 运行状态 ————
 
     /// <summary>是否正在执行同步/配置操作;为 true 时禁用各命令。</summary>
@@ -189,7 +182,6 @@ public class SyncViewModel : ReactiveObject
         SyncAppSettings = _config.SyncAppSettings;
         SyncProfiles = _config.SyncProfiles;
         SyncSnippets = _config.SyncSnippets;
-        SyncLayoutTemplates = _config.SyncLayoutTemplates;
         HasSavedToken = _syncService.HasToken(_config);
         HasSavedPassphrase = _syncService.HasPassphrase(_config);
         TokenInput = "";
@@ -230,7 +222,6 @@ public class SyncViewModel : ReactiveObject
         _config.SyncAppSettings = SyncAppSettings;
         _config.SyncProfiles = SyncProfiles;
         _config.SyncSnippets = SyncSnippets;
-        _config.SyncLayoutTemplates = SyncLayoutTemplates;
         // 主密码锁着时新的令牌 / 口令加不了密:先弹解锁框,取消就这次不存、明说(别的配置也不存,免得半份)。
         if ((!string.IsNullOrWhiteSpace(TokenInput) || !string.IsNullOrEmpty(PassphraseInput))
             && _masterPassword is { } gate && !await gate.EnsureUnlockedAsync(interactive: true))

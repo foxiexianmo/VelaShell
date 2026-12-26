@@ -23,6 +23,16 @@ public partial class CommandPaletteView : UserControl
         // 用隧道(tunnel)拦截,使方向键/回车/Esc 在搜索 TextBox 消费这些按键之前被截获。
         AddHandler(KeyDownEvent, OnKeyDownTunnel, RoutingStrategies.Tunnel);
         DataContextChanged += OnDataContextChanged;
+        AttachedToVisualTree += (_, _) =>
+        {
+            OnDataContextChanged(this, EventArgs.Empty);
+            if (_vm?.IsOpen == true) FocusSearch();
+        };
+        DetachedFromVisualTree += (_, _) =>
+        {
+            _vm?.PropertyChanged -= OnVmPropertyChanged;
+            _vm = null;
+        };
     }
 
     private void InitializeComponent() => AvaloniaXamlLoader.Load(this);
@@ -38,14 +48,17 @@ public partial class CommandPaletteView : UserControl
     {
         if (e.PropertyName == nameof(CommandPaletteViewModel.IsOpen) && _vm?.IsOpen == true)
         {
-            Dispatcher.UIThread.Post(() =>
-            {
-                TextBox? box = this.FindControl<TextBox>("SearchBox");
-                box?.Focus();
-                box?.SelectAll();
-            }, DispatcherPriority.Input);
+            FocusSearch();
         }
     }
+
+    private void FocusSearch() =>
+        Dispatcher.UIThread.Post(() =>
+        {
+            TextBox? box = this.FindControl<TextBox>("SearchBox");
+            box?.Focus();
+            box?.SelectAll();
+        }, DispatcherPriority.Input);
 
     private void OnKeyDownTunnel(object? sender, KeyEventArgs e)
     {

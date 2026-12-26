@@ -92,6 +92,15 @@ public class SftpService : ISftpService
         return [.. entries.Select(f => MapToRemoteFileInfo(f, identities))];
     }
 
+    /// <inheritdoc />
+    /// <remarks>直接读目录,不走 <see cref="RemoteIdentityResolver" />:补全只要名称,不该为它在对端跑 getent。</remarks>
+    public async Task<IReadOnlyList<string>> ListSubdirectoryNamesAsync(Guid sessionId, string path, CancellationToken cancellationToken = default)
+    {
+        ISftpClientWrapper client = await GetOrCreateSftpClientAsync(sessionId, cancellationToken).ConfigureAwait(false);
+        IEnumerable<SftpEntry> files = await client.ListDirectoryAsync(path, cancellationToken).ConfigureAwait(false);
+        return [.. files.Where(f => f.IsDirectory && f.Name is not "." and not "..").Select(f => f.Name)];
+    }
+
     /// <summary>将本地文件上传到远端路径,可选限速与进度回报,支持取消。</summary>
     /// <summary>
     /// 上传的几种形状只差几个参数:要保留时间戳、要落盘或要指定新建权限位的,带着这些要求上传(关闭之前按同一个句柄做完);
@@ -926,7 +935,7 @@ public class SftpService : ISftpService
         RemoteCommandResult result;
         try
         {
-            result = await client.RunCommandDetailedAsync(RemoteSha256.BuildCommand(passable), cancellationToken).ConfigureAwait(false);
+            result = await client.RunCommandDetailedAsync(SudoCommand.Background(_settingsService, RemoteSha256.BuildCommand(passable)), cancellationToken).ConfigureAwait(false);
         }
         catch (OperationCanceledException)
         {
@@ -1301,7 +1310,7 @@ public class SftpService : ISftpService
             // 0 / 0 = 不确定态:这条路上没有逐条进度,界面据此显示转圈而不是一根不动的进度条。
             progress?.Report(new(0, 0, remotePath));
             RemoteCommandResult result = await ssh
-                .RunCommandDetailedAsync($"rm -rf -- {QuoteForShell(remotePath)}", cancellationToken)
+                .RunCommandDetailedAsync(SudoCommand.Background(_settingsService, $"rm -rf -- {QuoteForShell(remotePath)}"), cancellationToken)
                 .ConfigureAwait(false);
             return result.ExitCode == 0;
         }
@@ -1625,6 +1634,8 @@ public class SftpService : ISftpService
             Size = file.Length,
             Permissions = FormatPermissions(file),
             IsDirectory = file.IsDirectory,
+            IsExecutableFile = file.IsRegularFile && !file.IsSymbolicLink
+                && (file.OwnerCanExecute || file.GroupCanExecute || file.OthersCanExecute),
             IsSymbolicLink = file.IsSymbolicLink,
             LinkTarget = file.LinkTarget,
             LastModified = file.LastWriteTime,

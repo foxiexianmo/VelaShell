@@ -5,56 +5,12 @@
              xmlns:vm="using:VelaShell.ViewModels"
              xmlns:loc="using:VelaShell.Localization"
              xmlns:pc="using:VelaShell.Controls.Controls"
+             xmlns:controls="using:VelaShell.Controls"
              xmlns:views="using:VelaShell.Views"
              mc:Ignorable="d" d:DesignWidth="420" d:DesignHeight="400"
              x:Class="VelaShell.Views.LocalFilePaneView"
              x:DataType="vm:LocalFilePaneViewModel">
   <UserControl.Styles>
-    <Style Selector="Button.toolbar-btn">
-      <Setter Property="Background" Value="Transparent" />
-      <Setter Property="Padding" Value="6" />
-      <Setter Property="Cursor" Value="Hand" />
-    </Style>
-    <Style Selector="Button.toolbar-btn:pointerover /template/ ContentPresenter">
-      <Setter Property="Background" Value="{DynamicResource VelaBgHover}" />
-    </Style>
-    <!-- 后退 / 前进没有历史可走时淡下去;执行中禁用时不铺 Fluent 的灰底(同远端栏)。 -->
-    <Style Selector="Button.history-btn.unavailable">
-      <Setter Property="Opacity" Value="0.35" />
-    </Style>
-    <Style Selector="Button.history-btn:disabled /template/ ContentPresenter#PART_ContentPresenter">
-      <Setter Property="Background" Value="Transparent" />
-    </Style>
-    <!-- 过滤框开关:与远端栏(FileBrowserView)同一种安静的图标开关,展开时图标染强调色。 -->
-    <Style Selector="ToggleButton.pane-toggle">
-      <Setter Property="Background" Value="Transparent" />
-      <Setter Property="BorderThickness" Value="0" />
-      <Setter Property="Cursor" Value="Hand" />
-      <Setter Property="VerticalAlignment" Value="Center" />
-      <Setter Property="Foreground" Value="{DynamicResource VelaTextTertiary}" />
-    </Style>
-    <Style Selector="ToggleButton.pane-toggle:checked">
-      <Setter Property="Foreground" Value="{DynamicResource VelaAccent}" />
-    </Style>
-    <Style Selector="ToggleButton.pane-toggle /template/ ContentPresenter">
-      <Setter Property="Background" Value="Transparent" />
-    </Style>
-    <Style Selector="ToggleButton.pane-toggle:pointerover /template/ ContentPresenter">
-      <Setter Property="Background" Value="{DynamicResource VelaBgHover}" />
-    </Style>
-    <Style Selector="ToggleButton.pane-toggle:checked /template/ ContentPresenter">
-      <Setter Property="Background" Value="Transparent" />
-    </Style>
-    <Style Selector="ToggleButton.pane-toggle:checked:pointerover /template/ ContentPresenter">
-      <Setter Property="Background" Value="{DynamicResource VelaBgHover}" />
-    </Style>
-    <Style Selector="Border.file-row:pointerover">
-      <Setter Property="Background" Value="{DynamicResource VelaBgHover}" />
-    </Style>
-    <Style Selector="Border.file-row.parent">
-      <Setter Property="Background" Value="{DynamicResource VelaBgHover}" />
-      <Setter Property="BorderThickness" Value="0" />
-    </Style>
     <Style Selector="ListBoxItem">
       <Setter Property="Padding" Value="0" />
       <Setter Property="Margin" Value="0" />
@@ -64,42 +20,6 @@
       <Setter Property="Background" Value="{DynamicResource VelaBgHover}" />
     </Style>
     <Style Selector="ListBoxItem:selected:pointerover /template/ ContentPresenter">
-      <Setter Property="Background" Value="{DynamicResource VelaBgHover}" />
-    </Style>
-    <Style Selector="Button.crumb">
-      <Setter Property="Background" Value="Transparent" />
-      <Setter Property="BorderThickness" Value="0" />
-      <Setter Property="Padding" Value="2,1" />
-      <Setter Property="Margin" Value="0" />
-      <Setter Property="Cursor" Value="Hand" />
-      <Setter Property="VerticalAlignment" Value="Center" />
-      <Setter Property="Foreground" Value="{DynamicResource VelaTextPrimary}" />
-      <Setter Property="FontFamily" Value="{DynamicResource VelaUiMonoFont}" />
-      <Setter Property="FontSize" Value="{DynamicResource VelaFontSize11}" />
-      <Setter Property="FontWeight" Value="Medium" />
-    </Style>
-    <!-- 路径里的下划线是路径的一部分,不是访问键:默认 Button 模板的 ContentPresenter 开着
-         RecognizesAccessKey,/app_old 会被渲染成 /appold
-         (下划线吃掉、后一个字母加下划线)。面包屑不是菜单,不需要助记符。 -->
-    <Style Selector="Button.crumb /template/ ContentPresenter">
-      <Setter Property="RecognizesAccessKey" Value="False" />
-    </Style>
-    <Style Selector="Button.crumb:pointerover /template/ ContentPresenter">
-      <Setter Property="Background" Value="{DynamicResource VelaBgHover}" />
-      <Setter Property="Foreground" Value="{DynamicResource VelaAccent}" />
-    </Style>
-    <!-- 列标题按钮:与远端栏(FileBrowserView)同一规格,点击按该列排序,再点翻转方向。 -->
-    <Style Selector="Button.col-header">
-      <Setter Property="Background" Value="Transparent" />
-      <Setter Property="BorderThickness" Value="0" />
-      <Setter Property="Padding" Value="0" />
-      <Setter Property="Margin" Value="0" />
-      <Setter Property="Cursor" Value="Hand" />
-      <Setter Property="HorizontalAlignment" Value="Stretch" />
-      <Setter Property="HorizontalContentAlignment" Value="Left" />
-      <Setter Property="VerticalAlignment" Value="Stretch" />
-    </Style>
-    <Style Selector="Button.col-header:pointerover /template/ ContentPresenter">
       <Setter Property="Background" Value="{DynamicResource VelaBgHover}" />
     </Style>
   </UserControl.Styles>
@@ -112,7 +32,7 @@
               BorderBrush="{DynamicResource VelaBorderPrimary}" BorderThickness="0,0,0,1">
         <Grid ColumnDefinitions="*,Auto" VerticalAlignment="Center">
           <Grid Grid.Column="0" VerticalAlignment="Center">
-            <!-- 面包屑与手动输入路径(铅笔 / 点面包屑后的空白 / Ctrl+L),与上传选择框共用一份,风格与远端 FileBrowserView 一致 -->
+            <!-- 面包屑与手动输入路径(铅笔 / 点面包屑后的空白 / Ctrl+L),风格与远端 FileBrowserView 一致 -->
             <views:LocalPathBar x:Name="PathBar" VerticalAlignment="Center" />
             <ProgressBar Width="54" Height="3" Margin="12,0"
                          HorizontalAlignment="Left" IsIndeterminate="True"
@@ -202,7 +122,7 @@
           <Button Classes="col-header" Command="{Binding SortCommand}" CommandParameter="name">
             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
               <TextBlock Text="{loc:Localize FileName}" FontFamily="{DynamicResource VelaUiMonoFont}"
-                         FontSize="{DynamicResource VelaFontSize10}" LetterSpacing="1" Foreground="{DynamicResource VelaTextMuted}" />
+                         FontSize="{DynamicResource VelaFontSize10}" LetterSpacing="1" Foreground="{DynamicResource VelaTextSecondary}" />
               <TextBlock Text="{Binding NameSortGlyph}" FontFamily="{DynamicResource VelaUiMonoFont}"
                          FontSize="{DynamicResource VelaFontSize10}" Foreground="{DynamicResource VelaAccent}" />
             </StackPanel>
@@ -210,7 +130,7 @@
           <Button Grid.Column="1" Classes="col-header" Command="{Binding SortCommand}" CommandParameter="size">
             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
               <TextBlock Text="{loc:Localize Size}" FontFamily="{DynamicResource VelaUiMonoFont}"
-                         FontSize="{DynamicResource VelaFontSize10}" LetterSpacing="1" Foreground="{DynamicResource VelaTextMuted}" />
+                         FontSize="{DynamicResource VelaFontSize10}" LetterSpacing="1" Foreground="{DynamicResource VelaTextSecondary}" />
               <TextBlock Text="{Binding SizeSortGlyph}" FontFamily="{DynamicResource VelaUiMonoFont}"
                          FontSize="{DynamicResource VelaFontSize10}" Foreground="{DynamicResource VelaAccent}" />
             </StackPanel>
@@ -218,7 +138,7 @@
           <Button Grid.Column="2" Classes="col-header" Command="{Binding SortCommand}" CommandParameter="modified">
             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
               <TextBlock Text="{loc:Localize Modified}" FontFamily="{DynamicResource VelaUiMonoFont}"
-                         FontSize="{DynamicResource VelaFontSize10}" LetterSpacing="1" Foreground="{DynamicResource VelaTextMuted}" />
+                         FontSize="{DynamicResource VelaFontSize10}" LetterSpacing="1" Foreground="{DynamicResource VelaTextSecondary}" />
               <TextBlock Text="{Binding ModifiedSortGlyph}" FontFamily="{DynamicResource VelaUiMonoFont}"
                          FontSize="{DynamicResource VelaFontSize10}" Foreground="{DynamicResource VelaAccent}" />
             </StackPanel>
@@ -226,8 +146,9 @@
         </Grid>
       </Border>
       <Border DockPanel.Dock="Top" IsVisible="{Binding ErrorMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
-              Background="{DynamicResource VelaBgActive}" Padding="8,4">
-        <TextBlock Text="{Binding ErrorMessage}" Foreground="{DynamicResource VelaAccent}" FontSize="{DynamicResource VelaFontSize11}" />
+              Background="{DynamicResource VelaBgSurface}" BorderBrush="{DynamicResource VelaError}" BorderThickness="1" Padding="8,4">
+        <TextBlock Text="{Binding ErrorMessage}" Foreground="{DynamicResource VelaErrorText}" FontSize="{DynamicResource VelaFontSize12}"
+                   FontWeight="SemiBold" TextWrapping="Wrap" />
       </Border>
       <!-- 列表外面套一层 Panel,是为了在它上面叠一个框选矩形(见 MarqueeOverlay)。 -->
       <Panel>
@@ -246,6 +167,33 @@
             <MenuItem Header="{loc:Localize Upload}" Command="{Binding UploadSelectedCommand}">
               <MenuItem.Icon><pc:LucideIcon Width="13" Height="13" Data="{StaticResource Icon.upload}" Foreground="{DynamicResource VelaAccent}" /></MenuItem.Icon>
             </MenuItem>
+            <!-- 与远端栏的「在此处打开终端」对称:右键点在文件夹上就从那个文件夹起步,否则从当前目录;
+                 子菜单列本机探测到的 shell,行尾标出设置里的默认 shell。只在双栏文件标签里挂(宿主接了才出现)。 -->
+            <Separator IsVisible="{Binding CanOpenLocalTerminalHere}" />
+            <MenuItem Header="{loc:Localize Local_OpenTerminalHere}"
+                      IsVisible="{Binding CanOpenLocalTerminalHere}"
+                      ItemsSource="{Binding LocalShellMenuItems}">
+              <MenuItem.Icon><pc:LucideIcon Width="13" Height="13" Data="{StaticResource Icon.terminal}" Foreground="{DynamicResource VelaAccent}" /></MenuItem.Icon>
+              <MenuItem.ItemContainerTheme>
+                <ControlTheme TargetType="MenuItem" x:DataType="vm:LocalShellMenuItem"
+                              BasedOn="{StaticResource {x:Type MenuItem}}">
+                  <Setter Property="Header" Value="{Binding}" />
+                  <Setter Property="HeaderTemplate">
+                    <DataTemplate x:DataType="vm:LocalShellMenuItem">
+                      <Grid ColumnDefinitions="*,Auto" MinWidth="150">
+                        <TextBlock Text="{Binding Name}" />
+                        <TextBlock Grid.Column="1" Margin="16,0,0,0" Text="{Binding DefaultTag}"
+                                   Foreground="{DynamicResource VelaTextMuted}" />
+                      </Grid>
+                    </DataTemplate>
+                  </Setter>
+                  <Setter Property="Command"
+                          Value="{Binding $parent[ContextMenu].((vm:LocalFilePaneViewModel)DataContext).OpenLocalTerminalHereCommand}" />
+                  <Setter Property="CommandParameter" Value="{Binding Shell}" />
+                </ControlTheme>
+              </MenuItem.ItemContainerTheme>
+            </MenuItem>
+            <Separator IsVisible="{Binding CanOpenLocalTerminalHere}" />
             <MenuItem Header="{loc:Localize Rename}" Command="{Binding RenameCommand}">
               <MenuItem.Icon><pc:LucideIcon Width="13" Height="13" Data="{StaticResource Icon.pencil}" Foreground="{DynamicResource VelaTextTertiary}" /></MenuItem.Icon>
             </MenuItem>
@@ -280,16 +228,15 @@
                   <pc:LucideIcon Classes="dnd-surface" Width="13" Height="13" Margin="0,0,7,0"
                                  Data="{StaticResource Icon.corner-left-up}" Foreground="{DynamicResource VelaTextTertiary}"
                                  IsVisible="{Binding IsParentEntry}" />
-                  <TextBlock Classes="dnd-surface" Grid.Column="1" Text="{Binding DisplayName}" FontFamily="{DynamicResource VelaUiMonoFont}"
+                  <controls:InlineFileNameEditor Grid.Column="1" FileName="{Binding DisplayName}" IsDirectory="{Binding IsDirectory}" FontFamily="{DynamicResource VelaUiMonoFont}"
                              FontSize="{DynamicResource VelaFontSize11}" Foreground="{DynamicResource VelaTextSecondary}"
-                             VerticalAlignment="Center" HorizontalAlignment="Left"
-                             TextTrimming="CharacterEllipsis" />
+                              VerticalAlignment="Center" />
                 </Grid>
                 <TextBlock Classes="local-size-cell dnd-surface" Grid.Column="1" Text="{Binding FormattedSize}" FontFamily="{DynamicResource VelaUiMonoFont}"
-                           FontSize="{DynamicResource VelaFontSize11}" Foreground="{DynamicResource VelaTextTertiary}" VerticalAlignment="Center"
+                           FontSize="{DynamicResource VelaFontSize11}" Foreground="{DynamicResource VelaTextSecondary}" VerticalAlignment="Center"
                            HorizontalAlignment="Left" />
                 <TextBlock Classes="dnd-surface" Grid.Column="2" Text="{Binding FormattedModifiedTime}" FontFamily="{DynamicResource VelaUiMonoFont}"
-                           FontSize="{DynamicResource VelaFontSize11}" Foreground="{DynamicResource VelaTextTertiary}" VerticalAlignment="Center"
+                           FontSize="{DynamicResource VelaFontSize11}" Foreground="{DynamicResource VelaTextSecondary}" VerticalAlignment="Center"
                            HorizontalAlignment="Left" />
               </Grid>
             </Border>

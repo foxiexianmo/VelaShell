@@ -3,6 +3,7 @@
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:vm="using:VelaShell.ViewModels"
+        xmlns:behaviors="using:VelaShell.Behaviors"
         xmlns:loc="using:VelaShell.Localization"
         mc:Ignorable="d" d:DesignWidth="720" d:DesignHeight="640"
         x:Class="VelaShell.Views.SettingsView"
@@ -36,7 +37,7 @@
          (内容区只有纵向滚动条,横向没有可以救)。放在【左列】的说明才会真的换行 ——
          横向 StackPanel 里的短标注(如 "MB/s")按无限宽度量,这条设置对它们是空操作。 -->
     <Style Selector="TextBlock.row-desc">
-      <Setter Property="Foreground" Value="{DynamicResource VelaTextTertiary}" />
+      <Setter Property="Foreground" Value="{DynamicResource VelaTextSecondary}" />
       <Setter Property="FontFamily" Value="{DynamicResource VelaUiMonoFont}" />
       <Setter Property="FontSize" Value="{DynamicResource VelaFontSizeDesc}" />
       <Setter Property="TextWrapping" Value="Wrap" />
@@ -48,7 +49,7 @@
       <Setter Property="FontWeight" Value="SemiBold" />
     </Style>
     <Style Selector="TextBlock.page-subtitle">
-      <Setter Property="Foreground" Value="{DynamicResource VelaTextTertiary}" />
+      <Setter Property="Foreground" Value="{DynamicResource VelaTextSecondary}" />
       <Setter Property="FontFamily" Value="{DynamicResource VelaUiMonoFont}" />
       <Setter Property="FontSize" Value="{DynamicResource VelaFontSize11}" />
       <!-- 副标题也必须换行。原先漏了这条:一句长副标题(网络代理页)按自身宽度量,
@@ -105,38 +106,6 @@
       <Setter Property="MinWidth" Value="0" />
     </Style>
     <!-- 按钮 -->
-    <Style Selector="Button.dlg-outline">
-      <Setter Property="Background" Value="Transparent" />
-      <Setter Property="Foreground" Value="{DynamicResource VelaTextSecondary}" />
-      <Setter Property="BorderBrush" Value="{DynamicResource VelaBorderSecondary}" />
-      <Setter Property="BorderThickness" Value="1" />
-      <Setter Property="Height" Value="30" />
-      <Setter Property="Padding" Value="12,0" />
-      <Setter Property="CornerRadius" Value="4" />
-      <Setter Property="Cursor" Value="Hand" />
-      <Setter Property="FontSize" Value="{DynamicResource VelaFontSize11}" />
-    </Style>
-    <Style Selector="Button.dlg-primary">
-      <Setter Property="Background" Value="{DynamicResource VelaAccent}" />
-      <Setter Property="Foreground" Value="{DynamicResource VelaAccentForeground}" />
-      <Setter Property="Height" Value="30" />
-      <Setter Property="Padding" Value="14,0" />
-      <Setter Property="CornerRadius" Value="4" />
-      <Setter Property="Cursor" Value="Hand" />
-      <Setter Property="FontSize" Value="{DynamicResource VelaFontSize11}" />
-      <Setter Property="FontWeight" Value="Medium" />
-    </Style>
-    <Style Selector="Button.dlg-danger">
-      <Setter Property="Background" Value="Transparent" />
-      <Setter Property="Foreground" Value="{DynamicResource VelaError}" />
-      <Setter Property="BorderBrush" Value="{DynamicResource VelaBorderSecondary}" />
-      <Setter Property="BorderThickness" Value="1" />
-      <Setter Property="Height" Value="30" />
-      <Setter Property="Padding" Value="12,0" />
-      <Setter Property="CornerRadius" Value="4" />
-      <Setter Property="Cursor" Value="Hand" />
-      <Setter Property="FontSize" Value="{DynamicResource VelaFontSize11}" />
-    </Style>
     <!-- keycap(快捷键页) -->
     <Style Selector="Border.keycap">
       <Setter Property="Background" Value="{DynamicResource VelaBgInput}" />
@@ -174,7 +143,7 @@
       <Setter Property="Foreground" Value="{DynamicResource VelaTextSecondary}" />
     </Style>
     <Style Selector="ListBox.nav ListBoxItem PathIcon">
-      <Setter Property="Foreground" Value="{DynamicResource VelaTextTertiary}" />
+      <Setter Property="Foreground" Value="{DynamicResource VelaTextSecondary}" />
     </Style>
     <Style Selector="ListBox.nav ListBoxItem:selected TextBlock">
       <Setter Property="Foreground" Value="{DynamicResource VelaAccent}" />
@@ -246,7 +215,7 @@
           <Panel x:Name="PageHost" Margin="28,24" />
         </ScrollViewer>
 
-        <!-- 底部:恢复默认 / 取消 / 保存设置 -->
+        <!-- 只在设置页脚预览草稿顺序,保存后才应用到其它窗口。 -->
         <Border Grid.Row="1" Height="52" Padding="28,0"
                 BorderBrush="{DynamicResource VelaBorderPrimary}"
                 BorderThickness="0,1,0,0">
@@ -254,11 +223,16 @@
             <!-- 破坏性操作:点击后先弹确认框(代码后置),确认才执行 ResetCommand(设置审计 C-11)。 -->
             <Button Grid.Column="0" Classes="dlg-outline" Content="{loc:Localize Settings_RestoreDefaults}"
                     Click="ResetToDefaults_Click" VerticalAlignment="Center" />
-            <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8"
-                        VerticalAlignment="Center">
-              <Button Classes="dlg-outline" Content="{loc:Localize Cancel}" Command="{Binding CancelCommand}" />
-              <Button Classes="dlg-primary" Content="{loc:Localize Settings_SaveSettings}" Command="{Binding SaveCommand}" />
-            </StackPanel>
+            <TextBlock Grid.Column="1" Margin="10,0" VerticalAlignment="Center" TextWrapping="Wrap"
+                       Text="{loc:Localize Sudo_LoginConflict}" IsVisible="{Binding LoginConflict}"
+                       Foreground="{DynamicResource VelaErrorText}" />
+            <UniformGrid Grid.Column="2" Rows="1" ColumnSpacing="8" VerticalAlignment="Center"
+                         behaviors:DialogButtonOrder.UseMacOS="{Binding General.UseMacOSButtonOrder}">
+              <Button Classes="dlg-primary" HorizontalAlignment="Stretch"
+                      Content="{loc:Localize Save}" ToolTip.Tip="{loc:Localize Settings_SaveSettings}" Command="{Binding SaveCommand}" />
+              <Button Classes="dlg-outline" HorizontalAlignment="Stretch"
+                      Content="{loc:Localize Cancel}" Command="{Binding CancelCommand}" />
+            </UniformGrid>
           </Grid>
         </Border>
       </Grid>

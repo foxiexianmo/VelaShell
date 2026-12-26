@@ -22,6 +22,39 @@ public class FileBrowserViewModelTests
         _vm = new(_sftpService, _sessionId);
     }
 
+    [TestMethod]
+    public async Task MappingNavigation_ReportsFailureAndPreservesLoadedRemoteContents()
+    {
+        _sftpService.ListDirectoryAsync(_sessionId, "/home/user", Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult(CreateTestFiles()));
+        await _vm.NavigateToAsync("/home/user");
+        RemoteFileInfoViewModel[] rows = [.. _vm.Files];
+        _sftpService.ListDirectoryAsync(_sessionId, "/denied", Arg.Any<CancellationToken>())
+            .Returns(Task.FromException<List<RemoteFileInfo>>(new UnauthorizedAccessException("denied")));
+        Assert.IsFalse(await _vm.NavigateForUploadMappingAsync("/denied", CancellationToken.None));
+        Assert.AreEqual("/home/user", _vm.CurrentPath);
+        Assert.IsTrue(rows.SequenceEqual(_vm.Files));
+        Assert.IsNotNull(_vm.ErrorMessage);
+    }
+
+    [TestMethod]
+    public async Task MappingNavigation_CannotCommitAfterCancellationWhenBackendIgnoresIt()
+    {
+        _sftpService.ListDirectoryAsync(_sessionId, "/home/user", Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult(CreateTestFiles()));
+        await _vm.NavigateToAsync("/home/user");
+        var delayed = new TaskCompletionSource<List<RemoteFileInfo>>(TaskCreationOptions.RunContinuationsAsynchronously);
+        _sftpService.ListDirectoryAsync(_sessionId, "/late", Arg.Any<CancellationToken>()).Returns(delayed.Task);
+        using var cancellation = new CancellationTokenSource();
+        Task<bool> pending = _vm.NavigateForUploadMappingAsync("/late", cancellation.Token);
+        cancellation.Cancel();
+        delayed.SetResult([]);
+        Assert.IsFalse(await pending);
+        Assert.AreEqual("/home/user", _vm.CurrentPath);
+        Assert.Contains(file => file.Name == "readme.txt", _vm.Files);
+        Assert.IsFalse(_vm.IsDirectoryLoading);
+    }
+
     private static List<RemoteFileInfo> CreateTestFiles()
     {
         return
@@ -82,7 +115,7 @@ public class FileBrowserViewModelTests
         Assert.AreEqual("readme.txt", _vm.Files[3].Name);
     }
 
-    /// <summary>表头的剩余空间:进了目录就查(statvfs);查不到(FTP、服务端不支持)时不显示。</summary>
+    /// <summary>状态栏的剩余空间:进了目录就查(statvfs);查不到(FTP、服务端不支持)时不显示。</summary>
     [TestMethod]
     [TestCategory("FileBrowser")]
     public async Task FreeSpace_IsShownAfterNavigating_AndHiddenWhenUnknown()
@@ -101,6 +134,36 @@ public class FileBrowserViewModelTests
 
         await _vm.NavigateToCommand.Execute("/ftp").FirstAsync();
         Assert.IsNull(_vm.FreeSpaceText, "查不到用量时不显示,而不是留着上一个目录的数");
+    }
+
+    [TestMethod]
+    [TestCategory("FileBrowser")]
+    public async Task FreeSpace_OnlyLatestDirectoryAndRefreshCanPublish()
+    {
+        _sftpService.ListDirectoryAsync(_sessionId, Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns(_ => Task.FromResult(new List<RemoteFileInfo>()));
+        var delayed = new TaskCompletionSource<RemoteSpaceInfo?>();
+        var current = new TaskCompletionSource<RemoteSpaceInfo?>();
+        _sftpService.GetSpaceAsync(_sessionId, Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult<RemoteSpaceInfo?>(new(100, 10, false)), delayed.Task, current.Task,
+                Task.FromResult<RemoteSpaceInfo?>(new(400, 40, false)),
+                Task.FromException<RemoteSpaceInfo?>(new IOException("unavailable")));
+
+        await _vm.NavigateToAsync("/a");
+        Assert.IsNotNull(_vm.FreeSpaceText);
+        await _vm.NavigateToAsync("/b");
+        Assert.IsNull(_vm.FreeSpaceText);
+        await _vm.NavigateToAsync("/c");
+        delayed.SetResult(new(200, 20, false));
+        Assert.IsNull(_vm.FreeSpaceText);
+        await _vm.RefreshSilentlyAsync();
+        string? refreshed = _vm.FreeSpaceText;
+        Assert.IsNotNull(refreshed);
+        current.SetResult(new(300, 30, false));
+        Assert.AreEqual(refreshed, _vm.FreeSpaceText);
+        await _vm.RefreshSilentlyAsync();
+        Assert.IsNull(_vm.FreeSpaceText);
+        Assert.IsNull(_vm.ErrorMessage);
     }
 
     /// <summary>上传前预检:目标分区可能放不下时先问;用户说不传就一个都不传。</summary>
@@ -867,12 +930,12 @@ public class FileBrowserViewModelTests
     [TestCategory("FileBrowser")]
     public async Task Rename_RenamesWithinParentDirectory()
     {
-        _vm.PromptForText = (_, _) => Task.FromResult<string?>("renamed.txt");
         _sftpService
             .ListDirectoryAsync(_sessionId, Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Returns(Task.FromResult(new List<RemoteFileInfo>()));
         var file = new RemoteFileInfoViewModel(CreateTestFiles()[1]); // /home/user/readme.txt
-        await _vm.RenameCommand.Execute(file).FirstAsync();
+        bool renamed = await _vm.CommitRenameAsync(file, "renamed.txt");
+        Assert.IsTrue(renamed);
         await _sftpService
             .Received(1)
             .RenameAsync(
@@ -893,10 +956,10 @@ public class FileBrowserViewModelTests
     [DataRow("nested\\name")]
     public async Task Rename_RejectsUnsafeLeafNameBeforeSftp(string name)
     {
-        _vm.PromptForText = (_, _) => Task.FromResult<string?>(name);
         var file = new RemoteFileInfoViewModel(CreateTestFiles()[1]);
 
-        await _vm.RenameCommand.Execute(file).FirstAsync();
+        bool renamed = await _vm.CommitRenameAsync(file, name);
+        Assert.IsFalse(renamed);
 
         Assert.AreEqual(Strings.Get("KeySvc_InvalidName"), _vm.ErrorMessage);
         await _sftpService
@@ -911,9 +974,9 @@ public class FileBrowserViewModelTests
 
     [TestMethod]
     [TestCategory("FileBrowser")]
-    public async Task Move_RenamesToDestinationPath()
+    public async Task Move_KeepsNameInPickedDirectory()
     {
-        _vm.PromptForText = (_, _) => Task.FromResult<string?>("/tmp/moved.txt");
+        _vm.PickMoveDirectory = (_, _) => Task.FromResult<string?>("/tmp");
         _sftpService
             .ListDirectoryAsync(_sessionId, Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Returns(Task.FromResult(new List<RemoteFileInfo>()));
@@ -924,7 +987,7 @@ public class FileBrowserViewModelTests
             .RenameAsync(
                 _sessionId,
                 "/home/user/readme.txt",
-                "/tmp/moved.txt",
+                "/tmp/readme.txt",
                 Arg.Any<CancellationToken>()
             );
     }
@@ -935,7 +998,7 @@ public class FileBrowserViewModelTests
     {
         // 框选一片再"移动到":逐个问完整路径没法用,只问一次目标目录,各自按原名落进去。
         int prompts = 0;
-        _vm.PromptForText = (_, _) =>
+        _vm.PickMoveDirectory = (_, _) =>
         {
             prompts++;
             return Task.FromResult<string?>("/srv/archive");
@@ -961,7 +1024,7 @@ public class FileBrowserViewModelTests
     public async Task Move_WhenOneItemFails_StillMovesTheRestAndReportsTheFailure()
     {
         // 批量半途中断比"跑完再报告"更难收拾:一条失败不该把剩下的也拦住。
-        _vm.PromptForText = (_, _) => Task.FromResult<string?>("/srv/archive");
+        _vm.PickMoveDirectory = (_, _) => Task.FromResult<string?>("/srv/archive");
         _sftpService
             .ListDirectoryAsync(_sessionId, Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Returns(Task.FromResult(new List<RemoteFileInfo>()));
@@ -983,26 +1046,69 @@ public class FileBrowserViewModelTests
 
     [TestMethod]
     [TestCategory("FileBrowser")]
-    public async Task Move_WithASingleItem_KeepsTheFullPathPromptSoRenamingStillWorks()
+    [DataRow(true, 0, "documents (1)")]
+    [DataRow(false, 0, "documents (1)")]
+    [DataRow(true, 1, "readme (1).txt")]
+    [DataRow(false, 1, "readme (1).txt")]
+    public async Task SameDirectory_PromptsBeforeWriting(bool move, int index, string suggested)
     {
-        // n=1 时保留老用法:提示的是完整目标路径,可以顺手改名。
+        var file = CreateTestFiles()[index];
+        _vm.PickRemoteDirectory = (_, _) => Task.FromResult<string?>("/home/user/./");
         string? prompted = null;
         _vm.PromptForText = (_, initial) =>
         {
             prompted = initial;
-            return Task.FromResult<string?>("/tmp/renamed.txt");
+            return Task.FromResult<string?>("new name");
         };
-        _sftpService
-            .ListDirectoryAsync(_sessionId, Arg.Any<string>(), Arg.Any<CancellationToken>())
-            .Returns(Task.FromResult(new List<RemoteFileInfo>()));
-        List<RemoteFileInfo> files = CreateTestFiles();
+        _sftpService.ListDirectoryAsync(_sessionId, Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(CreateTestFiles());
+        _sftpService.ExistsAsync(_sessionId, "/home/user", Arg.Any<CancellationToken>()).Returns(true);
+        await (move ? _vm.MoveCommand : _vm.CopyToCommand).Execute(new(file)).FirstAsync();
+        Assert.AreEqual(suggested, prompted);
+        Assert.IsNull(_vm.ErrorMessage);
+        Assert.IsNotNull(_vm.SuccessMessage);
+        if (move)
+            await _sftpService.Received(1).RenameAsync(_sessionId, file.FullPath, "/home/user/new name", Arg.Any<CancellationToken>());
+        else
+            await _sftpService.Received(1).CopyAsync(_sessionId, file.FullPath, "/home/user/new name",
+                Arg.Any<IProgress<TransferProgress>?>(), Arg.Any<CancellationToken>());
+    }
+
+    [TestMethod]
+    [DataRow(true)]
+    [DataRow(false)]
+    public async Task MissingDirectory_IsCreatedInParentOrder(bool move)
+    {
+        _vm.PickRemoteDirectory = (_, _) => Task.FromResult<string?>("/home/user/new/sub");
+        _sftpService.ExistsAsync(_sessionId, "/home/user", Arg.Any<CancellationToken>()).Returns(true);
+        _sftpService.ListDirectoryAsync(_sessionId, Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(CreateTestFiles());
+        await (move ? _vm.MoveCommand : _vm.CopyToCommand).Execute(new(CreateTestFiles()[1])).FirstAsync();
+        var writes = _sftpService.ReceivedCalls().Where(c => c.GetMethodInfo().Name is
+            nameof(ISftpService.EnsureDirectoryAsync) or nameof(ISftpService.CopyAsync) or nameof(ISftpService.RenameAsync))
+            .Select(c => (string)c.GetArguments()[c.GetMethodInfo().Name == nameof(ISftpService.EnsureDirectoryAsync) ? 1 : 2]!).ToArray();
+        Assert.AreSequenceEqual(["/home/user/new", "/home/user/new/sub", "/home/user/new/sub/readme.txt"], writes);
+        Assert.IsNotNull(_vm.SuccessMessage);
+    }
+
+    [TestMethod]
+    [DataRow(true)]
+    [DataRow(false)]
+    public async Task CancellingLastRename_WritesNothing(bool move)
+    {
+        _vm.PickRemoteDirectory = (_, _) => Task.FromResult<string?>("/home/user");
+        _sftpService.ListDirectoryAsync(_sessionId, "/home/user", Arg.Any<CancellationToken>()).Returns(CreateTestFiles());
+        bool remembered = false;
+        _vm.RememberTransferDirectory = (_, _) => { remembered = true; return Task.CompletedTask; };
+        int count = 0;
+        _vm.PromptForText = (_, initial) => Task.FromResult(++count == 1 ? initial : null);
+        var files = CreateTestFiles();
+        _vm.SelectedFiles.Add(new(files[0]));
         _vm.SelectedFiles.Add(new(files[1]));
-
-        await _vm.MoveCommand.Execute(new(files[1])).FirstAsync();
-
-        Assert.AreEqual(files[1].FullPath, prompted, "单个移动应预填完整路径,而不是目录。");
-        await _sftpService.Received(1).RenameAsync(
-            _sessionId, files[1].FullPath, "/tmp/renamed.txt", Arg.Any<CancellationToken>());
+        await (move ? _vm.MoveCommand : _vm.CopyToCommand).Execute(new(files[0])).FirstAsync();
+        Assert.AreEqual(2, count);
+        Assert.IsFalse(remembered);
+        Assert.IsNull(_vm.SuccessMessage);
+        Assert.IsFalse(_sftpService.ReceivedCalls().Any(c => c.GetMethodInfo().Name is
+            nameof(ISftpService.EnsureDirectoryAsync) or nameof(ISftpService.CopyAsync) or nameof(ISftpService.RenameAsync)));
     }
 
     [TestMethod]
@@ -1010,7 +1116,7 @@ public class FileBrowserViewModelTests
     public async Task CopyTo_WithSeveralSelected_AsksOnceAndCopiesEachIntoTheFolder()
     {
         int prompts = 0;
-        _vm.PromptForText = (_, _) =>
+        _vm.PickRemoteDirectory = (_, _) =>
         {
             prompts++;
             return Task.FromResult<string?>("/srv/backup");
@@ -1030,6 +1136,115 @@ public class FileBrowserViewModelTests
             Arg.Any<IProgress<TransferProgress>?>(), Arg.Any<CancellationToken>());
         await _sftpService.Received(1).CopyAsync(
             _sessionId, files[2].FullPath, $"/srv/backup/{files[2].Name}",
+            Arg.Any<IProgress<TransferProgress>?>(), Arg.Any<CancellationToken>());
+    }
+
+    [TestMethod]
+    public async Task CopyTo_FailedItemCannotReportSuccess()
+    {
+        _vm.PickRemoteDirectory = (_, _) => Task.FromResult<string?>("/tmp");
+        _sftpService.CopyAsync(_sessionId, Arg.Any<string>(), Arg.Any<string>(), Arg.Any<IProgress<TransferProgress>?>(),
+            Arg.Any<CancellationToken>()).Returns(Task.FromException(new IOException("denied")));
+        await _vm.CopyToCommand.Execute(new(CreateTestFiles()[1])).FirstAsync();
+        Assert.IsNull(_vm.SuccessMessage);
+        Assert.IsNotNull(_vm.ErrorMessage);
+    }
+
+    [TestMethod]
+    [DataRow("../other")]
+    [DataRow("readme.txt")]
+    [DataRow("photo.jpg")]
+    public async Task SameDirectory_InvalidOrOccupiedNameCannotOverwrite(string input)
+    {
+        _vm.PickRemoteDirectory = (_, _) => Task.FromResult<string?>("/home/user");
+        _vm.PromptForText = (_, _) => Task.FromResult<string?>(input);
+        _sftpService.ListDirectoryAsync(_sessionId, "/home/user", Arg.Any<CancellationToken>()).Returns(CreateTestFiles());
+        _sftpService.ExistsAsync(_sessionId, "/home/user/photo.jpg", Arg.Any<CancellationToken>()).Returns(true);
+        await _vm.CopyToCommand.Execute(new(CreateTestFiles()[1])).FirstAsync();
+        Assert.IsNull(_vm.SuccessMessage);
+        Assert.IsNotNull(_vm.ErrorMessage);
+        Assert.IsFalse(_sftpService.ReceivedCalls().Any(c => c.GetMethodInfo().Name == nameof(ISftpService.CopyAsync)));
+    }
+
+    [TestMethod]
+    public async Task CopyTo_SingleItemKeepsItsName_AndPreservesDirectorySpaces()
+    {
+        List<RemoteFileInfo> files = CreateTestFiles();
+        _vm.PickRemoteDirectory = (_, _) => Task.FromResult<string?>("/备份 /folder ");
+        await _vm.CopyToCommand.Execute(new(files[1])).FirstAsync();
+        await _sftpService.Received(1).CopyAsync(_sessionId, files[1].FullPath, "/备份 /folder /" + files[1].Name,
+            Arg.Any<IProgress<TransferProgress>?>(), Arg.Any<CancellationToken>());
+    }
+
+    [TestMethod]
+    public async Task CopyTo_CancelDoesNotTransfer_AndDoesNotUseTextPrompt()
+    {
+        _vm.PickRemoteDirectory = (_, _) => Task.FromResult<string?>(null);
+        _vm.PromptForText = (_, _) => throw new AssertFailedException("Copy must open the directory picker.");
+        await _vm.CopyToCommand.Execute(new(CreateTestFiles()[1])).FirstAsync();
+        Assert.IsFalse(_sftpService.ReceivedCalls().Any(call => call.GetMethodInfo().Name == nameof(ISftpService.CopyAsync)));
+    }
+
+    [TestMethod]
+    public async Task CopyTo_FreezesTheSelectionBeforeOpeningThePicker()
+    {
+        List<RemoteFileInfo> files = CreateTestFiles();
+        _vm.SelectedFiles.Add(new(files[1]));
+        _vm.PickRemoteDirectory = (_, _) =>
+        {
+            _vm.SelectedFiles.Clear();
+            _vm.SelectedFiles.Add(new(files[2]));
+            return Task.FromResult<string?>("/backup");
+        };
+        await _vm.CopyToCommand.Execute(new(files[1])).FirstAsync();
+        await _sftpService.Received(1).CopyAsync(_sessionId, files[1].FullPath, "/backup/" + files[1].Name,
+            Arg.Any<IProgress<TransferProgress>?>(), Arg.Any<CancellationToken>());
+        Assert.AreEqual(1, _sftpService.ReceivedCalls().Count(call => call.GetMethodInfo().Name == nameof(ISftpService.CopyAsync)));
+    }
+
+    [TestMethod]
+    public async Task CopyTo_DetachingThePaneDiscardsALatePickerResult()
+    {
+        var delayed = new TaskCompletionSource<string?>(TaskCreationOptions.RunContinuationsAsynchronously);
+        CancellationToken pickerToken = default;
+        _vm.PickRemoteDirectory = (_, ct) => { pickerToken = ct; return delayed.Task; };
+        Task pending = RunCopyAsync();
+        _vm.Detach();
+        Assert.IsTrue(pickerToken.IsCancellationRequested);
+        delayed.SetResult("/backup");
+        await pending;
+        Assert.IsFalse(_sftpService.ReceivedCalls().Any(call => call.GetMethodInfo().Name == nameof(ISftpService.CopyAsync)));
+        async Task RunCopyAsync() => await _vm.CopyToCommand.Execute(new(CreateTestFiles()[1])).FirstAsync();
+    }
+
+    [TestMethod]
+    [DataRow("/home/user/documents")]
+    [DataRow("/home/user/documents/child")]
+    [DataRow("/home/user/documents/./child/../child")]
+    public async Task CopyTo_DirectoryInsideSourceRejectsTheWholeBatch(string destination)
+    {
+        List<RemoteFileInfo> files = CreateTestFiles();
+        RemoteFileInfo folder = files.First(file => file.IsDirectory);
+        _vm.SelectedFiles.Add(new(folder));
+        _vm.SelectedFiles.Add(new(files.First(file => !file.IsDirectory)));
+        _vm.PickRemoteDirectory = (_, _) => Task.FromResult<string?>(destination);
+        await _vm.CopyToCommand.Execute(new(folder)).FirstAsync();
+        Assert.AreEqual(Strings.Get("Sftp_CopyDirectoryInsideSource"), _vm.ErrorMessage);
+        Assert.IsFalse(_sftpService.ReceivedCalls().Any(call => call.GetMethodInfo().Name == nameof(ISftpService.CopyAsync)));
+    }
+
+    [TestMethod]
+    public async Task CopyTo_MissingRenameDialogBlocksOverwrite_ButSimilarPrefixIsAllowed()
+    {
+        RemoteFileInfo file = CreateTestFiles().First(item => !item.IsDirectory);
+        _vm.PickRemoteDirectory = (_, _) => Task.FromResult<string?>("/home/user");
+        await _vm.CopyToCommand.Execute(new(file)).FirstAsync();
+        Assert.AreEqual(Strings.Get("Sftp_CopyDirectorySameSource"), _vm.ErrorMessage);
+        Assert.IsFalse(_sftpService.ReceivedCalls().Any(call => call.GetMethodInfo().Name == nameof(ISftpService.CopyAsync)));
+        RemoteFileInfo folder = CreateTestFiles().First(item => item.IsDirectory);
+        _vm.PickRemoteDirectory = (_, _) => Task.FromResult<string?>(folder.FullPath + "-backup");
+        await _vm.CopyToCommand.Execute(new(folder)).FirstAsync();
+        await _sftpService.Received(1).CopyAsync(_sessionId, folder.FullPath, folder.FullPath + "-backup/" + folder.Name,
             Arg.Any<IProgress<TransferProgress>?>(), Arg.Any<CancellationToken>());
     }
 
@@ -1257,7 +1472,9 @@ c => c.GetMethodInfo().Name == nameof(ISftpService.DownloadFileAsync),
         {
             // 这个会话故意留着一次没上传的改动,收尾时会<b>刻意保留</b>本地副本
             //(那是改动唯一的存身之处)。所以得自己把它删掉,别在 %TEMP% 下积草稿。
-            RemoteEditSessionManager.CleanupAll();
+            // 限时给短:那次回传要回 UI 线程,而本用例不在 headless UI 线程上,永远等不到 ——
+            // 用 CleanupAll() 的 5 秒预算就是白等满 5 秒。会话照样先摘掉、再逐个 Dispose,与超时多久无关。
+            await RemoteEditSessionManager.CleanupAllAsync(TimeSpan.FromMilliseconds(200));
             if (tempDirectory is not null && Directory.Exists(tempDirectory))
             {
                 Directory.Delete(tempDirectory, true);
@@ -1309,7 +1526,7 @@ c => c.GetMethodInfo().Name == nameof(ISftpService.DownloadFileAsync),
     [TestCategory("FileBrowser")]
     public async Task OpenItem_RejectsUnsafeRemoteLeafNameBeforeSftp()
     {
-        _vm.OpenInBuiltInEditor = (_, _, _) => Task.CompletedTask;
+        _vm.OpenInBuiltInEditor = (_, _, _, _, _) => Task.CompletedTask;
         var file = new RemoteFileInfoViewModel(
             new()
             {
@@ -1335,6 +1552,64 @@ c => c.GetMethodInfo().Name == nameof(ISftpService.DownloadFileAsync),
                 Arg.Any<IProgress<TransferProgress>?>(),
                 cancellationToken: Arg.Any<CancellationToken>()
             );
+    }
+
+    [TestMethod]
+    [TestCategory("FileBrowser")]
+    public async Task BuiltInRefresh_UsesOriginalSessionAndPath_AndStopsWhenSourceDetaches()
+    {
+        RemoteFileInfo remote = CreateTestFiles()[1];
+        _sftpService.GetFileInfoAsync(_sessionId, remote.FullPath, Arg.Any<CancellationToken>()).Returns(remote);
+        _sftpService.ListDirectoryAsync(_sessionId, Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns(new List<RemoteFileInfo>());
+        string staging = Path.Combine(Path.GetTempPath(), "vela-editor-callback-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            bool opened = false;
+            _vm.OpenInBuiltInEditor = async (_, _, _, download, lifetime) =>
+            {
+                opened = true;
+                await _vm.NavigateToAsync("/different-directory");
+                await download(staging, CancellationToken.None);
+                await _sftpService.Received(1).DownloadFileAsync(_sessionId, remote.FullPath, staging,
+                                                              cancellationToken: Arg.Any<CancellationToken>());
+                using var cancelled = new CancellationTokenSource();
+                cancelled.Cancel();
+                await Assert.ThrowsExactlyAsync<OperationCanceledException>(() => download(staging, cancelled.Token));
+                _vm.Detach();
+                Assert.IsTrue(lifetime.IsCancellationRequested);
+                await Assert.ThrowsExactlyAsync<OperationCanceledException>(() => download(staging, CancellationToken.None));
+                await _sftpService.Received(1).GetFileInfoAsync(_sessionId, remote.FullPath, Arg.Any<CancellationToken>());
+            };
+            await _vm.OpenItemCommand.Execute(new RemoteFileInfoViewModel(remote)).FirstAsync();
+            Assert.IsTrue(opened);
+            Assert.IsNull(_vm.ErrorMessage);
+        }
+        finally { File.Delete(staging); }
+    }
+
+    [TestMethod]
+    [TestCategory("FileBrowser")]
+    public async Task BuiltInRefresh_ChecksCurrentRemoteSizeBeforeDownloading()
+    {
+        RemoteFileInfo remote = CreateTestFiles()[1];
+        _sftpService.GetFileInfoAsync(_sessionId, remote.FullPath, Arg.Any<CancellationToken>()).Returns(new RemoteFileInfo
+        {
+            Name = remote.Name, FullPath = remote.FullPath, Size = 5L * 1024 * 1024 + 1,
+            IsDirectory = false, Permissions = remote.Permissions, LastModified = remote.LastModified,
+            Owner = remote.Owner, Group = remote.Group
+        });
+        bool checkedSize = false;
+        _vm.OpenInBuiltInEditor = async (_, _, _, download, _) =>
+        {
+            await Assert.ThrowsExactlyAsync<IOException>(() => download("unused-stage-path", CancellationToken.None));
+            checkedSize = true;
+        };
+        await _vm.OpenItemCommand.Execute(new RemoteFileInfoViewModel(remote)).FirstAsync();
+        Assert.IsTrue(checkedSize);
+        await _sftpService.Received(1).DownloadFileAsync(_sessionId, remote.FullPath, Arg.Any<string>(),
+                                                       cancellationToken: Arg.Any<CancellationToken>());
+        Assert.IsNull(_vm.ErrorMessage);
     }
 
     [TestMethod]
@@ -1377,6 +1652,12 @@ c => c.GetMethodInfo().Name == nameof(ISftpService.DownloadFileAsync),
             {
                 capturedProgress = ci.ArgAt<IProgress<SftpDeleteProgress>?>(2);
                 capturedProgress?.Report(new(2, 4, "/home/user/readme.txt"));
+                // Progress<T> 不当场回调:它把回调 Post 到构造时捕获的 SynchronizationContext —— 这里没有,于是落到线程池。
+                // 替身若立刻返回,回调可能晚于删除收尾的 finally(进度归零)才跑,又把进度写回 50(macOS CI run 44440518454 撞上过)。
+                // 等回调真的落定再返回:次序就此确定,也顺带验了用例名说的「进度条跟着更新」。
+                Assert.IsTrue(SpinWait.SpinUntil(() => _vm.DeleteProgressPercent == 50d, TimeSpan.FromSeconds(5)),
+                    "报告的 2/4 进度没反映到进度条上");
+                Assert.IsFalse(_vm.IsDeleteProgressIndeterminate);
                 await Task.CompletedTask;
             });
         var file = new RemoteFileInfoViewModel(CreateTestFiles()[1]);
@@ -2176,7 +2457,7 @@ c => c.GetMethodInfo().Name == nameof(ISftpService.DownloadFileAsync),
             await File.WriteAllTextAsync(fileA, "A");
             await File.WriteAllTextAsync(fileB, "B");
             _vm.CurrentPath = "/home/user";
-            _vm.PickLocalPathsForUpload = () => Task.FromResult<IReadOnlyList<string>>([fileA, fileB]);
+            _vm.PickLocalPathsForUpload = _ => Task.FromResult<IReadOnlyList<string>>([fileA, fileB]);
             _sftpService
                 .ListDirectoryAsync(_sessionId, "/home/user", Arg.Any<CancellationToken>())
                 .Returns(Task.FromResult(new List<RemoteFileInfo>()));
@@ -2211,6 +2492,57 @@ c => c.GetMethodInfo().Name == nameof(ISftpService.DownloadFileAsync),
 
     [TestMethod]
     [TestCategory("FileBrowser")]
+    public async Task UploadCommand_KeepsTheDestinationCapturedBeforeThePickerOpens()
+    {
+        string file = Path.Combine(Path.GetTempPath(), "vela-upload-target-" + Guid.NewGuid().ToString("N") + ".txt");
+        await File.WriteAllTextAsync(file, "x");
+        try
+        {
+            _vm.CurrentPath = "/original";
+            _vm.PickLocalPathsForUpload = async destination =>
+            {
+                Assert.AreEqual("/original", destination);
+                await Task.Yield();
+                _vm.CurrentPath = "/changed-by-background";
+                return [file];
+            };
+            await _vm.UploadCommand.Execute().FirstAsync();
+            await _sftpService.Received(1).UploadFileAsync(_sessionId, file,
+                "/original/" + Path.GetFileName(file), Arg.Any<IProgress<TransferProgress>?>(),
+                cancellationToken: Arg.Any<CancellationToken>());
+        }
+        finally
+        {
+            File.Delete(file);
+        }
+    }
+
+    [TestMethod]
+    [TestCategory("FileBrowser")]
+    public async Task UploadCommand_UsesMappingTargetInsteadOfEntryOrBackgroundDirectory()
+    {
+        string file = Path.Combine(Path.GetTempPath(), "vela-mapped-upload-" + Guid.NewGuid().ToString("N") + ".txt");
+        await File.WriteAllTextAsync(file, "mapped");
+        try
+        {
+            _vm.CurrentPath = "/entry";
+            _vm.PickUploadSelection = async entry =>
+            {
+                Assert.AreEqual("/entry", entry);
+                await Task.Yield();
+                _vm.CurrentPath = "/background";
+                return new UploadSelectionResult([file], "/mapped", Guid.NewGuid());
+            };
+            await _vm.UploadCommand.Execute().FirstAsync();
+            await _sftpService.Received(1).UploadFileAsync(_sessionId, file,
+                "/mapped/" + Path.GetFileName(file), Arg.Any<IProgress<TransferProgress>?>(),
+                cancellationToken: Arg.Any<CancellationToken>());
+        }
+        finally { File.Delete(file); }
+    }
+
+    [TestMethod]
+    [TestCategory("FileBrowser")]
     public async Task UploadCommand_RecursivelyUploadsFolderTree()
     {
         string tempRoot = Path.Combine(
@@ -2227,7 +2559,7 @@ c => c.GetMethodInfo().Name == nameof(ISftpService.DownloadFileAsync),
             await File.WriteAllTextAsync(rootFile, "root");
             await File.WriteAllTextAsync(nestedFile, "child");
             _vm.CurrentPath = "/home/user";
-            _vm.PickLocalPathsForUpload = () => Task.FromResult<IReadOnlyList<string>>([folder]);
+            _vm.PickLocalPathsForUpload = _ => Task.FromResult<IReadOnlyList<string>>([folder]);
             _sftpService
                 .ListDirectoryAsync(_sessionId, "/home/user", Arg.Any<CancellationToken>())
                 .Returns(Task.FromResult(new List<RemoteFileInfo>()));
@@ -2290,7 +2622,7 @@ c => c.GetMethodInfo().Name == nameof(ISftpService.DownloadFileAsync),
             await File.WriteAllTextAsync(looseFile, "notes");
             await File.WriteAllTextAsync(folderFile, "png");
             _vm.CurrentPath = "/home/user";
-            _vm.PickLocalPathsForUpload = () => Task.FromResult<IReadOnlyList<string>>([looseFile, folder]);
+            _vm.PickLocalPathsForUpload = _ => Task.FromResult<IReadOnlyList<string>>([looseFile, folder]);
             _sftpService
                 .ListDirectoryAsync(_sessionId, "/home/user", Arg.Any<CancellationToken>())
                 .Returns(Task.FromResult(new List<RemoteFileInfo>()));

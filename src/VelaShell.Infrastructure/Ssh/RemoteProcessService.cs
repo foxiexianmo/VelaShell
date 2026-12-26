@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using VelaShell.Core.Models;
 using VelaShell.Core.Processes;
+using VelaShell.Core.Data;
 using VelaShell.Core.Ssh;
 
 namespace VelaShell.Infrastructure.Ssh;
@@ -10,7 +11,7 @@ namespace VelaShell.Infrastructure.Ssh;
 /// 与 <see cref="SessionMetricsService" /> 同样是"拉"模型:自身不持有定时器,只保存上一次
 /// 采样以便把累计 CPU 滴答差分成瞬时占用率。
 /// </summary>
-public sealed class RemoteProcessService(ISshConnectionService connectionService) : IRemoteProcessService
+public sealed class RemoteProcessService(ISshConnectionService connectionService, ISettingsService? settings = null) : IRemoteProcessService
 {
     /// <summary>单次探测/动作的上限;远端卡住时不能把面板一起拖死。</summary>
     private static readonly TimeSpan CommandTimeout = TimeSpan.FromSeconds(10);
@@ -131,7 +132,7 @@ public sealed class RemoteProcessService(ISshConnectionService connectionService
             .ConfigureAwait(false);
     }
 
-    private static async Task<string> RunAsync(
+    private async Task<string> RunAsync(
         ISshClientWrapper client,
         string command,
         CancellationToken cancellationToken
@@ -139,7 +140,7 @@ public sealed class RemoteProcessService(ISshConnectionService connectionService
     {
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         timeout.CancelAfter(CommandTimeout);
-        return await client.RunCommandAsync(command, timeout.Token).ConfigureAwait(false);
+        return await client.RunCommandAsync(SudoCommand.Background(settings, command, script: true), timeout.Token).ConfigureAwait(false);
     }
 
     /// <summary>

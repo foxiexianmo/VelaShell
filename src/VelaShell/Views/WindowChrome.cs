@@ -11,7 +11,11 @@ namespace VelaShell.Views;
 /// <summary>窗口在外框上的角色,决定各平台用哪种外框(见 <see cref="WindowChrome" />)。</summary>
 internal enum WindowChromeKind
 {
-    /// <summary>主窗口:只有 macOS 改用系统标题栏按钮(红绿灯),其余平台沿用自绘无边框。</summary>
+    /// <summary>
+    /// 主窗口:只有 macOS 改用系统标题栏按钮(红绿灯),其余平台沿用自绘无边框。
+    /// 不套用次级窗口的阴影模板:主窗口不透明、没有透明边距(贴边分屏无缝、窗口外沿即缩放边),
+    /// Windows 普通态的投影与圆角由 Win32WindowChrome 的 DWM 策略提供。
+    /// </summary>
     Main,
 
     /// <summary>模态对话框(<c>ShowDialog</c>):卡片外观,macOS 上不显示红绿灯。</summary>
@@ -130,6 +134,7 @@ internal static class WindowChrome
             _ = window.Classes.Remove(platformClass);
         }
         window.Classes.Add(ClassOf(platform));
+        window.Classes.Set("window-main", kind == WindowChromeKind.Main);
         window.Classes.Set(TrafficLightsClass, platform == ChromePlatform.MacOS && kind != WindowChromeKind.Dialog);
 
         if (kind == WindowChromeKind.Main)
@@ -293,6 +298,7 @@ internal static class WindowChrome
     {
         WindowState windowState = window.WindowState;
         bool expanded = windowState is WindowState.Maximized or WindowState.FullScreen;
+        window.Classes.Set("window-expanded", expanded);
         bool flat = state.Kind != WindowChromeKind.Main
             && (state.Platform is ChromePlatform.MacOS or ChromePlatform.LinuxX11 || expanded);
         window.Classes.Set(CardFlatClass, flat);

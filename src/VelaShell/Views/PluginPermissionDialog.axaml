@@ -13,40 +13,6 @@
        标题、正文、预览框与图标由 code-behind 按能力填；上传隐藏本次运行与始终按钮，
        仅批准预览中的当前上传任务，不扩大到其它路径或后续任务。 -->
 
-  <Window.Styles>
-    <Style Selector="Button.dlg-outline">
-      <Setter Property="Background" Value="Transparent" />
-      <Setter Property="Foreground" Value="{DynamicResource VelaTextSecondary}" />
-      <Setter Property="BorderBrush" Value="{DynamicResource VelaBorderSecondary}" />
-      <Setter Property="BorderThickness" Value="1" />
-      <Setter Property="Height" Value="30" />
-      <Setter Property="Padding" Value="12,0" />
-      <Setter Property="CornerRadius" Value="4" />
-      <Setter Property="Cursor" Value="Hand" />
-      <Setter Property="FontSize" Value="{DynamicResource VelaFontSize11}" />
-    </Style>
-    <Style Selector="Button.dlg-primary">
-      <Setter Property="Background" Value="{DynamicResource VelaAccent}" />
-      <Setter Property="Foreground" Value="{DynamicResource VelaAccentForeground}" />
-      <Setter Property="Height" Value="30" />
-      <Setter Property="Padding" Value="14,0" />
-      <Setter Property="CornerRadius" Value="4" />
-      <Setter Property="Cursor" Value="Hand" />
-      <Setter Property="FontSize" Value="{DynamicResource VelaFontSize11}" />
-      <Setter Property="FontWeight" Value="Medium" />
-    </Style>
-    <Style Selector="Button.dlg-danger">
-      <Setter Property="Background" Value="{DynamicResource VelaError}" />
-      <Setter Property="Foreground" Value="{DynamicResource VelaAccentForeground}" />
-      <Setter Property="Height" Value="30" />
-      <Setter Property="Padding" Value="14,0" />
-      <Setter Property="CornerRadius" Value="4" />
-      <Setter Property="Cursor" Value="Hand" />
-      <Setter Property="FontSize" Value="{DynamicResource VelaFontSize11}" />
-      <Setter Property="FontWeight" Value="Medium" />
-    </Style>
-  </Window.Styles>
-
   <Border Classes="window-card"
           Background="{DynamicResource VelaBgSurface}"
           BorderBrush="{DynamicResource VelaBorderSecondary}"
@@ -91,13 +57,13 @@
       <Border Grid.Row="2" Padding="20,12"
               BorderBrush="{DynamicResource VelaBorderPrimary}"
               BorderThickness="0,1,0,0">
-        <Grid ColumnDefinitions="Auto,*,Auto">
-          <Button Grid.Column="0" x:Name="DenyButton" Classes="dlg-danger" Click="Deny_Click" IsCancel="True" />
-          <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8">
+        <Grid Classes="dialog-actions" ColumnDefinitions="Auto,*,Auto">
+          <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8">
             <Button x:Name="OnceButton" Classes="dlg-outline" Click="Once_Click" />
             <Button x:Name="SessionButton" Classes="dlg-outline" Click="Session_Click" />
             <Button x:Name="AlwaysButton" Classes="dlg-primary" Click="Always_Click" IsDefault="True" />
           </StackPanel>
+          <Button Grid.Column="2" x:Name="DenyButton" Classes="dlg-danger" Click="Deny_Click" IsCancel="True" />
         </Grid>
       </Border>
     </Grid>

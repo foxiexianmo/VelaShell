@@ -8,11 +8,7 @@
              mc:Ignorable="d" d:DesignWidth="340" d:DesignHeight="320"
              x:Class="VelaShell.Views.XServerPanelView"
              x:DataType="vm:XServerToggleViewModel"
-             ClipToBounds="False">
-
-  <!-- 标题栏 X Server 按钮的浮层(规范 §4A.2):连着的 X 程序 —— 叫什么、来自哪个会话、几个窗口、占多少内存 ——
-       能逐个断开、能「解除卡住」、能停掉整个 X Server。外形照隧道面板(§10):340px、bg-surface、圆角 6、
-       1px border-secondary、窗口阴影;非模态,点按钮或右上角的 × 收起。 -->
+             ClipToBounds="True">
 
   <UserControl.Styles>
     <Style Selector="Button.row-action">
@@ -45,17 +41,9 @@
     </Style>
   </UserControl.Styles>
 
-  <!-- 根上的 ClipToBounds="False" 不能删:同隧道面板,卡片铺满 UserControl,阴影画在边界外。 -->
-  <Border Width="340"
-          VerticalAlignment="Top"
-          Background="{DynamicResource VelaBgSurface}"
-          BorderBrush="{DynamicResource VelaBorderSecondary}"
-          BorderThickness="1"
-          CornerRadius="6"
-          BoxShadow="{DynamicResource VelaShadowWindow}">
+  <ScrollViewer VerticalScrollBarVisibility="Auto">
     <StackPanel>
 
-      <!-- 标题栏(36px):图标 + X Server + 显示地址 + 程序数徽标 | 关闭 -->
       <Border Height="36" Padding="12,0"
               BorderBrush="{DynamicResource VelaBorderPrimary}"
               BorderThickness="0,0,0,1">
@@ -65,11 +53,6 @@
             <pc:LucideIcon Width="12" Height="12"
                            Data="{StaticResource Icon.xorg}"
                            Fill="{DynamicResource VelaAccent}" />
-            <TextBlock Text="{loc:Localize XServer_PanelTitle}"
-                       Foreground="{DynamicResource VelaTextPrimary}"
-                       FontFamily="{DynamicResource VelaUiMonoFont}"
-                       FontSize="{DynamicResource VelaFontSize11}" FontWeight="Medium"
-                       VerticalAlignment="Center" />
             <TextBlock Text="{Binding Display}"
                        Foreground="{DynamicResource VelaTextMuted}"
                        FontFamily="{DynamicResource VelaUiMonoFont}"
@@ -85,13 +68,6 @@
                          FontSize="{DynamicResource VelaFontSize10}" FontWeight="Medium" />
             </Border>
           </StackPanel>
-          <Button Grid.Column="2" Classes="row-action" Opacity="1"
-                  ToolTip.Tip="{loc:Localize Tunnel_ClosePanel}"
-                  Command="{Binding ClosePanelCommand}">
-            <pc:LucideIcon Width="12" Height="12"
-                           Data="{StaticResource Icon.x}"
-                           Foreground="{DynamicResource VelaTextTertiary}" />
-          </Button>
         </Grid>
       </Border>
 
@@ -191,16 +167,13 @@
 
       <!-- 底部操作:解除卡住(不必停服)| 停止 X Server(有程序连着先确认) -->
       <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right" Margin="12,10">
-        <Button Padding="12,5" CornerRadius="3" Background="Transparent" Cursor="Hand"
-                BorderBrush="{DynamicResource VelaBorderSecondary}" BorderThickness="1"
+        <Button Theme="{StaticResource VelaOutlineButtonTheme}"
                 ToolTip.Tip="{loc:Localize XServer_PanelBreakGrabsTip}"
                 Command="{Binding BreakGrabsCommand}">
           <TextBlock Text="{loc:Localize XServer_PanelBreakGrabs}"
-                     Foreground="{DynamicResource VelaTextSecondary}"
                      FontFamily="{DynamicResource VelaUiFont}" FontSize="{DynamicResource VelaFontSize12}" />
         </Button>
-        <Button Padding="12,5" CornerRadius="3" Background="Transparent" Cursor="Hand"
-                BorderBrush="{DynamicResource VelaError}" BorderThickness="1"
+        <Button Theme="{StaticResource VelaDangerButtonTheme}"
                 Command="{Binding StopCommand}">
           <StackPanel Orientation="Horizontal" Spacing="5" VerticalAlignment="Center">
             <pc:LucideIcon Width="12" Height="12"
@@ -214,5 +187,5 @@
       </StackPanel>
 
     </StackPanel>
-  </Border>
+  </ScrollViewer>
 </UserControl>

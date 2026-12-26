@@ -45,6 +45,8 @@
       <!-- 强调色底上的文字/图标:浅紫底配深字。 -->
       <SolidColorBrush x:Key="VelaAccentForeground" Color="#0A0E14" />
       <SolidColorBrush x:Key="VelaTextPrimary" Color="#F8F8F2" />
+      <SolidColorBrush x:Key="VelaTextSelectionBackground" Color="#604B7F" />
+      <SolidColorBrush x:Key="VelaTextSelectionForeground" Color="#F8F8F2" />
       <SolidColorBrush x:Key="VelaTextSecondary" Color="#B0B8D6" />
       <SolidColorBrush x:Key="VelaTextTertiary" Color="#6272A4" />
       <SolidColorBrush x:Key="VelaTextMuted" Color="#545B76" />
@@ -56,6 +58,7 @@
       <!-- 关闭钮悬停红 / 错误浅底 / 会话树拖放高亮 / 会话强调色板 / 同步通道徽章:
            编译期默认值,运行时由 ThemeTokenApplier 按当前主题的种子色整体替换。 -->
       <SolidColorBrush x:Key="VelaDangerHover" Color="#E6FF5555" />
+      <StaticResource x:Key="VelaSuccessText" ResourceKey="VelaStatusConnected" />
       <SolidColorBrush x:Key="VelaErrorSurface" Color="#26FF5555" />
       <SolidColorBrush x:Key="VelaDropTargetGroup" Color="#20F1FA8C" />
       <SolidColorBrush x:Key="VelaDropTargetRemove" Color="#20FF5555" />
@@ -71,6 +74,8 @@
       <SolidColorBrush x:Key="VelaSyncChannelB" Color="#8BE9FD" />
       <SolidColorBrush x:Key="VelaSyncChannelC" Color="#FFB86C" />
       <SolidColorBrush x:Key="VelaSyncChannelD" Color="#50FA7B" />
+      <SolidColorBrush x:Key="VelaSyncChannelE" Color="#BD93F9" />
+      <SolidColorBrush x:Key="VelaSyncChannelF" Color="#FF5555" />
       <!-- 文件浏览器行(design frame dyuii):橙色文件夹图标,青色目录名。 -->
       <SolidColorBrush x:Key="VelaFileFolderIcon" Color="#FFB86C" />
       <SolidColorBrush x:Key="VelaFileDirName" Color="#8BE9FD" />
@@ -99,6 +104,8 @@
       <!-- 亮色主题 accent 是深紫,深字 #0A0E14 对比不足(§10.C),改配浅字。 -->
       <SolidColorBrush x:Key="VelaAccentForeground" Color="#FFFBEB" />
       <SolidColorBrush x:Key="VelaTextPrimary" Color="#1F1F1F" />
+      <SolidColorBrush x:Key="VelaTextSelectionBackground" Color="#AEA0E3" />
+      <SolidColorBrush x:Key="VelaTextSelectionForeground" Color="#1F1F1F" />
       <SolidColorBrush x:Key="VelaTextSecondary" Color="#4A4636" />
       <SolidColorBrush x:Key="VelaTextTertiary" Color="#6C664B" />
       <SolidColorBrush x:Key="VelaTextMuted" Color="#9A9377" />
@@ -109,6 +116,7 @@
       <SolidColorBrush x:Key="VelaStatusDisconnected" Color="#CB3A2A" />
       <!-- 同上,亮色(Alucard)一侧的编译期默认值。 -->
       <SolidColorBrush x:Key="VelaDangerHover" Color="#E6CB3A2A" />
+      <StaticResource x:Key="VelaSuccessText" ResourceKey="VelaStatusConnected" />
       <SolidColorBrush x:Key="VelaErrorSurface" Color="#26CB3A2A" />
       <SolidColorBrush x:Key="VelaDropTargetGroup" Color="#20846E15" />
       <SolidColorBrush x:Key="VelaDropTargetRemove" Color="#20CB3A2A" />
@@ -124,6 +132,8 @@
       <SolidColorBrush x:Key="VelaSyncChannelB" Color="#036A96" />
       <SolidColorBrush x:Key="VelaSyncChannelC" Color="#846E15" />
       <SolidColorBrush x:Key="VelaSyncChannelD" Color="#14710A" />
+      <SolidColorBrush x:Key="VelaSyncChannelE" Color="#644AC9" />
+      <SolidColorBrush x:Key="VelaSyncChannelF" Color="#CB3A2A" />
       <!-- 文件浏览器行:Alucard 黄色文件夹,青色目录名。 -->
       <SolidColorBrush x:Key="VelaFileFolderIcon" Color="#9E841A" />
       <SolidColorBrush x:Key="VelaFileDirName" Color="#036A96" />

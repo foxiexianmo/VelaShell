@@ -44,7 +44,7 @@ public sealed partial class ResourceMonitorUiTests
         OnUi(() =>
         {
             UseChinese();
-            (ResourceMonitorWindow window, ResourceMonitorWindowViewModel vm) = OpenWarm(WithGpu());
+            (ToolTestWindow<ResourceMonitorWindow> window, ResourceMonitorWindowViewModel vm) = OpenWarm(WithGpu());
 
             // 滚动窗口只保留最近 60 个采样点,喂 70 次也不会涨。
             Assert.HasCount(60, vm.CpuHistory.Values);
@@ -85,7 +85,7 @@ public sealed partial class ResourceMonitorUiTests
         OnUi(() =>
         {
             UseChinese();
-            (ResourceMonitorWindow window, ResourceMonitorWindowViewModel vm) = OpenWarm(WithGpu());
+            (ToolTestWindow<ResourceMonitorWindow> window, ResourceMonitorWindowViewModel vm) = OpenWarm(WithGpu());
 
             vm.SelectPageCommand.Execute("Cpu").Subscribe();
             Dispatcher.UIThread.RunJobs();
@@ -119,7 +119,7 @@ public sealed partial class ResourceMonitorUiTests
         OnUi(() =>
         {
             UseChinese();
-            (ResourceMonitorWindow window, ResourceMonitorWindowViewModel vm) = OpenWarm(WithGpu());
+            (ToolTestWindow<ResourceMonitorWindow> window, ResourceMonitorWindowViewModel vm) = OpenWarm(WithGpu());
             vm.SelectPageCommand.Execute("Cpu").Subscribe();
             Dispatcher.UIThread.RunJobs();
             window.UpdateLayout();
@@ -153,7 +153,7 @@ public sealed partial class ResourceMonitorUiTests
         OnUi(() =>
         {
             UseChinese();
-            (ResourceMonitorWindow window, ResourceMonitorWindowViewModel vm) = OpenWarm(WithGpu());
+            (ToolTestWindow<ResourceMonitorWindow> window, ResourceMonitorWindowViewModel vm) = OpenWarm(WithGpu());
             vm.SelectPageCommand.Execute("Cpu").Subscribe();
             Dispatcher.UIThread.RunJobs();
 
@@ -194,7 +194,7 @@ public sealed partial class ResourceMonitorUiTests
         {
             UseChinese();
             // 少核:格子应该长大填满容器,而不是缩在左上角一小撮。
-            (ResourceMonitorWindow window, ResourceMonitorWindowViewModel vm) = OpenWarm(WithGpu());
+            (ToolTestWindow<ResourceMonitorWindow> window, ResourceMonitorWindowViewModel vm) = OpenWarm(WithGpu());
             vm.SelectPageCommand.Execute("Cpu").Subscribe();
             vm.SetCoreViewCommand.Execute("Heat").Subscribe();
             Dispatcher.UIThread.RunJobs();
@@ -208,7 +208,7 @@ public sealed partial class ResourceMonitorUiTests
             window.Close();
 
             // 多核:退回密排 + 最小格高,靠滚动容纳,不能把格子压到看不清。
-            (ResourceMonitorWindow many, ResourceMonitorWindowViewModel manyVm) =
+            (ToolTestWindow<ResourceMonitorWindow> many, ResourceMonitorWindowViewModel manyVm) =
                 Open(WithGpu(), samples: 3, cores: 192);
             manyVm.SelectPageCommand.Execute("Cpu").Subscribe();
             manyVm.SetCoreViewCommand.Execute("Heat").Subscribe();
@@ -248,7 +248,7 @@ public sealed partial class ResourceMonitorUiTests
         OnUi(() =>
         {
             UseChinese();
-            (ResourceMonitorWindow window, ResourceMonitorWindowViewModel vm) = OpenWarm(WithGpu());
+            (ToolTestWindow<ResourceMonitorWindow> window, ResourceMonitorWindowViewModel vm) = OpenWarm(WithGpu());
 
             Assert.IsTrue(vm.IsSortByIndex, "默认按核心号排。");
             Assert.AreEqual("CPU0", vm.CoreLabels[0]);
@@ -282,7 +282,7 @@ public sealed partial class ResourceMonitorUiTests
                 "__P__\n2\n__L__\n0.5 0.4 0.3 1/200 900\n__M__\n17179869184 4509715660\n" +
                 "__GS__\ncard0|0x8086||||45000|12000000|1550000000||\n")!;
             metrics.CorePercents = [12.0, 8.0];
-            (ResourceMonitorWindow window, ResourceMonitorWindowViewModel vm) = Open(metrics, samples: 3);
+            (ToolTestWindow<ResourceMonitorWindow> window, ResourceMonitorWindowViewModel vm) = Open(metrics, samples: 3);
 
             Assert.IsTrue(vm.HasGpu, "有 DRM 卡就应显示 GPU 页。");
             Assert.HasCount(1, vm.Gpus);
@@ -310,7 +310,7 @@ public sealed partial class ResourceMonitorUiTests
                 "card1|0x8086||||||||Arc B580|0000:03:00.0|xe\n" +
                 "__GI__\nm|0000:00:02.0|1073741824||2\nm|0000:03:00.0|20971520|536870912|1\n")!;
             metrics.CorePercents = [42.0, 7.5];
-            (ResourceMonitorWindow window, ResourceMonitorWindowViewModel vm) = Open(metrics);
+            (ToolTestWindow<ResourceMonitorWindow> window, ResourceMonitorWindowViewModel vm) = Open(metrics);
 
             GpuCardRow integrated = vm.Gpus.Single(g => g.Name == "Arrow Lake-S Intel Graphics");
             GpuCardRow discrete = vm.Gpus.Single(g => g.Name == "Arc B580");
@@ -341,7 +341,7 @@ public sealed partial class ResourceMonitorUiTests
         OnUi(() =>
         {
             UseChinese();
-            (ResourceMonitorWindow window, ResourceMonitorWindowViewModel vm) = OpenWarm(WithGpu());
+            (ToolTestWindow<ResourceMonitorWindow> window, ResourceMonitorWindowViewModel vm) = OpenWarm(WithGpu());
 
             foreach ((string page, Func<bool> flag) in new (string, Func<bool>)[]
                      {
@@ -376,7 +376,7 @@ public sealed partial class ResourceMonitorUiTests
         OnUi(() =>
         {
             UseChinese();
-            (ResourceMonitorWindow window, ResourceMonitorWindowViewModel vm) = Open(WithoutGpu(), samples: 3);
+            (ToolTestWindow<ResourceMonitorWindow> window, ResourceMonitorWindowViewModel vm) = Open(WithoutGpu(), samples: 3);
 
             Assert.IsFalse(vm.HasGpu);
             Assert.AreEqual(2, vm.OverviewColumns, "无 GPU 时总览应回落两列。");
@@ -403,7 +403,7 @@ public sealed partial class ResourceMonitorUiTests
         OnUi(() =>
         {
             UseChinese();
-            (ResourceMonitorWindow window, ResourceMonitorWindowViewModel vm) = OpenWarm(WithGpu());
+            (ToolTestWindow<ResourceMonitorWindow> window, ResourceMonitorWindowViewModel vm) = OpenWarm(WithGpu());
             vm.SelectPageCommand.Execute("Network").Subscribe();
             Dispatcher.UIThread.RunJobs();
             window.UpdateLayout();
@@ -416,7 +416,7 @@ public sealed partial class ResourceMonitorUiTests
             window.Close();
 
             // ss 不可用的机器:列表留空,但要有一句解释。
-            (ResourceMonitorWindow bare, ResourceMonitorWindowViewModel bareVm) =
+            (ToolTestWindow<ResourceMonitorWindow> bare, ResourceMonitorWindowViewModel bareVm) =
                 Open(WithGpu(), samples: 3, connections: false);
             Assert.IsTrue(bareVm.ConnectionsUnavailable);
             Assert.IsEmpty(bareVm.TopConnections);
@@ -446,7 +446,7 @@ public sealed partial class ResourceMonitorUiTests
                 sink.Errors.Clear();
 
                 // 无 GPU 的主机最容易踩:GPU 页整棵子树的绑定路径上,选中项一直是空的。
-                (ResourceMonitorWindow window, ResourceMonitorWindowViewModel vm) = Open(WithoutGpu(), samples: 2);
+                (ToolTestWindow<ResourceMonitorWindow> window, ResourceMonitorWindowViewModel vm) = Open(WithoutGpu(), samples: 2);
                 foreach (string page in (string[])["Cpu", "Gpu", "Memory", "Disk", "Network", "Overview"])
                 {
                     vm.SelectPageCommand.Execute(page).Subscribe();
@@ -498,7 +498,7 @@ public sealed partial class ResourceMonitorUiTests
         OnUi(() =>
         {
             UseChinese();
-            (ResourceMonitorWindow window, ResourceMonitorWindowViewModel vm) = OpenWarm(WithGpu());
+            (ToolTestWindow<ResourceMonitorWindow> window, ResourceMonitorWindowViewModel vm) = OpenWarm(WithGpu());
             vm.SelectPageCommand.Execute("Memory").Subscribe();
             Dispatcher.UIThread.RunJobs();
             window.UpdateLayout();
@@ -550,7 +550,7 @@ public sealed partial class ResourceMonitorUiTests
         OnUi(() =>
         {
             UseChinese();
-            (ResourceMonitorWindow window, ResourceMonitorWindowViewModel vm) = OpenWarm(WithGpu());
+            (ToolTestWindow<ResourceMonitorWindow> window, ResourceMonitorWindowViewModel vm) = OpenWarm(WithGpu());
             vm.SelectPageCommand.Execute("Memory").Subscribe();
             Dispatcher.UIThread.RunJobs();
             window.UpdateLayout();
@@ -591,7 +591,7 @@ public sealed partial class ResourceMonitorUiTests
         OnUi(() =>
         {
             UseChinese();
-            (ResourceMonitorWindow window, ResourceMonitorWindowViewModel vm) = OpenWarm(WithGpu());
+            (ToolTestWindow<ResourceMonitorWindow> window, ResourceMonitorWindowViewModel vm) = OpenWarm(WithGpu());
             vm.SelectPageCommand.Execute("Disk").Subscribe();
             Dispatcher.UIThread.RunJobs();
             window.UpdateLayout();
@@ -633,7 +633,7 @@ public sealed partial class ResourceMonitorUiTests
         OnUi(() =>
         {
             UseChinese();
-            (ResourceMonitorWindow window, ResourceMonitorWindowViewModel vm) = OpenWarm(WithGpu());
+            (ToolTestWindow<ResourceMonitorWindow> window, ResourceMonitorWindowViewModel vm) = OpenWarm(WithGpu());
             vm.SelectPageCommand.Execute("Disk").Subscribe();
             Dispatcher.UIThread.RunJobs();
             window.UpdateLayout();
@@ -689,7 +689,7 @@ public sealed partial class ResourceMonitorUiTests
         OnUi(() =>
         {
             UseChinese();
-            (ResourceMonitorWindow window, ResourceMonitorWindowViewModel vm) = OpenWarm(WithGpu());
+            (ToolTestWindow<ResourceMonitorWindow> window, ResourceMonitorWindowViewModel vm) = OpenWarm(WithGpu());
 
             // 滑道宽 = 主题里的 VelaScrollBarSize。
             const double barSize = 16;
@@ -736,7 +736,7 @@ public sealed partial class ResourceMonitorUiTests
         OnUi(() =>
         {
             UseChinese();
-            (ResourceMonitorWindow window, ResourceMonitorWindowViewModel vm) = Open(WithoutGpu());
+            (ToolTestWindow<ResourceMonitorWindow> window, ResourceMonitorWindowViewModel vm) = Open(WithoutGpu());
 
             Assert.IsFalse(vm.HasGpu, "样本里没有 nvidia-smi 输出。");
             Assert.IsEmpty(vm.Gpus);
@@ -762,7 +762,7 @@ public sealed partial class ResourceMonitorUiTests
                 GpuCount = 1,
                 GpuCards = [new("0000:00:01.0", GpuVendor.Virtual, "", "0000:00:01.0", "virtio-pci")]
             };
-            (ResourceMonitorWindow window, ResourceMonitorWindowViewModel vm) =
+            (ToolTestWindow<ResourceMonitorWindow> window, ResourceMonitorWindowViewModel vm) =
                 Open(WithoutGpu(), staticInfo: info);
             vm.SelectPageCommand.Execute("Gpu").Subscribe();
             Dispatcher.UIThread.RunJobs();
@@ -892,7 +892,7 @@ public sealed partial class ResourceMonitorUiTests
         OnUi(() =>
         {
             UseChinese();
-            (ResourceMonitorWindow window, ResourceMonitorWindowViewModel vm) = Open(WithGpu());
+            (ToolTestWindow<ResourceMonitorWindow> window, ResourceMonitorWindowViewModel vm) = Open(WithGpu());
 
             int before = vm.CpuHistory.Values.Count;
             vm.IsPaused = true;
@@ -915,7 +915,7 @@ public sealed partial class ResourceMonitorUiTests
         OnUi(() =>
         {
             UseChinese();
-            (ResourceMonitorWindow window, ResourceMonitorWindowViewModel vm) = OpenLarge("Network");
+            (ToolTestWindow<ResourceMonitorWindow> window, ResourceMonitorWindowViewModel vm) = OpenLarge("Network");
             try
             {
                 Border details = CardOf(window, Strings.Get("Monitor_NicDetails"));
@@ -952,7 +952,7 @@ public sealed partial class ResourceMonitorUiTests
         OnUi(() =>
         {
             UseChinese();
-            (ResourceMonitorWindow window, ResourceMonitorWindowViewModel vm) = OpenLarge("Gpu");
+            (ToolTestWindow<ResourceMonitorWindow> window, ResourceMonitorWindowViewModel vm) = OpenLarge("Gpu");
             try
             {
                 Border details = CardOf(window, Strings.Get("Monitor_GpuDetails"));
@@ -982,7 +982,7 @@ public sealed partial class ResourceMonitorUiTests
         OnUi(() =>
         {
             UseChinese();
-            (ResourceMonitorWindow window, ResourceMonitorWindowViewModel vm) = OpenLarge("Network");
+            (ToolTestWindow<ResourceMonitorWindow> window, ResourceMonitorWindowViewModel vm) = OpenLarge("Network");
             try
             {
                 NicRow eth0 = vm.Nics.Single(n => n.Name == "eth0");
@@ -1015,7 +1015,7 @@ public sealed partial class ResourceMonitorUiTests
         row.Details.FirstOrDefault(r => r.Key == Strings.Get(key))?.Value ?? "";
 
     /// <summary>按卡片标题找到那张卡(标题文本的最近一层 Border.card)。</summary>
-    private static Border CardOf(ResourceMonitorWindow window, string title)
+    private static Border CardOf(ToolTestWindow<ResourceMonitorWindow> window, string title)
     {
         TextBlock label = window.GetVisualDescendants().OfType<TextBlock>()
             .Single(t => t.Text == title && t.IsEffectivelyVisible);
@@ -1023,9 +1023,9 @@ public sealed partial class ResourceMonitorUiTests
     }
 
     /// <summary>把窗口撑到接近最大化的尺寸再切页 —— "放大后才稀疏"的问题只有大窗口量得出来。</summary>
-    private static (ResourceMonitorWindow Window, ResourceMonitorWindowViewModel ViewModel) OpenLarge(string page)
+    private static (ToolTestWindow<ResourceMonitorWindow> Window, ResourceMonitorWindowViewModel ViewModel) OpenLarge(string page)
     {
-        (ResourceMonitorWindow window, ResourceMonitorWindowViewModel vm) = Open(WithGpu(), samples: 8, nics: 2);
+        (ToolTestWindow<ResourceMonitorWindow> window, ResourceMonitorWindowViewModel vm) = Open(WithGpu(), samples: 8, nics: 2);
         window.Width = 1720;
         window.Height = 1080;
         vm.SelectPageCommand.Execute(page).Subscribe();
@@ -1103,13 +1103,13 @@ public sealed partial class ResourceMonitorUiTests
 
     /// <summary>切到某一页,取出具名的横向卡片条与第一张卡片,跑完 body 后收摊。</summary>
     private static void StripCase(
-        string page, string stripName, Action<ResourceMonitorWindow, ScrollViewer, Button> body,
+        string page, string stripName, Action<ToolTestWindow<ResourceMonitorWindow>, ScrollViewer, Button> body,
         int nics = 2, int gpus = 2)
     {
         OnUi(() =>
         {
             UseChinese();
-            (ResourceMonitorWindow window, ResourceMonitorWindowViewModel vm) =
+            (ToolTestWindow<ResourceMonitorWindow> window, ResourceMonitorWindowViewModel vm) =
                 Open(WithGpus(gpus), samples: 8, nics: nics);
             vm.SelectPageCommand.Execute(page).Subscribe();
             Pump(window);
@@ -1139,13 +1139,13 @@ public sealed partial class ResourceMonitorUiTests
         window.UpdateLayout();
     }
 
-    private static (ResourceMonitorWindow Window, ResourceMonitorWindowViewModel ViewModel) Open(
+    private static (ToolTestWindow<ResourceMonitorWindow> Window, ResourceMonitorWindowViewModel ViewModel) Open(
         SessionMetrics metrics, int samples = 1, bool connections = true, int cores = 0,
         SessionStaticInfo? staticInfo = null, int nics = 2)
     {
         var vm = new ResourceMonitorWindowViewModel(
             new FakeMetricsService(metrics, connections, cores, staticInfo, nics), Guid.NewGuid(), "web-prod-01");
-        var window = new ResourceMonitorWindow { DataContext = vm };
+        var window = new ToolTestWindow<ResourceMonitorWindow> { DataContext = vm };
         window.Show();
         for (int i = 0; i < samples; i++)
         {
@@ -1156,7 +1156,7 @@ public sealed partial class ResourceMonitorUiTests
     }
 
     /// <summary>把历史缓冲喂满一屏,让曲线真的有形状(截帧校对与滚动窗口回归都靠它)。</summary>
-    private static (ResourceMonitorWindow Window, ResourceMonitorWindowViewModel ViewModel) OpenWarm(SessionMetrics metrics) =>
+    private static (ToolTestWindow<ResourceMonitorWindow> Window, ResourceMonitorWindowViewModel ViewModel) OpenWarm(SessionMetrics metrics) =>
         Open(metrics, samples: 70);
 
     /// <summary>驱动一次采集并把派发队列跑干净(异步续体是 Post 回 UI 线程的)。</summary>

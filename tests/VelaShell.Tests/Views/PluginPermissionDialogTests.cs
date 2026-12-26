@@ -4,6 +4,8 @@ using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Headless;
 using Avalonia.Media;
+using Avalonia.Threading;
+using VelaShell.Behaviors;
 using VelaShell.Core.Resources;
 using VelaShell.Infrastructure.Plugins;
 using VelaShell.Tests.TestSupport;
@@ -46,6 +48,15 @@ public sealed class PluginPermissionDialogTests
                 Assert.IsFalse(once.IsDefault);
                 Assert.IsFalse(session.IsDefault);
                 Assert.IsFalse(always.IsDefault);
+                Assert.IsTrue(deny.IsCancel);
+                dialog.Resources[DialogButtonOrder.ResourceKey] = true;
+                dialog.Show();
+                Dispatcher.UIThread.RunJobs();
+                Assert.IsTrue(deny.TranslatePoint(new Point(deny.Bounds.Width, 0), once)!.Value.X < 0);
+                dialog.Resources[DialogButtonOrder.ResourceKey] = false;
+                Dispatcher.UIThread.RunJobs();
+                Assert.IsTrue(once.TranslatePoint(new Point(once.Bounds.Width, 0), deny)!.Value.X < 0);
+                Assert.IsFalse(once.IsDefault);
                 Assert.IsTrue(deny.IsCancel);
             }
             finally
