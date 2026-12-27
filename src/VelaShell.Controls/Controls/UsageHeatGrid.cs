@@ -138,7 +138,7 @@ public sealed class UsageHeatGrid : Control
         AffectsRender<UsageHeatGrid>(
             ValuesProperty, RevisionProperty, SelectedIndexProperty, LabelPrefixProperty, ModeProperty,
             HistoriesProperty, LabelsProperty, LineBrushProperty, AreaBrushProperty, CellBackgroundProperty,
-            SelectionBrushProperty, LabelBrushProperty, LabelBackgroundProperty,
+            SelectionBrushProperty, LabelBrushProperty, LabelBackgroundProperty, FontFamilyProperty, TextBlock.FontSizeProperty,
             Level1BrushProperty, Level2BrushProperty, Level3BrushProperty, Level4BrushProperty, Level5BrushProperty);
         AffectsMeasure<UsageHeatGrid>(
             ValuesProperty, RevisionProperty, ColumnsProperty, CellGapProperty, ViewportHeightProperty,
@@ -474,11 +474,7 @@ public sealed class UsageHeatGrid : Control
 
         // 格子窄到放不下"CPU12"就只留百分比,再窄则纯色块 —— 256 核那一档仍然可读。
         bool sparkline = Mode == CoreGridMode.Sparkline;
-        bool showIndex = cellWidth >= 44 && cellHeight >= 30;
-        bool showValue = cellWidth >= 28;
-        // 字号跟着格子走:核心少时格子会长到几百像素,固定 11px 的读数会显得像掉在角落里。
-        double valueSize = sparkline ? 9 : Math.Clamp(Math.Min(cellWidth * 0.22, cellHeight * 0.26), 11, 26);
-        double indexSize = sparkline ? 8 : Math.Clamp(valueSize * 0.72, 8, 15);
+        double fontSize = GetValue(TextBlock.FontSizeProperty);
         var typeface = new Typeface(FontFamily ?? FontFamily.Default);
         IBrush labelBrush = LabelBrush ?? Brushes.Gray;
         int selected = SelectedIndex;
@@ -503,7 +499,7 @@ public sealed class UsageHeatGrid : Control
             {
                 context.DrawRectangle(null, _pens.Get(selectionBrush, 1), rect.Deflate(0.5), 3, 3);
             }
-            if (!showValue)
+            if (cellWidth < fontSize || cellHeight < fontSize)
             {
                 continue;
             }
@@ -511,9 +507,14 @@ public sealed class UsageHeatGrid : Control
                                ? labels[i]
                                : LabelPrefix + i.ToString(CultureInfo.InvariantCulture);
             FormattedText text = ShapedText(
-                value.ToString("F0", CultureInfo.InvariantCulture) + "%", typeface, valueSize, labelBrush);
-            FormattedText index = ShapedText(label, typeface, indexSize, labelBrush);
-            if (sparkline)
+                value.ToString("F0", CultureInfo.InvariantCulture) + "%", typeface, fontSize, labelBrush);
+            FormattedText index = ShapedText(label, typeface, fontSize, labelBrush);
+            if (text.Width + 4 > cellWidth || text.Height + 4 > cellHeight)
+            {
+                continue;
+            }
+            bool showIndex = index.Width + 8 <= cellWidth && index.Height + text.Height + 4 <= cellHeight;
+            if (sparkline && showIndex)
             {
                 // 折线要占满格子,文字压在左上/右下角,不居中盖住曲线;各垫一层底片保证读得清。
                 var indexAt = new Point(rect.X + 4, rect.Y + 2);
@@ -541,7 +542,7 @@ public sealed class UsageHeatGrid : Control
     /// <remarks>
     /// 每格两条文本(百分比 + 核心号),没有缓存就是每次刷新做 2×核心数 次文本塑形 ——
     /// 128 核的机器每秒 256 次,而内容其实高度重复:百分比只有 "0%".."100%" 一百来种,
-    /// 核心标签按索引固定不变。字号随格子大小变化,故一并入键;画刷变了(主题切换)整表失效。
+    /// 核心标签按索引固定不变。字号随外观设置变化，故一并入键。画刷或字体变化时整表失效。
     /// </remarks>
     private readonly PenCache _pens = new();
 

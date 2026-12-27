@@ -203,7 +203,7 @@
     <Setter Property="FontSize" Value="{DynamicResource VelaFontSize12}" />
     <Setter Property="Foreground" Value="{DynamicResource VelaTextSecondary}" />
     <Setter Property="TextWrapping" Value="Wrap" />
-    <Setter Property="LineHeight" Value="18" />
+    <Setter Property="LineHeight" Value="{DynamicResource VelaUiLineHeight}" />
   </Style>
   <!-- 分区标题(「内置 6」「MCP 2」):折叠箭头 + 小号加粗 + 一枚计数徽标 -->
   <Style Selector="TextBlock.sectionLabel">

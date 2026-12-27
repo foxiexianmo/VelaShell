@@ -1,5 +1,10 @@
 using Avalonia;
+using Avalonia.Controls;
 using Avalonia.Headless;
+using Avalonia.Threading;
+using Avalonia.VisualTree;
+using VelaShell.Core.Models;
+using VelaShell.Views;
 using VelaShell.Behaviors;
 using VelaShell.PluginSdk.Rpc;
 using VelaShell.Services.Plugins;
@@ -42,6 +47,44 @@ public sealed class PluginThemeTokensTests
     });
 
     [TestMethod]
+    public Task IsolatedWindowTitleSubtitleAndContentTrackUiSize() => _session.RunOnUiAsync(async () =>
+    {
+        // 用实际 PluginHost 窗口验证快照里的字号，避免为测试公开隔离进程内部的窗口类型。
+        var shell = Type.GetType("VelaShell.PluginHost.PluginHostShellWindow, VelaShell.PluginHost", true)!;
+        var window = (Window)Activator.CreateInstance(shell, "Title", "Subtitle",
+            new TextBlock { Text = "Body" }, null, null)!;
+        var app = Application.Current!;
+        try
+        {
+            window.Width = 640;
+            window.Height = 360;
+            window.Show();
+            foreach (int size in (int[])[12, 24, 9, 14])
+            {
+                MainWindow.ApplyUiFontTokens(app, new AppearanceOptions { UiFontSize = size });
+                var snapshot = await PluginThemeTokens.CollectAsync();
+                var keys = snapshot.ToDictionary(t => t.Key, t => t.Value);
+                foreach (string key in (string[])["VelaUiFontSize", "VelaFontSize10", "VelaFontSizeDesc"])
+                {
+                    Assert.AreEqual(size.ToString(System.Globalization.CultureInfo.InvariantCulture), keys[key]);
+                }
+                Dispatcher.UIThread.RunJobs();
+                window.UpdateLayout();
+                UiFontSettingsTests.AssertUniformText(window, size);
+                var texts = window.GetVisualDescendants().OfType<TextBlock>().Select(t => t.Text).ToList();
+                Assert.Contains("Title", texts);
+                Assert.Contains("Subtitle", texts);
+                Assert.Contains("Body", texts);
+            }
+        }
+        finally
+        {
+            window.Close();
+            MainWindow.ApplyUiFontTokens(app, new AppearanceOptions());
+        }
+    });
+
+    [TestMethod]
     public void Collect_ResolvesBrushDoubleAndFontTokens()
     {
         _session.Dispatch(async () =>
@@ -54,7 +97,7 @@ public sealed class PluginThemeTokensTests
             Assert.AreEqual("brush", error.Kind);
             Assert.StartsWith("#", error.Value);
 
-            // 字号阶梯(与主题无关的 double)。
+            // 旧版字号兼容键(与主题无关的 double)。
             ThemeTokenDto fontSize = byKey["VelaFontSize12"];
             Assert.AreEqual("double", fontSize.Kind);
             Assert.AreEqual(12d, double.Parse(fontSize.Value, System.Globalization.CultureInfo.InvariantCulture));

@@ -15,7 +15,7 @@ using VelaShell.PluginSdk.Ui;
 namespace VelaShell.PluginHost;
 
 /// <summary>
-/// 隔离插件独立窗口的自绘卡片壳(与主程序资源监视/任务管理器同规格):8px 圆角卡片 + 40px 标题栏 +
+/// 隔离插件独立窗口的自绘卡片壳(与主程序资源监视/任务管理器同规格):8px 圆角卡片 + 最小 28px 标题栏 +
 /// min/max/close 三连按钮 + 自绘缩放抓取区。
 /// 纯代码构建(PluginHost 不依赖 VelaShell.Controls);配色用宿主下发的 <c>Vela*</c> 令牌;
 /// caption 图标用几何 Path(lucide minus/square/x)。
@@ -83,7 +83,8 @@ internal sealed partial class PluginHostShellWindow : Window
         WindowStartupLocation = WindowStartupLocation.CenterScreen;
 
         _titleStrip = BuildTitleBar(title, subtitle, titleActions ?? [], icon);
-        _titleRow = new RowDefinition(TitleBarHeight, GridUnitType.Pixel);
+        Bind(this, FontSizeProperty, "VelaUiFontSize");
+        _titleRow = new RowDefinition(GridLength.Auto) { MinHeight = TitleBarHeight };
         var grid = new Grid { RowDefinitions = { _titleRow, new RowDefinition(1, GridUnitType.Star) } };
         grid.Children.Add(_titleStrip);
         var contentHost = new ContentControl { Content = content };
@@ -122,6 +123,10 @@ internal sealed partial class PluginHostShellWindow : Window
         Content = rootPanel;
 
         _platform = DetectPlatform();
+        if (_platform != ShellPlatform.MacOS)
+        {
+            Bind(_titleStrip, HeightProperty, "VelaUiRowHeight");
+        }
         ApplyPlatformChrome();
         ApplyWindowState();
     }
@@ -242,7 +247,6 @@ internal sealed partial class PluginHostShellWindow : Window
         {
             Text = title,
             FontWeight = FontWeight.SemiBold,
-            FontSize = 12,
             VerticalAlignment = VerticalAlignment.Center,
             TextTrimming = TextTrimming.CharacterEllipsis
         };
@@ -250,7 +254,6 @@ internal sealed partial class PluginHostShellWindow : Window
         var subtitleText = new TextBlock
         {
             Text = subtitle,
-            FontSize = 10,
             VerticalAlignment = VerticalAlignment.Center,
             TextTrimming = TextTrimming.CharacterEllipsis
         };
@@ -261,6 +264,7 @@ internal sealed partial class PluginHostShellWindow : Window
             Orientation = Orientation.Horizontal,
             Spacing = 8,
             VerticalAlignment = VerticalAlignment.Center,
+            ClipToBounds = true,
             Margin = new Thickness(14, 0, 0, 0)
         };
         // 给 macOS 的系统红绿灯让位;其余平台与全屏时不显示(见 ApplyWindowState)。

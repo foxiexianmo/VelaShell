@@ -107,7 +107,7 @@
                          Data="{StaticResource Icon.search}"
                          Foreground="{DynamicResource VelaTextTertiary}"
                          VerticalAlignment="Center" />
-          <TextBox x:Name="SearchBox" Grid.Column="2" Height="28" VerticalAlignment="Center"
+          <TextBox x:Name="SearchBox" Grid.Column="2" Height="{DynamicResource VelaUiRowHeight}" VerticalAlignment="Center"
                    MinHeight="24" Padding="8,2" CornerRadius="3"
                    FontFamily="{DynamicResource VelaUiMonoFont}" FontSize="{DynamicResource VelaFontSize11}"
                    Background="{DynamicResource VelaBgInput}"

@@ -44,8 +44,8 @@ public sealed partial class ThemeTokenUsageTests
     [GeneratedRegex("<!--.*?-->", RegexOptions.Singleline)]
     private static partial Regex Comments { get; }
 
-    /// <summary>宿主的字号令牌 <c>VelaFontSize*</c>。</summary>
-    [GeneratedRegex(@"\bVelaFontSize[0-9_]+\b")]
+    /// <summary>宿主的界面字号令牌和兼容键。</summary>
+    [GeneratedRegex(@"\bVela(?:UiFontSize|FontSize(?:Desc|[0-9_]+))\b")]
     private static partial Regex FontSizeToken { get; }
 
     /// <summary>一个 <c>&lt;Button&gt;</c> / <c>&lt;CheckBox&gt;</c> 开始标签(可以跨行)。</summary>
@@ -135,29 +135,29 @@ public sealed partial class ThemeTokenUsageTests
             + string.Join(", ", missing.Distinct()));
     }
 
-    /// <summary>聊天正文恢复 13 号,工具栏与说明保持 11 号;字号仍从宿主令牌动态取得。</summary>
+    /// <summary>聊天正文、工具栏与说明均跟随宿主界面字号。</summary>
     [TestMethod]
-    [DataRow("ChatPanelView.axaml", "SelectableTextBlock.body", 13)]
-    [DataRow("ChatPanelView.axaml", "Border.inputWrap ae|TextEditor", 13)]
-    [DataRow("ChatPanelView.axaml", "TextBlock.placeholder", 12)]
-    [DataRow("MarkdownSkin.axaml", "md|MarkdownRenderer md|MarkdownTextBlock", 13)]
-    [DataRow("MarkdownSkin.axaml", "md|MarkdownRenderer Border.Heading1Block md|MarkdownTextBlock", 16)]
-    [DataRow("MarkdownSkin.axaml", "md|MarkdownRenderer Border.Heading2Block md|MarkdownTextBlock", 15)]
-    [DataRow("MarkdownSkin.axaml", "md|MarkdownRenderer Border.Heading3Block md|MarkdownTextBlock", 14)]
-    [DataRow("MarkdownSkin.axaml", "md|CodeBlock", 11)]
-    [DataRow("ChatPanelView.axaml", "TextBlock.dim", 11)]
-    [DataRow("ChatPanelView.axaml", "TextBlock.meta", 11)]
-    [DataRow("ChatPanelView.axaml", "TextBlock.toolName", 11)]
-    [DataRow("ChatPanelView.axaml", "Grid#InputToolbar ComboBox", 11)]
-    [DataRow("ChatPanelView.axaml", "Grid#TopBar ComboBox", 11)]
-    [DataRow("DialogStyles.axaml", "TextBlock.label", 11)]
-    [DataRow("DialogStyles.axaml", "TextBlock.dim", 11)]
-    [DataRow("DialogStyles.axaml", "TextBlock.hint", 11)]
-    [DataRow("DialogStyles.axaml", "TextBlock.section-title", 11)]
-    [DataRow("DialogStyles.axaml", "TextBlock.body", 12)]
-    [DataRow("DialogStyles.axaml", "TextBox", 12)]
-    [DataRow("DialogStyles.axaml", "ComboBox", 12)]
-    public void TextStyles_UseCompactHostFontTokens(string file, string selector, int size)
+    [DataRow("ChatPanelView.axaml", "SelectableTextBlock.body")]
+    [DataRow("ChatPanelView.axaml", "Border.inputWrap ae|TextEditor")]
+    [DataRow("ChatPanelView.axaml", "TextBlock.placeholder")]
+    [DataRow("MarkdownSkin.axaml", "md|MarkdownRenderer md|MarkdownTextBlock")]
+    [DataRow("MarkdownSkin.axaml", "md|MarkdownRenderer Border.Heading1Block md|MarkdownTextBlock")]
+    [DataRow("MarkdownSkin.axaml", "md|MarkdownRenderer Border.Heading2Block md|MarkdownTextBlock")]
+    [DataRow("MarkdownSkin.axaml", "md|MarkdownRenderer Border.Heading3Block md|MarkdownTextBlock")]
+    [DataRow("MarkdownSkin.axaml", "md|CodeBlock")]
+    [DataRow("ChatPanelView.axaml", "TextBlock.dim")]
+    [DataRow("ChatPanelView.axaml", "TextBlock.meta")]
+    [DataRow("ChatPanelView.axaml", "TextBlock.toolName")]
+    [DataRow("ChatPanelView.axaml", "Grid#InputToolbar ComboBox")]
+    [DataRow("ChatPanelView.axaml", "Grid#TopBar ComboBox")]
+    [DataRow("DialogStyles.axaml", "TextBlock.label")]
+    [DataRow("DialogStyles.axaml", "TextBlock.dim")]
+    [DataRow("DialogStyles.axaml", "TextBlock.hint")]
+    [DataRow("DialogStyles.axaml", "TextBlock.section-title")]
+    [DataRow("DialogStyles.axaml", "TextBlock.body")]
+    [DataRow("DialogStyles.axaml", "TextBox")]
+    [DataRow("DialogStyles.axaml", "ComboBox")]
+    public void TextStyles_UseDynamicHostFontSize(string file, string selector)
     {
         string path = Path.Combine(RepositoryRoot().FullName, "plugins", "VelaShell.Plugin.Ai", "Ui", file);
         XNamespace axaml = "https://github.com/avaloniaui";
@@ -166,16 +166,23 @@ public sealed partial class ThemeTokenUsageTests
         XElement setter = style.Elements(axaml + "Setter")
             .Single(e => (string?)e.Attribute("Property") == "FontSize");
 
-        Assert.AreEqual($"{{DynamicResource VelaFontSize{size}}}", (string?)setter.Attribute("Value"),
-            $"{file}: {selector} must keep the compact size and follow the host UI font setting");
+        string value = (string)setter.Attribute("Value")!;
+        string token = FontSizeToken.Match(value).Value;
+        Assert.IsNotEmpty(token, $"{file}: {selector}");
+        Assert.AreEqual($"{{DynamicResource {token}}}", value, $"{file}: {selector}");
     }
 
-    /// <summary>连弱化文字也不再用 10 号;同时防止临时占位键混进最终代码。</summary>
+    /// <summary>没有宿主覆盖时，插件用到的旧键也应解析到同一默认字号。</summary>
     [TestMethod]
-    public void FontTokens_InXamlAndCode_AreDefinedAndAtLeast11()
+    public void FontTokens_InXamlAndCode_ShareTheHostDefault()
     {
         DirectoryInfo root = RepositoryRoot();
-        HashSet<string> defined = DefinedKeys(root);
+        string path = Path.Combine(root.FullName, "src", "VelaShell.Controls", "Themes", "VelaTokens.axaml");
+        XNamespace x = "http://schemas.microsoft.com/winfx/2006/xaml";
+        var defaults = XDocument.Load(path).Root!.Elements()
+            .Where(e => e.Name.LocalName == "Double" && e.Attribute(x + "Key") != null)
+            .ToDictionary(e => (string)e.Attribute(x + "Key")!, e => (double)e);
+        Assert.AreEqual(12d, defaults["VelaUiFontSize"]);
         string ui = Path.Combine(root.FullName, "plugins", "VelaShell.Plugin.Ai", "Ui");
         int count = 0;
         foreach (string file in Directory.EnumerateFiles(ui)
@@ -185,9 +192,8 @@ public sealed partial class ThemeTokenUsageTests
             foreach (Match match in FontSizeToken.Matches(text))
             {
                 string key = match.Value;
-                Assert.Contains(key, defined, $"{Path.GetFileName(file)}: {key} is not a host font token");
-                Assert.IsTrue(int.TryParse(key["VelaFontSize".Length..], out int size) && size >= 11,
-                    $"{Path.GetFileName(file)}: {key} is smaller than the 11px minimum");
+                Assert.IsTrue(defaults.TryGetValue(key, out double size), $"{Path.GetFileName(file)}: {key}");
+                Assert.AreEqual(defaults["VelaUiFontSize"], size, $"{Path.GetFileName(file)}: {key}");
                 count++;
             }
         }

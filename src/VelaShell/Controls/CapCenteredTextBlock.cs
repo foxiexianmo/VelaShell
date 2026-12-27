@@ -69,7 +69,8 @@ public sealed class CapCenteredTextBlock : TextBlock
         }
         double scaling = LayoutHelper.GetLayoutScale(this);
         // 基线要落在「中线 + 大写字母高度的一半」处,并对齐到物理像素,字形边缘才不发虚。
-        double targetBaseline = Math.Round((height / 2 + capHeight / 2) * scaling) / scaling;
+        // 相隔一个像素的两个半像素位置必须同向取整，否则按钮内外会错开一行像素。
+        double targetBaseline = Math.Round((height / 2 + capHeight / 2) * scaling, MidpointRounding.AwayFromZero) / scaling;
         return targetBaseline - (Padding.Top + line.Baseline);
     }
 

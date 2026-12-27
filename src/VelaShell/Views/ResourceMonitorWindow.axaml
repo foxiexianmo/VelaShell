@@ -163,28 +163,28 @@
       <Setter Property="VerticalAlignment" Value="Center" />
       <Setter Property="TextTrimming" Value="CharacterEllipsis" />
     </Style>
-    <!-- 小号文字统一行高:界面字体与等宽字体的默认行框高度差一两像素,各自居中就会错行
-         (同一排里"已用"比"4.2 GB"低一像素)。行高取自字号令牌,用户放大界面字号时同比例长大,
+    <!-- 文字统一行高:界面字体与等宽字体的默认行框高度差一两像素,各自居中就会错行
+         (同一排里"已用"比"4.2 GB"低一像素)。行高使用独立的行距资源,用户放大界面字号时同比例长大,
          不会写死。 -->
     <Style Selector="TextBlock.legend">
       <Setter Property="Foreground" Value="{DynamicResource VelaTextSecondary}" />
       <Setter Property="FontFamily" Value="{DynamicResource VelaUiMonoFont}" />
       <Setter Property="FontSize" Value="{DynamicResource VelaFontSize10}" />
-      <Setter Property="LineHeight" Value="{DynamicResource VelaFontSize14}" />
+      <Setter Property="LineHeight" Value="{DynamicResource VelaUiLineHeight}" />
       <Setter Property="VerticalAlignment" Value="Center" />
     </Style>
     <Style Selector="TextBlock.col">
       <Setter Property="Foreground" Value="{DynamicResource VelaTextMuted}" />
       <Setter Property="FontFamily" Value="{DynamicResource VelaUiFont}" />
       <Setter Property="FontSize" Value="{DynamicResource VelaFontSize10}" />
-      <Setter Property="LineHeight" Value="{DynamicResource VelaFontSize14}" />
+      <Setter Property="LineHeight" Value="{DynamicResource VelaUiLineHeight}" />
       <Setter Property="VerticalAlignment" Value="Center" />
     </Style>
     <Style Selector="TextBlock.cell">
       <Setter Property="Foreground" Value="{DynamicResource VelaTextSecondary}" />
       <Setter Property="FontFamily" Value="{DynamicResource VelaUiMonoFont}" />
       <Setter Property="FontSize" Value="{DynamicResource VelaFontSize10}" />
-      <Setter Property="LineHeight" Value="{DynamicResource VelaFontSize14}" />
+      <Setter Property="LineHeight" Value="{DynamicResource VelaUiLineHeight}" />
       <Setter Property="VerticalAlignment" Value="Center" />
       <Setter Property="TextTrimming" Value="CharacterEllipsis" />
     </Style>
@@ -192,14 +192,14 @@
       <Setter Property="Foreground" Value="{DynamicResource VelaTextSecondary}" />
       <Setter Property="FontFamily" Value="{DynamicResource VelaUiFont}" />
       <Setter Property="FontSize" Value="{DynamicResource VelaFontSize10}" />
-      <Setter Property="LineHeight" Value="{DynamicResource VelaFontSize14}" />
+      <Setter Property="LineHeight" Value="{DynamicResource VelaUiLineHeight}" />
       <Setter Property="VerticalAlignment" Value="Center" />
     </Style>
     <Style Selector="TextBlock.val">
       <Setter Property="Foreground" Value="{DynamicResource VelaTextPrimary}" />
       <Setter Property="FontFamily" Value="{DynamicResource VelaUiMonoFont}" />
       <Setter Property="FontSize" Value="{DynamicResource VelaFontSize10}" />
-      <Setter Property="LineHeight" Value="{DynamicResource VelaFontSize14}" />
+      <Setter Property="LineHeight" Value="{DynamicResource VelaUiLineHeight}" />
       <Setter Property="VerticalAlignment" Value="Center" />
     </Style>
     <!-- 使用率读数跟着占用条一起转色:条子红了、数字还是白的,一眼看不出哪块盘要满。 -->
@@ -317,7 +317,7 @@
                            Foreground="{DynamicResource VelaTextMuted}"
                            FontFamily="{DynamicResource VelaUiFont}"
                            FontSize="{DynamicResource VelaFontSize9}"
-                           TextWrapping="Wrap" LineHeight="14" />
+                           TextWrapping="Wrap" LineHeight="{DynamicResource VelaUiLineHeight}" />
               </StackPanel>
 
               <StackPanel Spacing="4">

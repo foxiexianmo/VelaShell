@@ -3374,7 +3374,7 @@
     <value>介面字型大小</value>
   </data>
   <data name="SetAppear_UiFontSizeDesc" xml:space="preserve">
-    <value>// UI 元素的預設字型大小</value>
+    <value>// 統一所有介面文字的字型大小。終端機內文的字型大小在「終端機」中另行設定。</value>
   </data>
   <data name="SetAppear_WindowOpacity" xml:space="preserve">
     <value>視窗透明度</value>

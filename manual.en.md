@@ -807,7 +807,8 @@ Long recordings export to `.cast` files one chunk at a time, avoiding an additio
 **Entry point and steps:** Adjust theme, rendering, fonts, window, terminal colors, and ANSI palette; save and inspect previews/new windows.
 
 - **Theme:** Named theme, whether accent follows theme, background image and image/content opacity.
-- **Rendering/fonts:** Hardware acceleration and UI font/size; terminal fonts are configured separately.
+- **Rendering and fonts** — Adjust hardware acceleration and the interface font. UI font size defaults to **12** and ranges from 9 to 24. Menus, tabs, file lists, settings descriptions, dialogs and the built-in AI panel all use the same size. Changes preview immediately. Cancel restores the previous value and Save keeps it for the next launch. Upgrades preserve saved sizes, including 13 and 14.
+- **Terminal text** — Configure its font and size separately under Terminal. The default size remains **14**. Zooming the terminal leaves the UI font size unchanged.
 - **Window:** Opacity, Explorer side, tab bar position (top / bottom, all panes at once), multiline tabs, initial window state, Windows splash screen. Restart when indicated.
 - **Terminal colors/ANSI palette:** Select the terminal scheme and base/ANSI colors used for remote color sequences.
 

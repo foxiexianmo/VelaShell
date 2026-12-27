@@ -38,7 +38,7 @@
         <ScrollViewer x:Name="MessageScroll" VerticalScrollBarVisibility="Auto">
           <TextBlock x:Name="MessageText"
                      Foreground="{DynamicResource VelaTextSecondary}"
-                     FontSize="{DynamicResource VelaFontSize12}" LineHeight="19"
+                     FontSize="{DynamicResource VelaFontSize12}" LineHeight="{DynamicResource VelaUiLineHeight}"
                      TextWrapping="Wrap" />
         </ScrollViewer>
         <Border Background="{DynamicResource VelaBgPage}"

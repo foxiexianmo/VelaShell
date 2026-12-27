@@ -52,9 +52,9 @@
     <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8" Margin="0,0,0,10">
       <TextBox x:Name="SearchBox" Text="{Binding Query, Mode=TwoWay}" PlaceholderText="{loc:Localize PluginMarket_SearchHint}"
                AutomationProperties.Name="{loc:Localize PluginMarket_SearchHint}"
-               Height="28" MinHeight="28" KeyDown="Search_KeyDown" />
+               Height="{DynamicResource VelaUiRowHeight}" MinHeight="28" KeyDown="Search_KeyDown" />
       <ComboBox Grid.Column="1" ItemsSource="{Binding SortLabels}" SelectedIndex="{Binding SortIndex, Mode=TwoWay}"
-                AutomationProperties.Name="{loc:Localize PluginMarket_Sort}" MinWidth="110" Height="28" MinHeight="28"
+                AutomationProperties.Name="{loc:Localize PluginMarket_Sort}" MinWidth="110" Height="{DynamicResource VelaUiRowHeight}" MinHeight="28"
                 SelectionChanged="Sort_SelectionChanged" />
       <Button Grid.Column="2" Content="{loc:Localize PluginMarket_Search}" Click="Search_Click" IsEnabled="{Binding CanBrowse}" />
     </Grid>

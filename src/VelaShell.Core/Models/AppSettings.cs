@@ -589,12 +589,15 @@ public class AppearanceOptions : ObservableOptions
         set => Set(ref field, value);
     } = "Inter";
 
-    /// <summary>应用界面字体字号(磅)。</summary>
+    /// <summary>界面文字的统一字号，终端正文使用独立的 TerminalFontSize。</summary>
+    public const int DefaultUiFontSize = 12;
+
+    /// <summary>设置 → 外观 → 界面字号。</summary>
     public int UiFontSize
     {
         get;
         set => Set(ref field, value);
-    } = 13;
+    } = DefaultUiFontSize;
 
     /// <summary>窗口整体不透明度(百分比,100 = 不透明)。</summary>
     public int WindowOpacityPercent

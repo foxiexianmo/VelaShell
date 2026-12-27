@@ -2980,7 +2980,7 @@
     <value>UI フォントサイズ</value>
   </data>
   <data name="SetAppear_UiFontSizeDesc" xml:space="preserve">
-    <value>// UI 要素の既定フォントサイズ</value>
+    <value>// 画面全体の文字サイズを統一します。端末の本文は端末設定で別に指定します。</value>
   </data>
   <data name="SetAppear_WindowOpacity" xml:space="preserve">
     <value>ウィンドウの不透明度</value>

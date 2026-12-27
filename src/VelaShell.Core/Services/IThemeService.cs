@@ -30,7 +30,7 @@ public interface IThemeService
     event Action<string?>? AccentChanged;
 
     /// <summary>
-    /// 生效的主题资源变化时触发，包括主题、系统明暗、强调色和对话框按钮顺序。
+    /// 生效的主题资源变化时触发，包括主题、系统明暗、强调色、界面字号和对话框按钮顺序。
     /// <para>
     /// <see cref="ThemeChanged" /> 只覆盖主题 id 的变化。需要重新采集资源的订阅者
     /// （插件令牌快照、一次性取色的缓存）监听此事件。

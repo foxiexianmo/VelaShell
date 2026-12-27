@@ -108,7 +108,7 @@
       <StackPanel Grid.Row="1" Margin="20,16" Spacing="12">
         <TextBlock Name="MessageText"
                    Foreground="{DynamicResource VelaTextSecondary}"
-                   FontSize="{DynamicResource VelaFontSize12}" LineHeight="19"
+                   FontSize="{DynamicResource VelaFontSize12}" LineHeight="{DynamicResource VelaUiLineHeight}"
                    TextWrapping="Wrap" />
         <TextBox Name="InputBox" IsVisible="False"
                  Background="{DynamicResource VelaBgInput}"

@@ -104,11 +104,11 @@
     <Setter Property="IsVisible" Value="False" />
   </Style>
 
-  <!-- 标题栏:全部窗口一个高度(主窗口、独立窗口、对话框)。改这个数要同步 WindowChrome.TitleBarHeight
+  <!-- 标题栏:全部窗口共用最小高度(主窗口、独立窗口、对话框)。改这个数要同步 WindowChrome.TitleBarHeight
        (WindowChromeTests 钉住),以及各窗口按钮的宽高(27×27 的方块,边长 = 标题栏 − 1px 底边)。
        macOS 上显示红绿灯的窗口由 WindowChrome 改成系统标题栏的实际高度(当前也是 28),红绿灯才与标题同一条中线。 -->
   <Style Selector="Border.window-titlebar">
-    <Setter Property="Height" Value="28" />
+    <Setter Property="Height" Value="{DynamicResource VelaUiRowHeight}" />
   </Style>
 
   <!-- 内容卡片。阴影由上面的窗口模板绘制,这里保留内容的描边与圆角。 -->

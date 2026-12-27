@@ -28,7 +28,7 @@
           BorderBrush="{DynamicResource VelaBorderPrimary}"
           BorderThickness="0,1,0,0">
     <DockPanel>
-      <Border DockPanel.Dock="Top" Height="36" Padding="14,0"
+      <Border DockPanel.Dock="Top" MinHeight="36" Padding="14,0"
               BorderBrush="{DynamicResource VelaBorderPrimary}" BorderThickness="0,0,0,1">
         <Grid ColumnDefinitions="*,Auto" VerticalAlignment="Center">
           <Grid Grid.Column="0" VerticalAlignment="Center">
@@ -40,7 +40,7 @@
                          IsVisible="{Binding IsDirectoryLoading}" />
           </Grid>
           <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
-            <ComboBox MinHeight="0" Height="22" Padding="6,0" FontSize="{DynamicResource VelaFontSize12}"
+            <ComboBox MinHeight="22" Padding="6,0" FontSize="{DynamicResource VelaFontSize12}"
                       ItemsSource="{Binding Roots}" SelectedItem="{Binding SelectedRoot, Mode=OneWay}"
                       SelectionChanged="OnRootSelectionChanged"
                       VerticalContentAlignment="Center" MaxDropDownHeight="320">
@@ -57,7 +57,7 @@
                      Text="{Binding FilterText}"
                      PlaceholderText="{loc:Localize Sftp_FilterPlaceholder}"
                      AutomationProperties.Name="{loc:Localize Sftp_FilterPlaceholder}"
-                     Width="140" Height="22" MinHeight="0" Padding="6,0"
+                     Width="140" MinHeight="22" Padding="6,0"
                      VerticalAlignment="Center" VerticalContentAlignment="Center"
                      FontFamily="{DynamicResource VelaUiMonoFont}"
                      FontSize="{DynamicResource VelaFontSize11}"
@@ -114,7 +114,7 @@
       </Border>
       <!-- 右内边距 20 > 滚动条展开宽 16(VelaScrollBarSize):滚动条是覆盖式的,留 14 时
            展开的滑道会压住末列(修改时间)的末尾。表头与行必须同值,否则列对不齐。 -->
-      <Border DockPanel.Dock="Top" Height="26" Padding="14,0,20,0"
+      <Border DockPanel.Dock="Top" MinHeight="26" Padding="14,0,20,0"
               Background="{DynamicResource VelaBgContentHeader}"
               BorderBrush="{DynamicResource VelaBorderPrimary}" BorderThickness="0,0,0,1">
         <!-- 三列都可点击排序(规则同远端栏:目录始终在前,再点同一列翻转方向,换列从升序开始)。 -->
@@ -213,7 +213,7 @@
         </ListBox.ContextMenu>
         <ListBox.ItemTemplate>
           <DataTemplate x:DataType="vm:LocalFileEntry">
-            <Border Classes="file-row" Classes.parent="{Binding IsParentEntry}" Height="28" Padding="14,0,20,0"
+            <Border Classes="file-row" Classes.parent="{Binding IsParentEntry}" Height="{DynamicResource VelaUiRowHeight}" Padding="14,0,20,0"
                     BorderBrush="{DynamicResource VelaBorderPrimary}" BorderThickness="0,0,0,1"
                     PointerPressed="OnFileRowPointerPressed">
               <Grid ColumnDefinitions="*,90,130">
@@ -234,10 +234,10 @@
                 </Grid>
                 <TextBlock Classes="local-size-cell dnd-surface" Grid.Column="1" Text="{Binding FormattedSize}" FontFamily="{DynamicResource VelaUiMonoFont}"
                            FontSize="{DynamicResource VelaFontSize11}" Foreground="{DynamicResource VelaTextSecondary}" VerticalAlignment="Center"
-                           HorizontalAlignment="Left" />
+                           HorizontalAlignment="Left" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding FormattedSize}" />
                 <TextBlock Classes="dnd-surface" Grid.Column="2" Text="{Binding FormattedModifiedTime}" FontFamily="{DynamicResource VelaUiMonoFont}"
                            FontSize="{DynamicResource VelaFontSize11}" Foreground="{DynamicResource VelaTextSecondary}" VerticalAlignment="Center"
-                           HorizontalAlignment="Left" />
+                           HorizontalAlignment="Left" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding FormattedModifiedTime}" />
               </Grid>
             </Border>
           </DataTemplate>

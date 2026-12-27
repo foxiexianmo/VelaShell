@@ -15,26 +15,29 @@
   <!-- 内置 Cascadia Mono 打头(三平台一致、无连字、含制表/框线字形);CJK 走系统回退。 -->
   <FontFamily x:Key="VelaUiMonoFont">fonts:VelaShell#Cascadia Mono, JetBrains Mono, Consolas, monospace</FontFamily>
 
-  <!-- ===================== 界面字号阶梯(设置 → 外观 → 界面字号) =====================
-       令牌名里的数字 = 基准字号(13)下的磅值,所以默认状态与从前逐像素一致。
-       用户改基准字号后,整套阶梯按 基准/13 等比缩放并四舍五入(见
-       MainWindow.ApplyWindowAppearance),界面的层级关系不会走形。
-       界面 axaml 里【不要】再写 FontSize="11" 这类字面量 —— 写死的字号不跟随设置,
-       正是"界面字号设了没反应"的老毛病。终端画面自身的字号不在此列(走终端设置)。 -->
-  <sys:Double x:Key="VelaUiFontSize">13</sys:Double>
-  <sys:Double x:Key="VelaFontSize8">8</sys:Double>
-  <sys:Double x:Key="VelaFontSize9">9</sys:Double>
-  <sys:Double x:Key="VelaFontSize10">10</sys:Double>
-  <sys:Double x:Key="VelaFontSize11">11</sys:Double>
+  <!-- 所有界面文字使用同一字号。保留旧资源名供现有视图和插件使用，数字不再表示字号。
+       设置预览、保存和还原由 MainWindow.ApplyUiFontTokens 同步更新。 -->
+  <sys:Double x:Key="VelaUiFontSize">12</sys:Double>
+  <sys:Double x:Key="ControlContentThemeFontSize">12</sys:Double>
+  <sys:Double x:Key="VelaFontSize8">12</sys:Double>
+  <sys:Double x:Key="VelaFontSize9">12</sys:Double>
+  <sys:Double x:Key="VelaFontSize10">12</sys:Double>
+  <sys:Double x:Key="VelaFontSize11">12</sys:Double>
   <sys:Double x:Key="VelaFontSize12">12</sys:Double>
-  <sys:Double x:Key="VelaFontSize13">13</sys:Double>
-  <sys:Double x:Key="VelaFontSize14">14</sys:Double>
-  <sys:Double x:Key="VelaFontSize15">15</sys:Double>
-  <sys:Double x:Key="VelaFontSize16">16</sys:Double>
-  <sys:Double x:Key="VelaFontSize18">18</sys:Double>
-  <sys:Double x:Key="VelaFontSize20">20</sys:Double>
-  <!-- 设置页说明文字:固定为界面字号的 85%(默认 13 → 11)。 -->
-  <sys:Double x:Key="VelaFontSizeDesc">11</sys:Double>
+  <sys:Double x:Key="VelaFontSize13">12</sys:Double>
+  <sys:Double x:Key="VelaFontSize14">12</sys:Double>
+  <sys:Double x:Key="VelaFontSize15">12</sys:Double>
+  <sys:Double x:Key="VelaFontSize16">12</sys:Double>
+  <sys:Double x:Key="VelaFontSize18">12</sys:Double>
+  <sys:Double x:Key="VelaFontSize20">12</sys:Double>
+  <sys:Double x:Key="VelaFontSizeDesc">12</sys:Double>
+
+  <!-- 布局尺寸独立于文字字号，留出行距和输入控件内边距。 -->
+  <ScaleTransform x:Key="VelaMenuGlyphTransform" ScaleX="0.65" ScaleY="0.65" />
+  <sys:Double x:Key="VelaUiLineHeight">17</sys:Double>
+  <sys:Double x:Key="VelaUiCompactHeight">24</sys:Double>
+  <sys:Double x:Key="VelaUiRowHeight">28</sys:Double>
+  <sys:Double x:Key="VelaUiFieldHeight">32</sys:Double>
 
   <ResourceDictionary.ThemeDictionaries>
     <!-- Dracula 暗色:accent=紫 #BD93F9,弱文字取官方 comment #6272A4,

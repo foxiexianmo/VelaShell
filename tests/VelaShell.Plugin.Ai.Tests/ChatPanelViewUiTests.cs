@@ -87,6 +87,44 @@ public sealed partial class ChatPanelViewUiTests
         }, CancellationToken.None).GetAwaiter().GetResult();
 
     [TestMethod]
+    public void Panel_TextUsesTheSameHostSizeWhileOpen()
+    {
+        OnUi(async () =>
+        {
+            using var context = new TestPluginContext();
+            (Window window, ChatPanelView panel) = await ShowAsync(context);
+            try
+            {
+                foreach (double size in (double[])[9, 12, 14, 18, 24, 12])
+                {
+                    window.FontSize = size;
+                    window.Resources["VelaUiFontSize"] = size;
+                    window.Resources["ControlContentThemeFontSize"] = size;
+                    foreach (int key in (int[])[11, 12, 13, 14, 15, 16, 18, 20])
+                    {
+                        window.Resources[$"VelaFontSize{key}"] = size;
+                    }
+                    await PumpAsync();
+                    Assert.AreEqual(size, Find<TextEditor>(panel, "InputBox").FontSize);
+                    Assert.AreEqual(size, Find<ComboBox>(panel, "ModeCombo").FontSize);
+                    var labels = panel.GetVisualDescendants().OfType<TextBlock>()
+                        .Where(t => t.IsEffectivelyVisible && !string.IsNullOrWhiteSpace(t.Text)).ToList();
+                    Assert.IsNotEmpty(labels);
+                    foreach (var label in labels)
+                    {
+                        Assert.AreEqual(size, label.FontSize, label.Text);
+                    }
+                }
+            }
+            finally
+            {
+                panel.Detach();
+                window.Close();
+            }
+        });
+    }
+
+    [TestMethod]
     public void Panel_Loads_WithoutHostThemeTokens()
     {
         OnUi(async () =>

@@ -522,36 +522,41 @@ public partial class MainWindow : Window
         // 界面字号:覆盖 VelaUiFontSize 令牌(同上,全窗口继承);同时覆盖 Fluent 的
         // ControlContentThemeFontSize,让内置控件(按钮/输入框/下拉等)一起缩放。
         double uiFontSize = Math.Clamp(a.UiFontSize, MinUiFontSize, MaxUiFontSize);
+        bool sizeChanged = !app.TryGetResource("VelaUiFontSize", null, out object? previous)
+            || !Equals(previous, uiFontSize);
         app.Resources["VelaUiFontSize"] = uiFontSize;
         app.Resources["ControlContentThemeFontSize"] = uiFontSize;
 
-        // 整套字号阶梯按 基准/13 等比缩放:界面各处不再写死字号,层级关系也不会因缩放走形。
-        foreach (double step in FontSizeSteps)
+        // 早期视图和插件仍使用这些键，标题、正文和说明都取用户选中的实际字号。
+        foreach (string key in LegacyFontSizeKeys)
         {
-            app.Resources[$"VelaFontSize{step:0}"] = ScaleFontSize(step, uiFontSize);
+            app.Resources[key] = uiFontSize;
         }
-        // 说明文字固定为基准字号的 85%(不参与等比阶梯,见 SettingsView 的 row-desc)。
-        app.Resources["VelaFontSizeDesc"] = ScaleFontSize(BaseUiFontSize * DescFontSizeRatio, uiFontSize);
+
+        // 菜单勾号与箭头保留 Fluent 的 16px 布局槽，只调整槽内的图形。
+        double scale = Math.Clamp(0.65 * uiFontSize / AppearanceOptions.DefaultUiFontSize, 0.55, 1);
+        app.Resources["VelaMenuGlyphTransform"] = new ScaleTransform(scale, scale);
+        double lineHeight = Math.Ceiling(uiFontSize * 1.4);
+        app.Resources["VelaUiLineHeight"] = lineHeight;
+        app.Resources["VelaUiCompactHeight"] = Math.Max(24, lineHeight + 4);
+        app.Resources["VelaUiRowHeight"] = Math.Max(28, lineHeight + 8);
+        app.Resources["VelaUiFieldHeight"] = Math.Max(32, lineHeight + 12);
+
+        // 隔离插件在另一个进程里，预览和取消都要等整套资源写完再通知它重取快照。
+        if (sizeChanged && app is App host)
+        {
+            host.Services?.GetService<IThemeService>()?.NotifyResourcesChanged();
+        }
     }
 
-    /// <summary>界面字号的取值范围(与设置页 NumericUpDown 的 Minimum/Maximum 一致)。</summary>
     private const double MinUiFontSize = 9, MaxUiFontSize = 24;
 
-    /// <summary>设计基准字号:字号阶梯令牌名里的数字就是这个基准下的磅值。</summary>
-    private const double BaseUiFontSize = 13;
-
-    /// <summary>设置页说明文字相对基准字号的比例。</summary>
-    private const double DescFontSizeRatio = 0.85;
-
-    /// <summary>缩放后的字号下限:再小就糊了,基准取最小值时给小号字兜个底。</summary>
-    private const double MinScaledFontSize = 6;
-
-    /// <summary>VelaTokens.axaml 里定义的字号阶梯(= 基准 13 下的磅值)。</summary>
-    private static readonly double[] FontSizeSteps = [8, 9, 10, 11, 12, 13, 14, 15, 16, 18, 20];
-
-    /// <summary>把基准 13 下的设计字号换算到用户设定的基准上,取整以免落在半像素上。</summary>
-    private static double ScaleFontSize(double designSize, double uiFontSize) =>
-        Math.Max(MinScaledFontSize, Math.Round(designSize * uiFontSize / BaseUiFontSize));
+    private static readonly string[] LegacyFontSizeKeys =
+    [
+        "VelaFontSize8", "VelaFontSize9", "VelaFontSize10", "VelaFontSize11", "VelaFontSize12",
+        "VelaFontSize13", "VelaFontSize14", "VelaFontSize15", "VelaFontSize16", "VelaFontSize18",
+        "VelaFontSize20", "VelaFontSizeDesc",
+    ];
 
     private Bitmap? _backgroundBitmap;
     private string? _loadedBackgroundPath;

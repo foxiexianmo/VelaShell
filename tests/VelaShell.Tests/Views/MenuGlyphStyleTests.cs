@@ -4,6 +4,8 @@ using Avalonia.Headless;
 using Avalonia.Media;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
+using VelaShell.Core.Models;
+using VelaShell.Views;
 using Shapes = Avalonia.Controls.Shapes;
 
 namespace VelaShell.Tests.Views;
@@ -13,7 +15,7 @@ namespace VelaShell.Tests.Views;
 /// 的尺寸校准。加载真实的 DockStyles,对着真实的 Fluent 模板验证。
 /// </summary>
 /// <remarks>
-/// 两者 Fluent 都按它默认的 14 号字定死了尺寸,而菜单用的是 11 号,不缩就比字大一号。
+/// 两者 Fluent 都按它默认的 14 号字定死了尺寸,而菜单默认用的是 12 号,不缩就比字大一号。
 /// 这里盯着 RenderTransform 而不是 Width/Height,是因为那些尺寸是模板标记里的局部值,
 /// 样式设不动 —— 设了既不报错也不生效。缩放是唯一能落地的路子,故本测试同时钉住
 /// 「别改回 Width/Height」。
@@ -34,7 +36,7 @@ public class MenuGlyphStyleTests
     /// <summary>勾号图形本身的高度(16x13,窄于它 16x16 的布局槽)。</summary>
     private const double FluentCheckGlyphHeight = 13;
 
-    /// <summary>菜单文字的实际行高(FontSize 11)。字形不该比它更高。</summary>
+    /// <summary>菜单文字的实际行高(FontSize 12)。字形不该比它更高。</summary>
     private const double MenuTextHeight = 12;
 
     /// <summary>
@@ -42,9 +44,6 @@ public class MenuGlyphStyleTests
     /// 具体缩放比例是照着观感定的,该由眼睛而不是这条断言来拍。
     /// </summary>
     private const double LegibleGlyphHeight = 7;
-
-    /// <summary>DockStyles 给右键菜单钉死的字号。上面两个缩放比例就是按它算出来的。</summary>
-    private const double MenuFontSize = 11;
 
     private static HeadlessUnitTestSession _session = null!;
 
@@ -80,7 +79,7 @@ public class MenuGlyphStyleTests
         {
             Shapes.Path chevron = OpenMenu().Chevron;
 
-            Assert.IsNotNull(chevron.RenderTransform, "子菜单箭头应被缩放:Fluent 的 8x16 是按 14 号字定的,菜单用的是 11 号。");
+            Assert.IsNotNull(chevron.RenderTransform, "子菜单箭头应被缩放:Fluent 的 8x16 是按 14 号字定的,菜单默认用的是 12 号。");
 
             double scale = UniformScaleOf(chevron.RenderTransform, "箭头");
             double rendered = FluentChevronHeight * scale;
@@ -127,47 +126,36 @@ public class MenuGlyphStyleTests
         Assert.IsNotNull(transform, $"{what}应被缩放。");
         Matrix m = transform.Value;
         Assert.AreEqual(m.M11, m.M22, $"{what}应等比缩放,不该被压扁。");
-        Assert.IsLessThan(1.0, m.M11, $"{what}应是缩小。");
+        Assert.IsLessThanOrEqualTo(1.0, m.M11, $"{what}不应超过布局槽。");
         return m.M11;
     }
 
-    /// <summary>
-    /// 字形缩放是按固定的 11 号菜单字号算死的,所以右键菜单必须不跟随「设置 → 外观 → 界面字号」——
-    /// 否则调大字号后字形会相对变小、调小后又相对变大,这两个比例就失准了。
-    /// 一旦哪天要让菜单跟随字号,缩放就得改成按字号推算,而不是常量。
-    /// </summary>
     [TestMethod]
-    public void MenuFontSize_DoesNotFollowTheUiFontSizeSetting_SoTheGlyphScalesStayValid()
+    public void OpenMenuTracksUiSizeWithoutMovingGlyphSlots()
     {
         OnUi(() =>
         {
-            IResourceDictionary res = Application.Current!.Resources;
-
-            // 对照窗口也必须关(理由同 CloseOpenedMenu):留着它会一直往 dispatcher 排工作项。
-            Window? probe = null;
+            var app = Application.Current!;
             try
             {
-                // 模拟「设置 → 外观 → 界面字号 = 20」(见 MainWindow.ApplyWindowAppearance)。
-                res["VelaUiFontSize"] = 20.0;
-                res["ControlContentThemeFontSize"] = 20.0;
-                Dispatcher.UIThread.RunJobs();
-
-                // 对照:普通控件必须真的跟着变,否则下面那条断言是空的 —— 只能说明设置没生效。
-                var button = new Button { Content = "确定" };
-                probe = new Window { Width = 200, Height = 100, Content = button };
-                probe.Show();
-                Dispatcher.UIThread.RunJobs();
-                probe.UpdateLayout();
-                Assert.AreEqual(20.0, button.FontSize, "界面字号设置本应作用到普通控件上。");
-
-                Assert.AreEqual(MenuFontSize, OpenMenu().Check.FontSize,
-                                "右键菜单字号由 DockStyles 钉死,不应跟随界面字号 —— 字形缩放正是按它算的。");
+                var (check, toggle, chevron) = OpenMenu();
+                foreach (int size in (int[])[9, 12, 14, 18, 24, 12])
+                {
+                    MainWindow.ApplyUiFontTokens(app, new AppearanceOptions { UiFontSize = size });
+                    Dispatcher.UIThread.RunJobs();
+                    TopLevel.GetTopLevel(check)?.UpdateLayout();
+                    Assert.AreEqual((double)size, check.FontSize);
+                    Assert.AreEqual(FluentToggleSlot, toggle.Bounds.Height);
+                    Assert.AreEqual(FluentChevronWidth, chevron.Bounds.Width);
+                    double scale = UniformScaleOf(toggle.RenderTransform, "勾号");
+                    Assert.AreEqual(scale, UniformScaleOf(chevron.RenderTransform, "箭头"));
+                    Assert.IsGreaterThanOrEqualTo(LegibleGlyphHeight, FluentCheckGlyphHeight * scale);
+                    Assert.IsLessThanOrEqualTo(Math.Min(FluentChevronHeight, size * 1.1), FluentChevronHeight * scale);
+                }
             }
             finally
             {
-                probe?.Close();
-                res.Remove("VelaUiFontSize");
-                res.Remove("ControlContentThemeFontSize");
+                MainWindow.ApplyUiFontTokens(app, new AppearanceOptions());
             }
         });
     }

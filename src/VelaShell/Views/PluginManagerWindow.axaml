@@ -156,7 +156,7 @@
               <!-- 工具条:筛选 + 概况 | 全部更新 -->
               <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12" Margin="14,10,20,0"
                     IsVisible="{Binding !IsEmpty}">
-                <TextBox x:Name="FilterBox" Width="240" Height="28" MinHeight="28"
+                <TextBox x:Name="FilterBox" Width="240" Height="{DynamicResource VelaUiRowHeight}" MinHeight="28"
                          FontSize="{DynamicResource VelaFontSize11}"
                          Text="{Binding FilterText, Mode=TwoWay}"
                          PlaceholderText="{Binding FilterHintText}"

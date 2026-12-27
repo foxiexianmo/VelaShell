@@ -165,7 +165,7 @@
   </Style>
   <Style Selector="ToolChromeControl /template/ Grid#PART_Grip, ToolChromeControl:active /template/ Grid#PART_Grip">
     <Setter Property="Background" Value="{DynamicResource VelaBgSidebar}" />
-    <Setter Property="Height" Value="23" />
+    <Setter Property="MinHeight" Value="23" />
   </Style>
   <Style Selector="ToolChromeControl /template/ Path, ToolChromeControl:active /template/ Path">
     <Setter Property="Fill" Value="{DynamicResource VelaTextPrimary}" />

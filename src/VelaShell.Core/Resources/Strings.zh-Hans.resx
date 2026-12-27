@@ -3374,7 +3374,7 @@
     <value>界面字号</value>
   </data>
   <data name="SetAppear_UiFontSizeDesc" xml:space="preserve">
-    <value>// UI 元素的默认字体大小</value>
+    <value>// 统一所有界面文字的字号。终端正文的字号在「终端」中单独设置。</value>
   </data>
   <data name="SetAppear_WindowOpacity" xml:space="preserve">
     <value>窗口透明度</value>

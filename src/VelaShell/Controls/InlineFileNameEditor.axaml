@@ -13,7 +13,7 @@
                Foreground="{Binding Foreground, ElementName=Root}"
                VerticalAlignment="Center" HorizontalAlignment="Left" TextTrimming="CharacterEllipsis" />
     <TextBox x:Name="NameInput" IsVisible="False"
-             MinWidth="0" MinHeight="22" Height="22" Padding="2,0"
+             MinWidth="0" MinHeight="22" Padding="2,0"
              VerticalContentAlignment="Center" CornerRadius="2"
              FontFamily="{DynamicResource VelaUiMonoFont}"
              FontSize="{DynamicResource VelaFontSize11}"

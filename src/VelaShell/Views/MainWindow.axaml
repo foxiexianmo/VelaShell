@@ -62,14 +62,14 @@
           <dockc:DockWorkspaceControl.EmptyWorkspaceContentTemplate>
             <DataTemplate x:DataType="vm:EmptyWorkspaceViewModel">
               <StackPanel Spacing="14" HorizontalAlignment="Center">
-                <TextBlock Text="{Binding Hint}"
+                <TextBlock Text="{Binding Hint}" TextWrapping="Wrap"
                            HorizontalAlignment="Center"
                            TextAlignment="Center"
                            FontFamily="{DynamicResource VelaUiMonoFont}"
                            FontSize="{DynamicResource VelaFontSize10}"
                            Foreground="{DynamicResource VelaTextMuted}"
                            Opacity="0.75" />
-                <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Center">
+                <WrapPanel Orientation="Horizontal" ItemSpacing="8" LineSpacing="6" HorizontalAlignment="Center">
                   <Button Theme="{StaticResource VelaAccentPillButtonTheme}" Command="{Binding NewConnectionCommand}"
                           AutomationProperties.Name="{loc:Localize Dock_NewRemoteConnection}">
                     <StackPanel Orientation="Horizontal" Spacing="6">
@@ -85,7 +85,7 @@
                       <TextBlock Text="{Binding OpenDefaultShellLabel}" VerticalAlignment="Center" />
                     </StackPanel>
                   </Button>
-                </StackPanel>
+                </WrapPanel>
                 <ItemsControl ItemsSource="{Binding OtherShells}" HorizontalAlignment="Center" IsVisible="{Binding HasLocalShells}">
                   <ItemsControl.ItemsPanel>
                     <ItemsPanelTemplate><WrapPanel Orientation="Horizontal" HorizontalAlignment="Center" /></ItemsPanelTemplate>

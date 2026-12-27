@@ -9,7 +9,7 @@
       <Setter Property="Template">
         <ControlTemplate>
           <StackPanel>
-            <Grid Name="ColorRow" Height="28" ColumnDefinitions="Auto,*" Background="Transparent">
+            <Grid Name="ColorRow" Height="{DynamicResource VelaUiRowHeight}" ColumnDefinitions="Auto,*" Background="Transparent">
               <ToggleButton Name="Expand" Width="28" Height="28" Focusable="False" Padding="0"
                             IsChecked="{Binding IsExpanded, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}">
                 <ToggleButton.Template>

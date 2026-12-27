@@ -118,7 +118,7 @@
         <TextBox Grid.Column="0"
                  Text="{Binding SearchText}"
                  PlaceholderText="{loc:Localize Proc_SearchPlaceholder}"
-                 Height="28" MinHeight="28" FontSize="{DynamicResource VelaFontSize11}" Padding="8,0"
+                 Height="{DynamicResource VelaUiRowHeight}" MinHeight="28" FontSize="{DynamicResource VelaFontSize11}" Padding="8,0"
                  VerticalAlignment="Center"
                  VerticalContentAlignment="Center" />
 

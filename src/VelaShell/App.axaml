@@ -22,8 +22,8 @@
         <!-- 自绘窗体的外框按平台切换(Views/WindowChrome.cs 挂样式类),含 Wayland 的装饰主题 -->
         <StyleInclude Source="avares://VelaShell/Themes/WindowChrome.axaml" />
         <!-- 设置 → 外观 → 界面字体/字号:所有窗口(含设置窗口/各弹窗)统一继承;
-             显式指定了 FontFamily/FontSize 的元素(终端、JB Mono 等宽文本、设计定字号)
-             不受影响。运行时改动经 app.Resources 覆盖这两个令牌即时生效。 -->
+             终端画面的字体与字号由独立的终端设置管理，
+             界面改动经 app.Resources 即时生效。 -->
         <Style Selector=":is(Window)">
             <Setter Property="FontFamily" Value="{DynamicResource VelaUiFont}" />
             <Setter Property="FontSize" Value="{DynamicResource VelaUiFontSize}" />
@@ -45,7 +45,7 @@
                 <ResourceInclude Source="avares://VelaShell/Themes/ScrollBarThemes.axaml" />
             </ResourceDictionary.MergedDictionaries>
 
-            <!-- 界面字体/字号令牌(含整套字号阶梯)在 VelaTokens.axaml 里定义,
+            <!-- 界面字体/字号令牌(含旧版兼容键)在 VelaTokens.axaml 里定义,
                  运行时由 MainWindow.ApplyWindowAppearance 覆盖。 -->
             <ResourceDictionary.ThemeDictionaries>
                 <ResourceDictionary x:Key="Dark">

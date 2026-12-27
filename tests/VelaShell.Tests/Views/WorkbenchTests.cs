@@ -738,6 +738,21 @@ public sealed class WorkbenchTests
             Assert.AreEqual(1, workspace.Capture().Windows.Count);
             var floating = (Window)TopLevel.GetTopLevel(explorer)!;
             Assert.AreNotSame(window, floating);
+            try
+            {
+                foreach (int size in (int[])[12, 24, 14])
+                {
+                    MainWindow.ApplyUiFontTokens(Application.Current!, new AppearanceOptions { UiFontSize = size });
+                    Pump(floating);
+                    Assert.AreEqual((double)size, explorer.FontSize);
+                    UiFontSettingsTests.AssertUniformText(floating, size);
+                }
+            }
+            finally
+            {
+                MainWindow.ApplyUiFontTokens(Application.Current!, new AppearanceOptions());
+                Pump(floating);
+            }
             Frame(floating, "floating");
             var bounds = (floating.Position, floating.ClientSize);
             DoubleClickGrip(floating);
@@ -913,6 +928,25 @@ public sealed class WorkbenchTests
             await dialog.InitializeAsync(null, "/home/user");
             pane.InputPath = "/home/user/new/sub";
             pane.ReportError(Strings.Format("Sftp_CreateAfterConfirm", pane.InputPath));
+            try
+            {
+                foreach (int size in (int[])[12, 18, 24])
+                {
+                    MainWindow.ApplyUiFontTokens(app, new AppearanceOptions { UiFontSize = size });
+                    foreach (var (view, name) in new (Window, string)[]
+                             { (window, "files"), (dialog, "picker"), (settingsView, "settings") })
+                    {
+                        Pump(view);
+                        Frame(view, $"{name}-font-{size}");
+                        UiFontSettingsTests.AssertUniformText(view, size);
+                    }
+                }
+            }
+            finally
+            {
+                MainWindow.ApplyUiFontTokens(app, settings.Appearance);
+            }
+
             foreach (var theme in UiThemeCatalog.All)
             {
                 ThemeTokenApplier.Apply(app, theme);
@@ -1002,6 +1036,74 @@ public sealed class WorkbenchTests
             if (light is not null) app.Resources.ThemeDictionaries[ThemeVariant.Light] = light;
             else app.Resources.ThemeDictionaries.Remove(ThemeVariant.Light);
             app.RequestedThemeVariant = saved;
+        }
+    });
+
+    [TestMethod]
+    [DataRow(1.0, false)]
+    [DataRow(1.25, false)]
+    [DataRow(1.5, false)]
+    [DataRow(2.0, false)]
+    [DataRow(1.0, true)]
+    [DataRow(1.25, true)]
+    [DataRow(1.5, true)]
+    [DataRow(2.0, true)]
+    public Task WorkbenchTextTracksOneUiSize(double scale, bool light) => Session.RunOnUiAsync(async () =>
+    {
+        var loc = new LocalizationService();
+        LocalizedStrings.Instance.Attach(loc);
+        loc.SetLanguage("zh-CN");
+        var repo = Substitute.For<IQuickCommandRepository>();
+        var data = new QuickCommandData
+        {
+            Groups = QuickCommandGroupCatalog.CreateSystemGroups(),
+            Commands = [new() { Name = "network", CommandText = "netstat -lnp" }],
+        };
+        repo.LoadAsync(Arg.Any<CancellationToken>()).Returns(new QuickCommandLoadResult(data));
+        var quick = new QuickCommandsViewModel(repo);
+        await quick.LoadAsync();
+        var model = new MainWindowViewModel(quickCommands: quick);
+        var tree = model.Sidebar.SessionTree = new SessionTreeViewModel(Substitute.For<ISessionRepository>());
+        tree.Nodes.Add(new(Guid.NewGuid(), "user@demo", false));
+        var window = new MainWindow { DataContext = model, Width = 1440, Height = 860,
+            RequestedThemeVariant = light ? ThemeVariant.Light : ThemeVariant.Dark };
+        try
+        {
+            window.Show();
+            window.SetRenderScaling(scale);
+            Pump(window);
+            var menu = window.GetVisualDescendants().OfType<Menu>().Single();
+            Assert.AreEqual(8, menu.Items.Count);
+            foreach (int size in (int[])[12, 9, 14, 18, 24])
+            {
+                MainWindow.ApplyUiFontTokens(Application.Current!, new AppearanceOptions { UiFontSize = size });
+                Pump(window);
+                Frame(window, $"ui-{scale}-{(light ? "light" : "dark")}-{size}");
+                UiFontSettingsTests.AssertUniformText(window, size);
+                foreach (var item in menu.Items.OfType<MenuItem>())
+                {
+                    Assert.AreEqual((double)size, item.FontSize);
+                }
+                var labels = window.GetVisualDescendants().OfType<TextBlock>().Where(t => t.IsEffectivelyVisible).ToList();
+                Assert.Contains(t => t.Text == "user@demo", labels);
+                Assert.Contains(t => t.Name == "PART_Title", labels);
+            }
+
+            var terminal = new VelaTerminalControl { CursorBlink = false, FontSize = 17 };
+            var tab = new TerminalTabViewModel(terminal) { Title = "terminal", ConnectionStatus = SessionStatus.Connected };
+            model.Layout.AddDocument(new TerminalDocument(tab));
+            Pump(window);
+            MainWindow.ApplyUiFontTokens(Application.Current!, new AppearanceOptions { UiFontSize = 12 });
+            Pump(window);
+            Assert.AreEqual(17d, terminal.FontSize);
+            terminal.AdjustFontSize(1);
+            Assert.AreEqual(18d, terminal.FontSize);
+            UiFontSettingsTests.AssertUniformText(window, 12);
+        }
+        finally
+        {
+            window.ForceClose();
+            MainWindow.ApplyUiFontTokens(Application.Current!, new AppearanceOptions());
         }
     });
 

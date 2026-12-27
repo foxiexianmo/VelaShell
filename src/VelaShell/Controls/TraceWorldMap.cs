@@ -46,7 +46,7 @@ public sealed class TraceWorldMap : Control
 
     static TraceWorldMap()
     {
-        AffectsRender<TraceWorldMap>(HopsProperty, RevisionProperty);
+        AffectsRender<TraceWorldMap>(HopsProperty, RevisionProperty, TextBlock.FontSizeProperty, TextBlock.FontFamilyProperty);
         ClipToBoundsProperty.OverrideDefaultValue<TraceWorldMap>(true);
     }
 
@@ -448,7 +448,7 @@ public sealed class TraceWorldMap : Control
             CultureInfo.CurrentCulture,
             FlowDirection.LeftToRight,
             UiTypeface(),
-            10,
+            GetValue(TextBlock.FontSizeProperty),
             brush);
         double gap = radius + 5;
         Point[] candidates =
@@ -685,7 +685,7 @@ public sealed class TraceWorldMap : Control
             CultureInfo.CurrentCulture,
             FlowDirection.LeftToRight,
             UiTypeface(),
-            11,
+            GetValue(TextBlock.FontSizeProperty),
             brush)
         {
             MaxTextWidth = Math.Max(1, bounds.Width - 24)

@@ -15,11 +15,12 @@
        只写 Height 会被它压过(原先写的 26 实际渲染成 32)。
        Esc 清空;过滤后只剩一条连接时 Enter 直接连它(见代码后台)。 -->
   <TextBox x:Name="FilterInput"
-           Height="28" MinHeight="28"
+           Height="{DynamicResource VelaUiRowHeight}" MinHeight="28"
            Padding="4,0,7,0"
            FontSize="{DynamicResource VelaFontSize10}"
            Text="{Binding FilterText}"
            PlaceholderText="{loc:Localize Tree_FilterPlaceholder}"
+           ToolTip.Tip="{loc:Localize Tree_FilterPlaceholder}"
            AutomationProperties.Name="{loc:Localize Tree_FilterPlaceholder}"
            KeyDown="FilterInput_KeyDown">
     <TextBox.InnerLeftContent>

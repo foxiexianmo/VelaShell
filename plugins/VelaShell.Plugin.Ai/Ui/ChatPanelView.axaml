@@ -414,8 +414,7 @@
     </Style>
 
     <Style Selector="Grid#InputToolbar Button, Grid#InputToolbar ComboBox">
-      <Setter Property="MinHeight" Value="0" />
-      <Setter Property="Height" Value="22" />
+      <Setter Property="MinHeight" Value="22" />
       <Setter Property="VerticalAlignment" Value="Center" />
     </Style>
     <Style Selector="Button#SendButton:not(:focus)">
@@ -428,7 +427,7 @@
       <Setter Property="FontSize" Value="{DynamicResource VelaFontSize11}" />
     </Style>
     <Style Selector="Grid#InputStatusBar">
-      <Setter Property="Height" Value="20" />
+      <Setter Property="MinHeight" Value="20" />
     </Style>
     <Style Selector="ListBox#ProviderList">
       <Setter Property="Background" Value="Transparent" />
@@ -443,8 +442,7 @@
     </Style>
     <Style Selector="Grid#InputStatusBar ComboBox">
       <Setter Property="FontSize" Value="{DynamicResource VelaFontSize11}" />
-      <Setter Property="MinHeight" Value="0" />
-      <Setter Property="Height" Value="20" />
+      <Setter Property="MinHeight" Value="20" />
       <Setter Property="Padding" Value="6,0,0,0" />
       <Setter Property="VerticalContentAlignment" Value="Center" />
       <Setter Property="VerticalAlignment" Value="Center" />
@@ -458,7 +456,6 @@
          勾选 32)会导致不在同一中线,且勾选随 Agent 开关显隐时撑高整行造成跳动。 -->
     <Style Selector="Grid#TopBar ComboBox">
       <Setter Property="MinHeight" Value="26" />
-      <Setter Property="Height" Value="26" />
       <Setter Property="Padding" Value="8,0,0,0" />
       <Setter Property="VerticalContentAlignment" Value="Center" />
       <Setter Property="FontSize" Value="{DynamicResource VelaFontSize11}" />
@@ -467,7 +464,6 @@
     <Style Selector="Grid#TopBar CheckBox">
       <Setter Property="FontSize" Value="{DynamicResource VelaFontSize11}" />
       <Setter Property="MinHeight" Value="26" />
-      <Setter Property="Height" Value="26" />
       <Setter Property="VerticalContentAlignment" Value="Center" />
       <Setter Property="VerticalAlignment" Value="Center" />
     </Style>
@@ -967,7 +963,7 @@
                   <Border Height="1" Background="{DynamicResource VelaBorderSecondary}" />
                   <Grid ColumnDefinitions="*,Auto" Margin="8,4,2,2" ColumnSpacing="8">
                     <TextBlock x:Name="ReasoningHeading" Classes="dim" VerticalAlignment="Center" />
-                    <ComboBox x:Name="ReasoningCombo" Grid.Column="1" MinWidth="90" MinHeight="24" Height="24"
+                    <ComboBox x:Name="ReasoningCombo" Grid.Column="1" MinWidth="90" MinHeight="24"
                               Padding="8,0" FontSize="{DynamicResource VelaFontSize11}" VerticalContentAlignment="Center" />
                   </Grid>
                 </StackPanel>

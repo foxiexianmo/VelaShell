@@ -161,14 +161,14 @@
                       VerticalAlignment="Center">
             <CheckBox x:Name="AutoRefreshCheckBox" Content="{loc:Localize Editor_AutoRefresh}"
                       Theme="{StaticResource VelaCompactCheckBoxTheme}"
-                      IsEnabled="False" MinHeight="0" Height="24" VerticalAlignment="Center"
+                      IsEnabled="False" MinHeight="0" Height="{DynamicResource VelaUiCompactHeight}" VerticalAlignment="Center"
                       FontSize="{DynamicResource VelaFontSize11}"
                       Foreground="{DynamicResource VelaTextSecondary}"
                       ToolTip.Tip="{loc:Localize Editor_AutoRefreshTip}"
                       AutomationProperties.Name="{loc:Localize Editor_AutoRefresh}" />
             <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
               <NumericUpDown x:Name="RefreshIntervalInput" Value="1000" Minimum="100" Maximum="2147483647"
-                             Increment="100" FormatString="0" ShowButtonSpinner="False" Width="76" Height="24" MinHeight="0"
+                             Increment="100" FormatString="0" ShowButtonSpinner="False" Width="76" Height="{DynamicResource VelaUiCompactHeight}" MinHeight="0"
                              Padding="4,0" VerticalContentAlignment="Center" FontSize="{DynamicResource VelaFontSize11}"
                              ToolTip.Tip="{loc:Localize Editor_RefreshInterval}"
                              AutomationProperties.Name="{loc:Localize Editor_RefreshInterval}" />
@@ -178,7 +178,7 @@
             </StackPanel>
             <CheckBox x:Name="KeepViewPositionCheckBox" Content="{loc:Localize Editor_KeepViewPosition}"
                       Theme="{StaticResource VelaCompactCheckBoxTheme}"
-                      MinHeight="0" Height="24" VerticalAlignment="Center"
+                      MinHeight="0" Height="{DynamicResource VelaUiCompactHeight}" VerticalAlignment="Center"
                       FontSize="{DynamicResource VelaFontSize11}"
                       Foreground="{DynamicResource VelaTextSecondary}"
                       ToolTip.Tip="{loc:Localize Editor_KeepViewPositionTip}"

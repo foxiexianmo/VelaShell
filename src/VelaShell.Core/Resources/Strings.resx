@@ -3266,7 +3266,7 @@ Paste anyway?</value>
     <value>UI font size</value>
   </data>
   <data name="SetAppear_UiFontSizeDesc" xml:space="preserve">
-    <value>// Default font size for UI elements</value>
+    <value>// Applies to all interface text. Terminal text uses the size in Terminal settings.</value>
   </data>
   <data name="SetAppear_WindowOpacity" xml:space="preserve">
     <value>Window opacity</value>

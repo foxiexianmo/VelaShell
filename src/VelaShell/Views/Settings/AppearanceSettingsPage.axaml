@@ -133,7 +133,7 @@
         <TextBlock Classes="row-label" Text="{loc:Localize SetAppear_UiFontSize}" />
         <TextBlock Classes="row-desc" Text="{loc:Localize SetAppear_UiFontSizeDesc}" />
       </StackPanel>
-      <NumericUpDown Grid.Column="1" Width="80" Value="{Binding Appearance.UiFontSize}" Minimum="9" Maximum="24" Increment="1" FormatString="0" VerticalAlignment="Center" />
+      <NumericUpDown Grid.Column="1" MinWidth="80" Value="{Binding Appearance.UiFontSize}" Minimum="9" Maximum="24" Increment="1" FormatString="0" VerticalAlignment="Center" />
     </Grid>
 
     <Border Classes="sep" />
@@ -276,12 +276,11 @@
       <TextBlock Classes="row-label" Text="{loc:Localize SetAppear_Ansi16}" />
       <TextBlock Classes="row-desc" Text="{loc:Localize SetAppear_Ansi16Desc}" />
     </StackPanel>
-    <StackPanel Orientation="Horizontal" Spacing="8">
-      <!-- 定宽 30 的色板行首标注:借用 row-desc 的字体字号,但不能跟着换行(30px 宽会把
-           "Normal" 拆成好几行),故单独关掉。 -->
-      <TextBlock Classes="row-desc" Text="{loc:Localize SetAppear_AnsiNormal}" Width="30"
+    <!-- 色板行首共用一列，字号和语言变化后两行颜色仍对齐。 -->
+    <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto" ColumnSpacing="8" RowSpacing="14">
+      <TextBlock Classes="row-desc ansi-label" Text="{loc:Localize SetAppear_AnsiNormal}" MinWidth="30"
                  TextWrapping="NoWrap" VerticalAlignment="Center" />
-      <ItemsControl ItemsSource="{Binding Appearance.AnsiNormal}">
+      <ItemsControl Grid.Column="1" ItemsSource="{Binding Appearance.AnsiNormal}">
         <ItemsControl.ItemsPanel>
           <ItemsPanelTemplate>
             <StackPanel Orientation="Horizontal" Spacing="6" />
@@ -296,11 +295,9 @@
           </DataTemplate>
         </ItemsControl.ItemTemplate>
       </ItemsControl>
-    </StackPanel>
-    <StackPanel Orientation="Horizontal" Spacing="8">
-      <TextBlock Classes="row-desc" Text="{loc:Localize SetAppear_AnsiBright}" Width="30"
+      <TextBlock Grid.Row="1" Classes="row-desc ansi-label" Text="{loc:Localize SetAppear_AnsiBright}" MinWidth="30"
                  TextWrapping="NoWrap" VerticalAlignment="Center" />
-      <ItemsControl ItemsSource="{Binding Appearance.AnsiBright}">
+      <ItemsControl Grid.Row="1" Grid.Column="1" ItemsSource="{Binding Appearance.AnsiBright}">
         <ItemsControl.ItemsPanel>
           <ItemsPanelTemplate>
             <StackPanel Orientation="Horizontal" Spacing="6" />
@@ -315,6 +312,6 @@
           </DataTemplate>
         </ItemsControl.ItemTemplate>
       </ItemsControl>
-    </StackPanel>
+    </Grid>
   </StackPanel>
 </UserControl>

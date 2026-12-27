@@ -34,7 +34,6 @@ public partial class MainWindow
             {
                 Header = Strings.Get("Dock_LocalTerminalSection"),
                 IsEnabled = false,
-                FontSize = FontSizeResource("VelaFontSize10"),
             });
             foreach (LocalShellMenuItem item in vm.LocalShellMenuItems)
             {
@@ -49,7 +48,6 @@ public partial class MainWindow
             {
                 Header = Strings.Get("Dock_ElevatedTerminalSection"),
                 IsEnabled = false,
-                FontSize = FontSizeResource("VelaFontSize10"),
             });
             foreach (LocalShellMenuItem item in vm.VisibleElevatedLocalShellMenuItems)
             {
@@ -104,7 +102,4 @@ public partial class MainWindow
         icon.Bind(LucideIcon.ForegroundProperty, this.GetResourceObservable(brushKey));
         return icon;
     }
-
-    private double FontSizeResource(string key) =>
-        this.TryFindResource(key, ActualThemeVariant, out object? value) && value is double size ? size : 10;
 }

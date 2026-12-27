@@ -1650,7 +1650,7 @@ public sealed class XNativeWindow : Window
         private void DrawPreedit(DrawingContext context, string preedit, Rect anchor, bool onLine)
         {
             IBrush background = Brush("VelaBgSurface"), border = Brush("VelaBorderSecondary"), foreground = Brush("VelaTextPrimary");
-            double fontSize = this.TryFindResource("VelaFontSize13", out object? size) && size is double s ? s : 13;
+            double fontSize = GetValue(TextBlock.FontSizeProperty);
             FormattedText text = new(preedit, System.Globalization.CultureInfo.CurrentUICulture, FlowDirection.LeftToRight,
                 Typeface.Default, fontSize, foreground);
             const double padX = 6, padY = 3;

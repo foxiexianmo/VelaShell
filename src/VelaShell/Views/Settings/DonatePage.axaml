@@ -11,7 +11,7 @@
       <TextBlock Classes="page-subtitle" Text="{loc:Localize SetDonate_Subtitle}" />
     </StackPanel>
 
-    <TextBlock TextWrapping="Wrap" FontSize="{DynamicResource VelaFontSize12}" LineHeight="20"
+    <TextBlock TextWrapping="Wrap" FontSize="{DynamicResource VelaFontSize12}" LineHeight="{DynamicResource VelaUiLineHeight}"
                Foreground="{DynamicResource VelaTextSecondary}"
                Text="{loc:Localize SetDonate_Intro}" />
 
@@ -22,7 +22,7 @@
         <TextBlock FontSize="{DynamicResource VelaFontSize12}" FontWeight="SemiBold"
                    Foreground="{DynamicResource VelaAccent}"
                    Text="{loc:Localize SetDonate_ContributeTitle}" />
-        <TextBlock TextWrapping="Wrap" FontSize="{DynamicResource VelaFontSize12}" LineHeight="20"
+        <TextBlock TextWrapping="Wrap" FontSize="{DynamicResource VelaFontSize12}" LineHeight="{DynamicResource VelaUiLineHeight}"
                    Foreground="{DynamicResource VelaTextSecondary}"
                    Text="{loc:Localize SetDonate_ContributeBody}" />
       </StackPanel>
@@ -89,7 +89,7 @@
                      Foreground="{DynamicResource VelaTextPrimary}" />
         </StackPanel>
         <StackPanel Grid.Column="2" Spacing="8" VerticalAlignment="Center">
-          <TextBlock TextWrapping="Wrap" FontSize="{DynamicResource VelaFontSize12}" LineHeight="20"
+          <TextBlock TextWrapping="Wrap" FontSize="{DynamicResource VelaFontSize12}" LineHeight="{DynamicResource VelaUiLineHeight}"
                      Foreground="{DynamicResource VelaTextSecondary}"
                      Text="{loc:Localize SetDonate_WiseHint}" />
           <!-- 可点击链接:点击在系统浏览器打开付款页。 -->
@@ -108,7 +108,7 @@
       </Grid>
     </Border>
 
-    <TextBlock TextWrapping="Wrap" FontSize="{DynamicResource VelaFontSize11}" LineHeight="18"
+    <TextBlock TextWrapping="Wrap" FontSize="{DynamicResource VelaFontSize11}" LineHeight="{DynamicResource VelaUiLineHeight}"
                Foreground="{DynamicResource VelaTextMuted}"
                Text="{loc:Localize SetDonate_Thanks}" />
   </StackPanel>

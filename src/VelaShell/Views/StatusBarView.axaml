@@ -32,7 +32,7 @@
     </Style>
   </UserControl.Styles>
 
-  <Border Height="24"
+  <Border MinHeight="24"
           Background="{DynamicResource VelaBgSidebar}"
           BorderBrush="{DynamicResource VelaBorderPrimary}"
           BorderThickness="0,1,0,0"
@@ -48,7 +48,7 @@
                        IsVisible="{Binding IsConnected}" />
         <!-- 主密码的锁形入口(只在开了主密码时出现):锁着时点它弹解锁框,解着时点它立即锁定。排在左组的连接信息之前,
              右侧那几块定宽字段不受它影响。 -->
-        <Button x:Name="MasterPasswordButton" Classes="monitor" Padding="4,0" Height="21" VerticalAlignment="Center"
+        <Button x:Name="MasterPasswordButton" Classes="monitor" Padding="4,0" MinHeight="21" VerticalAlignment="Center"
                 Background="Transparent" BorderThickness="0" CornerRadius="4" Cursor="Hand"
                 IsVisible="{Binding IsMasterPasswordEnabled}"
                 Command="{Binding MasterPasswordCommand}"
@@ -103,7 +103,7 @@
         <!-- 后台活动圆环(插件装载/校验/预读等):排在本组最左端,于是它出现与消失时
              右侧那几个定宽字段相对窗口右缘纹丝不动 —— 只有它自己在长出来和缩回去。
              无活动时整块隐藏(含后面那条分隔线),状态栏回到干净状态。 -->
-        <Button Classes="monitor" Padding="4,0" Height="21" VerticalAlignment="Center"
+        <Button Classes="monitor" Padding="4,0" MinHeight="21" VerticalAlignment="Center"
                 VerticalContentAlignment="Stretch"
                 Background="Transparent" BorderThickness="0" CornerRadius="4" Cursor="Hand"
                 IsVisible="{Binding HasBackgroundActivity}"
@@ -184,7 +184,7 @@
 
         <!-- 实时指标收进资源监视窗口:状态栏只留一个图标按钮,点击开窗;
              悬停仍给出 CPU 逐核心 / 内存含交换 / 磁盘逐挂载点 / 网速逐网卡的完整详情。 -->
-        <Button Classes="monitor" Padding="4,0" Height="21" VerticalAlignment="Center"
+        <Button Classes="monitor" Padding="4,0" MinHeight="21" VerticalAlignment="Center"
                 Background="Transparent" BorderThickness="0" CornerRadius="4" Cursor="Hand"
                 ToolTip.Tip="{Binding MetricsTooltip}" ToolTip.Placement="Left"
                 Command="{Binding OpenResourceMonitorCommand}">
@@ -208,7 +208,7 @@
         <Border Classes="divider" />
         <!-- 编码可点:弹出菜单当场切当前会话的编码。远端 locale 与本地不一致时,
              一屏乱码到底是 GBK 还是 UTF-8,试一下比翻设置快得多;只影响本会话,不写回设置。 -->
-        <Button Classes="monitor" Padding="4,0" Height="21" VerticalAlignment="Center"
+        <Button Classes="monitor" Padding="4,0" MinHeight="21" VerticalAlignment="Center"
                 VerticalContentAlignment="Stretch"
                 Background="Transparent" BorderThickness="0" CornerRadius="4" Cursor="Hand"
                 ToolTip.Tip="{loc:Localize Status_ChangeEncoding}">
@@ -235,7 +235,7 @@
         <Border Classes="divider" />
         <!-- 反馈入口:直达 GitHub Issues(浏览器打开),与 WindTerm 底栏同类入口对齐。
              放最末尾:选区读数出现时它会被向左顶一位,但既有字段相对位置不动。 -->
-        <Button Classes="monitor" Padding="4,0" Height="21" VerticalAlignment="Center"
+        <Button Classes="monitor" Padding="4,0" MinHeight="21" VerticalAlignment="Center"
                 VerticalContentAlignment="Stretch"
                 Background="Transparent" BorderThickness="0" CornerRadius="4" Cursor="Hand"
                 ToolTip.Tip="{loc:Localize StatusBar_IssuesLinkTip}" ToolTip.Placement="Left"

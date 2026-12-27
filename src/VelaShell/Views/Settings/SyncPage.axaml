@@ -17,7 +17,7 @@
     <StackPanel Spacing="14" DataContext="{Binding Sync}" IsVisible="{Binding Converter={x:Static ObjectConverters.IsNotNull}}"
                 x:DataType="vm:SyncViewModel">
 
-      <TextBlock TextWrapping="Wrap" FontSize="{DynamicResource VelaFontSize12}" LineHeight="20"
+      <TextBlock TextWrapping="Wrap" FontSize="{DynamicResource VelaFontSize12}" LineHeight="{DynamicResource VelaUiLineHeight}"
                  Foreground="{DynamicResource VelaTextSecondary}"
                  Text="{loc:Localize SetSync_Intro}" />
 
@@ -32,16 +32,16 @@
                      Text="{loc:Localize SetSync_TokenGuideTitle}" />
           <!-- XML 属性值中的换行会被规范化为空格,分步文案用逐条 TextBlock 排版。 -->
           <StackPanel Spacing="3">
-            <TextBlock TextWrapping="Wrap" FontSize="{DynamicResource VelaFontSize12}" LineHeight="20"
+            <TextBlock TextWrapping="Wrap" FontSize="{DynamicResource VelaFontSize12}" LineHeight="{DynamicResource VelaUiLineHeight}"
                        Foreground="{DynamicResource VelaTextSecondary}"
                        Text="{loc:Localize SetSync_TokenGuideStep1}" />
-            <TextBlock TextWrapping="Wrap" FontSize="{DynamicResource VelaFontSize12}" LineHeight="20"
+            <TextBlock TextWrapping="Wrap" FontSize="{DynamicResource VelaFontSize12}" LineHeight="{DynamicResource VelaUiLineHeight}"
                        Foreground="{DynamicResource VelaTextSecondary}"
                        Text="{loc:Localize SetSync_TokenGuideStep2}" />
-            <TextBlock TextWrapping="Wrap" FontSize="{DynamicResource VelaFontSize12}" LineHeight="20"
+            <TextBlock TextWrapping="Wrap" FontSize="{DynamicResource VelaFontSize12}" LineHeight="{DynamicResource VelaUiLineHeight}"
                        Foreground="{DynamicResource VelaTextSecondary}"
                        Text="{loc:Localize SetSync_TokenGuideStep3}" />
-            <TextBlock TextWrapping="Wrap" FontSize="{DynamicResource VelaFontSize11}" LineHeight="18"
+            <TextBlock TextWrapping="Wrap" FontSize="{DynamicResource VelaFontSize11}" LineHeight="{DynamicResource VelaUiLineHeight}"
                        Foreground="{DynamicResource VelaTextMuted}"
                        Text="{loc:Localize SetSync_TokenLocalOnly}" />
           </StackPanel>

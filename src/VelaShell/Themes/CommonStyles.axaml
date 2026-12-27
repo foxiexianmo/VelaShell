@@ -122,7 +122,7 @@
     <Setter Property="Background" Value="Transparent" />
     <Setter Property="BorderThickness" Value="0" />
     <Setter Property="CornerRadius" Value="3" />
-    <Setter Property="Height" Value="24" />
+    <Setter Property="MinHeight" Value="24" />
     <Setter Property="Padding" Value="7,0" />
     <Setter Property="Cursor" Value="Hand" />
     <Setter Property="Foreground" Value="{DynamicResource VelaTextSecondary}" />
@@ -248,14 +248,14 @@
   <Style Selector="SelectableTextBlock.dc-detail.error">
     <Setter Property="TextAlignment" Value="Left" />
     <Setter Property="MaxWidth" Value="Infinity" />
-    <Setter Property="LineHeight" Value="18" />
+    <Setter Property="LineHeight" Value="{DynamicResource VelaUiLineHeight}" />
   </Style>
 
   <!-- ═══ 帮助对话框正文 ═══ -->
   <Style Selector="TextBlock.help-body">
     <Setter Property="Foreground" Value="{DynamicResource VelaTextSecondary}" />
     <Setter Property="FontSize" Value="{DynamicResource VelaFontSize11}" />
-    <Setter Property="LineHeight" Value="17" />
+    <Setter Property="LineHeight" Value="{DynamicResource VelaUiLineHeight}" />
     <Setter Property="TextWrapping" Value="Wrap" />
   </Style>
 

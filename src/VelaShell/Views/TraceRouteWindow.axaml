@@ -52,7 +52,7 @@
         <Grid ColumnDefinitions="Auto,240,Auto,Auto,Auto,Auto,*">
           <TextBlock Grid.Column="0" Classes="col" Text="{loc:Localize Trace_Target}" Margin="0,0,8,0" />
           <TextBox Grid.Column="1" Text="{Binding Target}"
-                   Height="28" MinHeight="28" FontSize="{DynamicResource VelaFontSize11}" Padding="8,0"
+                   Height="{DynamicResource VelaUiRowHeight}" MinHeight="28" FontSize="{DynamicResource VelaFontSize11}" Padding="8,0"
                    VerticalAlignment="Center" VerticalContentAlignment="Center" />
           <Button Grid.Column="2" Classes="tool" Margin="8,0,0,0"
                   Command="{Binding StartCommand}" Content="{loc:Localize Trace_Start}" />

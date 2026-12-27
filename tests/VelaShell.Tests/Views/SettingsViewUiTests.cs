@@ -62,6 +62,32 @@ public class SettingsViewUiTests
     }
 
     [TestMethod]
+    public Task UiSize_PreviewsAndPersistsIndependentlyFromTheTerminal() => _session.RunOnUiAsync(async () =>
+    {
+        ISettingsService settings = Substitute.For<ISettingsService>();
+        string stored = System.Text.Json.JsonSerializer.Serialize(new AppSettings { TerminalFontSize = 17 });
+        AppSettings ReadSettings() => System.Text.Json.JsonSerializer.Deserialize<AppSettings>(stored)!;
+        settings.GetSettingsAsync().Returns(_ => ReadSettings());
+        settings.SaveSettingsAsync(Arg.Do<AppSettings>(value => stored = System.Text.Json.JsonSerializer.Serialize(value)))
+            .Returns(Task.CompletedTask);
+        var preview = new SettingsPreviewService();
+        AppSettings? last = null;
+        preview.PreviewRequested += snapshot => last = snapshot;
+        var vm = new SettingsViewModel(settings, Substitute.For<IThemeService>(), previewService: preview);
+        await vm.LoadCommand.Execute().FirstAsync();
+        vm.Appearance.UiFontSize = 18;
+        await Task.Delay(150);
+        Dispatcher.UIThread.RunJobs();
+        Assert.AreEqual(18, last?.Appearance.UiFontSize);
+        Assert.AreEqual(12, ReadSettings().Appearance.UiFontSize);
+        await vm.SaveCommand.Execute().FirstAsync();
+        var reopened = new SettingsViewModel(settings, Substitute.For<IThemeService>());
+        await reopened.LoadCommand.Execute().FirstAsync();
+        Assert.AreEqual(18, reopened.Appearance.UiFontSize);
+        Assert.AreEqual(17, ReadSettings().TerminalFontSize);
+    });
+
+    [TestMethod]
     public Task ButtonOrder_PreviewsBothOrdersAndSavesOnlyOnConfirmation() => _session.RunOnUiAsync(async () =>
     {
         ISettingsService settings = Substitute.For<ISettingsService>();
@@ -219,7 +245,7 @@ public class SettingsViewUiTests
         var preview = new SettingsPreviewService();
         var baseline = new AppSettings
         {
-            Appearance = new() { WindowOpacityPercent = 80, SidebarPosition = "left" },
+            Appearance = new() { WindowOpacityPercent = 80, SidebarPosition = "left", UiFontSize = 14 },
         };
         settings.GetSettingsAsync().Returns(baseline);
         var viewModel = new SettingsViewModel(settings, theme, previewService: preview);
@@ -231,6 +257,7 @@ public class SettingsViewUiTests
 
             viewModel.Appearance.SidebarPosition = "right";
             viewModel.Appearance.WindowOpacityPercent = 40;
+            viewModel.Appearance.UiFontSize = 18;
             viewModel.NotifyClosed();
 
             await Task.Delay(150);
@@ -240,6 +267,7 @@ public class SettingsViewUiTests
 
         Assert.HasCount(1, snapshots);
         Assert.AreEqual(80, snapshots[0].Appearance.WindowOpacityPercent);
+        Assert.AreEqual(14, snapshots[0].Appearance.UiFontSize);
         Assert.AreEqual("left", snapshots[0].Appearance.SidebarPosition);
     }
 

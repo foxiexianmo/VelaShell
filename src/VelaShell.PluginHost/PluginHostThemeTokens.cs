@@ -38,6 +38,11 @@ internal static class PluginHostThemeTokens
                     if (value is not null)
                     {
                         app.Resources[token.Key] = value;
+                        if (token.Key == "VelaUiFontSize" && value is double size)
+                        {
+                            // 快照只传 Vela* 键，Fluent 输入框和下拉框还会查这个键。
+                            app.Resources["ControlContentThemeFontSize"] = size;
+                        }
                     }
                 }
                 catch (FormatException)

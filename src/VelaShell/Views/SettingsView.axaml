@@ -31,15 +31,14 @@
       <Setter Property="FontSize" Value="{DynamicResource VelaFontSize12}" />
       <Setter Property="FontWeight" Value="Medium" />
     </Style>
-    <!-- 说明文字固定为界面字号的 85%(VelaFontSizeDesc),不走等比阶梯:
-         说明是次要信息,字号跟着基准 1:1 放大反而会盖过它上面的标签。
+    <!-- 说明与标签使用相同字号，保留字重和字体族区分层次。
          默认换行:说明有长有短,不换行的话长句子会顶出设置行右边的控件、跑到可视区外
          (内容区只有纵向滚动条,横向没有可以救)。放在【左列】的说明才会真的换行 ——
          横向 StackPanel 里的短标注(如 "MB/s")按无限宽度量,这条设置对它们是空操作。 -->
     <Style Selector="TextBlock.row-desc">
       <Setter Property="Foreground" Value="{DynamicResource VelaTextSecondary}" />
       <Setter Property="FontFamily" Value="{DynamicResource VelaUiMonoFont}" />
-      <Setter Property="FontSize" Value="{DynamicResource VelaFontSizeDesc}" />
+      <Setter Property="FontSize" Value="{DynamicResource VelaUiFontSize}" />
       <Setter Property="TextWrapping" Value="Wrap" />
     </Style>
     <!-- 页面标题/副标题 -->
@@ -79,11 +78,7 @@
       <Setter Property="BorderBrush" Value="{DynamicResource VelaBorderPrimary}" />
       <Setter Property="CornerRadius" Value="4" />
       <Setter Property="MinHeight" Value="30" />
-      <!-- 12 而非 11(用户反馈「下拉列表字体不清晰」)。像素级实测:11px 的比例字体(Inter)
-           Regular 笔画只有一个像素出头,逐像素都只是部分覆盖 —— 屏幕上没有一个像素落到实墨。
-           同页 12px 的 row-label 则能填满。深色主题上半覆盖的亮笔画仍然发亮,看不出问题;
-           亮色主题上半覆盖的深笔画读作灰,整列字就"发糊"。
-           字号会继承进弹层条目(实测),所以改这一处就同时管住闭合态与下拉列表。 -->
+      <!-- 选择框与下拉条目都使用当前界面字号。 -->
       <Setter Property="FontSize" Value="{DynamicResource VelaFontSize12}" />
       <Setter Property="MinWidth" Value="140" />
       <Setter Property="VerticalContentAlignment" Value="Center" />
@@ -127,7 +122,7 @@
       <Setter Property="Padding" Value="8" />
     </Style>
     <Style Selector="ListBox.nav ListBoxItem">
-      <Setter Property="Height" Value="32" />
+      <Setter Property="Height" Value="{DynamicResource VelaUiFieldHeight}" />
       <Setter Property="Padding" Value="10,0" />
       <Setter Property="CornerRadius" Value="4" />
       <Setter Property="Margin" Value="0,1" />
@@ -216,7 +211,7 @@
         </ScrollViewer>
 
         <!-- 只在设置页脚预览草稿顺序,保存后才应用到其它窗口。 -->
-        <Border Grid.Row="1" Height="52" Padding="28,0"
+        <Border Grid.Row="1" MinHeight="52" Padding="28,0"
                 BorderBrush="{DynamicResource VelaBorderPrimary}"
                 BorderThickness="0,1,0,0">
           <Grid ColumnDefinitions="Auto,*,Auto">

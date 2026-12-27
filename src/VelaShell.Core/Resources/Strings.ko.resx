@@ -2980,7 +2980,7 @@
     <value>UI 글꼴 크기</value>
   </data>
   <data name="SetAppear_UiFontSizeDesc" xml:space="preserve">
-    <value>// UI 요소의 기본 글꼴 크기</value>
+    <value>// 모든 UI 텍스트에 적용됩니다. 터미널 본문의 글꼴 크기는 터미널 설정에서 따로 지정합니다.</value>
   </data>
   <data name="SetAppear_WindowOpacity" xml:space="preserve">
     <value>창 투명도</value>

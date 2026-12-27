@@ -237,7 +237,7 @@
           <Border IsVisible="{Binding IsGroup}"
                   Classes="group"
                   Classes.droptarget="{Binding IsDropTarget}"
-                  Height="30"
+                  MinHeight="30"
                   Padding="{Binding Depth, Converter={x:Static conv:DepthToIndentConverter.Instance}}"
                   Cursor="Hand"
                   Tapped="Group_Tapped"
@@ -376,7 +376,7 @@
                   Classes.multimarked="{Binding IsMultiMarked}"
                   Classes.rootlevel="{Binding ShowsAtRootIndent}"
                   ToolTip.Tip="{Binding NotesTip}"
-                  Height="28"
+                  MinHeight="{DynamicResource VelaUiRowHeight}"
                   Cursor="Hand"
                   DoubleTapped="Session_DoubleTapped"
                   PointerPressed="Session_PointerPressed">

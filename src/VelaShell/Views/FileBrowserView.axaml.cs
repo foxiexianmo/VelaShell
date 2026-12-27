@@ -429,9 +429,9 @@ public partial class FileBrowserView : UserControl
         // 度量必须用【当前生效的】字体与字号:两者都跟随设置 → 外观 → 界面字体/字号,
         // 写死就会在用户改过设置后把列算窄一截(文字被截断)。
         Typeface typeface = ResolveMonoTypeface();
-        double headerWidth = MeasureTextWidth(spec.Header, ResolveFontSize("VelaFontSize10", 10), typeface);
+        double headerWidth = MeasureTextWidth(spec.Header, FontSize, typeface);
         double rowsWidth = vm.Files.Count > 0
-            ? vm.Files.Max(f => MeasureTextWidth(spec.Cell(f), ResolveFontSize("VelaFontSize11", 11), typeface))
+            ? vm.Files.Max(f => MeasureTextWidth(spec.Cell(f), FontSize, typeface))
             : 0;
         return Math.Clamp(
             Math.Max(headerWidth, rowsWidth) + spec.Padding,
@@ -463,10 +463,6 @@ public partial class FileBrowserView : UserControl
         this.TryFindResource("VelaUiMonoFont", out object? value) && value is FontFamily family
             ? new Typeface(family)
             : DefaultMonoTypeface;
-
-    /// <summary>取字号令牌的当前值;取不到时退回默认基准下的磅值。</summary>
-    private double ResolveFontSize(string key, double fallback) =>
-        this.TryFindResource(key, out object? value) && value is double size ? size : fallback;
 
     private static double MeasureTextWidth(string text, double fontSize, Typeface typeface)
     {
@@ -1363,7 +1359,6 @@ public partial class FileBrowserView : UserControl
             new TextBlock
             {
                 Text = file.Name,
-                FontSize = 13,
                 FontWeight = FontWeight.SemiBold,
                 VerticalAlignment = VerticalAlignment.Center,
                 TextWrapping = TextWrapping.Wrap,
