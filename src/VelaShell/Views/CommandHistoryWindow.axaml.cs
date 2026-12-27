@@ -1,7 +1,11 @@
+using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Input;
 using Avalonia.Input.Platform;
 using Avalonia.Interactivity;
+using Avalonia.Threading;
+using Avalonia.VisualTree;
 using VelaShell.Core.Resources;
 using VelaShell.ViewModels;
 using FireAndForget = VelaShell.Services.FireAndForget;
@@ -18,6 +22,43 @@ public partial class CommandHistoryWindow : DockToolView
     {
         InitializeComponent();
         Loaded += (_, _) => SearchBox.Focus();
+        SizeChanged += (_, _) => FitLayout();
+        // TreeViewItem 自己会消费 Enter。先处理命令和分组，保证一次按键只插入一次。
+        HistoryTree.AddHandler(KeyDownEvent, OnTreeKeyDown, RoutingStrategies.Tunnel);
+        SearchBox.TextChanged += (_, _) => ResetScroll();
+        ScopeBox.SelectionChanged += (_, _) => ResetScroll();
+        FailedOnly.IsCheckedChanged += (_, _) => ResetScroll();
+    }
+
+    /// <inheritdoc />
+    protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+    {
+        base.OnPropertyChanged(change);
+        if (change.Property == FontSizeProperty && HistoryTable is not null) FitLayout();
+    }
+
+    private void FitLayout()
+    {
+        double width = Bounds.Width;
+        // 图标和间距占固定宽度，文字留量随字号调整。极窄时仅滚动筛选区，操作按钮始终在最右侧。
+        Toolbar.Classes.Set("compact", width < 300 + FontSize * 47);
+        Toolbar.Classes.Set("narrow", width < 290 + FontSize * 26);
+        bool scroll = width < 280 + FontSize * 13;
+        SearchBox.MaxWidth = scroll ? 120 : double.PositiveInfinity;
+        ToolbarScroll.HorizontalScrollBarVisibility = scroll ? ScrollBarVisibility.Auto : ScrollBarVisibility.Disabled;
+
+        // 表头与命令行一起横向滚动，避免窄窗和大字号组合把命令压成单个字符。
+        double minimum = Math.Ceiling(34 * FontSize);
+        bool overflow = width < minimum;
+        HistoryTable.Width = overflow ? minimum : double.NaN;
+        TableScroll.HorizontalScrollBarVisibility = overflow ? ScrollBarVisibility.Auto : ScrollBarVisibility.Disabled;
+    }
+
+    private void ResetScroll()
+    {
+        TableScroll.Offset = default;
+        if (HistoryTree.GetVisualDescendants().OfType<ScrollViewer>().FirstOrDefault() is { } scroll)
+            scroll.Offset = default;
     }
 
     private CommandHistoryViewModel? ViewModel => DataContext as CommandHistoryViewModel;
@@ -61,37 +102,68 @@ public partial class CommandHistoryWindow : DockToolView
         }
     });
 
-    private void OnRowDoubleTapped(object? sender, TappedEventArgs e) => ViewModel?.InsertSelected();
-
-    private void OnListKeyDown(object? sender, KeyEventArgs e)
+    private void OnGroupTapped(object? sender, TappedEventArgs e)
     {
-        if (e.Key == Key.Enter && ViewModel is { HasSelection: true } viewModel)
+        if (sender is Control { DataContext: CommandHistoryGroupViewModel group } && ViewModel is { } vm)
         {
-            viewModel.InsertSelected();
+            vm.SelectedNode = group;
+            group.IsExpanded = !group.IsExpanded;
             e.Handled = true;
         }
     }
 
-    /// <summary>搜索框里按 ↓ 进列表(选中第一行),按回车插入选中的那一行(没选中时插第一行)。</summary>
+    // 首次单击已经切换了展开状态，阻止 TreeViewItem 再次切换。
+    private void OnGroupDoubleTapped(object? sender, TappedEventArgs e) => e.Handled = true;
+
+    private void OnRowDoubleTapped(object? sender, TappedEventArgs e)
+    {
+        // 只接受实际命中的子项，空白处和组标题不复用上一次的选择。
+        if (sender is Control { DataContext: CommandHistoryRowViewModel row } && ViewModel is { } vm)
+        {
+            vm.SelectedRow = row;
+            vm.InsertSelected();
+            e.Handled = true;
+        }
+    }
+
+    private void OnTreeKeyDown(object? sender, KeyEventArgs e)
+    {
+        if (e.Key != Key.Enter || ViewModel is not { } vm) return;
+        if (vm.SelectedNode is CommandHistoryGroupViewModel group)
+            group.IsExpanded = !group.IsExpanded;
+        else
+            vm.InsertSelected();
+        e.Handled = true;
+    }
+
+    /// <summary>搜索框里按 ↓ 进入第一组的第一条，回车插入所选命令或首条匹配。</summary>
     private void OnSearchKeyDown(object? sender, KeyEventArgs e)
     {
-        if (ViewModel is not { } viewModel)
+        if (e.Key is not (Key.Down or Key.Enter) || ViewModel is not { Groups.Count: > 0 } vm) return;
+
+        var group = vm.Groups[0];
+        if (e.Key == Key.Down || vm.SelectedRow is null)
         {
-            return;
+            group.IsExpanded = true;
+            vm.SelectedRow = group.Children[0];
         }
-        switch (e.Key)
+        if (e.Key == Key.Enter)
         {
-            case Key.Down when viewModel.Rows.Count > 0:
-                viewModel.SelectedRow ??= viewModel.Rows[0];
-                HistoryList.ContainerFromItem(viewModel.SelectedRow)?.Focus();
-                e.Handled = true;
-                break;
-            case Key.Enter when viewModel.Rows.Count > 0:
-                viewModel.SelectedRow ??= viewModel.Rows[0];
-                viewModel.InsertSelected();
-                e.Handled = true;
-                break;
+            vm.InsertSelected();
         }
+        else
+        {
+            // 展开后等虚拟化面板生成容器再交出键盘焦点。
+            HistoryTree.ScrollIntoView(group);
+            Dispatcher.UIThread.Post(() =>
+            {
+                if (HistoryTree.ContainerFromItem(group) is not TreeViewItem parent ||
+                    vm.SelectedRow is not { } row) return;
+                parent.ScrollIntoView(row);
+                parent.ContainerFromItem(row)?.Focus();
+            }, DispatcherPriority.Loaded);
+        }
+        e.Handled = true;
     }
 
     /// <inheritdoc />

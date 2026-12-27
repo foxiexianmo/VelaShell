@@ -10174,7 +10174,7 @@ Windows は exe のフルパスまたはコマンド名(例: notepad)、Linux �
     <value>コマンド履歴</value>
   </data>
   <data name="CommandHistory_SearchPlaceholder" xml:space="preserve">
-    <value>コマンド・ホスト・ディレクトリを検索 — スペース区切りの語はすべて一致する必要があります</value>
+    <value>コマンド・接続名・ホスト・ディレクトリを検索 — スペース区切りの語はすべて一致する必要があります</value>
   </data>
   <data name="CommandHistory_ScopeLabel" xml:space="preserve">
     <value>ホストの範囲</value>
@@ -10183,7 +10183,7 @@ Windows は exe のフルパスまたはコマンド名(例: notepad)、Linux �
     <value>すべてのホスト</value>
   </data>
   <data name="CommandHistory_ScopeCurrent" xml:space="preserve">
-    <value>現在のセッションのホスト</value>
+    <value>現在のホスト</value>
   </data>
   <data name="CommandHistory_OnlyFailed" xml:space="preserve">
     <value>失敗のみ</value>
@@ -10191,14 +10191,11 @@ Windows は exe のフルパスまたはコマンド名(例: notepad)、Linux �
   <data name="CommandHistory_ColumnTime" xml:space="preserve">
     <value>時刻</value>
   </data>
-  <data name="CommandHistory_ColumnHost" xml:space="preserve">
-    <value>ホスト</value>
-  </data>
   <data name="CommandHistory_ColumnDirectory" xml:space="preserve">
     <value>ディレクトリ</value>
   </data>
   <data name="CommandHistory_ColumnCommand" xml:space="preserve">
-    <value>コマンド</value>
+    <value>接続 / コマンド</value>
   </data>
   <data name="CommandHistory_ColumnExit" xml:space="preserve">
     <value>終了コード</value>

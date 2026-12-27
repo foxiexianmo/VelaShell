@@ -579,6 +579,10 @@ their existing marquee policy.
 - Filter box (`SessionTreeFilterBox`): pinned above the tree (it does not scroll with it), in the sidebar (margin `8,8,8,0`) and in the collapsed rail's flyout — same spec as the quick-command search box: 28px `TextBox` (§4.2 search / filter box), `VelaUiFontSize`, an 11px `search` icon in `VelaTextMuted` on the left, and while filtering an 18px transparent clear button with a 10px `x` in `VelaTextTertiary` on the right. Nothing matched: one `VelaTextMuted` line where the rows would be. Group rows with matches are forced open while filtering; group rows cannot be dragged while filtering
 - Dragging a group row (#571): a 2px `VelaAccent` insertion line (`CornerRadius:1`) on the gap between groups, plus the shared drag ghost (`VelaBgActive` fill, `VelaAccent` 1px border, `VelaShadowWindow`). Sessions dragged into a group keep the old feedback (group row `droptarget` highlight, no insertion line — their position is by name)
 
+#### Command history tree
+
+Keep the search field, scope, failure filter and feedback in a single toolbar with 8px horizontal and 4px vertical padding. Anchor Clear all, Copy and Insert on the right. Collapse labels to icons with tooltips when space is limited. Use the same row height and chevrons as other docked trees. Group rows show a connection and count. Indent each command under its connection and align time, directory, exit code and duration with the header. Highlight only the selected row. Use `VelaError` for known nonzero exit codes.
+
 ### 5.5 Context Menus (global style in `DockStyles.axaml`)
 
 - `VelaBgSurface` background, `VelaBorderSecondary` 1px border, `CornerRadius:6`, `Padding:4`

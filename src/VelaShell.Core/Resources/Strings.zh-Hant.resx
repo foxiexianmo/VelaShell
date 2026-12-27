@@ -10659,7 +10659,7 @@ Windows 填 exe 完整路徑或命令名稱(如 notepad);Linux 填命令名稱(�
     <value>命令歷史</value>
   </data>
   <data name="CommandHistory_SearchPlaceholder" xml:space="preserve">
-    <value>搜尋命令、主機與目錄 —— 空格隔開的每個詞都要符合</value>
+    <value>搜尋命令、連線、主機和目錄，空格分隔的每個詞都要符合</value>
   </data>
   <data name="CommandHistory_ScopeLabel" xml:space="preserve">
     <value>主機範圍</value>
@@ -10668,7 +10668,7 @@ Windows 填 exe 完整路徑或命令名稱(如 notepad);Linux 填命令名稱(�
     <value>全部主機</value>
   </data>
   <data name="CommandHistory_ScopeCurrent" xml:space="preserve">
-    <value>目前工作階段的主機</value>
+    <value>目前主機</value>
   </data>
   <data name="CommandHistory_OnlyFailed" xml:space="preserve">
     <value>只看失敗</value>
@@ -10676,14 +10676,11 @@ Windows 填 exe 完整路徑或命令名稱(如 notepad);Linux 填命令名稱(�
   <data name="CommandHistory_ColumnTime" xml:space="preserve">
     <value>時間</value>
   </data>
-  <data name="CommandHistory_ColumnHost" xml:space="preserve">
-    <value>主機</value>
-  </data>
   <data name="CommandHistory_ColumnDirectory" xml:space="preserve">
     <value>目錄</value>
   </data>
   <data name="CommandHistory_ColumnCommand" xml:space="preserve">
-    <value>命令</value>
+    <value>連線 / 命令</value>
   </data>
   <data name="CommandHistory_ColumnExit" xml:space="preserve">
     <value>結束碼</value>

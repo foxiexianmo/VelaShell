@@ -10180,7 +10180,7 @@ Open About and check for an update?</value></data>
     <value>Command History</value>
   </data>
   <data name="CommandHistory_SearchPlaceholder" xml:space="preserve">
-    <value>Search commands, hosts and directories — every space-separated word must match</value>
+    <value>Search commands, connections, hosts and directories — every word must match</value>
   </data>
   <data name="CommandHistory_ScopeLabel" xml:space="preserve">
     <value>Host filter</value>
@@ -10189,7 +10189,7 @@ Open About and check for an update?</value></data>
     <value>All hosts</value>
   </data>
   <data name="CommandHistory_ScopeCurrent" xml:space="preserve">
-    <value>Current session&apos;s host</value>
+    <value>Current host</value>
   </data>
   <data name="CommandHistory_OnlyFailed" xml:space="preserve">
     <value>Failed only</value>
@@ -10197,14 +10197,11 @@ Open About and check for an update?</value></data>
   <data name="CommandHistory_ColumnTime" xml:space="preserve">
     <value>Time</value>
   </data>
-  <data name="CommandHistory_ColumnHost" xml:space="preserve">
-    <value>Host</value>
-  </data>
   <data name="CommandHistory_ColumnDirectory" xml:space="preserve">
     <value>Directory</value>
   </data>
   <data name="CommandHistory_ColumnCommand" xml:space="preserve">
-    <value>Command</value>
+    <value>Connection / Command</value>
   </data>
   <data name="CommandHistory_ColumnExit" xml:space="preserve">
     <value>Exit</value>

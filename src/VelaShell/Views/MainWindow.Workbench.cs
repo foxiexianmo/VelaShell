@@ -75,9 +75,18 @@ public partial class MainWindow
             Alignment.Bottom, vm.CommandPalette.Close, persistent: false);
         tools.Register("channels", () => Strings.Get("ChannelManager_Title"), () => new ChannelManagerWindow { DataContext = new ChannelManagerViewModel(vm) },
             Alignment.Bottom);
-        tools.Register("history", () => Strings.Get("Cmd_CommandHistory"), () => new CommandHistoryWindow
+        tools.Register("history", () => Strings.Get("Cmd_CommandHistory"), () =>
         {
-            DataContext = new CommandHistoryViewModel(vm.GlobalCommandHistory, () => vm.ActiveCommandOrigin, vm.InsertIntoActiveTerminal)
+            var tree = vm.Sidebar.SessionTree;
+            var model = new CommandHistoryViewModel(vm.GlobalCommandHistory, () => vm.ActiveCommandOrigin,
+                vm.InsertIntoActiveTerminal, () => tree?.LoadedSessions ?? []);
+            var view = new CommandHistoryWindow { DataContext = model };
+            if (tree is not null)
+            {
+                tree.StructureChanged += model.Refresh;
+                view.Closed += (_, _) => tree.StructureChanged -= model.Refresh;
+            }
+            return view;
         }, Alignment.Bottom);
         if (services?.GetService<PluginManager>() is { } manager)
             tools.Register("plugins", () => Strings.Get("PluginManager_Title"), () => new PluginManagerWindow
@@ -136,8 +145,11 @@ public partial class MainWindow
     {
         if (e.PropertyName == nameof(MainWindowViewModel.WindowTitle) && _workbenchModel is { } vm)
             BuildMenu(vm);
-        if (e.PropertyName == nameof(MainWindowViewModel.ActiveTerminalTab) && _searchOwner is not null)
-            _tools?.Close("search");
+        if (e.PropertyName == nameof(MainWindowViewModel.ActiveTerminalTab))
+        {
+            if (_searchOwner is not null) _tools?.Close("search");
+            if (_tools?.View("history")?.DataContext is CommandHistoryViewModel history) history.Refresh();
+        }
         if (e.PropertyName == nameof(MainWindowViewModel.NotificationPanel) && _tools?.View("notifications") is { } panel)
             panel.DataContext = _workbenchModel?.NotificationPanel;
     }

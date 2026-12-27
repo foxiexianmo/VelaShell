@@ -10659,7 +10659,7 @@ Windows 填 exe 完整路径或命令名(如 notepad);Linux 填命令名(如 ged
     <value>命令历史</value>
   </data>
   <data name="CommandHistory_SearchPlaceholder" xml:space="preserve">
-    <value>搜索命令、主机与目录 —— 空格隔开的每个词都要命中</value>
+    <value>搜索命令、连接、主机和目录，空格分隔的每个词都要匹配</value>
   </data>
   <data name="CommandHistory_ScopeLabel" xml:space="preserve">
     <value>主机范围</value>
@@ -10668,7 +10668,7 @@ Windows 填 exe 完整路径或命令名(如 notepad);Linux 填命令名(如 ged
     <value>全部主机</value>
   </data>
   <data name="CommandHistory_ScopeCurrent" xml:space="preserve">
-    <value>当前会话的主机</value>
+    <value>当前主机</value>
   </data>
   <data name="CommandHistory_OnlyFailed" xml:space="preserve">
     <value>只看失败</value>
@@ -10676,14 +10676,11 @@ Windows 填 exe 完整路径或命令名(如 notepad);Linux 填命令名(如 ged
   <data name="CommandHistory_ColumnTime" xml:space="preserve">
     <value>时间</value>
   </data>
-  <data name="CommandHistory_ColumnHost" xml:space="preserve">
-    <value>主机</value>
-  </data>
   <data name="CommandHistory_ColumnDirectory" xml:space="preserve">
     <value>目录</value>
   </data>
   <data name="CommandHistory_ColumnCommand" xml:space="preserve">
-    <value>命令</value>
+    <value>连接 / 命令</value>
   </data>
   <data name="CommandHistory_ColumnExit" xml:space="preserve">
     <value>退出码</value>

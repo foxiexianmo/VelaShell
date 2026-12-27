@@ -10174,7 +10174,7 @@ Windows는 exe 전체 경로 또는 명령 이름(예: notepad), Linux는 명령
     <value>명령 기록</value>
   </data>
   <data name="CommandHistory_SearchPlaceholder" xml:space="preserve">
-    <value>명령, 호스트, 디렉터리 검색 — 공백으로 구분한 단어가 모두 일치해야 합니다</value>
+    <value>명령, 연결 이름, 호스트, 디렉터리 검색 — 공백으로 구분한 단어가 모두 일치해야 합니다</value>
   </data>
   <data name="CommandHistory_ScopeLabel" xml:space="preserve">
     <value>호스트 범위</value>
@@ -10183,7 +10183,7 @@ Windows는 exe 전체 경로 또는 명령 이름(예: notepad), Linux는 명령
     <value>모든 호스트</value>
   </data>
   <data name="CommandHistory_ScopeCurrent" xml:space="preserve">
-    <value>현재 세션의 호스트</value>
+    <value>현재 호스트</value>
   </data>
   <data name="CommandHistory_OnlyFailed" xml:space="preserve">
     <value>실패만</value>
@@ -10191,14 +10191,11 @@ Windows는 exe 전체 경로 또는 명령 이름(예: notepad), Linux는 명령
   <data name="CommandHistory_ColumnTime" xml:space="preserve">
     <value>시간</value>
   </data>
-  <data name="CommandHistory_ColumnHost" xml:space="preserve">
-    <value>호스트</value>
-  </data>
   <data name="CommandHistory_ColumnDirectory" xml:space="preserve">
     <value>디렉터리</value>
   </data>
   <data name="CommandHistory_ColumnCommand" xml:space="preserve">
-    <value>명령</value>
+    <value>연결 / 명령</value>
   </data>
   <data name="CommandHistory_ColumnExit" xml:space="preserve">
     <value>종료 코드</value>

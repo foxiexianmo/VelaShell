@@ -1,7 +1,23 @@
+using System.Text;
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless;
+using Avalonia.Input;
+using Avalonia.Input.Platform;
+using Avalonia.Interactivity;
+using Avalonia.Media.Imaging;
+using Avalonia.Styling;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
+using NSubstitute;
+using VelaShell.Core.Data;
+using VelaShell.Core.Localization;
+using VelaShell.Core.Models;
+using VelaShell.Core.Resources;
+using VelaShell.Docking;
+using VelaShell.Localization;
 using VelaShell.Services;
+using VelaShell.Terminal.Rendering;
 using VelaShell.Tests.TestSupport;
 using VelaShell.ViewModels;
 using VelaShell.Views;
@@ -9,8 +25,8 @@ using VelaShell.Views;
 namespace VelaShell.Tests.Views;
 
 /// <summary>
-/// 命令历史窗口:搜索(不区分大小写、空格隔开的每个词都要命中)、按主机与成败筛选、插入到当前终端,
-/// 以及历史变了当场重筛、选中的那一行保住。
+/// 命令历史面板按连接分组，支持搜索、按主机和成败筛选、插入到当前活动终端。
+/// 覆盖停靠与浮动、键鼠操作、多语言布局和历史刷新时的选择与滚动位置。
 /// </summary>
 [TestClass]
 [TestCategory("CommandHistory")]
@@ -127,15 +143,21 @@ public sealed class CommandHistoryWindowUiTests
         try
         {
             Dispatcher.UIThread.RunJobs();
-            ListBox list = window.Pane.FindControl<ListBox>("HistoryList")!;
-            Assert.AreEqual(4, list.ItemCount);
+            TreeView tree = window.Pane.FindControl<TreeView>("HistoryTree")!;
+            Assert.AreEqual(3, tree.ItemCount);
+            Assert.AreEqual("PowerShell", vm.Groups[0].Title);
+            Assert.IsTrue(vm.Groups[0].IsExpanded);
+            Assert.IsFalse(vm.Groups[1].IsExpanded);
 
             window.Pane.FindControl<TextBox>("SearchBox")!.Text = "nginx -T";
             Dispatcher.UIThread.RunJobs();
 
             Assert.AreEqual("nginx -T", vm.SearchText, "搜索框双向绑定到视图模型");
-            Assert.AreEqual(1, list.ItemCount);
-            CommandHistoryRowViewModel row = (CommandHistoryRowViewModel)list.Items[0]!;
+            window.UpdateLayout();
+            Assert.AreEqual(1, tree.ItemCount);
+            Assert.IsTrue(vm.Groups[0].IsExpanded);
+            var row = vm.Groups[0].Children.Single();
+            Assert.IsTrue(tree.GetVisualDescendants().OfType<TextBlock>().Any(t => t.Text == row.Command && t.IsEffectivelyVisible));
             Assert.AreEqual("1", row.ExitCode);
             Assert.IsTrue(row.IsFailure);
             Assert.AreEqual("80 ms", row.Duration);
@@ -143,6 +165,406 @@ public sealed class CommandHistoryWindowUiTests
         finally
         {
             window.Close();
+        }
+    });
+
+    [TestMethod]
+    public void GroupsUseProfileIdentityAndRestoreExpansionAfterFiltering()
+    {
+        var history = Sample();
+        var profile = new SessionProfile { Id = Web, Name = "Production" };
+        history.Record("nginx -t", "ops@web-1", Web, null, T0.AddMinutes(4));
+        history.Record("ls", "ops@web-1", Guid.NewGuid(), null, T0.AddMinutes(5));
+        history.Record("dir", "PowerShell", null, null, T0.AddMinutes(6));
+        using var vm = new CommandHistoryViewModel(history, () => new("ops@web-1", Web, null),
+            _ => true, () => [profile]);
+
+        Assert.HasCount(4, vm.Groups);
+        Assert.AreEqual("Production · ops@web-1", vm.Groups[0].Title);
+        Assert.AreEqual("PowerShell", vm.Groups[1].Title);
+        Assert.AreEqual("ops@web-1", vm.Groups[2].Title);
+        Assert.AreEqual("pg@db-1", vm.Groups[3].Title);
+        Assert.HasCount(2, vm.Groups[1].Children);
+        Assert.HasCount(3, vm.Groups[0].Children);
+        Assert.IsTrue(vm.Groups[0].Children[0].Entry.Seq > vm.Groups[0].Children[1].Entry.Seq);
+        Assert.IsTrue(vm.Groups[0].IsExpanded);
+        Assert.IsTrue(vm.Groups.Skip(1).All(g => !g.IsExpanded));
+
+        vm.Groups[0].IsExpanded = false;
+        vm.Groups[1].IsExpanded = true;
+        vm.SearchText = "PROD nginx /etc";
+        Assert.HasCount(1, vm.Groups);
+        Assert.HasCount(2, vm.Groups[0].Children);
+        Assert.IsTrue(vm.Groups[0].IsExpanded);
+        vm.OnlyFailed = true;
+        Assert.AreEqual("nginx -t", vm.Groups.Single().Children.Single().Command);
+        vm.SearchText = "";
+        vm.OnlyFailed = false;
+        Assert.IsFalse(vm.Groups[0].IsExpanded);
+        Assert.IsTrue(vm.Groups[1].IsExpanded);
+    }
+
+    private static void Pump(Window window)
+    {
+        Dispatcher.UIThread.RunJobs();
+        window.UpdateLayout();
+        Dispatcher.UIThread.RunJobs();
+    }
+
+    private static void Frame(Window window, string name)
+    {
+        Pump(window);
+        using var frame = window.CaptureRenderedFrame();
+        Assert.IsNotNull(frame);
+        if (Environment.GetEnvironmentVariable("VELA_HISTORY_FRAMES") is { } path)
+            frame.Save(Path.Combine(path, name + ".png"), PngBitmapEncoderOptions.Default);
+    }
+
+    private static void Click(Window window, Control control, int times = 1)
+    {
+        Point at = control.TranslatePoint(new Point(control.Bounds.Width / 2, control.Bounds.Height / 2), window)!.Value;
+        window.MouseMove(at);
+        for (int i = 0; i < times; i++)
+        {
+            window.MouseDown(at, MouseButton.Left);
+            window.MouseUp(at, MouseButton.Left);
+            Pump(window);
+        }
+    }
+
+    private static TextBlock Label(Window window, string text) =>
+        window.GetVisualDescendants().OfType<TextBlock>().First(t => t.IsEffectivelyVisible && t.Text == text);
+
+    [TestMethod]
+    public Task OnlyDoubleClickingACommandInsertsItOnce() => Session.RunOnUiAsync(() =>
+    {
+        var log = new List<string>();
+        var history = Sample();
+        var vm = new CommandHistoryViewModel(history, () => new("ops@web-1", Web, null),
+            value => { log.Add(value); return true; });
+        var window = new ToolTestWindow<CommandHistoryWindow> { DataContext = vm, Width = 920, Height = 320 };
+        window.Show();
+        try
+        {
+            Frame(window, "groups");
+            Click(window, Label(window, "nginx -t"));
+            Assert.AreEqual("nginx -t", vm.SelectedRow?.Command);
+            Assert.IsTrue(window.Pane.FindControl<Button>("InsertButton")!.IsEnabled);
+            Click(window, Label(window, "PowerShell"));
+            Assert.IsTrue(vm.Groups[1].IsExpanded);
+            Assert.IsFalse(vm.HasSelection);
+            Assert.IsFalse(window.Pane.FindControl<Button>("CopyButton")!.IsEnabled);
+            Assert.IsEmpty(log);
+            Click(window, Label(window, "Get-Process nginx"), 2);
+            Assert.AreSequenceEqual(new[] { "Get-Process nginx" }, log);
+            Click(window, Label(window, "ops@web-1"), 2);
+            Assert.HasCount(1, log);
+            Assert.IsFalse(vm.HasSelection);
+        }
+        finally { window.Close(); }
+    });
+
+    [TestMethod]
+    [DataRow(544)]
+    [DataRow(10000)]
+    public Task LargeHistoryOnlyRealizesVisibleCommands(int count) => Session.RunOnUiAsync(() =>
+    {
+        var loc = new LocalizationService();
+        LocalizedStrings.Instance.Attach(loc);
+        loc.SetLanguage("zh-CN");
+        var history = new GlobalCommandHistoryService(null, Timeout.InfiniteTimeSpan);
+        for (int i = 0; i < count; i++)
+            history.Record($"git show {i}", "dev@10.0.0.10", Web, "/home/dev/repo", T0.AddSeconds(i));
+        var vm = new CommandHistoryViewModel(history, () => null, _ => false,
+            () => [new SessionProfile { Id = Web, Name = "开发服务器" }]);
+        var window = new ToolTestWindow<CommandHistoryWindow>
+        {
+            DataContext = vm, Width = 920, Height = 274, RequestedThemeVariant = ThemeVariant.Light
+        };
+        window.Show();
+        try
+        {
+            Frame(window, $"history-{count}");
+            var tree = window.Pane.FindControl<TreeView>("HistoryTree")!;
+            int realized = tree.GetVisualDescendants().OfType<TreeViewItem>().Count();
+            Assert.IsTrue(realized is > 1 and < 100, $"Realized {realized} nodes out of {count}");
+            var scroll = tree.GetVisualDescendants().OfType<ScrollViewer>().First();
+            Assert.IsTrue(scroll.Extent.Height > count * 20);
+            scroll.Offset = new Vector(0, 420);
+            Pump(window);
+            var selected = vm.Groups[0].Children[17];
+            vm.SelectedRow = selected;
+            Pump(window);
+            var offset = scroll.Offset;
+            history.Complete(selected.Entry, 1, TimeSpan.FromMilliseconds(90));
+            Pump(window);
+            Assert.AreEqual(selected.Entry.Seq, vm.SelectedRow?.Entry.Seq);
+            Assert.AreEqual("1", vm.SelectedRow?.ExitCode);
+            Assert.AreEqual(offset.Y, scroll.Offset.Y, 1);
+            history.Record("echo added", "dev@10.0.0.10", Web, null, T0.AddSeconds(count));
+            Pump(window);
+            Assert.AreEqual(selected.Entry.Seq, vm.SelectedRow?.Entry.Seq);
+            Assert.AreEqual(offset.Y, scroll.Offset.Y, 1);
+            scroll.ScrollToEnd();
+            Pump(window);
+            Assert.IsNotNull(Label(window, count == GlobalCommandHistoryService.MaxEntries ? "git show 1" : "git show 0"));
+            vm.SearchText = "show 231";
+            Pump(window);
+            Assert.IsTrue(vm.Groups.Single().Children.All(item => item.Command.Contains("231", StringComparison.Ordinal)));
+            Assert.IsNotNull(Label(window, vm.Rows[0].Command));
+        }
+        finally { window.Close(); }
+    });
+
+    [TestMethod]
+    public Task SearchKeyboardOpensTheFirstGroupAndTargetsOnlyCommands() => Session.RunOnUiAsync(() =>
+    {
+        var log = new List<string>();
+        var vm = new CommandHistoryViewModel(Sample(), () => new("ops@web-1", Web, null),
+            command => { log.Add(command); return true; });
+        var window = new ToolTestWindow<CommandHistoryWindow> { DataContext = vm };
+        window.Show();
+        try
+        {
+            Pump(window);
+            var search = window.Pane.FindControl<TextBox>("SearchBox")!;
+            Click(window, Label(window, "ops@web-1"));
+            Assert.IsFalse(vm.Groups[0].IsExpanded);
+            search.Focus();
+            Press(Key.Down, PhysicalKey.ArrowDown);
+            Assert.IsTrue(vm.Groups[0].IsExpanded);
+            Assert.AreEqual("nginx -t", vm.SelectedRow?.Command);
+            Assert.IsFalse(search.IsFocused);
+            Press(Key.Enter, PhysicalKey.Enter);
+            Assert.AreSequenceEqual(new[] { "nginx -t" }, log);
+            search.Focus();
+            search.Text = "postgresql";
+            Pump(window);
+            Press(Key.Enter, PhysicalKey.Enter);
+            Assert.AreSequenceEqual(new[] { "nginx -t", "psql -c 'select 1'" }, log);
+            search.Text = "no match";
+            Pump(window);
+            Press(Key.Enter, PhysicalKey.Enter);
+            Assert.HasCount(2, log);
+            Press(Key.Escape, PhysicalKey.Escape);
+            Assert.IsFalse(window.IsVisible);
+        }
+        finally { window.Close(); }
+
+        void Press(Key key, PhysicalKey physical)
+        {
+            window.KeyPress(key, RawInputModifiers.None, physical, null);
+            if (!window.IsVisible) return;
+            window.KeyRelease(key, RawInputModifiers.None, physical, null);
+            Pump(window);
+        }
+    });
+
+    [TestMethod]
+    [DataRow(1d, false)]
+    [DataRow(1d, true)]
+    [DataRow(1.25, false)]
+    [DataRow(1.25, true)]
+    [DataRow(1.5, false)]
+    [DataRow(1.5, true)]
+    [DataRow(2d, false)]
+    [DataRow(2d, true)]
+    public Task ToolbarStaysOnOneLine(double scale, bool light) => Session.RunOnUiAsync(() =>
+    {
+        var loc = new LocalizationService();
+        LocalizedStrings.Instance.Attach(loc);
+        loc.SetLanguage("zh-CN");
+        var vm = new CommandHistoryViewModel(Sample(), () => new("ops@web-1", Web, null), _ => false,
+            () => [new SessionProfile { Id = Web, Name = "开发服务器" }]);
+        var window = new ToolTestWindow<CommandHistoryWindow>
+        {
+            DataContext = vm, Width = 920, Height = 320,
+            RequestedThemeVariant = light ? ThemeVariant.Light : ThemeVariant.Dark
+        };
+        window.Show();
+        try
+        {
+            window.SetRenderScaling(scale);
+            foreach (var (size, width) in new[] { (12, 920), (12, 480), (24, 920), (24, 600) })
+            {
+                window.Width = width;
+                MainWindow.ApplyUiFontTokens(Application.Current!, new AppearanceOptions { UiFontSize = size });
+                Frame(window, $"bar-{scale}-{light}-{size}-{width}");
+                var pane = window.Pane;
+                UiFontSettingsTests.AssertUniformText(window, size);
+                Control[] items = [.. new[] { "SearchBox", "ScopeBox", "FailedOnly", "ClearButton", "CopyButton", "InsertButton" }
+                    .Select(name => pane.FindControl<Control>(name)!)];
+                var positions = items.Select(c => c.TranslatePoint(default, pane)!.Value).ToList();
+                Assert.IsTrue(positions[0].Y <= 5);
+                double previous = 0;
+                for (int i = 0; i < items.Length; i++)
+                {
+                    var pt = positions[i];
+                    Assert.IsTrue(pt.X >= previous - 1, items[i].Name);
+                    Assert.IsTrue(Math.Abs(pt.Y + items[i].Bounds.Height / 2 - positions[0].Y - items[0].Bounds.Height / 2) <= 2);
+                    previous = pt.X + items[i].Bounds.Width;
+                }
+                Assert.AreEqual(pane.Bounds.Width - 8, previous, 2, $"Width {width}, size {size}");
+            }
+        }
+        finally
+        {
+            window.Close();
+            MainWindow.ApplyUiFontTokens(Application.Current!, new AppearanceOptions());
+        }
+    });
+
+    [TestMethod]
+    public Task CopyAndClearUseTheSelectedCommandAndConfirmAllHosts() => Session.RunOnUiAsync(async () =>
+    {
+        var history = Sample();
+        var vm = new CommandHistoryViewModel(history, () => null, _ => false);
+        var window = new ToolTestWindow<CommandHistoryWindow> { DataContext = vm };
+        window.Show();
+        try
+        {
+            Pump(window);
+            Click(window, Label(window, "Get-Process nginx"));
+            Click(window, window.Pane.FindControl<Button>("CopyButton")!);
+            var copied = await window.Clipboard!.TryGetTextAsync();
+            Assert.AreEqual("Get-Process nginx", copied);
+            Click(window, window.Pane.FindControl<Button>("InsertButton")!);
+            Assert.AreEqual(Strings.Get("CommandHistory_NoTerminal"), vm.StatusText);
+
+            vm.SearchText = "postgresql";
+            Pump(window);
+            foreach (string name in new[] { "CancelButton", "ConfirmButton" })
+            {
+                Click(window, window.Pane.FindControl<Button>("ClearButton")!);
+                var confirm = window.OwnedWindows.OfType<MessageDialog>().Single();
+                confirm.FindControl<Button>(name)!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                Pump(window);
+                Assert.HasCount(name == "CancelButton" ? 4 : 0, history.Entries);
+            }
+            Assert.IsEmpty(vm.Groups);
+            Assert.IsFalse(vm.HasSelection);
+            Assert.IsFalse(vm.HasAnyHistory);
+            Assert.AreEqual(Strings.Get("CommandHistory_Empty"), vm.EmptyText);
+        }
+        finally { window.Close(); }
+    });
+
+    [TestMethod]
+    public Task WorkbenchFollowsActiveTerminalAcrossDockAndFloat() => Session.RunOnUiAsync(async () =>
+    {
+        var repository = Substitute.For<ISessionRepository>();
+        var profiles = new List<SessionProfile> { new() { Id = Web, Name = "Production", Host = "web-1" } };
+        repository.GetAllGroupsAsync().Returns(new List<ServerGroup>());
+        repository.GetAllSessionsAsync().Returns(profiles);
+        var host = new MainWindowViewModel(sessionRepository: repository);
+        await host.RefreshSessionTreeAsync();
+        var active = new VelaTerminalControl { CursorBlink = false };
+        var other = new VelaTerminalControl { CursorBlink = false };
+        var sent = new List<byte>();
+        var wrong = new List<byte>();
+        active.TypedInput += sent.AddRange;
+        other.TypedInput += wrong.AddRange;
+        var web = new TerminalDocument(new TerminalTabViewModel(active)
+        {
+            Title = "Web", Profile = new SessionProfile { Id = Web, Username = "ops", Host = "web-1" },
+            ConnectionStatus = SessionStatus.Connected
+        });
+        var db = new TerminalDocument(new TerminalTabViewModel(other)
+        {
+            Title = "Db", Profile = new SessionProfile { Id = Db, Username = "pg", Host = "db-1" },
+            ConnectionStatus = SessionStatus.Connected
+        });
+        host.Layout.AddDocument(db);
+        host.Layout.AddDocument(web);
+        host.GlobalCommandHistory.Record("pwd", "ops@web-1", Web, "/home/ops", T0);
+        host.GlobalCommandHistory.Record("whoami", "pg@db-1", Db, null, T0.AddSeconds(1));
+        var window = new MainWindow { DataContext = host, Width = 1440, Height = 900 };
+        window.Show();
+        try
+        {
+            Pump(window);
+            host.Commands.Execute("tools.history");
+            Frame(window, "docked");
+            var pane = window.GetVisualDescendants().OfType<CommandHistoryWindow>().Single();
+            var vm = (CommandHistoryViewModel)pane.DataContext!;
+            Assert.AreEqual(Web, vm.Groups[0].Source.ProfileId);
+            Assert.AreEqual("Production · ops@web-1", vm.Groups[0].Title);
+            profiles.Clear();
+            await host.RefreshSessionTreeAsync();
+            Pump(window);
+            Assert.AreEqual("ops@web-1", vm.Groups[0].Title);
+            Click(window, Label(window, "pg@db-1"));
+            Click(window, Label(window, "whoami"), 2);
+            Assert.AreEqual("whoami", Encoding.UTF8.GetString(sent.ToArray()));
+            Assert.IsEmpty(wrong);
+            vm.ScopeIndex = CommandHistoryViewModel.ScopeCurrentHost;
+            Assert.AreEqual("pwd", vm.Rows.Single().Command);
+            host.Layout.ActivateDocument(db);
+            Pump(window);
+            Assert.AreEqual("whoami", vm.Rows.Single().Command);
+
+            // 沿命令历史内容向上找到本组的拖柄，不依赖其它工具在主窗口的排列。
+            var grip = pane.GetVisualAncestors().OfType<Control>()
+                .Select(c => c.GetVisualDescendants().OfType<Grid>().FirstOrDefault(g => g.Name == "PART_Grip"))
+                .First(g => g is not null)!;
+            Click(window, grip, 2);
+            var floating = (Window)TopLevel.GetTopLevel(pane)!;
+            Assert.AreNotSame(window, floating);
+            Frame(floating, "floating");
+            Assert.AreSame(vm, pane.DataContext);
+            Click(floating, Label(floating, "whoami"), 2);
+            Assert.AreEqual("whoami", Encoding.UTF8.GetString(wrong.ToArray()));
+        }
+        finally { window.ForceClose(); }
+    });
+
+    [TestMethod]
+    [DataRow("zh-CN")]
+    [DataRow("zh-TW")]
+    [DataRow("en-US")]
+    [DataRow("ja-JP")]
+    [DataRow("ko-KR")]
+    public Task LocalizedScopeLeavesSpaceForSearchAndActions(string culture) => Session.RunOnUiAsync(() =>
+    {
+        var loc = new LocalizationService();
+        LocalizedStrings.Instance.Attach(loc);
+        loc.SetLanguage(culture);
+        var vm = new CommandHistoryViewModel(Sample(), () => new("ops@web-1", Web, null), _ => false)
+            { ScopeIndex = CommandHistoryViewModel.ScopeCurrentHost };
+        var window = new ToolTestWindow<CommandHistoryWindow> { DataContext = vm, Width = 920, Height = 240 };
+        window.Show();
+        try
+        {
+            foreach (var (width, size) in new[] { (920, 12), (480, 12), (600, 24), (920, 24), (340, 24) })
+            {
+                window.Width = width;
+                MainWindow.ApplyUiFontTokens(Application.Current!, new AppearanceOptions { UiFontSize = size });
+                Frame(window, $"localized-{culture}-{width}-{size}");
+                var insert = window.Pane.FindControl<Button>("InsertButton")!;
+                var search = window.Pane.FindControl<TextBox>("SearchBox")!;
+                var scope = window.Pane.FindControl<ComboBox>("ScopeBox")!;
+                var statusIcon = window.Pane.FindControl<Border>("StatusIcon")!;
+                var status = window.Pane.GetVisualDescendants().OfType<TextBlock>().Single(t => t.Classes.Contains("status"));
+                Assert.AreNotEqual(status.IsEffectivelyVisible, statusIcon.IsEffectivelyVisible);
+                if (width == 340)
+                {
+                    var scroll = window.Pane.FindControl<ScrollViewer>("TableScroll")!;
+                    Assert.IsTrue(scroll.Extent.Width > scroll.Viewport.Width);
+                    scroll.Offset = new Vector(scroll.Extent.Width, 0);
+                    Pump(window);
+                    Assert.IsTrue(scroll.Offset.X > 0);
+                }
+                Assert.IsTrue(search.Bounds.Width >= 88, $"{size} / {width}");
+                Assert.IsTrue(search.Bounds.Right <= scope.Bounds.Left, $"{size} / {width}");
+                Assert.AreEqual(window.Pane.Bounds.Width - 8, insert.TranslatePoint(default, window.Pane)!.Value.X + insert.Bounds.Width,
+                    2, $"{size} / {width}");
+            }
+        }
+        finally
+        {
+            window.Close();
+            loc.SetLanguage("zh-CN");
+            MainWindow.ApplyUiFontTokens(Application.Current!, new AppearanceOptions());
         }
     });
 }
