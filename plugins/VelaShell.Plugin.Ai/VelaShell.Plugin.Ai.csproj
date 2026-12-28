@@ -16,6 +16,7 @@
     <EmbeddedResource Include="Ui\MarkdownInput.xshd" />
     <AvaloniaXaml Include="..\..\src\VelaShell\Themes\CompactTabs.axaml" Link="Ui\CompactTabs.axaml" />
     <Compile Include="..\..\src\VelaShell\Behaviors\DialogButtonOrder.cs" Link="Ui\DialogButtonOrder.cs" />
+    <Compile Include="..\..\src\VelaShell\Controls\AdaptiveToolBar.cs" Link="Ui\AdaptiveToolBar.cs" />
     <EmbeddedResource Include="plugin.json" LogicalName="VelaShell.Plugin.Ai.plugin.json" />
     <!-- models.dev 规格快照:发版流水线跑 scripts/Update-ModelsDevSnapshot.ps1 生成(不进版本库,见 .gitignore)。
          没有外网 / 被墙的用户第一次拉取模型也有窗口与单价可用;本地开发没有这两个文件时不打包,行为与以前一样。 -->

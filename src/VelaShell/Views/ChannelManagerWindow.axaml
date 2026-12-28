@@ -1,4 +1,5 @@
 <viewshell:DockToolView xmlns:viewshell="using:VelaShell.Views" xmlns="https://github.com/avaloniaui"
+        xmlns:layout="using:VelaShell.Controls"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
@@ -99,13 +100,13 @@
     <Grid RowDefinitions="Auto,Auto,*,Auto">
 
       <StackPanel Grid.Row="1" Margin="14,14,14,12" Spacing="12">
-        <Grid ColumnDefinitions="*,Auto">
+        <layout:AdaptiveToolBar RightFrom="1" ItemSpacing="6">
           <TextBlock Text="{loc:Localize ChannelManager_Heading}" Foreground="{DynamicResource VelaTextPrimary}"
                      FontSize="{DynamicResource VelaFontSize16}" FontWeight="Bold" />
-          <TextBlock Grid.Column="1" Text="{loc:Localize ChannelManager_MatrixHint}"
+          <TextBlock layout:AdaptiveToolBar.Flex="112" TextWrapping="Wrap" Grid.Column="1" Text="{loc:Localize ChannelManager_MatrixHint}"
                      Foreground="{DynamicResource VelaTextMuted}" FontSize="{DynamicResource VelaFontSize11}" />
-        </Grid>
-        <WrapPanel ItemSpacing="4" LineSpacing="4">
+        </layout:AdaptiveToolBar>
+        <layout:AdaptiveToolBar ItemSpacing="4">
           <Button Classes="filter-chip" Classes.active="{Binding IsAllFilter}" Tag="0" Click="Filter_Click"
                   Content="{Binding FilterAllText}" />
           <Button Classes="filter-chip" Classes.active="{Binding IsNotJoinedFilter}" Tag="1" Click="Filter_Click"
@@ -122,12 +123,13 @@
                   Content="{Binding FilterEText}" />
           <Button Classes="filter-chip" Classes.active="{Binding IsFFilter}" Tag="7" Click="Filter_Click"
                   Content="{Binding FilterFText}" />
-        </WrapPanel>
+        </layout:AdaptiveToolBar>
         <TextBox x:Name="SearchBox" IsVisible="False" Text="{Binding SearchText, Mode=TwoWay}"
                  PlaceholderText="{loc:Localize ChannelManager_Search}" />
       </StackPanel>
 
-      <Grid Grid.Row="2" Margin="14,0" RowDefinitions="Auto,*">
+      <ScrollViewer Grid.Row="2" Margin="14,0" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+      <Grid Width="{Binding $parent[ScrollViewer].Viewport.Width}" MinWidth="532" RowDefinitions="Auto,*">
         <Border Grid.Row="0" Classes="matrix-header" Padding="0" Height="28">
           <Grid ColumnDefinitions="60,3*,0.55*,0.55*,0.55*,0.55*,0.55*,0.55*,1.4*" ColumnSpacing="4">
             <TextBlock Grid.Column="0" Classes="column-header" HorizontalAlignment="Center" Text="{loc:Localize ChannelManager_ColumnSelection}" />
@@ -204,11 +206,12 @@
                      Foreground="{DynamicResource VelaTextMuted}" FontSize="{DynamicResource VelaFontSize12}" />
         </Panel>
       </Grid>
+      </ScrollViewer>
 
       <StackPanel Grid.Row="3" Margin="14,8,14,14" Spacing="9">
           <TextBlock Text="{Binding SelectedText}" Foreground="{DynamicResource VelaTextMuted}"
                      VerticalAlignment="Center" FontSize="{DynamicResource VelaFontSize11}" />
-          <StackPanel Orientation="Horizontal" Spacing="5">
+          <layout:AdaptiveToolBar ItemSpacing="5">
             <ComboBox IsEnabled="{Binding CanMove}" FontSize="{DynamicResource VelaFontSize12}" MinHeight="25" Padding="6,1" SelectedIndex="0" SelectionChanged="Target_SelectionChanged"
                       AutomationProperties.Name="{loc:Localize ChannelManager_MoveTo}">
               <ComboBoxItem Content="{loc:Localize ChannelManager_MoveTo}" />
@@ -231,7 +234,7 @@
                     ToolTip.Tip="{loc:Localize ChannelManager_LeaveSelected}">
               <TextBlock Text="{loc:Localize ChannelManager_LeaveSelected}" />
             </Button>
-          </StackPanel>
+          </layout:AdaptiveToolBar>
       </StackPanel>
     </Grid>
   </Border>

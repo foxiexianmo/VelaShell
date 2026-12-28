@@ -179,6 +179,18 @@ public sealed class PluginManagerWindowLayoutTests
                 if (uninstall is not null) Assert.IsGreaterThan(toggleX, uninstall.TranslatePoint(default, window)!.Value.X);
             }
 
+            var list = window.Pane.FindControl<ItemsControl>("PluginList")!;
+            var scroller = list.FindAncestorOfType<ScrollViewer>()!;
+            Assert.AreEqual(scroller.Viewport.Width, scroller.Extent.Width, 1);
+            window.Width = 360;
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+            Assert.IsGreaterThan(scroller.Viewport.Width, scroller.Extent.Width);
+            scroller.Offset = new Vector(190, 0);
+            window.Width = 980;
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+            Assert.AreEqual(0d, scroller.Offset.X);
             vm.FilterText = "redis";
             Dispatcher.UIThread.RunJobs();
             Assert.AreEqual("acme.redis", vm.Plugins.Single().Id);

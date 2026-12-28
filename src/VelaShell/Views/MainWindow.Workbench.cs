@@ -55,6 +55,7 @@ public partial class MainWindow
             return recent;
         }, Alignment.Left);
         var files = new FileBrowserView { DataContext = vm.FileBrowser };
+        files.EnableToolScrolling();
         tools.Register("files", () => Strings.Get("Cmd_SftpFileManager"), () => files, Alignment.Bottom,
             () => { if (!_syncing) vm.FileBrowser.IsVisible = false; });
         tools.Register("words", () => Strings.Get("Workbench_Words"), () => new WordColorsView(vm.CreateWordColors()));

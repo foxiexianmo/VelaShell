@@ -2,6 +2,10 @@
         xmlns:behaviors="using:VelaShell.Behaviors"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
+  <Style Selector="Grid.compact TextBlock.tool-caption">
+    <Setter Property="IsVisible" Value="False" />
+  </Style>
+
   <!-- 动作组按 Windows 顺序声明,最后一项为取消或拒绝。只移动这一项,不镜像内容。 -->
   <Style Selector=":is(Panel).dialog-actions">
     <Setter Property="behaviors:DialogButtonOrder.UseMacOS" Value="{DynamicResource VelaUseMacOSButtonOrder}" />

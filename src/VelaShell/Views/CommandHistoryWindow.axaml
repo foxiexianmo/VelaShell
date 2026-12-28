@@ -1,4 +1,5 @@
 <viewshell:DockToolView xmlns:viewshell="using:VelaShell.Views" xmlns="https://github.com/avaloniaui"
+        xmlns:layout="using:VelaShell.Controls"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
@@ -21,10 +22,10 @@
     <Style Selector="Grid.compact TextBlock.action-label">
       <Setter Property="IsVisible" Value="False" />
     </Style>
-    <Style Selector="Grid.narrow TextBlock.status">
+    <Style Selector="Grid.compact TextBlock.status">
       <Setter Property="IsVisible" Value="False" />
     </Style>
-    <Style Selector="Grid#Toolbar:not(.narrow) Border.status-icon">
+    <Style Selector="Grid#Toolbar:not(.compact) Border.status-icon">
       <Setter Property="IsVisible" Value="False" />
     </Style>
     <Style Selector="TextBlock.column-header">
@@ -89,10 +90,8 @@
     <Border DockPanel.Dock="Top" Padding="8,4"
             Background="{DynamicResource VelaBgInput}"
             BorderBrush="{DynamicResource VelaBorderPrimary}" BorderThickness="0,0,0,1">
-      <Grid x:Name="Toolbar" ColumnDefinitions="*,Auto" ColumnSpacing="8">
-        <ScrollViewer x:Name="ToolbarScroll" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Disabled">
-          <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="8">
-            <TextBox x:Name="SearchBox" Classes="search" Text="{Binding SearchText}" MinWidth="90"
+      <layout:AdaptiveToolBar x:Name="Toolbar" ItemSpacing="8" RightFrom="5" CompactLabels="True">
+            <TextBox layout:AdaptiveToolBar.Flex="90" x:Name="SearchBox" Classes="search" Text="{Binding SearchText}" MinWidth="90"
                      PlaceholderText="{loc:Localize CommandHistory_SearchPlaceholder}"
                      ToolTip.Tip="{loc:Localize CommandHistory_SearchPlaceholder}"
                      AutomationProperties.Name="{loc:Localize CommandHistory_SearchPlaceholder}"
@@ -114,9 +113,6 @@
               <pc:LucideIcon Width="14" Height="14" Data="{StaticResource Icon.info}"
                              Foreground="{DynamicResource VelaTextMuted}" />
             </Border>
-          </Grid>
-        </ScrollViewer>
-        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
           <Button x:Name="ClearButton" Theme="{StaticResource VelaOutlineCompactButtonTheme}" Click="OnClearClick"
                   IsEnabled="{Binding HasAnyHistory}"
                   ToolTip.Tip="{loc:Localize CommandHistory_ClearAll}"
@@ -147,8 +143,7 @@
               <TextBlock Classes="action-label" Text="{loc:Localize CommandHistory_Insert}" VerticalAlignment="Center" />
             </StackPanel>
           </Button>
-        </StackPanel>
-      </Grid>
+      </layout:AdaptiveToolBar>
     </Border>
 
     <ScrollViewer x:Name="TableScroll" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Disabled">

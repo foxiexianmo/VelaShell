@@ -1,4 +1,5 @@
 <UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:layout="using:VelaShell.Controls"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
@@ -12,7 +13,7 @@
   <Grid RowDefinitions="Auto,*">
               <!-- 清除在左、刷新在右。清除是破坏性操作,不直接绑命令 ——
                    经确认框确认后才执行 ClearCommand(见 ClearRecentConnections_Click)。 -->
-              <StackPanel HorizontalAlignment="Right" Orientation="Horizontal" Spacing="2"
+              <layout:AdaptiveToolBar RightFrom="0" ItemSpacing="2"
                           VerticalAlignment="Center">
                 <Button x:Name="RecentConnectionsClear" Background="Transparent" Padding="0"
                         Width="24" Height="24" CornerRadius="3" Cursor="Hand"
@@ -30,8 +31,8 @@
                   <pc:LucideIcon Width="13" Height="13" Data="{StaticResource Icon.history}"
                                  Foreground="{DynamicResource VelaTextTertiary}" />
                 </Button>
-              </StackPanel>
-          <ScrollViewer x:Name="RecentConnectionsContent" Grid.Row="1"
+              </layout:AdaptiveToolBar>
+          <ScrollViewer x:Name="RecentConnectionsContent" Grid.Row="1" HorizontalScrollBarVisibility="Auto"
                         VerticalScrollBarVisibility="Auto">
             <ItemsControl ItemsSource="{Binding RecentConnections.Connections}">
               <ItemsControl.ItemTemplate>

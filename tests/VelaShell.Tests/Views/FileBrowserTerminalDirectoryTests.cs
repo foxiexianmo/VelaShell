@@ -232,7 +232,7 @@ public sealed class FileBrowserTerminalDirectoryTests
             Assert.AreEqual(scenario.Pane.FreeSpaceText, space.Text);
             Assert.IsFalse(view.GetVisualDescendants().OfType<TextBlock>().Any(t => t.Text == space.Text));
             Button button = view.FindControl<Button>("SyncDirectoryToTerminalButton")!;
-            var toolbar = (StackPanel)button.Parent!;
+            var toolbar = (Panel)button.Parent!;
             Button back = view.FindControl<Button>("RemoteBackButton")!;
             Button forward = view.FindControl<Button>("RemoteForwardButton")!;
             CheckBox sudo = view.FindControl<CheckBox>("RunWithSudoCheckBox")!;

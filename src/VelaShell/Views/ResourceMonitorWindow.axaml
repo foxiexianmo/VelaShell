@@ -1,4 +1,5 @@
 <viewshell:DockToolView xmlns:viewshell="using:VelaShell.Views" xmlns="https://github.com/avaloniaui"
+        xmlns:layout="using:VelaShell.Controls"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
@@ -233,10 +234,10 @@
             Background="{DynamicResource VelaBgSurface}"
             BorderBrush="{DynamicResource VelaBorderSecondary}">
       <Grid RowDefinitions="Auto,Auto,*">
-            <StackPanel x:Name="TitleActions" Grid.Column="1" Orientation="Horizontal" Spacing="6"
+            <layout:AdaptiveToolBar x:Name="TitleActions" ItemSpacing="6"
                         VerticalAlignment="Center" Margin="12,0,10,0">
               <!-- 主机标识:连通时绿点,断开时灰点;名字长了截断,悬停看全名。 -->
-              <Border x:Name="HostBadge"
+              <Border layout:AdaptiveToolBar.Flex="82" x:Name="HostBadge"
                       Background="{DynamicResource VelaBgInput}"
                       BorderBrush="{DynamicResource VelaBorderSecondary}" BorderThickness="1"
                       CornerRadius="4" Padding="7,2" VerticalAlignment="Center" MaxWidth="260"
@@ -271,7 +272,7 @@
                                  IsVisible="{Binding IsPaused}" />
                 </Panel>
               </Button>
-            </StackPanel>
+            </layout:AdaptiveToolBar>
         <Border Grid.Row="1" Padding="20,6,14,6"
                 Background="{DynamicResource VelaBgSurface}"
                 BorderBrush="{DynamicResource VelaBorderPrimary}"
@@ -285,7 +286,8 @@
         </Border>
 
         <!-- ── 主体:左导航 + 内容 ── -->
-        <Grid Grid.Row="2" ColumnDefinitions="200,*">
+        <ScrollViewer Grid.Row="2" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+        <Grid Width="{Binding $parent[ScrollViewer].Viewport.Width}" MinWidth="760" ColumnDefinitions="200,*">
 
           <!-- 侧栏铺到卡片底部,故须带左下内圆角:方角的 bg-sidebar 背景会盖住外框在圆弧处
                的描边,表现为左下角"断线"。上方是标题条,左上角不归它管。 -->
@@ -1634,6 +1636,7 @@
             </Border>
           </Panel>
         </Grid>
+        </ScrollViewer>
       </Grid>
     </Border>
   </Panel>

@@ -227,6 +227,8 @@ Terminal session text has its own `TerminalFontSize` (default 14) and zoom.
 
 ### 4.1 Window Structure
 
+Keep tool headers, grips and tab strips outside the scrolling content. Give toolbars the actual viewport width. Shrink flexible fields to their usable minimum before compacting labelled actions that have an icon alternative. Wrap remaining actions in reading order, growing the toolbar vertically. Reverse these steps when the pane grows. Keep each table header and its rows in one horizontal viewport. Bound list height for virtualization and show scrollbars only on overflowing axes. Apply this behavior to docked, floating and expanded auto-hide tools, including views shared with documents only when shown as tools.
+
 ```
 Menu and window controls (28px, bg-sidebar)
 ToolWorkspace (Dock.Avalonia, 4px margin)
@@ -581,7 +583,7 @@ their existing marquee policy.
 
 #### Command history tree
 
-Keep the search field, scope, failure filter and feedback in a single toolbar with 8px horizontal and 4px vertical padding. Anchor Clear all, Copy and Insert on the right. Collapse labels to icons with tooltips when space is limited. Use the same row height and chevrons as other docked trees. Group rows show a connection and count. Indent each command under its connection and align time, directory, exit code and duration with the header. Highlight only the selected row. Use `VelaError` for known nonzero exit codes.
+Use 8px horizontal and 4px vertical toolbar padding. Place search, scope, failure filter and feedback before the right-aligned Clear all, Copy and Insert actions. Shrink the search field first, then use icons with tooltips for actions and feedback. Wrap controls as needed and scroll only the table horizontally. Use the same row height and chevrons as other docked trees. Group rows show a connection and count. Indent each command under its connection and align time, directory, exit code and duration with the header. Highlight only the selected row. Use `VelaError` for known nonzero exit codes.
 
 ### 5.5 Context Menus (global style in `DockStyles.axaml`)
 

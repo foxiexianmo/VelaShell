@@ -80,7 +80,7 @@ public sealed class TunnelPanelUiTests
                 window.UpdateLayout();
 
                 Button help = view.FindControl<Button>("HelpButton")!;
-                StackPanel actions = view.FindControl<StackPanel>("FormActions")!;
+                Panel actions = view.FindControl<Panel>("FormActions")!;
                 Assert.IsNotNull(help);
                 Assert.AreEqual(HorizontalAlignment.Right, actions.HorizontalAlignment);
                 Assert.IsGreaterThan(0, help.Bounds.Width);

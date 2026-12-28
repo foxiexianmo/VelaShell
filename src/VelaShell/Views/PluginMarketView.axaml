@@ -1,4 +1,5 @@
 <UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:layout="using:VelaShell.Controls"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:VelaShell.ViewModels"
              xmlns:market="using:VelaShell.Infrastructure.Plugins.Market"
@@ -49,16 +50,17 @@
     </Style>
   </UserControl.Styles>
   <Grid RowDefinitions="Auto,*" Margin="14,10">
-    <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8" Margin="0,0,0,10">
-      <TextBox x:Name="SearchBox" Text="{Binding Query, Mode=TwoWay}" PlaceholderText="{loc:Localize PluginMarket_SearchHint}"
+    <layout:AdaptiveToolBar ColumnDefinitions="*,Auto,Auto" ItemSpacing="8" Margin="0,0,0,10">
+      <TextBox layout:AdaptiveToolBar.Flex="96" x:Name="SearchBox" Text="{Binding Query, Mode=TwoWay}" PlaceholderText="{loc:Localize PluginMarket_SearchHint}"
                AutomationProperties.Name="{loc:Localize PluginMarket_SearchHint}"
                Height="{DynamicResource VelaUiRowHeight}" MinHeight="28" KeyDown="Search_KeyDown" />
       <ComboBox Grid.Column="1" ItemsSource="{Binding SortLabels}" SelectedIndex="{Binding SortIndex, Mode=TwoWay}"
                 AutomationProperties.Name="{loc:Localize PluginMarket_Sort}" MinWidth="110" Height="{DynamicResource VelaUiRowHeight}" MinHeight="28"
                 SelectionChanged="Sort_SelectionChanged" />
       <Button Grid.Column="2" Content="{loc:Localize PluginMarket_Search}" Click="Search_Click" IsEnabled="{Binding CanBrowse}" />
-    </Grid>
-    <Grid Grid.Row="1" ColumnDefinitions="2*,5,3*">
+    </layout:AdaptiveToolBar>
+    <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+    <Grid Width="{Binding $parent[ScrollViewer].Viewport.Width}" MinWidth="490" ColumnDefinitions="2*,5,3*">
       <Grid RowDefinitions="*,Auto" MinWidth="220">
         <ListBox x:Name="CatalogList" ItemsSource="{Binding Entries}" SelectedItem="{Binding SelectedEntry, Mode=TwoWay}"
                  ScrollViewer.HorizontalScrollBarVisibility="Disabled" Background="Transparent" BorderThickness="0"
@@ -140,6 +142,7 @@
         </Panel>
       </Border>
     </Grid>
+    </ScrollViewer>
 
   </Grid>
 </UserControl>

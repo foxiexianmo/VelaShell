@@ -67,17 +67,17 @@
 
       <!-- Search bar -->
       <Border DockPanel.Dock="Top"
-              Height="48"
+              MinHeight="48"
               Padding="16,0"
               BorderBrush="{DynamicResource VelaBorderPrimary}"
               BorderThickness="0,0,0,1">
-        <Grid ColumnDefinitions="Auto,*,Auto" VerticalAlignment="Center">
+        <ctl:AdaptiveToolBar VerticalAlignment="Center">
           <PathIcon Grid.Column="0"
                     Width="16" Height="16"
                     Margin="0,0,10,0"
                     Foreground="{DynamicResource VelaTextTertiary}"
                     Data="M15.5 14h-.79l-.28-.27a6.5 6.5 0 10-.7.7l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0a4.5 4.5 0 110-9 4.5 4.5 0 010 9z" />
-          <TextBox Grid.Column="1"
+          <TextBox ctl:AdaptiveToolBar.Flex="84" Grid.Column="1"
                    x:Name="SearchBox"
                    Text="{Binding Query}"
                    BorderThickness="0"
@@ -91,17 +91,16 @@
           <Border Grid.Column="2" Classes="kbd">
             <TextBlock Text="Ctrl+P" FontFamily="{DynamicResource VelaUiMonoFont}" />
           </Border>
-        </Grid>
+        </ctl:AdaptiveToolBar>
       </Border>
 
       <Border DockPanel.Dock="Bottom"
-              Height="32"
+              MinHeight="32"
               Padding="16,0"
               Background="{DynamicResource VelaBgInput}"
               BorderBrush="{DynamicResource VelaBorderPrimary}"
               BorderThickness="0,1,0,0">
-        <Grid ColumnDefinitions="*,Auto" VerticalAlignment="Center">
-          <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="12">
+        <ctl:AdaptiveToolBar RightFrom="3" ItemSpacing="12" VerticalAlignment="Center">
             <StackPanel Orientation="Horizontal" Spacing="4">
               <Border Classes="kbd">
                 <TextBlock Text="↑↓" />
@@ -120,7 +119,6 @@
               </Border>
               <TextBlock Text="{loc:Localize Palette_Close}" FontSize="{DynamicResource VelaFontSize10}" Foreground="{DynamicResource VelaTextMuted}" VerticalAlignment="Center" />
             </StackPanel>
-          </StackPanel>
           <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="3">
             <TextBlock Text="{Binding ResultCount}"
                        FontSize="{DynamicResource VelaFontSize10}"
@@ -129,7 +127,7 @@
                        FontSize="{DynamicResource VelaFontSize10}"
                        Foreground="{DynamicResource VelaTextMuted}" />
           </StackPanel>
-        </Grid>
+        </ctl:AdaptiveToolBar>
       </Border>
 
       <!-- 结果:摊平成**单个** ListBox。原先是"分组的 ItemsControl 里再套一层条目的

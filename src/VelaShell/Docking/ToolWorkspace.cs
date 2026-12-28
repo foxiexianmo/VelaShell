@@ -185,7 +185,7 @@ internal sealed partial class ToolWorkspace : IDisposable
             static (item, _) => item switch
             {
                 WorkspaceDocument document => new ReparentingHost { Target = document.View },
-                Pane pane => new ReparentingHost { Target = pane.View },
+                Pane pane => new ToolPaneScrollViewer(pane.Id, pane.View),
                 _ => null
             }));
         host.AddHandler(InputElement.PointerPressedEvent, GripPressed, RoutingStrategies.Tunnel);

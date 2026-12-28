@@ -369,7 +369,7 @@ public sealed class CommandHistoryWindowUiTests
     [DataRow(1.5, true)]
     [DataRow(2d, false)]
     [DataRow(2d, true)]
-    public Task ToolbarStaysOnOneLine(double scale, bool light) => Session.RunOnUiAsync(() =>
+    public Task ToolbarShrinksThenWrapsAndReturnsToOneLine(double scale, bool light) => Session.RunOnUiAsync(() =>
     {
         var loc = new LocalizationService();
         LocalizedStrings.Instance.Attach(loc);
@@ -385,7 +385,7 @@ public sealed class CommandHistoryWindowUiTests
         try
         {
             window.SetRenderScaling(scale);
-            foreach (var (size, width) in new[] { (12, 920), (12, 480), (24, 920), (24, 600) })
+            foreach (var (size, width) in new[] { (12, 920), (12, 480), (12, 256), (24, 920), (24, 600), (24, 340), (12, 920) })
             {
                 window.Width = width;
                 MainWindow.ApplyUiFontTokens(Application.Current!, new AppearanceOptions { UiFontSize = size });
@@ -396,14 +396,27 @@ public sealed class CommandHistoryWindowUiTests
                     .Select(name => pane.FindControl<Control>(name)!)];
                 var positions = items.Select(c => c.TranslatePoint(default, pane)!.Value).ToList();
                 Assert.IsTrue(positions[0].Y <= 5);
-                double previous = 0;
+                double previous = 0, previousY = 0;
+                int rows = 0;
                 for (int i = 0; i < items.Length; i++)
                 {
                     var pt = positions[i];
+                    double center = pt.Y + items[i].Bounds.Height / 2;
+                    if (center > previousY + 2)
+                    {
+                        rows++;
+                        previous = 0;
+                        previousY = center;
+                    }
+                    Assert.IsTrue(items[i].IsEffectivelyVisible && items[i].Bounds.Width > 0);
+                    Assert.IsTrue(pt.X + items[i].Bounds.Width <= pane.Bounds.Width - 7, items[i].Name);
                     Assert.IsTrue(pt.X >= previous - 1, items[i].Name);
-                    Assert.IsTrue(Math.Abs(pt.Y + items[i].Bounds.Height / 2 - positions[0].Y - items[0].Bounds.Height / 2) <= 2);
+                    Assert.AreEqual(previousY, center, 2);
                     previous = pt.X + items[i].Bounds.Width;
                 }
+                Assert.AreEqual(width <= 340, rows > 1, $"Width {width}, size {size}");
+                Assert.AreEqual(width == 920 && size == 12,
+                    pane.GetVisualDescendants().OfType<TextBlock>().Any(t => t.Classes.Contains("action-label") && t.IsEffectivelyVisible));
                 Assert.AreEqual(pane.Bounds.Width - 8, previous, 2, $"Width {width}, size {size}");
             }
         }

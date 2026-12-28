@@ -1,4 +1,5 @@
 <viewshell:DockToolView xmlns:viewshell="using:VelaShell.Views" xmlns="https://github.com/avaloniaui"
+        xmlns:layout="using:VelaShell.Controls"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
@@ -114,15 +115,14 @@
             BorderBrush="{DynamicResource VelaBorderSecondary}"
             BorderThickness="0,0,0,1"
             Padding="12,8">
-      <Grid ColumnDefinitions="260,*,Auto">
-        <TextBox Grid.Column="0"
+      <layout:AdaptiveToolBar ItemSpacing="8" RightFrom="1" CompactLabels="True">
+        <TextBox layout:AdaptiveToolBar.Flex="96" MaxWidth="260" HorizontalAlignment="Stretch" Grid.Column="0"
                  Text="{Binding SearchText}"
                  PlaceholderText="{loc:Localize Proc_SearchPlaceholder}"
                  Height="{DynamicResource VelaUiRowHeight}" MinHeight="28" FontSize="{DynamicResource VelaFontSize11}" Padding="8,0"
                  VerticalAlignment="Center"
                  VerticalContentAlignment="Center" />
 
-        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8">
           <CheckBox IsChecked="{Binding ShowTree}"
                     Content="{loc:Localize Proc_TreeView}"
                     FontSize="{DynamicResource VelaFontSize11}"
@@ -162,14 +162,14 @@
             </Button.Flyout>
           </Button>
 
-          <Button Classes="tool" Command="{Binding RefreshCommand}"
-                  ToolTip.Tip="F5">
+          <Button Classes="tool" Command="{Binding RefreshCommand}" AutomationProperties.Name="{loc:Localize Proc_Refresh}"
+                  ToolTip.Tip="{loc:Localize Proc_Refresh}">
             <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
               <pc:LucideIcon Width="11" Height="11"
                              Data="{StaticResource Icon.refresh-cw}"
                              Foreground="{DynamicResource VelaTextSecondary}"
                              VerticalAlignment="Center" />
-              <TextBlock Text="{loc:Localize Proc_Refresh}" VerticalAlignment="Center" />
+              <TextBlock Classes="tool-caption" Text="{loc:Localize Proc_Refresh}" VerticalAlignment="Center" />
             </StackPanel>
           </Button>
 
@@ -177,8 +177,7 @@
                   Command="{Binding EndTaskCommand}"
                   Content="{loc:Localize Proc_EndTask}"
                   ToolTip.Tip="Delete" />
-        </StackPanel>
-      </Grid>
+      </layout:AdaptiveToolBar>
     </Border>
 
     <!-- 概览条:全机 CPU / 内存 -->
@@ -189,7 +188,7 @@
             Padding="12,6">
       <!-- 每个指标一格,格高固定 18:标签、数值、占用条都在同一个盒子里居中,
            而不是靠"两个文本框恰好等高"来对齐 —— 换字体或换 DPI 后前者依然成立。 -->
-      <StackPanel Orientation="Horizontal" Spacing="24" VerticalAlignment="Center">
+      <WrapPanel ItemSpacing="24" LineSpacing="4" VerticalAlignment="Center">
         <Grid ColumnDefinitions="Auto,Auto,Auto" Height="18">
           <TextBlock x:Name="CpuSummaryLabel" Grid.Column="0"
                      Classes="gauge-label"
@@ -223,11 +222,12 @@
                      Text="{Binding MemorySummary}"
                      Margin="10,0,0,0" />
         </Grid>
-      </StackPanel>
+      </WrapPanel>
     </Border>
 
     <!-- 进程表 -->
-    <Grid Grid.Row="3" RowDefinitions="26,*">
+    <ScrollViewer Grid.Row="3" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+    <Grid Width="{Binding $parent[ScrollViewer].Viewport.Width}" MinWidth="880" RowDefinitions="26,*">
 
       <Border Grid.Row="0"
               Background="{DynamicResource VelaBgContentHeader}"
@@ -385,6 +385,7 @@
                    FontSize="{DynamicResource VelaFontSize11}" TextWrapping="Wrap" TextAlignment="Center" />
       </StackPanel>
     </Grid>
+    </ScrollViewer>
 
     <!-- 状态栏。同上,圆角跟随外框下方两角。 -->
     <Border x:Name="StatusStrip" Grid.Row="4"

@@ -12,6 +12,9 @@
              x:DataType="vm:FileBrowserViewModel">
 
   <UserControl.Styles>
+    <Style Selector="StackPanel.dock-path" x:DataType="vm:FileBrowserViewModel">
+      <Setter Property="IsVisible" Value="{Binding !IsPathEditing}" />
+    </Style>
     <Style Selector="Button.toolbar-btn">
       <Setter Property="VerticalAlignment" Value="Center" />
     </Style>
@@ -58,8 +61,8 @@
               BorderBrush="{DynamicResource VelaBorderPrimary}"
               BorderThickness="0,0,0,1"
               Padding="14,0">
-        <Grid ColumnDefinitions="Auto,*,Auto">
-          <StackPanel Orientation="Horizontal" Spacing="2" Margin="0,0,8,0" VerticalAlignment="Center">
+        <controls:AdaptiveToolBar DockOnly="True" CompactLabels="True" RightFrom="2" ColumnDefinitions="Auto,*,Auto">
+          <WrapPanel ItemSpacing="2" LineSpacing="4" Margin="0,0,8,0" VerticalAlignment="Center">
             <Button x:Name="RemoteBackButton"
                     Classes="toolbar-btn history-btn" Classes.unavailable="{Binding !CanGoBack}"
                     Width="24" Height="24" Padding="0"
@@ -108,12 +111,12 @@
               <pc:LucideIcon Width="13" Height="13" Data="{StaticResource Icon.play}"
                              Foreground="{DynamicResource VelaAccent}" />
             </Button>
-          </StackPanel>
+          </WrapPanel>
 
           <!-- 路径单独收缩，编辑和复制紧跟路径。 -->
-          <Grid Grid.Column="1" ColumnDefinitions="*,Auto,Auto" ClipToBounds="True"
+          <Grid x:Name="PathArea" controls:AdaptiveToolBar.Flex="148" Grid.Column="1" ColumnDefinitions="*,Auto,Auto" ClipToBounds="True"
                 HorizontalAlignment="Left" VerticalAlignment="Center" Margin="0,0,8,0">
-            <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center"
+            <StackPanel x:Name="PathDisplay" Grid.Column="0" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center"
                         ClipToBounds="True">
               <!-- 连接身份徽章:标识色条(与标签页色条同色)+ 服务器显示名。多标签时一眼
                    确认面板归属,防止误操作别的服务器上的文件。占位面板(未绑定会话)隐藏。 -->
@@ -203,17 +206,17 @@
                          IsVisible="{Binding IsDirectoryLoading}" />
           </Grid>
 
-          <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+          <WrapPanel Grid.Column="2" ItemSpacing="4" LineSpacing="4" VerticalAlignment="Center">
             <Button Classes="upload-pill"
                     FocusAdorner="{x:Null}"
                     Theme="{DynamicResource VelaAccentPillCompactButtonTheme}"
                     Command="{Binding UploadCommand}"
-                    ToolTip.Tip="{loc:Localize Upload}">
+                    AutomationProperties.Name="{loc:Localize Upload}" ToolTip.Tip="{loc:Localize Upload}">
               <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
                 <pc:LucideIcon Width="12" Height="12"
                                Data="{StaticResource Icon.upload}"
                                Foreground="{DynamicResource VelaAccent}" />
-                <TextBlock Text="{loc:Localize Upload}"
+                <TextBlock Classes="tool-caption" Text="{loc:Localize Upload}"
                            Foreground="{DynamicResource VelaAccent}"
                            FontFamily="{DynamicResource VelaUiMonoFont}"
                            FontSize="{DynamicResource VelaFontSize10}" FontWeight="Medium"
@@ -326,8 +329,8 @@
                              Data="{StaticResource Icon.refresh-cw}"
                              Foreground="{DynamicResource VelaTextTertiary}" />
             </Button>
-          </StackPanel>
-        </Grid>
+          </WrapPanel>
+        </controls:AdaptiveToolBar>
       </Border>
 
       <Border x:Name="ErrorNotice" DockPanel.Dock="Top"
@@ -345,7 +348,7 @@
                    Foreground="{DynamicResource VelaSuccessText}" FontSize="{DynamicResource VelaFontSize12}" />
       </Border>
 
-      <Grid RowDefinitions="Auto,*">
+      <Grid x:Name="FileTable" RowDefinitions="Auto,*">
 
         <!-- 右内边距 20 > 滚动条展开宽 16(VelaScrollBarSize):滚动条是覆盖式的,留 14 时
              展开的滑道会压住末列(修改时间)的末尾。表头与行必须同值,否则列宽算不齐;
@@ -355,7 +358,7 @@
                 BorderBrush="{DynamicResource VelaBorderPrimary}"
                 BorderThickness="0,0,0,1"
                 Padding="14,0,20,0">
-          <Grid>
+          <Grid x:Name="FileColumns">
             <!-- 表头右键 = 列显示开关(参考 WinSCP / 资源管理器)。“文件名”列没有开关:
                  它是行的标识,关掉就只剩一排没有主语的元数据。勾选即写回持久化设置。 -->
             <Grid.ContextMenu>

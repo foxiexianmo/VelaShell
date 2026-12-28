@@ -57,6 +57,46 @@ public partial class FileBrowserView : UserControl
     /// <summary>表头/行的左右内边距合计(axaml 里 Padding="14,0,20,0";右侧的 20 是让开覆盖式滚动条)。</summary>
     private const double HorizontalPadding = 34;
 
+    // 只给停靠工具的表头和文件行共用横向视口。双栏文档仍使用原布局。
+    internal void EnableToolScrolling()
+    {
+        if (FileTable.Parent is not DockPanel dock) return;
+        dock.Children.Remove(FileTable);
+        var scroll = new ScrollViewer
+        {
+            HorizontalScrollBarVisibility = ScrollBarVisibility.Auto,
+            VerticalScrollBarVisibility = ScrollBarVisibility.Disabled,
+            Content = FileTable
+        };
+        dock.Children.Add(scroll);
+
+        // 横向视口隔开了表格与外层布局。切换可见列、拖动列宽时即使窗口没变也要更新范围。
+        void UpdateTableWidth()
+        {
+            double minimum = HorizontalPadding;
+            foreach (var column in FileColumns.ColumnDefinitions)
+                minimum += column.Width.IsAbsolute ? Math.Max(column.MinWidth, column.Width.Value) : column.MinWidth;
+            FileTable.Width = Math.Max(minimum, scroll.Bounds.Width);
+        }
+        scroll.SizeChanged += (_, _) => UpdateTableWidth();
+        foreach (var column in FileColumns.ColumnDefinitions)
+            column.PropertyChanged += (_, e) =>
+            {
+                if (e.Property == ColumnDefinition.WidthProperty || e.Property == ColumnDefinition.MinWidthProperty)
+                    UpdateTableWidth();
+            };
+        UpdateTableWidth();
+
+        // 编辑时让输入框独占路径列，避免长主机名把光标推到裁剪区之外。
+        if (PathEditBox.Parent is Panel path)
+        {
+            path.Children.Remove(PathEditBox);
+            PathEditBox.MinWidth = 88;
+            PathArea.Children.Add(PathEditBox);
+            PathDisplay.Classes.Add("dock-path");
+        }
+    }
+
     // 列宽靠度量文字算出来,度量字体必须与实际渲染字体一致 —— 不一致(旧值以 JetBrains Mono
     // 打头、且不含内置 Cascadia)字形步进就对不上,列自适应/截断会错位。渲染用的是
     // VelaUiMonoFont 令牌(跟随设置 → 外观 → 界面字体),故运行时现取(见 ResolveMonoTypeface);

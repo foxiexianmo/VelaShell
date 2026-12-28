@@ -1,4 +1,5 @@
 <UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:layout="using:VelaShell.Controls"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:ae="clr-namespace:AvaloniaEdit;assembly=AvaloniaEdit"
              xmlns:aee="clr-namespace:AvaloniaEdit.Editing;assembly=AvaloniaEdit"
@@ -728,8 +729,8 @@
     <!-- 顶栏:会话(SSH)| 历史 / 新会话 / 协作接入 / 设置。
          模型选择与 Agent 开关不在这里 —— 它们跟着输入框走(见下方 InputToolbar),
          与 GitHub Copilot 一致:决定"这条消息怎么发"的东西,应当挨着输入框。 -->
-    <Grid x:Name="TopBar" DockPanel.Dock="Top" ColumnDefinitions="*,Auto" Margin="0,0,0,8">
-      <ComboBox x:Name="SessionCombo" HorizontalAlignment="Left" HorizontalContentAlignment="Stretch"
+    <layout:AdaptiveToolBar DockOnly="True" RightFrom="1" x:Name="TopBar" DockPanel.Dock="Top" ColumnDefinitions="*,Auto" Margin="0,0,0,8">
+      <ComboBox layout:AdaptiveToolBar.Flex="70" x:Name="SessionCombo" HorizontalAlignment="Left" HorizontalContentAlignment="Stretch"
                 MinWidth="70" MaxWidth="220" Margin="0,0,6,0">
         <ComboBox.ItemTemplate>
           <DataTemplate x:DataType="ui:SessionNavItem">
@@ -740,7 +741,7 @@
           </DataTemplate>
         </ComboBox.ItemTemplate>
       </ComboBox>
-      <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+      <WrapPanel Grid.Column="1" ItemSpacing="4" LineSpacing="4" VerticalAlignment="Center">
         <ToggleButton x:Name="HistoryToggle" Theme="{StaticResource AiChipToggleTheme}" Width="30" Padding="0">
           <Viewbox Width="13" Height="13">
             <Path Width="24" Height="24" Data="{DynamicResource Icon.history}"
@@ -772,15 +773,15 @@
                   StrokeLineCap="Round" StrokeJoin="Round" />
           </Viewbox>
         </Button>
-      </StackPanel>
-    </Grid>
+      </WrapPanel>
+    </layout:AdaptiveToolBar>
 
     <!-- 最下沿的一条细行:左边是 Agent 的审批模式,右边是 token 用量和上下文占用条。 -->
-    <Grid x:Name="InputStatusBar" DockPanel.Dock="Bottom" ColumnDefinitions="Auto,Auto,*" Margin="2,5,2,0">
+    <layout:AdaptiveToolBar DockOnly="True" RightFrom="2" x:Name="InputStatusBar" DockPanel.Dock="Bottom" ColumnDefinitions="Auto,Auto,*" Margin="2,5,2,0">
       <!-- 审批方式:默认审批 / 只读放行 / 绕过审批(只在有工具的模式下才有意义)。
            三档的语义色由 SyncModeUi 就地写(问=中性 / 只读自动=warn / 全部自动=error) ——
            这是个安全开关,当前挡位该在余光里就能读出来。 -->
-      <ComboBox x:Name="ApprovalCombo" IsVisible="False" MinWidth="0"
+      <ComboBox x:Name="ApprovalCombo" layout:AdaptiveToolBar.Flex="102" IsVisible="False" MinWidth="0"
                 HorizontalAlignment="Left" HorizontalContentAlignment="Stretch">
         <ComboBox.ItemTemplate>
           <DataTemplate x:DataType="ui:ApprovalNavItem">
@@ -800,7 +801,7 @@
       </ComboBox>
       <!-- 宽度随内容自适应,但要有上限:未命名工作区显示完整路径,Auto 列里不加上限
            TextTrimming 永远不会生效,窄面板下会把右侧用量条挤没。 -->
-      <ComboBox x:Name="WorkspaceCombo" Grid.Column="1" MinWidth="0" MaxWidth="200" Margin="8,0,0,0"
+      <ComboBox x:Name="WorkspaceCombo" layout:AdaptiveToolBar.Flex="84" Grid.Column="1" MinWidth="0" MaxWidth="200" Margin="8,0,0,0"
                 HorizontalAlignment="Left" HorizontalContentAlignment="Stretch">
         <ComboBox.ItemTemplate>
           <DataTemplate x:DataType="ui:WorkspaceNavItem">
@@ -837,7 +838,7 @@
            悬停整块弹出分段的用量面板(UsageDetailView),不再是一长串同字号纯文本。
            再窄时由 UsageText 的 TextTrimming 收,完整数字都在面板里。 -->
       <!-- 整块可点:悬停给分段的用量面板(UsageDetailView),点击打开逐项的上下文明细(ContextDetailView)。 -->
-      <Button x:Name="UsageButton" Grid.Column="2" Theme="{StaticResource AiGhostIconButtonTheme}"
+      <Button layout:AdaptiveToolBar.Flex="92" x:Name="UsageButton" Grid.Column="2" Theme="{StaticResource AiGhostIconButtonTheme}"
               Width="NaN" Height="NaN" MinWidth="0" Padding="2,1" HorizontalAlignment="Right"
               HorizontalContentAlignment="Stretch">
       <Grid x:Name="UsageArea" ColumnDefinitions="Auto,Auto,*"
@@ -865,7 +866,7 @@
           </ScrollViewer>
         </Border>
       </Popup>
-    </Grid>
+    </layout:AdaptiveToolBar>
 
     <!-- 输入容器 = 编辑区 + 其下的工具条(附件 / 模型与思考摘要 / 工具配置 / 模式 / 发送),状态行置于容器外。
          工具条与编辑区同处一个描边容器内,是 GitHub Copilot 的做法 —— 这些开关属于"这一条消息",
@@ -914,7 +915,7 @@
           </Canvas>
         </Panel>
 
-        <Grid x:Name="InputToolbar" Grid.Row="1" ColumnDefinitions="Auto,*,Auto,Auto" Margin="6,0,5,5">
+        <layout:AdaptiveToolBar DockOnly="True" RightFrom="2" x:Name="InputToolbar" Grid.Row="1" ColumnDefinitions="Auto,*,Auto,Auto" Margin="6,0,5,5">
           <Button x:Name="AttachButton" Theme="{StaticResource AiGhostIconButtonTheme}" Margin="0,0,4,0">
             <Viewbox Width="13" Height="13">
               <Path Width="24" Height="24" Data="{StaticResource AiIcon.plus}"
@@ -922,7 +923,7 @@
                     StrokeLineCap="Round" StrokeJoin="Round" />
             </Viewbox>
           </Button>
-          <Grid Grid.Column="1" ColumnDefinitions="*,Auto" HorizontalAlignment="Left" MaxWidth="386">
+          <Grid layout:AdaptiveToolBar.Flex="68" Grid.Column="1" ColumnDefinitions="*,Auto" HorizontalAlignment="Left" MaxWidth="386">
             <Button x:Name="ModelButton" Theme="{StaticResource AiGhostIconButtonTheme}"
                     Width="NaN" MinWidth="32" MaxWidth="360" HorizontalAlignment="Left" HorizontalContentAlignment="Stretch" Padding="4,0">
               <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="4">
@@ -1007,7 +1008,7 @@
               </Viewbox>
             </Panel>
           </Button>
-        </Grid>
+        </layout:AdaptiveToolBar>
       </Grid>
     </Border>
       <ui:BorderGlowOverlay x:Name="InputGlow" IsHitTestVisible="False" />

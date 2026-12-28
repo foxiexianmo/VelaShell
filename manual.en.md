@@ -364,7 +364,7 @@ Like `sudo`, an administrator terminal needs your UAC approval every time. Once 
 
 Search commands, connection names, hosts and directories from the toolbar. Every space-separated word must match, ignoring case. **Current host** follows the active terminal and **Failed only** includes only known nonzero exit codes. Filtering expands matching groups. Clearing the filters restores the previous expansion state. In the search box press ↓ to select the first match or Enter to insert the selected command or the first match.
 
-**Double-click a command to insert it into the active terminal without executing it.** The target stays the same even if the command came from another connection. Select a command to use Enter or the Copy and Insert buttons on the right. **Clear all** asks for confirmation and includes hidden results. In narrow panels hover over icons for counts and actions, and scroll horizontally to see detail columns.
+**Double-click a command to insert it into the active terminal without executing it.** The target stays the same even if the command came from another connection. Select a command and press Enter to insert it, or use the Copy and Insert buttons on the toolbar. **Clear all** asks for confirmation and includes hidden results. In narrow panels hover over icons for counts and actions, and scroll horizontally to see detail columns.
 
 Exit codes and durations need the shell integration from §7.6: without it only the command is recorded and the exit code shows "—" (unknown, not success); if the next command is submitted before the previous one ends, the previous exit code is also recorded as unknown. Only lines that pass the echo check are recorded (a password typed at a prompt is not echoed and never enters), and lines starting with a space, empty lines, lines longer than 8,192 characters and lines filled from quick-command credential placeholders are skipped. It is stored on this computer, keeps the newest 10,000 entries, and is not part of cloud sync or session-archive export; if the process is killed within a second of a command, the last few entries may be lost. Command suggestions (above) use a separate, shorter history and behave as before.
 
@@ -433,6 +433,8 @@ Use the count chips (All, Not joined, A–F) to filter, or press **Ctrl+F** to s
 **Saving and compatibility:** The switch is saved per command, both locally and in v2 Gist snippet sync. Older data without the field and built-in commands default to off. Changing a built-in command's switch is a restorable override; **Restore Defaults** turns it off again. Older clients may ignore the new field and drop it when saving or syncing again, so check the switch when mixing client versions.
 
 ### 8.4 Tool windows and Text Colorizer
+
+As you narrow a tool window, search and path fields shrink first. Buttons with a compact mode then switch to icons with tooltips. If the actions still need more space, they wrap onto additional lines. Widen the window to bring them back to one line and restore the labels. A scrollbar appears only in the direction where content overflows. Hover over its thin edge to expand it and drag the thumb. This works for docked, floating and expanded auto-hide tools.
 
 Choose View for Explorer, Quick Commands, Recent Connections, files, transfers and notifications. Terminal includes history and channels. Tools includes tunnels, processes, monitoring, route tracing and Settings. Settings opens as a dialog.
 

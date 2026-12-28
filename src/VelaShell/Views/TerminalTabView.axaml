@@ -88,7 +88,7 @@
               BorderBrush="{DynamicResource VelaBorderPrimary}"
               BorderThickness="0,1,0,0"
               Padding="14,4">
-        <Grid>
+        <controls:AdaptiveToolBar DockOnly="True" ItemSpacing="6">
           <Grid.ColumnDefinitions>
             <ColumnDefinition Width="Auto" />
             <ColumnDefinition Width="8" />
@@ -107,7 +107,7 @@
                          Data="{StaticResource Icon.search}"
                          Foreground="{DynamicResource VelaTextTertiary}"
                          VerticalAlignment="Center" />
-          <TextBox x:Name="SearchBox" Grid.Column="2" Height="{DynamicResource VelaUiRowHeight}" VerticalAlignment="Center"
+          <TextBox controls:AdaptiveToolBar.Flex="88" MaxWidth="520" x:Name="SearchBox" Grid.Column="2" Height="{DynamicResource VelaUiRowHeight}" VerticalAlignment="Center"
                    MinHeight="24" Padding="8,2" CornerRadius="3"
                    FontFamily="{DynamicResource VelaUiMonoFont}" FontSize="{DynamicResource VelaFontSize11}"
                    Background="{DynamicResource VelaBgInput}"
@@ -139,7 +139,7 @@
             <pc:LucideIcon Width="12" Height="12" Data="{StaticResource Icon.x}"
                            Foreground="{DynamicResource VelaTextTertiary}" />
           </Button>
-        </Grid>
+        </controls:AdaptiveToolBar>
       </Border>
 
     <!-- 第 1 行:终端区域(含滚动条) -->

@@ -23,7 +23,7 @@ public sealed partial class ResourceMonitorUiTests
             (ToolTestWindow<ResourceMonitorWindow> window, ResourceMonitorWindowViewModel vm) = OpenWarm(WithGpu());
             try
             {
-                StackPanel titleBar = Named<StackPanel>(window, "TitleActions");
+                Panel titleBar = Named<Panel>(window, "TitleActions");
                 Border badge = Named<Border>(window, "HostBadge");
                 Button pause = Named<Button>(window, "PauseButton");
                 Assert.Contains(titleBar, badge.GetVisualAncestors(), "主机标识要在标题栏里");

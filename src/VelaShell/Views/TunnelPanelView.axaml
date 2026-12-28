@@ -1,4 +1,5 @@
 <UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:layout="using:VelaShell.Controls"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
@@ -81,11 +82,11 @@
     <StackPanel>
 
       <Border
-              Height="40" Padding="14,0"
+              MinHeight="40" Padding="14,0"
               Background="Transparent"
               BorderBrush="{DynamicResource VelaBorderPrimary}"
               BorderThickness="0,0,0,1">
-        <Grid ColumnDefinitions="Auto,*,Auto">
+        <layout:AdaptiveToolBar RightFrom="1">
           <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
             <!-- 与菜单栏"隧道"按钮同一图标(Icon.route),保持视觉一致。 -->
             <pc:LucideIcon Width="14" Height="14"
@@ -109,7 +110,7 @@
                            Data="{StaticResource Icon.circle-help}"
                            Foreground="{DynamicResource VelaTextSecondary}" />
           </Button>
-        </Grid>
+        </layout:AdaptiveToolBar>
       </Border>
 
       <!-- 服务器选择:隧道经由哪台已保存的服务器;创建时后台自动连接 -->
@@ -368,9 +369,12 @@
                      FontSize="{DynamicResource VelaFontSize12}" FontWeight="Medium" VerticalAlignment="Center" />
         </StackPanel>
 
-        <Grid ColumnDefinitions="*,10,136" RowDefinitions="Auto,5,Auto">
+        <layout:AdaptiveToolBar ItemSpacing="10">
+          <StackPanel layout:AdaptiveToolBar.Flex="100" Spacing="5">
           <TextBlock Grid.Row="0" Grid.Column="0" Classes="form-label" Text="{loc:Localize Tunnel_AliasLabel}" />
           <TextBox   Grid.Row="2" Grid.Column="0" Text="{Binding NewTunnelName}" PlaceholderText="{loc:Localize Tunnel_AliasPlaceholder}" />
+          </StackPanel>
+          <StackPanel Width="136" Spacing="5">
           <TextBlock Grid.Row="0" Grid.Column="2" Classes="form-label" Text="{loc:Localize Tunnel_TypeLabel}" />
           <ComboBox  Grid.Row="2" Grid.Column="2"
                      MinHeight="30" FontSize="{DynamicResource VelaFontSize12}"
@@ -382,13 +386,14 @@
             <ComboBoxItem Content="{loc:Localize Tunnel_DynamicSocks}" ToolTip.Tip="{loc:Localize Tunnel_DynamicSocksTip}" />
             <ComboBoxItem Content="{loc:Localize Tunnel_RemoteDynamicSocks}" ToolTip.Tip="{loc:Localize Tunnel_RemoteDynamicSocksTip}" />
           </ComboBox>
-        </Grid>
+          </StackPanel>
+        </layout:AdaptiveToolBar>
 
         <!-- 本地转发:目标默认锁定为服务器本机 127.0.0.1(地址从服务器视角解析,填公网 IP 会被拒);
              取消勾选可填服务器可达的内网第三方主机。远程 / 远程动态转发:主机与端口两栏是服务器上的监听端,默认只在服务器本机监听。
              三栏各自成块、按类型显隐:动态转发只有本地端口,远程动态转发没有本地端口(主机与端口两栏填服务器上的监听地址)。
              块与块的间距挂在块自己的外边距上,藏掉一块不会留下一道空的间隔列。 -->
-        <Grid Name="EndpointRow" ColumnDefinitions="Auto,*,Auto">
+        <layout:AdaptiveToolBar Name="EndpointRow" ColumnDefinitions="Auto,*,Auto">
           <StackPanel Grid.Column="0" Width="92" Margin="0,0,10,0" Spacing="5"
                       IsVisible="{Binding IsLocalPortVisible}">
             <TextBlock Classes="form-label" Text="{loc:Localize LocalPort}" />
@@ -396,7 +401,7 @@
                            IsEnabled="{Binding IsLocalPortEditable}"
                            Minimum="1" Maximum="65535" Increment="1" FormatString="0" />
           </StackPanel>
-          <StackPanel Grid.Column="1" Spacing="5" IsVisible="{Binding IsRemoteTargetVisible}">
+          <StackPanel layout:AdaptiveToolBar.Flex="96" Grid.Column="1" Spacing="5" IsVisible="{Binding IsRemoteTargetVisible}">
             <TextBlock Classes="form-label" Text="{Binding RemoteHostLabel}" />
             <TextBox Text="{Binding NewRemoteHost}"
                      IsEnabled="{Binding IsRemoteHostEditable}"
@@ -409,7 +414,7 @@
                            IsEnabled="{Binding IsRemoteEndpointEditable}"
                            Minimum="1" Maximum="65535" Increment="1" FormatString="0" />
           </StackPanel>
-        </Grid>
+        </layout:AdaptiveToolBar>
 
         <CheckBox IsChecked="{Binding ForwardToServerLoopback}"
                   IsVisible="{Binding IsRemoteTargetVisible}"
@@ -497,17 +502,18 @@
                    TextWrapping="Wrap"
                    IsVisible="{Binding ErrorMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
 
-        <StackPanel Classes="dialog-actions" Name="FormActions" Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
+        <layout:AdaptiveToolBar Classes="dialog-actions" Name="FormActions" CompactLabels="True" ItemSpacing="8" RightFrom="0" HorizontalAlignment="Right">
           <!-- 主操作按钮沿用 SFTP「上传」的强调药丸方案:半透明 VelaAccentDim 底 + 强调色描边/图标/文字,
                而非实心 VelaAccent。两侧按钮沿用主题的动作栏高度。 -->
           <Button
                   Theme="{DynamicResource VelaAccentPillButtonTheme}"
+                  ToolTip.Tip="{Binding SubmitButtonText}" AutomationProperties.Name="{Binding SubmitButtonText}"
                   Command="{Binding CreateTunnelCommand}">
             <StackPanel Orientation="Horizontal" Spacing="5" VerticalAlignment="Center">
               <pc:LucideIcon Width="12" Height="12"
                              Data="{StaticResource Icon.plus}"
                              Foreground="{DynamicResource VelaAccent}" VerticalAlignment="Center" />
-              <TextBlock Text="{Binding SubmitButtonText}"
+              <TextBlock Classes="tool-caption" Text="{Binding SubmitButtonText}"
                          Foreground="{DynamicResource VelaAccent}"
                          FontFamily="{DynamicResource VelaUiFont}" FontSize="{DynamicResource VelaFontSize12}" FontWeight="Medium" />
             </StackPanel>
@@ -518,7 +524,7 @@
                        Foreground="{DynamicResource VelaTextSecondary}"
                        FontFamily="{DynamicResource VelaUiFont}" FontSize="{DynamicResource VelaFontSize12}" />
           </Button>
-        </StackPanel>
+        </layout:AdaptiveToolBar>
       </StackPanel>
 
     </StackPanel>

@@ -152,7 +152,7 @@
              FontSize="{DynamicResource VelaFontSize10}" Padding="7,0" />
 
     <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto"
-                  HorizontalScrollBarVisibility="Disabled">
+                  HorizontalScrollBarVisibility="Auto">
       <!-- 右外边距 12 + 组头自身 7 的内边距 ≈ 19 > 滚动条展开宽 16(VelaScrollBarSize):
            滚动条是覆盖式的,留 4 时展开的滑道会压住组头右端的条目计数徽标。 -->
       <ItemsControl ItemsSource="{Binding Library.FilteredGroups}" Margin="4,0,12,6">

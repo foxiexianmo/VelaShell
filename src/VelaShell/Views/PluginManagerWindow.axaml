@@ -1,4 +1,5 @@
 <viewshell:DockToolView xmlns:viewshell="using:VelaShell.Views" xmlns="https://github.com/avaloniaui"
+        xmlns:layout="using:VelaShell.Controls"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:VelaShell.ViewModels"
         xmlns:pc="using:VelaShell.Controls.Controls"
@@ -154,9 +155,9 @@
           <TabItem Header="{loc:Localize PluginMarket_InstalledTab}" FontSize="{DynamicResource VelaFontSize11}">
             <Grid RowDefinitions="Auto,*" IsEnabled="{Binding !IsPackageBusy}">
               <!-- 工具条:筛选 + 概况 | 全部更新 -->
-              <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12" Margin="14,10,20,0"
+              <layout:AdaptiveToolBar RightFrom="2" CompactLabels="True" ItemSpacing="12" Margin="14,10,20,0"
                     IsVisible="{Binding !IsEmpty}">
-                <TextBox x:Name="FilterBox" Width="240" Height="{DynamicResource VelaUiRowHeight}" MinHeight="28"
+                <TextBox x:Name="FilterBox" layout:AdaptiveToolBar.Flex="92" MaxWidth="240" Height="{DynamicResource VelaUiRowHeight}" MinHeight="28"
                          FontSize="{DynamicResource VelaFontSize11}"
                          Text="{Binding FilterText, Mode=TwoWay}"
                          PlaceholderText="{Binding FilterHintText}"
@@ -166,17 +167,18 @@
                                    Foreground="{DynamicResource VelaTextMuted}" VerticalAlignment="Center" />
                   </TextBox.InnerLeftContent>
                 </TextBox>
-                <TextBlock Grid.Column="1" Text="{Binding SummaryText}" Classes="meta"
+                <TextBlock layout:AdaptiveToolBar.Flex="90" Grid.Column="1" Text="{Binding SummaryText}" Classes="meta"
                            TextTrimming="CharacterEllipsis" />
                 <Button Grid.Column="2" Theme="{StaticResource VelaAccentPillButtonTheme}"
-                        Click="UpdateAll_Click" IsVisible="{Binding HasUpdates}">
+                        Click="UpdateAll_Click" IsVisible="{Binding HasUpdates}"
+                        ToolTip.Tip="{Binding UpdateAllText}" AutomationProperties.Name="{Binding UpdateAllText}">
                   <StackPanel Orientation="Horizontal" Spacing="6">
                     <pc:LucideIcon Width="12" Height="12" Data="{StaticResource Icon.download}"
                                    Foreground="{Binding $parent[Button].Foreground}" VerticalAlignment="Center" />
-                    <TextBlock Text="{Binding UpdateAllText}" VerticalAlignment="Center" />
+                    <TextBlock Classes="tool-caption" Text="{Binding UpdateAllText}" VerticalAlignment="Center" />
                   </StackPanel>
                 </Button>
-              </Grid>
+              </layout:AdaptiveToolBar>
 
               <!-- 列表 / 空态 / 无匹配 -->
               <Panel Grid.Row="1">
@@ -195,12 +197,10 @@
                              FontSize="{DynamicResource VelaFontSize12}" HorizontalAlignment="Center" />
                 </StackPanel>
 
-                <ScrollViewer IsVisible="{Binding !IsEmpty}" Padding="14,10">
-                  <!-- 右侧再补 6(合计 20)> 滚动条展开宽 16(VelaScrollBarSize):滚动条是覆盖式的,
-                       只有 14 时展开的滑道会压住卡片右沿的按钮。这 6 走内容的 Margin
-                       而不是把 ScrollViewer.Padding 改成不对称值 —— 后者会让子项按视口宽排布、
-                       按视口宽减留白报告宽度,右边反而被裁。 -->
-                  <ItemsControl x:Name="PluginList" Grid.IsSharedSizeScope="True" ItemsSource="{Binding Plugins}" Margin="0,0,6,0">
+                <ScrollViewer IsVisible="{Binding !IsEmpty}" HorizontalScrollBarVisibility="Auto">
+                  <!-- 内边距包含在视口宽度内，右边留出展开后的滚动条。 -->
+                  <Border Width="{Binding $parent[ScrollViewer].Viewport.Width}" MinWidth="610" Padding="14,10,20,10">
+                  <ItemsControl x:Name="PluginList" Grid.IsSharedSizeScope="True" ItemsSource="{Binding Plugins}">
                     <ItemsControl.ItemTemplate>
                       <DataTemplate x:DataType="vm:PluginRowViewModel">
                         <Border Classes="plugin-card">
@@ -351,6 +351,7 @@
                       </DataTemplate>
                     </ItemsControl.ItemTemplate>
                   </ItemsControl>
+                  </Border>
                 </ScrollViewer>
               </Panel>
             </Grid>
@@ -373,10 +374,10 @@
           <StackPanel>
             <Grid x:Name="TransferFooter" RowDefinitions="Auto,Auto,Auto" RowSpacing="8"
                   IsVisible="{Binding Store.IsDownloading}">
-              <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="8">
+              <layout:AdaptiveToolBar ItemSpacing="8" RightFrom="2">
                 <pc:LucideIcon Width="16" Height="16" Data="{StaticResource Icon.download}" VerticalAlignment="Center"
                                Foreground="{DynamicResource VelaAccent}" />
-                <WrapPanel Grid.Column="1" ItemSpacing="8" VerticalAlignment="Center">
+                <WrapPanel Grid.Column="1" layout:AdaptiveToolBar.Flex="90" ItemSpacing="8" VerticalAlignment="Center">
                   <TextBlock Text="{Binding Store.TransferTitle}" TextTrimming="CharacterEllipsis" FontWeight="SemiBold"
                              Foreground="{DynamicResource VelaTextPrimary}" ToolTip.Tip="{Binding Store.TransferTitle}" />
                   <TextBlock Text="{Binding Store.TransferVersion}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"
@@ -386,7 +387,7 @@
                            Foreground="{DynamicResource VelaAccent}" FontWeight="SemiBold" />
                 <Button x:Name="CancelTransferButton" Grid.Column="3" Classes="row-action" VerticalAlignment="Center"
                         Content="{loc:Localize PluginMarket_CancelDownload}" Click="CancelDownload_Click" />
-              </Grid>
+              </layout:AdaptiveToolBar>
               <ProgressBar x:Name="TransferProgressBar" Grid.Row="1" Height="4" CornerRadius="2" Minimum="0" Maximum="100"
                            Value="{Binding Store.DownloadProgress, Mode=OneWay}" IsIndeterminate="{Binding !Store.HasDownloadProgress}"
                            Foreground="{DynamicResource VelaAccent}" Background="{DynamicResource VelaBgActive}"

@@ -15,7 +15,7 @@
           <views:SessionTreeFilterBox Grid.Row="0" Margin="8,8,8,0"
                                       DataContext="{Binding SessionTree}" />
           <Panel Grid.Row="1">
-            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
+            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"
                           IsEnabled="{Binding !SessionTree.IsLoading}">
               <views:SessionTreeView DataContext="{Binding SessionTree}" Padding="0,6,0,8" />
             </ScrollViewer>

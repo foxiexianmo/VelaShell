@@ -548,6 +548,8 @@ public sealed class WorkbenchTests
             Pump(window);
             Assert.AreSame(pane, group.ActiveDockable);
             Assert.AreEqual(floating ? 1 : 0, workspace.Capture().Windows.Count);
+            Assert.IsNotNull(workspace.View("transfers")!.FindAncestorOfType<ToolPaneScrollViewer>());
+            Assert.IsNull(window.GetVisualDescendants().OfType<TextBox>().First().FindAncestorOfType<ToolPaneScrollViewer>());
             if (!floating)
             {
                 workspace.Factory.PinDockable(pane);
@@ -556,6 +558,7 @@ public sealed class WorkbenchTests
                 Pump(window);
                 Assert.IsTrue(workspace.Factory.IsDockablePinned(pane, workspace.Root));
                 Assert.AreSame(window, TopLevel.GetTopLevel(workspace.View("transfers")!));
+                Assert.IsNotNull(workspace.View("transfers")!.FindAncestorOfType<ToolPaneScrollViewer>());
             }
             workspace.Close("transfers");
             workspace.Close("files");

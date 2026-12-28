@@ -49,9 +49,9 @@
               BorderBrush="{DynamicResource VelaBorderSecondary}"
               BorderThickness="0,0,0,1"
               Padding="12,8">
-        <Grid ColumnDefinitions="Auto,240,Auto,Auto,Auto,Auto,*">
+        <ctl:AdaptiveToolBar ItemSpacing="4">
           <TextBlock Grid.Column="0" Classes="col" Text="{loc:Localize Trace_Target}" Margin="0,0,8,0" />
-          <TextBox Grid.Column="1" Text="{Binding Target}"
+          <TextBox ctl:AdaptiveToolBar.Flex="90" MaxWidth="240" Grid.Column="1" Text="{Binding Target}"
                    Height="{DynamicResource VelaUiRowHeight}" MinHeight="28" FontSize="{DynamicResource VelaFontSize11}" Padding="8,0"
                    VerticalAlignment="Center" VerticalContentAlignment="Center" />
           <Button Grid.Column="2" Classes="tool" Margin="8,0,0,0"
@@ -68,11 +68,12 @@
                     IsChecked="True" Content="{loc:Localize Trace_AutoRotate}"
                     FontSize="{DynamicResource VelaFontSize11}"
                     Foreground="{DynamicResource VelaTextSecondary}" VerticalAlignment="Center" />
-        </Grid>
+        </ctl:AdaptiveToolBar>
       </Border>
 
       <!-- 左:世界地图(落点为推断位置)   右:跃点列表,随每轮采样刷新 -->
-      <Grid Grid.Row="2">
+      <ScrollViewer Grid.Row="2" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+      <Grid Width="{Binding $parent[ScrollViewer].Viewport.Width}" MinWidth="760">
         <Grid.ColumnDefinitions>
           <ColumnDefinition Width="9*" />
           <ColumnDefinition Width="1" />
@@ -197,6 +198,7 @@
       </ListBox>
         </Grid>
       </Grid>
+      </ScrollViewer>
 
       <!-- 状态栏 -->
       <Border x:Name="StatusStrip" Grid.Row="3"

@@ -40,12 +40,6 @@ public partial class CommandHistoryWindow : DockToolView
     private void FitLayout()
     {
         double width = Bounds.Width;
-        // 图标和间距占固定宽度，文字留量随字号调整。极窄时仅滚动筛选区，操作按钮始终在最右侧。
-        Toolbar.Classes.Set("compact", width < 300 + FontSize * 47);
-        Toolbar.Classes.Set("narrow", width < 290 + FontSize * 26);
-        bool scroll = width < 280 + FontSize * 13;
-        SearchBox.MaxWidth = scroll ? 120 : double.PositiveInfinity;
-        ToolbarScroll.HorizontalScrollBarVisibility = scroll ? ScrollBarVisibility.Auto : ScrollBarVisibility.Disabled;
 
         // 表头与命令行一起横向滚动，避免窄窗和大字号组合把命令压成单个字符。
         double minimum = Math.Ceiling(34 * FontSize);

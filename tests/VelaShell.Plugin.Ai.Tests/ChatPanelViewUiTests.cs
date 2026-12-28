@@ -1279,6 +1279,52 @@ public sealed partial class ChatPanelViewUiTests
         });
     }
 
+    [TestMethod]
+    public void DockedChatWrapsActionsAndRestoresTheOriginalRow()
+    {
+        OnUi(async () =>
+        {
+            using var context = new TestPluginContext();
+            var panel = new ChatPanelView(context, new AiSettingsStore(context));
+            var surface = new Border { Child = panel };
+            surface.Classes.Add("tool-surface");
+            var sizes = new Dictionary<Control, Size>();
+            surface.Resources["VelaShell.ToolBarMeasurements"] = sizes;
+            var window = new Window { Width = 800, Height = 600, Content = surface };
+            try
+            {
+                window.Show();
+                await PumpAsync();
+                var top = Find<Grid>(panel, "TopBar");
+                var input = Find<Grid>(panel, "InputToolbar");
+                double full = top.Bounds.Height;
+                foreach (var width in new[] { 186, 800 })
+                {
+                    window.Width = width;
+                    await PumpAsync(6);
+                    window.UpdateLayout();
+                    Assert.AreEqual(width < 200, top.Bounds.Height > full + 2);
+                    foreach (var bar in new[] { top, input, Find<Grid>(panel, "InputStatusBar") })
+                    {
+                        Assert.IsTrue(sizes.ContainsKey(bar));
+                        foreach (var action in bar.Children.Where(x => x.IsVisible && x is not Popup))
+                        {
+                            Assert.IsTrue(action.Bounds.Right <= bar.Bounds.Width + 1, action.Name);
+                            Assert.IsTrue(action.Bounds.Bottom <= bar.Bounds.Height + 1, action.Name);
+                        }
+                    }
+                    Assert.IsTrue(Find<Button>(panel, "SendButton").Bounds.Width > 0);
+                }
+            }
+            finally
+            {
+                panel.Detach();
+                window.Close();
+            }
+            Assert.AreEqual(0, sizes.Count);
+        });
+    }
+
     /// <summary>
     /// 输入框下那条细行:高度与内容无关(审批选择器只在带工具的模式下出现,
     /// 行一变高整个输入区就会跳),且它与右侧的用量文字共用同一条中心线。
