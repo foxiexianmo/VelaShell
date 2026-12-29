@@ -215,6 +215,13 @@
     <ProjectReference Include="..\VelaShell.Presentation\VelaShell.Presentation.csproj" />
     <ProjectReference Include="..\VelaShell.Controls\VelaShell.Controls.csproj" />
     <ProjectReference Include="..\VelaShell.Infrastructure\VelaShell.Infrastructure.csproj" />
+    <!-- 静态图在 SDK 判断类库与 RID 无关之前就已排定构建。仅对上面的类库提前
+         移除这两个属性，避免连同传递依赖各编两遍。下方两个可执行体仍须继承 RID。 -->
+    <ProjectReference Update="@(ProjectReference)" Condition="'$(IsGraphBuild)' == 'true'"
+                      UndefineProperties="RuntimeIdentifier;SelfContained" />
+  </ItemGroup>
+
+  <ItemGroup>
     <!-- 隔离插件的宿主进程:随应用分发(exe/deps/runtimeconfig 一并进输出目录)。 -->
     <ProjectReference Include="..\VelaShell.PluginHost\VelaShell.PluginHost.csproj" />
     <!-- 以管理员身份运行的本地终端的宿主(#854,UAC 拉起,见 Infrastructure/Pty/ElevatedShellStream):

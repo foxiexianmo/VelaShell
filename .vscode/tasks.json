@@ -15,6 +15,7 @@
         },
         {
             "label": "build-release",
+            "detail": "Local win-x64 Release without build-time analyzers or Source Link",
             "command": "dotnet",
             "windows": {
                 "command": "${env:LOCALAPPDATA}/Microsoft/dotnet11/dotnet.exe"
@@ -29,18 +30,57 @@
                 "win-x64",
                 "--self-contained",
                 "true",
+                "-graphBuild",
+                "-p:RunAnalyzersDuringBuild=false",
+                "-p:EnableSourceLink=false",
+                "-p:EmbedUntrackedSources=false",
                 "-p:SignAssembly=false",
                 "-p:VelaDevAppDir=${workspaceFolder}/src/VelaShell/bin/Release/net11.0/win-x64",
                 "/property:GenerateFullPaths=true",
                 "/consoleloggerparameters:NoSummary;ForceNoAlign"
             ],
             "options": {
-                "cwd": "${workspaceFolder}"
+                "cwd": "${workspaceFolder}",
+                "env": {
+                    "MSBuildProjectExtensionsPath": "obj/Release/"
+                }
             },
             "group": {
                 "kind": "build",
                 "isDefault": true
             },
+            "problemMatcher": "$msCompile"
+        },
+        {
+            "label": "build-release-checked",
+            "detail": "Local win-x64 Release with build-time analyzers and Source Link",
+            "command": "dotnet",
+            "windows": {
+                "command": "${env:LOCALAPPDATA}/Microsoft/dotnet11/dotnet.exe"
+            },
+            "type": "process",
+            "args": [
+                "build",
+                "${workspaceFolder}/src/VelaShell/VelaShell.csproj",
+                "--configuration",
+                "Release",
+                "--runtime",
+                "win-x64",
+                "--self-contained",
+                "true",
+                "-graphBuild",
+                "-p:SignAssembly=false",
+                "-p:VelaDevAppDir=${workspaceFolder}/src/VelaShell/bin/Release/net11.0/win-x64",
+                "/property:GenerateFullPaths=true",
+                "/consoleloggerparameters:NoSummary;ForceNoAlign"
+            ],
+            "options": {
+                "cwd": "${workspaceFolder}",
+                "env": {
+                    "MSBuildProjectExtensionsPath": "obj/Release/"
+                }
+            },
+            "group": "build",
             "problemMatcher": "$msCompile"
         },
         {

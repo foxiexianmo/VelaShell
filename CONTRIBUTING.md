@@ -35,7 +35,9 @@
 - ✅ `dotnet build`(默认 Debug)—— 正常
 - ❌ `dotnet build -c Release` —— 本地必然失败,找不到密钥文件
 
-本机需要未签名 Release 时，在 VS Code 运行默认构建任务 `build-release`（`Ctrl+Shift+B`）。任务使用 `%LOCALAPPDATA%/Microsoft/dotnet11/dotnet.exe`，以 `Release`、`win-x64`、`--self-contained true` 和 `-p:SignAssembly=false` 构建宿主，输出到 `src/VelaShell/bin/Release/net11.0/win-x64/`，并通过 `VelaDevAppDir` 将本次 AI 插件镜像到同一目录。这是本机编译目录，不创建正式 Release；原有 `build` 调试任务保留。
+在 VS Code 按 `Ctrl+Shift+B` 运行默认任务 `build-release`。为缩短本机编译时间，它跳过构建时的 Roslyn 分析器、Source Link 生成和未跟踪源码嵌入。需要分析器诊断或完整的源码映射时，从「运行任务」选择 `build-release-checked`。
+
+两个任务在 Windows 上均使用 `%LOCALAPPDATA%/Microsoft/dotnet11/dotnet.exe`，以 `Release`、`win-x64`、`--self-contained true` 和 `-p:SignAssembly=false` 并行构建宿主及依赖。NuGet 还原结果单独写入各项目的 `obj/Release/`，与 Debug 隔开。宿主仍输出到 `src/VelaShell/bin/Release/net11.0/win-x64/`，`VelaDevAppDir` 将 AI 插件镜像到同一目录。两个任务都不创建正式 Release，调试仍用 `build`。
 
 还有一层连带影响:`InternalsVisibleTo("VelaShell.Tests")` 只在**非签名构建**里声明(签名程序集的友元声明需要公钥)。也就是说**测试只能跑在 Debug 上**,这不是可选项。
 
