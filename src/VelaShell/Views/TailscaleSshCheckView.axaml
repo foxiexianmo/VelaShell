@@ -33,7 +33,7 @@
           </Button>
         </Grid>
       </Border>
-      <StackPanel Margin="20,16" Spacing="12">
+      <StackPanel Margin="{DynamicResource VelaDialogBodyMargin}" Spacing="{DynamicResource VelaSectionGap}">
         <TextBlock Text="{Binding Target}" TextWrapping="Wrap"
                    FontFamily="{DynamicResource VelaUiMonoFont}"
                    Foreground="{DynamicResource VelaTextPrimary}" />

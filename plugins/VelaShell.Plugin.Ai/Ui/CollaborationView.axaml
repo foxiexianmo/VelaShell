@@ -25,7 +25,7 @@
     <DockPanel>
 
       <!-- 末行操作:保存并把两条服务按新配置重起 -->
-      <Border DockPanel.Dock="Bottom" Padding="24,12"
+      <Border DockPanel.Dock="Bottom" Padding="20,8"
               Background="{DynamicResource VelaBgSurface}"
               BorderBrush="{DynamicResource VelaBorderPrimary}" BorderThickness="0,1,0,0"
               CornerRadius="0,0,7,7">
@@ -36,7 +36,7 @@
       </Border>
 
       <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-        <StackPanel Margin="24,18" Spacing="8">
+        <StackPanel Margin="20,12" Spacing="8">
 
           <!-- ═══ IM 桥接 ═══ -->
           <TextBlock x:Name="SectionBridgeTitle" Classes="section-title" />

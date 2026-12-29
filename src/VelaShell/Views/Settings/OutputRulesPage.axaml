@@ -34,7 +34,7 @@
     </Style>
   </UserControl.Styles>
 
-  <StackPanel Spacing="14">
+  <StackPanel Spacing="{DynamicResource VelaSectionGap}">
     <StackPanel Spacing="2">
       <TextBlock Classes="page-title" Text="{loc:Localize OutRule_Title}" />
       <TextBlock Classes="page-subtitle" Text="{loc:Localize OutRule_Subtitle}" />

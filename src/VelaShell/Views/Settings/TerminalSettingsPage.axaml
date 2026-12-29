@@ -5,7 +5,7 @@
              x:Class="VelaShell.Views.Settings.TerminalSettingsPage"
              x:DataType="vm:SettingsViewModel">
 
-  <StackPanel Spacing="14">
+  <StackPanel Spacing="{DynamicResource VelaSectionGap}">
     <StackPanel Spacing="2">
       <TextBlock Classes="page-title" Text="{loc:Localize SetTerm_Title}" />
       <TextBlock Classes="page-subtitle" Text="{loc:Localize SetTerm_Subtitle}" />
@@ -209,7 +209,7 @@
 
     <!-- 本地终端:只在探测到本地 shell(Windows)时出现;WSL 启动目录只在装了 WSL 时出现。
          Windows shell 与 WSL 分两行 —— 两边文件系统不同,WSL 默认进 Linux 家目录(ext4)比 /mnt/c 快得多。 -->
-    <StackPanel Spacing="14" IsVisible="{Binding HasLocalShells}">
+    <StackPanel Spacing="{DynamicResource VelaSectionGap}" IsVisible="{Binding HasLocalShells}">
       <TextBlock Classes="section-title" Text="{loc:Localize SetTerm_LocalShellSection}" />
       <Grid ColumnDefinitions="*,Auto">
         <StackPanel Spacing="2">

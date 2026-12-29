@@ -104,6 +104,8 @@ Older servers without strict key exchange must negotiate AES-GCM in both directi
 
 The menu bar sits above the terminal, file and plugin document tabs. The status bar runs along the bottom. Explorer starts at the upper left. Quick Commands and Recent Connections share the group below it. The SSH file browser opens below the terminal by default.
 
+Session tabs line up with docked tool titles. The search and filter controls in Command History and the action row in Transfers use less vertical space. Narrow panels can switch to icons or wrap their controls. Settings and dialogs also use smaller gaps between groups. Increasing the UI font size in Settings → Appearance makes headers and toolbars taller. You can adjust terminal text separately.
+
 The main-window caption and the system window title both use `VelaShell - <version>`, for example `VelaShell - 0.0.4-dev`. The version comes from the actual build and retains development/prerelease suffixes; the internal Debug plugin-compatibility placeholder is not displayed in the title.
 
 At startup or during a refresh, the connection list in Explorer shows a “Loading sessions…” indicator. You can type in the filter while it loads. Matching connections appear when the list is ready.

@@ -143,7 +143,7 @@
       </Border>
 
       <!-- Body (design diagBody): 左步骤面板 + 右问题面板 -->
-      <Grid Margin="20,16" ColumnDefinitions="320,16,*">
+      <Grid Margin="{DynamicResource VelaDialogBodyMargin}" ColumnDefinitions="320,16,*">
 
         <!-- 诊断步骤 (design stepPanel) -->
         <Border Grid.Column="0"
@@ -280,7 +280,7 @@
               </Panel>
             </DockPanel>
 
-            <StackPanel Spacing="10" Margin="14,12" IsVisible="{Binding ShowsResults}">
+            <StackPanel Spacing="10" Margin="{DynamicResource VelaPanelPadding}" IsVisible="{Binding ShowsResults}">
 
               <!-- 检测中占位 -->
               <TextBlock Text="{loc:Localize Diag_Running}"

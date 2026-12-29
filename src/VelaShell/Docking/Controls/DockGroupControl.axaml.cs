@@ -31,8 +31,8 @@ public partial class DockGroupControl : UserControl
     /// <summary>溢出区两枚滚动钮点一下(或按住连发时每一下)滚过的像素数,约合一个收到下限的标签。</summary>
     private const double ScrollButtonStep = 120;
 
-    /// <summary>标签条一排的高度(不含下方 1px 分割线);多排时每排也是这个高度。</summary>
-    private const double TabStripRowHeight = 35;
+    /// <summary>空组和小字号下的行高下限。标签按 VelaDockHeaderHeight 随字号增高,分割线另占 1px。</summary>
+    private const double TabStripRowHeight = 23;
 
     private Func<DockDocument, Control?>? _viewResolver;
     private int _contentMotionGeneration;
@@ -418,14 +418,14 @@ public partial class DockGroupControl : UserControl
 
     // ---- 「+」新建钮 ----
 
-    /// <summary>「+」的边长:与溢出三连钮同一种 24px 的 <c>.tab-nav</c>。</summary>
-    private const double NewTabButtonSize = 24;
+    /// <summary>「+」的边长:与溢出三连钮同一种 20px 的 <c>.tab-nav</c>。</summary>
+    private const double NewTabButtonSize = 20;
 
     /// <summary>「+」与最后一个标签、与视口末端之间各留的空隙。</summary>
     private const double NewTabButtonGap = 2;
 
-    /// <summary>纵排时「+」的左边距:让 14px 的「+」字形与标签内容(左内边距 14)对齐。</summary>
-    private const double NewTabSideInset = 9;
+    /// <summary>纵排时「+」的左边距:让 14px 的「+」字形与标签内容(左内边距 10)对齐。</summary>
+    private const double NewTabSideInset = 10 - ((NewTabButtonSize - 14) / 2);
 
     /// <summary>「▾」的宽度:窄一截,读作「+」的附属而不是第二枚按钮。</summary>
     private const double NewTabMenuButtonWidth = 16;

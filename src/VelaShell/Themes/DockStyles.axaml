@@ -7,8 +7,8 @@
         xmlns:pc="using:VelaShell.Controls.Controls">
 
     <!-- 终端工作区(VelaDock)底色 + 全局通用样式。标签本身的视觉
-         (36px 条 / 32px 标签 / 状态点 / accent 顶线 / 关闭钮)内联在
-         Docking/Controls/DockTabItem.axaml,与设计 nunbT 逐像素一致。 -->
+         (状态点 / accent 顶线 / 关闭钮)内联在
+         Docking/Controls/DockTabItem.axaml,高度与工具标题栏共用 VelaDockHeaderHeight。 -->
 
     <Style Selector="dockc|DockWorkspaceControl">
         <Setter Property="Background" Value="{DynamicResource VelaBgPage}" />
@@ -161,10 +161,10 @@
         <Setter Property="VerticalContentAlignment" Value="Center" />
     </Style>
 
-    <!-- 标签条溢出控件(design nunbT pZGS4):24px,圆角 3,悬停 bg-hover。 -->
+    <!-- 标签条溢出控件(design nunbT pZGS4):20px,圆角 3,悬停 bg-hover。 -->
     <Style Selector=":is(Button).tab-nav">
-        <Setter Property="Width" Value="24" />
-        <Setter Property="Height" Value="24" />
+        <Setter Property="Width" Value="20" />
+        <Setter Property="Height" Value="20" />
         <Setter Property="Padding" Value="0" />
         <Setter Property="CornerRadius" Value="3" />
         <Setter Property="Background" Value="Transparent" />

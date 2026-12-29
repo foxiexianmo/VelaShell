@@ -163,9 +163,9 @@
               BorderBrush="{DynamicResource VelaBorderPrimary}"
               BorderThickness="0,0,1,0"
               Classes="window-card-left">
-        <Grid RowDefinitions="48,*">
+        <Grid RowDefinitions="44,*">
           <!-- 导航头(可拖动)。它不是标题栏:没有关闭 / 最小化这类窗口按钮,只是左侧导航的抬头兼拖动区,
-               所以不跟全部窗口统一的 28 标题栏(window-titlebar),保持设计稿的 48,与右侧页面标题的节奏对齐。 -->
+               所以不跟全部窗口统一的 28 标题栏(window-titlebar),高度为 44,与右侧页面标题的节奏对齐。 -->
           <Border Grid.Row="0" Padding="16,0"
                   Background="Transparent"
                   PointerPressed="Header_PointerPressed"
@@ -207,11 +207,11 @@
              (分区标识)当作页面的 DataContext,于是每个页面的绑定都去 SettingsSectionKey
              上找属性,整窗设置项全部失灵。普通子元素则照常继承窗口的 DataContext。 -->
         <ScrollViewer Grid.Row="0" VerticalScrollBarVisibility="Auto">
-          <Panel x:Name="PageHost" Margin="28,24" />
+          <Panel x:Name="PageHost" Margin="20,14" />
         </ScrollViewer>
 
         <!-- 只在设置页脚预览草稿顺序,保存后才应用到其它窗口。 -->
-        <Border Grid.Row="1" MinHeight="52" Padding="28,0"
+        <Border Grid.Row="1" MinHeight="44" Padding="20,0"
                 BorderBrush="{DynamicResource VelaBorderPrimary}"
                 BorderThickness="0,1,0,0">
           <Grid ColumnDefinitions="Auto,*,Auto">

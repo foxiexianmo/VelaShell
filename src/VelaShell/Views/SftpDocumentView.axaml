@@ -16,7 +16,7 @@
     <DockPanel>
       <!-- 文档级工具条:两栏共用的操作(比较、同步)放这里,不塞进任一栏的头部。
            不画下边框:两栏自己带 1px 上边框,再画一条就是双线。 -->
-      <Border DockPanel.Dock="Top" Height="32" Padding="10,0"
+      <Border DockPanel.Dock="Top" MinHeight="{DynamicResource VelaUiRowHeight}" Padding="10,0"
               Background="{DynamicResource VelaBgSftpPanel}">
         <Grid ColumnDefinitions="Auto,*">
           <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">

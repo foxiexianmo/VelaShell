@@ -82,7 +82,7 @@
   <Style Selector="Button.inventoryRow">
     <Setter Property="HorizontalAlignment" Value="Stretch" />
     <Setter Property="HorizontalContentAlignment" Value="Stretch" />
-    <Setter Property="Padding" Value="40,8,48,8" />
+    <Setter Property="Padding" Value="40,5,48,5" />
     <Setter Property="Cursor" Value="Hand" />
     <Setter Property="BorderThickness" Value="0" />
     <Setter Property="MinHeight" Value="37" />

@@ -42,12 +42,12 @@
       <!-- 内圆角 7 = 外框 8 − 1px 描边:照抄 8 会让方角背景盖掉外框那段弧线,看起来像断线 -->
       <DockPanel>
         <!-- 栏头不再压一道分隔线(设计图 E):左栏本身已经比表单区亮一档,再加一条横线就是两重界。 -->
-        <Border DockPanel.Dock="Top" Padding="18,20,10,12">
+        <Border DockPanel.Dock="Top" Padding="18,12,10,8">
           <TextBlock x:Name="ProvidersHeader" VerticalAlignment="Center"
                      FontSize="{DynamicResource VelaFontSize11}" FontWeight="SemiBold"
                      Foreground="{DynamicResource VelaTextSecondary}" />
         </Border>
-        <StackPanel DockPanel.Dock="Bottom" Spacing="8" Margin="10,8,10,12">
+        <StackPanel DockPanel.Dock="Bottom" Spacing="8" Margin="10,6,10,8">
           <ContentControl x:Name="PolicyNotice" HorizontalContentAlignment="Stretch" />
           <!-- 「新增供应商」不再是一个只有名字的预设下拉,而是打开「连接供应商」那一页:
                哪家能直接登账号、哪家要填 Key、走什么协议,在下拉里一个字都放不下。 -->
@@ -107,9 +107,9 @@
     <Border x:Name="SettingsEditorPane" Background="{DynamicResource VelaBgTerminal}">
       <Grid RowDefinitions="*,Auto">
         <ScrollViewer x:Name="EditorScroller" HorizontalScrollBarVisibility="Disabled">
-          <StackPanel Margin="19,18,24,18" Spacing="16">
+          <StackPanel Margin="16,12,20,12" Spacing="10">
 
-          <StackPanel x:Name="WorkspaceHeading" Spacing="12">
+          <StackPanel x:Name="WorkspaceHeading" Spacing="8">
             <StackPanel Orientation="Horizontal" Spacing="5">
               <TextBlock x:Name="BreadcrumbText" VerticalAlignment="Center" FontSize="{DynamicResource VelaFontSize11}" Foreground="{DynamicResource VelaTextSecondary}" />
               <Button x:Name="BackToProviderButton" Classes="workspaceFlat" IsVisible="False" Padding="1,0" MinHeight="18" Foreground="{DynamicResource VelaAccent}" />
@@ -162,14 +162,14 @@
             <Border BorderBrush="{DynamicResource VelaBorderSecondary}" BorderThickness="1" CornerRadius="5" ClipToBounds="True">
               <layout:ColumnTable TableKey="aiModels" x:Name="ModelTable">
                 <StackPanel>
-                  <Border Background="{DynamicResource VelaBgSurface}" Padding="40,8,48,8">
+                  <Border Background="{DynamicResource VelaBgSurface}" Padding="40,5,48,5">
                     <layout:ColumnGrid IsHeader="True" ColumnDefinitions="1.45*,1.3*,0.7*,15" ColumnSpacing="10">
                       <TextBlock x:Name="InventoryNameHeader" Classes="section-title" TextTrimming="CharacterEllipsis" />
                       <TextBlock x:Name="InventoryIdHeader" Grid.Column="1" Classes="section-title" TextTrimming="CharacterEllipsis" />
                       <TextBlock x:Name="InventoryCapacityHeader" Grid.Column="2" Classes="section-title" TextTrimming="CharacterEllipsis" />
                     </layout:ColumnGrid>
                   </Border>
-                  <TextBlock x:Name="InventoryEmptyText" Classes="hint" Margin="12,14" TextAlignment="Center" TextWrapping="Wrap" />
+                  <TextBlock x:Name="InventoryEmptyText" Classes="hint" Margin="12,8" TextAlignment="Center" TextWrapping="Wrap" />
                   <ItemsControl x:Name="ProviderModelsList" MaxHeight="520">
                     <ItemsControl.Template>
                       <ControlTemplate>
@@ -234,7 +234,7 @@
           </StackPanel>
 
           <!-- ═══ 供应商编辑器:选中左栏供应商行时显示 ═══ -->
-          <StackPanel x:Name="ProviderEditor" Spacing="14">
+          <StackPanel x:Name="ProviderEditor" Spacing="10">
             <StackPanel.Styles>
               <StyleInclude Source="avares://VelaShell.Plugin.Ai/Ui/ModelWorkspaceEditorStyles.axaml" />
             </StackPanel.Styles>
@@ -356,13 +356,13 @@
           </StackPanel>
 
           <!-- One model draft across tabs; only Save writes it back. -->
-          <StackPanel x:Name="ModelEditor" Spacing="14">
+          <StackPanel x:Name="ModelEditor" Spacing="10">
             <StackPanel.Styles>
               <StyleInclude Source="avares://VelaShell.Plugin.Ai/Ui/ModelWorkspaceEditorStyles.axaml" />
             </StackPanel.Styles>
-            <TabControl x:Name="ModelDetailTabs" Classes="compactTabs" SelectedIndex="0" Padding="0,16,0,0" HorizontalContentAlignment="Stretch">
+            <TabControl x:Name="ModelDetailTabs" Classes="compactTabs" SelectedIndex="0" Padding="0,10,0,0" HorizontalContentAlignment="Stretch">
               <TabItem x:Name="ModelCallTab">
-                <StackPanel Spacing="14">
+                <StackPanel Spacing="10">
                   <Grid x:Name="ModelCallCards" ColumnDefinitions="1.12*,*" ColumnSpacing="12" RowDefinitions="Auto,Auto">
                     <Border Classes="editorCard">
                       <StackPanel Spacing="10">

@@ -48,7 +48,7 @@
       </Border>
 
       <!-- 结果摘要:打开即自动扫描,这里直接告诉用户「点导入会发生什么」 -->
-      <Border Grid.Row="1" Margin="20,16,20,10" Padding="14,12" CornerRadius="6"
+      <Border Grid.Row="1" Margin="20,12,20,8" Padding="{DynamicResource VelaPanelPadding}" CornerRadius="6"
               Background="{DynamicResource VelaBgInput}"
               BorderBrush="{DynamicResource VelaBorderPrimary}" BorderThickness="1">
         <StackPanel Spacing="4">

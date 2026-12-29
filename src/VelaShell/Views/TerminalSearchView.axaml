@@ -8,7 +8,7 @@
   <Border Background="{DynamicResource VelaBgSurface}"
           BorderBrush="{DynamicResource VelaBorderPrimary}"
           BorderThickness="0,1,0,0"
-          Padding="14,4">
+          Padding="{DynamicResource VelaToolBarPadding}">
     <controls:AdaptiveToolBar DockOnly="True" ItemSpacing="6">
       <Grid.ColumnDefinitions>
         <ColumnDefinition Width="Auto" />
@@ -27,8 +27,8 @@
                      Data="{StaticResource Icon.search}"
                      Foreground="{DynamicResource VelaTextTertiary}"
                      VerticalAlignment="Center" />
-      <TextBox controls:AdaptiveToolBar.Flex="88" MaxWidth="520" x:Name="SearchBox" Grid.Column="2" Height="{DynamicResource VelaUiRowHeight}" VerticalAlignment="Center"
-               MinHeight="24" Padding="8,2" CornerRadius="3"
+      <TextBox controls:AdaptiveToolBar.Flex="88" MaxWidth="520" x:Name="SearchBox" Grid.Column="2" Height="{DynamicResource VelaUiCompactHeight}" VerticalAlignment="Center"
+               MinHeight="0" Padding="8,0" VerticalContentAlignment="Center" CornerRadius="3"
                FontFamily="{DynamicResource VelaUiMonoFont}" FontSize="{DynamicResource VelaFontSize11}"
                Background="{DynamicResource VelaBgInput}"
                Foreground="{DynamicResource VelaTextPrimary}"

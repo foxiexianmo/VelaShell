@@ -64,8 +64,8 @@ public class AuditLogViewUiTests
     }
 
     /// <summary>
-    /// 筛选条上的类别下拉、关键字框与刷新按钮同一个高度:28,与任务管理器、路由追踪的工具条输入框
-    /// 以及 DESIGN.md §5.1 的描边按钮一致。
+    /// 筛选条上的类别下拉、关键字框与刷新按钮同一个默认高度 24,与任务管理器、路由追踪的工具条输入框
+    /// 以及 DESIGN.md §5.1 的紧凑描边按钮一致。
     /// </summary>
     /// <remarks>
     /// 原先下拉与输入框没写尺寸,吃的是 Fluent 的默认值(最小高 32、14 号字),比同一排 30 高的刷新按钮
@@ -94,10 +94,10 @@ public class AuditLogViewUiTests
                 Button refresh = window.GetVisualDescendants().OfType<Button>()
                     .Single(button => button.Content as string == Core.Resources.Strings.Get("Refresh"));
 
-                Assert.AreEqual(28, category.Bounds.Height, 0.5, "类别下拉");
-                Assert.AreEqual(28, boxes[1].Bounds.Height, 0.5, "时间段下拉");
-                Assert.AreEqual(28, search.Bounds.Height, 0.5, "关键字框");
-                Assert.AreEqual(28, refresh.Bounds.Height, 0.5, "刷新按钮");
+                Assert.AreEqual(24, category.Bounds.Height, 0.5, "类别下拉");
+                Assert.AreEqual(24, boxes[1].Bounds.Height, 0.5, "时间段下拉");
+                Assert.AreEqual(24, search.Bounds.Height, 0.5, "关键字框");
+                Assert.AreEqual(24, refresh.Bounds.Height, 0.5, "刷新按钮");
             }
             finally
             {

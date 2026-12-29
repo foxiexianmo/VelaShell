@@ -1,6 +1,13 @@
 <Styles xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
+  <Styles.Resources>
+    <Thickness x:Key="VelaToolBarPadding">8,2</Thickness>
+    <Thickness x:Key="VelaPanelPadding">12,8</Thickness>
+    <Thickness x:Key="VelaDialogBodyMargin">20,12</Thickness>
+    <x:Double x:Key="VelaSectionGap">10</x:Double>
+  </Styles.Resources>
+
   <!-- 多个窗口共用的样式类。视图直接写 Classes="…" 即可,不要在自己的 Styles 里再声明一份;
        确实需要不同的样子时,换一个类名,别用同名类在局部覆盖(全局里的属性会漏进来)。 -->
 
@@ -94,7 +101,7 @@
   <!-- ═══ 工具条图标按钮 ═══ -->
   <Style Selector="Button.toolbar-btn">
     <Setter Property="Background" Value="Transparent" />
-    <Setter Property="Padding" Value="6" />
+    <Setter Property="Padding" Value="4" />
     <Setter Property="Cursor" Value="Hand" />
   </Style>
   <Style Selector="Button.toolbar-btn:pointerover /template/ ContentPresenter">
@@ -239,7 +246,7 @@
     <Setter Property="BorderBrush" Value="{DynamicResource VelaBorderPrimary}" />
     <Setter Property="BorderThickness" Value="1" />
     <Setter Property="CornerRadius" Value="4" />
-    <Setter Property="Padding" Value="14,12" />
+    <Setter Property="Padding" Value="{DynamicResource VelaPanelPadding}" />
   </Style>
   <Style Selector="SelectableTextBlock.dc-detail">
     <Setter Property="TextAlignment" Value="Center" />

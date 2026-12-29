@@ -78,11 +78,11 @@
     </ContextMenu>
   </UserControl.ContextMenu>
 
-  <Border x:Name="TabRoot" MinHeight="32" Padding="14,0" BorderThickness="0,2,0,0"
+  <Border x:Name="TabRoot" MinHeight="{DynamicResource VelaDockHeaderHeight}" Padding="10,0" BorderThickness="0,2,0,0"
           BorderBrush="Transparent" VerticalAlignment="Stretch">
     <!-- 三栏,只有标题能伸缩(收窄时出省略号),见 DockTabItem。 -->
     <Grid ColumnDefinitions="Auto,*,Auto" VerticalAlignment="Center">
-      <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,0,8,0">
+      <StackPanel Orientation="Horizontal" Spacing="6" Margin="0,0,6,0">
         <Ellipse Width="7" Height="7" VerticalAlignment="Center" Classes="dot"
                  Classes.connected="{Binding Status, Converter={x:Static conv:SessionStatusEqualsConverter.Instance}, ConverterParameter=Connected}"
                  Classes.connecting="{Binding Status, Converter={x:Static conv:SessionStatusEqualsConverter.Instance}, ConverterParameter=Connecting}" />
@@ -104,7 +104,7 @@
       <TextBlock Grid.Column="1" Text="{Binding Title}" TextTrimming="CharacterEllipsis"
                  VerticalAlignment="Center" ToolTip.ShowDelay="250"
                  ToolTip.Placement="Pointer" ToolTip.Tip="{Binding ConnectionTooltip}" />
-      <Panel Grid.Column="2" Margin="8,0,0,0" VerticalAlignment="Center">
+      <Panel Grid.Column="2" Margin="6,0,0,0" VerticalAlignment="Center">
         <Button Classes="tab-end" Click="CloseTab_Click" IsVisible="{Binding !IsPinned}">
           <pc:LucideIcon Width="11" Height="11" Data="{DynamicResource Icon.x}"
                          Foreground="{DynamicResource VelaTextTertiary}" />

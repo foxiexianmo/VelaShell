@@ -616,7 +616,7 @@
                      用户点到某一项才触发它的惰性激活并补齐右边的表单。
                      新增一种协议不需要动这个文件。清单里没有协议的形态(文件 / 终端 / 工作台要激活后才知道),
                      所以这一组不写右边那个小字。 -->
-                <StackPanel Orientation="Horizontal" Spacing="6" Margin="9,12,0,6"
+                <StackPanel Orientation="Horizontal" Spacing="6" Margin="9,8,0,4"
                             IsVisible="{Binding HasPluginProtocols}">
                   <TextBlock Classes="rail-group" Text="{loc:Localize Plugins}" />
                   <TextBlock Classes="rail-group" FontFamily="{DynamicResource VelaUiMonoFont}" FontWeight="Normal"
@@ -648,7 +648,7 @@
             </ScrollViewer>
 
             <!-- Telnet、串口、S3、Redis 都由插件提供:没装的协议在这里找不到,得让人知道去哪里装。 -->
-            <Button Grid.Row="1" Theme="{StaticResource RailLinkTheme}" Margin="10,4,10,12"
+            <Button Grid.Row="1" Theme="{StaticResource RailLinkTheme}" Margin="10,4,10,8"
                     IsVisible="{Binding CanOpenPluginManager}"
                     Command="{Binding OpenPluginManagerCommand}">
               <StackPanel Orientation="Horizontal" Spacing="8">
@@ -774,14 +774,14 @@
                         IsVisible="{Binding !IsPickingType}"
                         VerticalScrollBarVisibility="Auto"
                         HorizontalScrollBarVisibility="Disabled">
-            <Grid Margin="24,20" RowDefinitions="Auto,*">
+            <Grid Margin="{DynamicResource VelaDialogBodyMargin}" RowDefinitions="Auto,*">
 
               <!-- 表头「类型 X · 更换」:一个页签承载几种连接类型时(数据库:MySQL / PostgreSQL / SQLite),
                    类型在卡片那一屏选定,表单里那一行下拉不再出现,由这一行替代(决策 D11)。
                    放在各分页之上,哪一页都看得见。「更换」只在编辑态:新建时回卡片走页脚的「上一步」。
                    各分页叠在第 1 行,靠 IsVisible 切换(原先的 Panel 叠放,只是多了表头这一行)。 -->
               <StackPanel x:Name="TypeHeader" Grid.Row="0" Orientation="Horizontal" Spacing="8"
-                          MinHeight="24" Margin="0,0,0,20"
+                          MinHeight="24" Margin="0,0,0,10"
                           IsVisible="{Binding ShowTypeHeader}">
                 <TextBlock Classes="type-header-label" Text="{loc:Localize Profile_TypeLabel}" />
                 <TextBlock x:Name="TypeHeaderValue" Classes="type-header-value" Text="{Binding CurrentTypeLabel}" />
@@ -800,7 +800,7 @@
               <StackPanel Grid.Row="1" Spacing="24" IsVisible="{Binding IsGeneralSection}">
 
                 <!-- 连接目标 -->
-                <StackPanel Spacing="12">
+                <StackPanel Spacing="{DynamicResource VelaSectionGap}">
                   <Grid ColumnDefinitions="Auto,*">
                     <TextBlock Classes="section-title" Text="{loc:Localize Profile_SecTarget}" />
                     <Border Grid.Column="1" Classes="section-rule" />
@@ -882,7 +882,7 @@
                 </StackPanel>
 
                 <!-- 身份验证。声明了 NoCredentials 的协议(Telnet)整节收起 —— 它的登录在带内进行。 -->
-                <StackPanel Spacing="12" IsVisible="{Binding ShowCredentialFields}">
+                <StackPanel Spacing="{DynamicResource VelaSectionGap}" IsVisible="{Binding ShowCredentialFields}">
                   <Grid ColumnDefinitions="Auto,*">
                     <TextBlock Classes="section-title" Text="{loc:Localize Profile_SecAuth}" />
                     <Border Grid.Column="1" Classes="section-rule" />
@@ -1033,7 +1033,7 @@
 
                   <!-- 私钥 / 证书(FTP 不支持)。证书认证不另起一套表单:它就是密钥认证再加一个
                        证书文件 —— 签名始终由私钥出,证书只是 CA 的背书。 -->
-                  <StackPanel IsVisible="{Binding ShowInlineKeyFields}" Spacing="12"
+                  <StackPanel IsVisible="{Binding ShowInlineKeyFields}" Spacing="{DynamicResource VelaSectionGap}"
                               IsEnabled="{Binding RequiresSshAuth}">
                     <!-- 证书排在私钥前面:选完证书能按 OpenSSH 的 <key>-cert.pub 约定把私钥自动补上,
                          反过来推不出来。 -->
@@ -1176,7 +1176,7 @@
                 </StackPanel>
 
                 <!-- 插件协议的常用字段(页键为「常规」的;自定义页与「高级」页的在各自页上) -->
-                <StackPanel Spacing="12" IsVisible="{Binding ShowPluginGeneralFields}">
+                <StackPanel Spacing="{DynamicResource VelaSectionGap}" IsVisible="{Binding ShowPluginGeneralFields}">
                   <Grid ColumnDefinitions="Auto,*">
                     <TextBlock Classes="section-title" Text="{Binding PluginSectionTitle}" />
                     <Border Grid.Column="1" Classes="section-rule" />
@@ -1188,7 +1188,7 @@
                 </StackPanel>
 
                 <!-- 整理:显示名称 + 会话分组 + 标签,下面一整行备注 -->
-                <StackPanel Spacing="12">
+                <StackPanel Spacing="{DynamicResource VelaSectionGap}">
                   <Grid ColumnDefinitions="Auto,*">
                     <TextBlock Classes="section-title" Text="{loc:Localize Profile_SecOrganize}" />
                     <Border Grid.Column="1" Classes="section-rule" />
@@ -1248,7 +1248,7 @@
                 <!-- 本条配置专属的「认证后执行命令」。与设置 → 终端 → 会话那条全局命令是两件事:
                      那条对所有终端生效,这条只跟着这一条配置走。
                      命令与延迟同排:延迟只有配了命令才有意义,拆开会让人以为它是独立开关。 -->
-                <StackPanel Spacing="12">
+                <StackPanel Spacing="{DynamicResource VelaSectionGap}">
                   <Grid ColumnDefinitions="Auto,*">
                     <TextBlock Classes="section-title" Text="{loc:Localize Profile_SecAfterLogin}" />
                     <Border Grid.Column="1" Classes="section-rule" />
@@ -1273,7 +1273,7 @@
 
                 <!-- 会话级终端覆盖(F-06):全局设置只能有一套,但机器不是一样的 ——
                      堡垒机输出 GBK、开发机 UTF-8;生产环境希望标签一眼看出是红的。 -->
-                <StackPanel Spacing="12">
+                <StackPanel Spacing="{DynamicResource VelaSectionGap}">
                   <Grid ColumnDefinitions="Auto,*">
                     <TextBlock Classes="section-title" Text="{loc:Localize Profile_SessionOverrides}" />
                     <Border Grid.Column="1" Classes="section-rule" />
@@ -1332,7 +1332,7 @@
               <!-- ============================== SSH 选项(SSH 与 SFTP) ==============================
                    各项默认全关(按键时序混淆与 OpenSSH 不同,理由是带宽代价),每项下面一行灰字说清「什么时候该开」。 -->
               <StackPanel Grid.Row="1" Spacing="24" IsVisible="{Binding IsSshOptionsSection}">
-                <StackPanel Spacing="12" IsVisible="{Binding SupportsPostAuthCommand}">
+                <StackPanel Spacing="{DynamicResource VelaSectionGap}" IsVisible="{Binding SupportsPostAuthCommand}">
                   <Grid ColumnDefinitions="Auto,*">
                     <TextBlock Classes="section-title" Text="{loc:Localize Profile_SecTransport}" />
                     <Border Grid.Column="1" Classes="section-rule" />
@@ -1361,7 +1361,7 @@
                   </StackPanel>
                 </StackPanel>
 
-                <StackPanel Spacing="14">
+                <StackPanel Spacing="{DynamicResource VelaSectionGap}">
                   <Grid ColumnDefinitions="Auto,*">
                     <TextBlock Classes="section-title" Text="{loc:Localize Profile_SecAlgorithms}" />
                     <Border Grid.Column="1" Classes="section-rule" />
@@ -1418,7 +1418,7 @@
 
                 <!-- 按连接指定 agent(ssh_config 的 IdentityAgent):认证与转发都用它,所以放在 SSH 与 SFTP 共有的这一页,
                      而不是只有 SSH 才有的「转发」页。留空 = 系统默认;写法不对只提示、不拦保存(配置可能来自别的平台)。 -->
-                <StackPanel Spacing="12">
+                <StackPanel Spacing="{DynamicResource VelaSectionGap}">
                   <Grid ColumnDefinitions="Auto,*">
                     <TextBlock Classes="section-title" Text="SSH Agent" />
                     <Border Grid.Column="1" Classes="section-rule" />
@@ -1437,7 +1437,7 @@
               <!-- ============================== 转发(只有 SSH) ==============================
                    两个转发只挂在交互式 shell 上:开错了是把本机能力借给远端,每项的灰字说清代价。 -->
               <StackPanel Grid.Row="1" Spacing="24" IsVisible="{Binding IsForwardingSection}">
-                <StackPanel Spacing="12">
+                <StackPanel Spacing="{DynamicResource VelaSectionGap}">
                   <Grid ColumnDefinitions="Auto,*">
                     <TextBlock Classes="section-title" Text="SSH Agent" />
                     <Border Grid.Column="1" Classes="section-rule" />
@@ -1458,7 +1458,7 @@
                     <TextBlock Classes="check-desc" Text="{loc:Localize Profile_SshAgentForwardingHint}" />
 
                     <!-- agent 转发的两道收紧:只借出指定的钥、每次签名都问一句。只在开了转发时出现。 -->
-                    <StackPanel IsVisible="{Binding SshAgentForwarding}" Margin="26,10,0,0" Spacing="12">
+                    <StackPanel IsVisible="{Binding SshAgentForwarding}" Margin="26,10,0,0" Spacing="{DynamicResource VelaSectionGap}">
                       <StackPanel Spacing="4">
                         <CheckBox IsChecked="{Binding SshAgentForwardRestrict}">
                           <TextBlock Classes="check-title" Text="{loc:Localize Profile_SshAgentForwardRestrict}" />
@@ -1507,7 +1507,7 @@
                   </StackPanel>
                 </StackPanel>
 
-                <StackPanel Spacing="12">
+                <StackPanel Spacing="{DynamicResource VelaSectionGap}">
                   <Grid ColumnDefinitions="Auto,*">
                     <TextBlock Classes="section-title" Text="X11" />
                     <Border Grid.Column="1" Classes="section-rule" />
@@ -1535,7 +1535,7 @@
               </StackPanel>
 
               <!-- ============================== 高级(FTP / 插件) ============================== -->
-              <StackPanel Grid.Row="1" Spacing="12" IsVisible="{Binding IsAdvancedSection}">
+              <StackPanel Grid.Row="1" Spacing="{DynamicResource VelaSectionGap}" IsVisible="{Binding IsAdvancedSection}">
                 <!-- FTP / FTPS 的「默认打开路径」:上传目标常年是同一个目录,而 FTP 给的登录工作目录
                      往往就是根,每连一次手点四五层是纯粹的重复劳动。 -->
                 <StackPanel IsVisible="{Binding IsFtpSelected}">
@@ -1561,7 +1561,7 @@
 
               <!-- ============================== 插件自定义页(数据库 / SSL …) ==============================
                    第三份同一批行:哪一行画在这里看它的页键(VM 按当前选中的自定义页下发 IsRowVisible)。 -->
-              <StackPanel x:Name="PluginPageSection" Grid.Row="1" Spacing="12" IsVisible="{Binding IsPluginPageSection}">
+              <StackPanel x:Name="PluginPageSection" Grid.Row="1" Spacing="{DynamicResource VelaSectionGap}" IsVisible="{Binding IsPluginPageSection}">
                 <ItemsControl ItemsSource="{Binding PluginFieldRows}" ItemTemplate="{StaticResource PluginFormRow}" />
               </StackPanel>
             </Grid>
@@ -1574,7 +1574,7 @@
                         IsVisible="{Binding IsPickingType}"
                         VerticalScrollBarVisibility="Auto"
                         HorizontalScrollBarVisibility="Disabled">
-            <StackPanel Margin="24,20" Spacing="12">
+            <StackPanel Margin="{DynamicResource VelaDialogBodyMargin}" Spacing="{DynamicResource VelaSectionGap}">
               <TextBlock Classes="type-picker-heading" Text="{loc:Localize Profile_PickTypeHeading}" />
               <ItemsControl x:Name="TypeCardsList" ItemsSource="{Binding TypeCards}">
                 <ItemsControl.ItemsPanel>

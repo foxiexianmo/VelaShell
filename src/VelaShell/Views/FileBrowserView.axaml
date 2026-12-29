@@ -55,14 +55,14 @@
     <Panel>
       <DockPanel>
 
-      <!-- 表头高 36px，左右各留 14px。导航和终端操作靠左，上传和文件操作靠右。 -->
+      <!-- 工具栏默认最小高度 28px，左右各留 14px。导航和终端操作靠左，上传和文件操作靠右。 -->
       <Border DockPanel.Dock="Top"
-              MinHeight="36"
+              MinHeight="{DynamicResource VelaUiRowHeight}"
               BorderBrush="{DynamicResource VelaBorderPrimary}"
               BorderThickness="0,0,0,1"
               Padding="14,0">
         <controls:AdaptiveToolBar DockOnly="True" CompactLabels="True" RightFrom="2" ColumnDefinitions="Auto,*,Auto">
-          <WrapPanel ItemSpacing="2" LineSpacing="4" Margin="0,0,8,0" VerticalAlignment="Center">
+          <WrapPanel ItemSpacing="2" LineSpacing="2" Margin="0,0,8,0" VerticalAlignment="Center">
             <Button x:Name="RemoteBackButton"
                     Classes="toolbar-btn history-btn" Classes.unavailable="{Binding !CanGoBack}"
                     Width="24" Height="24" Padding="0"
@@ -206,7 +206,7 @@
                          IsVisible="{Binding IsDirectoryLoading}" />
           </Grid>
 
-          <WrapPanel Grid.Column="2" ItemSpacing="4" LineSpacing="4" VerticalAlignment="Center">
+          <WrapPanel Grid.Column="2" ItemSpacing="4" LineSpacing="2" VerticalAlignment="Center">
             <Button Classes="upload-pill"
                     FocusAdorner="{x:Null}"
                     Theme="{DynamicResource VelaAccentPillCompactButtonTheme}"

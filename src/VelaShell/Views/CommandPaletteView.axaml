@@ -67,7 +67,7 @@
 
       <!-- Search bar -->
       <Border DockPanel.Dock="Top"
-              MinHeight="48"
+              MinHeight="34"
               Padding="16,0"
               BorderBrush="{DynamicResource VelaBorderPrimary}"
               BorderThickness="0,0,0,1">
@@ -78,7 +78,7 @@
                     Foreground="{DynamicResource VelaTextTertiary}"
                     Data="M15.5 14h-.79l-.28-.27a6.5 6.5 0 10-.7.7l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0a4.5 4.5 0 110-9 4.5 4.5 0 010 9z" />
           <TextBox ctl:AdaptiveToolBar.Flex="84" Grid.Column="1"
-                   x:Name="SearchBox"
+                   x:Name="SearchBox" MinHeight="0" Height="{DynamicResource VelaUiCompactHeight}" Padding="6,0"
                    Text="{Binding Query}"
                    BorderThickness="0"
                    Background="Transparent"
@@ -95,7 +95,7 @@
       </Border>
 
       <Border DockPanel.Dock="Bottom"
-              MinHeight="32"
+              MinHeight="28"
               Padding="16,0"
               Background="{DynamicResource VelaBgInput}"
               BorderBrush="{DynamicResource VelaBorderPrimary}"

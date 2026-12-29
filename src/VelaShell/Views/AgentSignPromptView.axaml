@@ -75,9 +75,9 @@
       </Border>
 
       <!-- 内容区 -->
-      <StackPanel Grid.Row="1" Margin="20,16" Spacing="14">
+      <StackPanel Grid.Row="1" Margin="{DynamicResource VelaDialogBodyMargin}" Spacing="{DynamicResource VelaSectionGap}">
 
-        <Border Background="{DynamicResource VelaBgActive}" CornerRadius="6" Padding="16,12">
+        <Border Background="{DynamicResource VelaBgActive}" CornerRadius="6" Padding="{DynamicResource VelaPanelPadding}">
           <StackPanel Orientation="Horizontal" Spacing="10">
             <pc:LucideIcon Width="16" Height="16"
                            VerticalAlignment="Top"
@@ -103,7 +103,7 @@
                 BorderBrush="{DynamicResource VelaBorderPrimary}"
                 BorderThickness="1"
                 CornerRadius="4"
-                Padding="16,12">
+                Padding="{DynamicResource VelaPanelPadding}">
           <StackPanel Spacing="8">
             <Grid ColumnDefinitions="100,*">
               <TextBlock Grid.Column="0" Classes="info-label" Text="{loc:Localize AgentSign_Session}" />

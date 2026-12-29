@@ -189,16 +189,16 @@
   </UserControl.ContextMenu>
 
   <Border x:Name="TabRoot"
-          MinHeight="32"
-          Padding="14,0"
+          MinHeight="{DynamicResource VelaDockHeaderHeight}"
+          Padding="10,0"
           BorderThickness="0,2,0,0"
           BorderBrush="Transparent"
           VerticalAlignment="Stretch">
     <!-- 三栏:状态与标识 | 标题 | × 或图钉。只有标题那一栏能伸缩 —— 标签条放不下时
          DockTabPanel 把标签收窄,削掉的只是标题(出省略号),图标与按钮原样不动。
-         间距照旧:状态与标识之间 8、色条与图标到标题 6、标题到按钮 8。 -->
+         状态、图标、标题和按钮之间各留 6px。 -->
     <Grid ColumnDefinitions="Auto,*,Auto" VerticalAlignment="Center">
-      <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,0,6,0">
+      <StackPanel Orientation="Horizontal" Spacing="6" Margin="0,0,6,0">
 
         <!-- 同步输入频道字母:置于状态点之前,以频道标识色着色。 -->
         <TextBlock Text="{Binding Terminal.SyncChannelLetter}"
@@ -281,7 +281,7 @@
 
       <!-- 关闭 x:11px lucide,与 11px 标题安静并排。固定的标签换成一枚图钉,点它取消固定 ——
            中键与批量关闭都绕开固定标签,这里若还留着 ×,图钉就只剩个装饰。 -->
-      <Panel Grid.Column="2" Margin="8,0,0,0" VerticalAlignment="Center">
+      <Panel Grid.Column="2" Margin="6,0,0,0" VerticalAlignment="Center">
         <Button Classes="tab-end" Click="CloseTab_Click" IsVisible="{Binding !IsPinned}">
           <pc:LucideIcon Width="11" Height="11"
                          Data="{DynamicResource Icon.x}"

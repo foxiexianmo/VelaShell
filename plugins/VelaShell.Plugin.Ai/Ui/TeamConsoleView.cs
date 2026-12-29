@@ -65,7 +65,7 @@ internal sealed partial class TeamConsoleView : UserControl
     private readonly Loc _loc;
     private readonly DispatcherTimer _refreshTimer = new() { Interval = TimeSpan.FromMilliseconds(700) };
     private readonly ScrollViewer _scroll;
-    private readonly StackPanel _page = new() { Spacing = 16, MaxWidth = MaxContentWidth };
+    private readonly StackPanel _page = new() { Spacing = 10, MaxWidth = MaxContentWidth };
     private readonly Grid _topRow = new(), _bottomRow = new();
     private readonly Decorator _liveHost = new() { VerticalAlignment = VerticalAlignment.Center };
     private readonly TextBlock _subtitle;
@@ -120,7 +120,7 @@ internal sealed partial class TeamConsoleView : UserControl
         {
             Name = "TeamConsoleScroll",
             HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
-            Content = new Border { Padding = new Thickness(20, 16, 20, 40), Child = _page }
+            Content = new Border { Padding = new Thickness(20, 12, 20, 24), Child = _page }
         };
         var root = new Grid { RowDefinitions = [with("Auto,*")] };
         root.Children.Add(header);
@@ -231,7 +231,7 @@ internal sealed partial class TeamConsoleView : UserControl
         {
             Name = "TeamConsoleHeader",
             BorderThickness = new Thickness(0, 0, 0, 1),
-            Padding = new Thickness(20, 12),
+            Padding = new Thickness(20, 8),
             Child = grid
         }.Bind(Border.BackgroundProperty, "VelaBgPage").Bind(Border.BorderBrushProperty, "VelaBorderPrimary");
     }
@@ -300,7 +300,7 @@ internal sealed partial class TeamConsoleView : UserControl
             grid.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
             grid.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
             grid.ColumnSpacing = 0;
-            grid.RowSpacing = 16;
+            grid.RowSpacing = 10;
             grid.Children.Add(first.At(0, 0));
             grid.Children.Add(second.At(0, 1));
         }

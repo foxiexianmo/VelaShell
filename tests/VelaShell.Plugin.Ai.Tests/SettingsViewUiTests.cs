@@ -2866,11 +2866,16 @@ public sealed partial class SettingsViewUiTests
                 ListBox list = view.GetControl<ListBox>("ProvidersList");
                 ItemsControl models = view.GetControl<ItemsControl>("ProviderModelsList");
                 TextBox search = view.GetControl<TextBox>("ModelSearchBox");
+                // 隐藏页的 ColumnTable 在首次显示时才把内容接入视觉树。离树控件不能单靠 IsEffectivelyVisible 判断。
+                var workspace = view.GetControl<StackPanel>("ProviderModelsWorkspace");
                 list.SelectedIndex = 1;
                 await PumpAsync();
-                Assert.IsFalse(models.IsEffectivelyVisible);
+                Assert.IsFalse(workspace.IsEffectivelyVisible);
+                Assert.IsFalse(models.IsAttachedToVisualTree() && models.IsEffectivelyVisible);
                 Click(view.GetControl<Button>("ModelsTabButton"));
                 await PumpAsync();
+                Assert.IsTrue(workspace.IsEffectivelyVisible);
+                Assert.AreSame(window, TopLevel.GetTopLevel(models));
                 Assert.IsTrue(models.IsEffectivelyVisible);
                 Assert.IsTrue(view.GetControl<Button>("AddModelButton").IsEffectivelyVisible);
                 Assert.IsTrue(view.GetControl<Button>("PullModelsButton").IsEffectivelyVisible);
@@ -2890,9 +2895,12 @@ public sealed partial class SettingsViewUiTests
                 Assert.AreEqual("beta", view.GetControl<TextBox>("ModelBox").Text);
                 Assert.AreSame(second, ((ProviderNavItem)list.SelectedItem!).Provider);
                 Assert.IsNull(((ProviderNavItem)list.SelectedItem!).Model);
-                Assert.IsFalse(models.IsEffectivelyVisible);
+                Assert.IsFalse(workspace.IsEffectivelyVisible);
+                Assert.IsFalse(models.IsAttachedToVisualTree() && models.IsEffectivelyVisible);
                 Click(view.GetControl<Button>("BackToProviderButton"));
                 await PumpAsync();
+                Assert.IsTrue(workspace.IsEffectivelyVisible);
+                Assert.AreSame(window, TopLevel.GetTopLevel(models));
                 Assert.IsTrue(models.IsEffectivelyVisible);
                 Assert.AreEqual(1, list.SelectedIndex);
                 Click(view.GetControl<Button>("ConnectionTabButton"));

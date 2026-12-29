@@ -20,10 +20,10 @@
   </UserControl.Styles>
 
   <!-- 内边距 20/16:内容直接贴着窗口边框很难看(这是补上的) -->
-  <DockPanel Margin="20,16,20,16">
+  <DockPanel Margin="20,12">
     <!-- 一句话说清 MCP 是什么、以及"非只读工具要过审批" —— 头一次开这个窗口的人需要它 -->
     <TextBlock x:Name="McpHintText" DockPanel.Dock="Top" Classes="dim"
-               TextWrapping="Wrap" Margin="0,0,0,12" />
+               TextWrapping="Wrap" Margin="0,0,0,8" />
   <Grid ColumnDefinitions="230,14,*">
     <!-- 左:服务器列表 + 新增 -->
     <DockPanel Grid.Column="0">
@@ -55,7 +55,7 @@
         </ListBox>
         <!-- 一台都没有时,列表里空着不如直接说下一步该点哪儿 -->
         <TextBlock x:Name="McpEmptyText" Classes="dim" IsVisible="False" TextWrapping="Wrap"
-                   TextAlignment="Center" VerticalAlignment="Center" Margin="16" />
+                   TextAlignment="Center" VerticalAlignment="Center" Margin="12,8" />
       </Panel>
     </DockPanel>
 

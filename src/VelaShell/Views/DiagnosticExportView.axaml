@@ -50,7 +50,7 @@
         </Grid>
       </Border>
 
-      <StackPanel Grid.Row="1" Margin="20,16" Spacing="12">
+      <StackPanel Grid.Row="1" Margin="{DynamicResource VelaDialogBodyMargin}" Spacing="{DynamicResource VelaSectionGap}">
         <TextBlock Classes="field-hint" Text="{loc:Localize DiagBundle_PickSummary}" />
 
         <!-- 可选的几类日志 -->

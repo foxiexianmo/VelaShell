@@ -83,10 +83,10 @@
           </StackPanel>
         </Border>
         <Grid Name="ContentArea" ColumnDefinitions="*,*" RowDefinitions="Auto,*">
-          <TextBlock Text="{loc:Localize Sftp_UploadMappingRemote}" Margin="12,12,12,0"
+          <TextBlock Text="{loc:Localize Sftp_UploadMappingRemote}" Margin="12,8,12,0"
                      FontSize="{DynamicResource VelaFontSize12}" FontWeight="SemiBold"
                      Foreground="{DynamicResource VelaTextPrimary}" />
-          <TextBlock Grid.Column="1" Text="{loc:Localize Sftp_UploadMappingLocal}" Margin="12,12,12,0"
+          <TextBlock Grid.Column="1" Text="{loc:Localize Sftp_UploadMappingLocal}" Margin="12,8,12,0"
                      FontSize="{DynamicResource VelaFontSize12}" FontWeight="SemiBold"
                      Foreground="{DynamicResource VelaTextPrimary}" />
           <ContentControl Grid.Row="1" Content="{Binding Remote}" ContentTemplate="{StaticResource DirectoryPaneTemplate}" />

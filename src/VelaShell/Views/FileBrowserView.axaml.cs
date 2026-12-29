@@ -1248,7 +1248,7 @@ public partial class FileBrowserView : UserControl
         {
             return null;
         }
-        var content = new StackPanel { Spacing = 14, MinWidth = 360 };
+        var content = new StackPanel { Spacing = 10, MinWidth = 360 };
 
         // ── 头部:类型图标 + 名称 ─────────────────────────────────────────────
         var header = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10 };

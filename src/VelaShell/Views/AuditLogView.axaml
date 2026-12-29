@@ -16,19 +16,19 @@
        外框、标题栏与右下角缩放手柄照录制回放中心(RecordingPlayerView)的做法。 -->
 
   <Window.Styles>
-    <!-- 筛选条上的下拉与关键字框:28 高,与任务管理器、路由追踪的工具条输入框、以及同一排的描边按钮
-         (VelaOutlineButtonTheme,DESIGN.md §5.1)一致。不写的话吃的是 Fluent 默认的最小高 32 与 14 号字,
+    <!-- 筛选条上的下拉与关键字框:默认 24 高,与任务管理器、路由追踪的工具条输入框、以及同一排的描边按钮
+         (VelaOutlineCompactButtonTheme,DESIGN.md §5.1)一致。不写的话吃的是 Fluent 默认的最小高 32 与 14 号字,
          比别的工具窗口的筛选框高一截。下拉用 12 号字:11 号的比例字体在亮色主题下发糊(同设置页那处说明)。 -->
     <Style Selector="Border.filter-bar ComboBox">
-      <Setter Property="Height" Value="28" />
-      <Setter Property="MinHeight" Value="28" />
+      <Setter Property="Height" Value="{DynamicResource VelaUiCompactHeight}" />
+      <Setter Property="MinHeight" Value="0" />
       <Setter Property="Padding" Value="10,0,0,0" />
       <Setter Property="FontSize" Value="{DynamicResource VelaFontSize12}" />
       <Setter Property="VerticalContentAlignment" Value="Center" />
     </Style>
     <Style Selector="Border.filter-bar TextBox">
-      <Setter Property="Height" Value="28" />
-      <Setter Property="MinHeight" Value="28" />
+      <Setter Property="Height" Value="{DynamicResource VelaUiCompactHeight}" />
+      <Setter Property="MinHeight" Value="0" />
       <Setter Property="Padding" Value="8,0" />
       <Setter Property="FontSize" Value="{DynamicResource VelaFontSize11}" />
       <Setter Property="VerticalContentAlignment" Value="Center" />
@@ -38,7 +38,7 @@
       <Setter Property="Padding" Value="0,0,16,0" />
     </Style>
     <Style Selector="ListBox.audit-list ListBoxItem">
-      <Setter Property="Padding" Value="12,6" />
+      <Setter Property="Padding" Value="12,4" />
       <Setter Property="MinHeight" Value="0" />
     </Style>
     <Style Selector="ListBox.audit-list ListBoxItem:pointerover /template/ ContentPresenter">
@@ -89,8 +89,8 @@
       <Setter Property="Background" Value="Transparent" />
     </Style>
     <Style Selector="Border.filter-bar CalendarDatePicker">
-      <Setter Property="Height" Value="28" />
-      <Setter Property="MinHeight" Value="28" />
+      <Setter Property="Height" Value="{DynamicResource VelaUiCompactHeight}" />
+      <Setter Property="MinHeight" Value="0" />
       <Setter Property="FontSize" Value="{DynamicResource VelaFontSize11}" />
       <Setter Property="VerticalContentAlignment" Value="Center" />
     </Style>
@@ -156,7 +156,7 @@
       </Border>
 
       <!-- 筛选条:类别 / 只看异常 / 关键字 / 刷新,右边一行摘要。 -->
-      <Border Grid.Row="1" Padding="20,8" Classes="filter-bar"
+      <Border Grid.Row="1" Padding="20,4" Classes="filter-bar"
               Background="Transparent"
               BorderBrush="{DynamicResource VelaBorderPrimary}"
               BorderThickness="0,0,0,1">
@@ -195,14 +195,14 @@
             <TextBlock Text="{Binding Status}" VerticalAlignment="Center"
                        Foreground="{DynamicResource VelaTextMuted}"
                        FontSize="{DynamicResource VelaFontSize10}" />
-            <Button Theme="{StaticResource VelaOutlineButtonTheme}"
+            <Button Theme="{StaticResource VelaOutlineCompactButtonTheme}"
                     Content="{loc:Localize Refresh}" Command="{Binding RefreshCommand}" />
           </StackPanel>
         </Grid>
       </Border>
 
-      <!-- 表头 + 列表。列宽固定,详情一栏吃掉余下的宽度。 -->
-      <Border Grid.Row="2" Margin="20,12,20,16" CornerRadius="6"
+      <!-- 表头 + 列表。列宽可拖动,详情一栏填充余下的宽度。 -->
+      <Border Grid.Row="2" Margin="20,8,20,12" CornerRadius="6"
               Background="{DynamicResource VelaBgInput}"
               BorderBrush="{DynamicResource VelaBorderPrimary}" BorderThickness="1">
         <layout:ColumnTable TableKey="auditLog">

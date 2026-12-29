@@ -596,7 +596,7 @@ internal sealed partial class TeamConsoleView
         key.Children.Add(Swatch("VelaAccent", 0.35, _loc["TeamTokenCached"]));
         key.Children.Add(Swatch("VelaInfo", 1, _loc["TeamTokenOutput"]));
 
-        var rateHead = new Grid { ColumnDefinitions = [with("*,Auto")], Margin = new Thickness(0, 14, 0, 6) };
+        var rateHead = new Grid { ColumnDefinitions = [with("*,Auto")], Margin = new Thickness(0, 10, 0, 4) };
         rateHead.Children.Add(TeamUi.Text(_loc.F("TeamTokenRate", TeamTelemetry.Interval.TotalSeconds), "VelaTextSecondary", 12, FontWeight.SemiBold));
         rateHead.Children.Add(_rateNow.At(1));
         _rate.Bind(TeamSparkline.StrokeProperty, "VelaAccent").Bind(TeamSparkline.GuideProperty, "VelaBorderPrimary");
@@ -611,7 +611,7 @@ internal sealed partial class TeamConsoleView
         stack.Children.Add(key);
         stack.Children.Add(_tokenRows);
         TextBlock byModel = TeamUi.Text(_loc["TeamTokenByModel"], "VelaTextSecondary", 12, FontWeight.SemiBold);
-        byModel.Margin = new Thickness(0, 14, 0, 6);
+        byModel.Margin = new Thickness(0, 10, 0, 4);
         stack.Children.Add(byModel);
         stack.Children.Add(new Border { CornerRadius = new CornerRadius(5), ClipToBounds = true, Child = _modelBar });
         stack.Children.Add(_modelLegend);

@@ -658,7 +658,7 @@
               </UniformGrid>
 
               <!-- ══ CPU ══ -->
-              <Grid Margin="16" IsVisible="{Binding IsCpuPage}" RowDefinitions="230,12,*">
+              <Grid Margin="{DynamicResource VelaPanelPadding}" IsVisible="{Binding IsCpuPage}" RowDefinitions="230,12,*">
                 <Grid Grid.Row="0" ColumnDefinitions="*,12,250">
                   <Border Classes="card" Grid.Column="0">
                     <DockPanel>
@@ -898,7 +898,7 @@
               <!-- 与网络页同构:卡片条 / 两张曲线 / GPU 详情(整行、Auto 高)/ GPU 进程(整行)。
                    详情与进程原来是左右两列,窗口一放大两张卡各自被拉高,内容却只有那几行,
                    中间摊出大片空白。曲线与进程表同样按 2:1 分剩余高度(理由见网络页)。 -->
-              <Grid Margin="16" IsVisible="{Binding IsGpuPage}" RowDefinitions="Auto,12,2*,12,Auto,12,*">
+              <Grid Margin="{DynamicResource VelaPanelPadding}" IsVisible="{Binding IsGpuPage}" RowDefinitions="Auto,12,2*,12,Auto,12,*">
                 <!-- 横向卡片条。两处必须成对出现,缺一个就是一个已修过的老毛病:
                      · HorizontalWheelScroll.Enabled —— 没有它,滚轮在这条上完全不动(Avalonia 只把
                        滚轮的横向分量算进横向偏移,普通鼠标压根不产生横向分量),只能去拖那条滚动条;
@@ -1095,7 +1095,7 @@
               </Grid>
 
               <!-- ══ 内存 ══ -->
-              <Grid Margin="16" IsVisible="{Binding IsMemoryPage}" RowDefinitions="262,12,Auto,12,*">
+              <Grid Margin="{DynamicResource VelaPanelPadding}" IsVisible="{Binding IsMemoryPage}" RowDefinitions="262,12,Auto,12,*">
                 <Grid Grid.Row="0" ColumnDefinitions="*,12,250">
                   <Border Classes="card" Grid.Column="0">
                     <DockPanel>
@@ -1278,7 +1278,7 @@
               <!-- ══ 磁盘 ══ -->
               <!-- 上半区按"放得下 4 块盘"定高(4×90 + 卡头 + 内边距),不用星号:
                    星号在大窗口/最大化时会把这一块拉得老高,而磁盘条目本来就只有那么多。 -->
-              <Grid Margin="16" IsVisible="{Binding IsDiskPage}" RowDefinitions="408,12,*">
+              <Grid Margin="{DynamicResource VelaPanelPadding}" IsVisible="{Binding IsDiskPage}" RowDefinitions="408,12,*">
                 <Grid Grid.Row="0" ColumnDefinitions="300,12,*">
                   <Border Classes="card" Grid.Column="0">
                     <DockPanel>
@@ -1443,7 +1443,7 @@
                    详情那条是 Auto 高 —— 它只有一两排属性,给星号就会被窗口高度拉稀(改版前的老毛病)。
                    曲线与连接表按 2:1 分剩余高度,不给曲线写死高度:写死 300 时,750 高的默认窗口
                    连一行连接都放不下(截帧眼校),而最大化后曲线又不跟着长、表格底下空一大片。 -->
-              <Grid Margin="16" IsVisible="{Binding IsNetworkPage}" RowDefinitions="Auto,12,2*,12,Auto,12,*">
+              <Grid Margin="{DynamicResource VelaPanelPadding}" IsVisible="{Binding IsNetworkPage}" RowDefinitions="Auto,12,2*,12,Auto,12,*">
                 <!-- 横向卡片条:滚轮横滚 + 底部 16px 让给悬浮滚动条,详见 GPU 页同一处的注释。 -->
                 <ScrollViewer x:Name="NicStrip" Grid.Row="0"
                               behaviors:HorizontalWheelScroll.Enabled="True"

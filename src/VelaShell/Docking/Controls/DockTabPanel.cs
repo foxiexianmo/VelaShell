@@ -81,7 +81,7 @@ public sealed class DockTabPanel : Panel
         set => SetValue(MinTabWidthProperty, value);
     }
 
-    /// <summary>每排的最小高度。标签自己只有 32px,单排时被标签条撑到 35px;多排时每排也得是这个高度,看起来才是同一种标签。</summary>
+    /// <summary>每排的最小高度。单排与多排均取该下限和实际标签高度的较大值。</summary>
     public double MinRowHeight
     {
         get => GetValue(MinRowHeightProperty);

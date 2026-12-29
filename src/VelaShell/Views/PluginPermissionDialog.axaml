@@ -34,7 +34,7 @@
         </StackPanel>
       </Border>
 
-      <StackPanel Grid.Row="1" Margin="20,16" Spacing="10">
+      <StackPanel Grid.Row="1" Margin="{DynamicResource VelaDialogBodyMargin}" Spacing="10">
         <ScrollViewer x:Name="MessageScroll" VerticalScrollBarVisibility="Auto">
           <TextBlock x:Name="MessageText"
                      Foreground="{DynamicResource VelaTextSecondary}"

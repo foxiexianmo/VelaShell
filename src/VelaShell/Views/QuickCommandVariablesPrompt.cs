@@ -73,7 +73,7 @@ public static class QuickCommandVariablesPrompt
         };
         var content = new StackPanel
         {
-            Spacing = 12,
+            Spacing = 10,
             Children =
             {
                 fields,

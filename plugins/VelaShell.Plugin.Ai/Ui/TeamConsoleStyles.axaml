@@ -32,7 +32,7 @@
     <Setter Property="BorderBrush" Value="{DynamicResource VelaBorderPrimary}" />
     <Setter Property="BorderThickness" Value="1" />
     <Setter Property="CornerRadius" Value="14" />
-    <Setter Property="Padding" Value="16,14" />
+    <Setter Property="Padding" Value="12,8" />
   </Style>
 
   <!-- 顶部的六块统计 -->
@@ -236,7 +236,7 @@
     <Setter Property="BorderThickness" Value="1" />
     <Setter Property="CornerRadius" Value="12" />
     <Setter Property="Padding" Value="12" />
-    <Setter Property="Margin" Value="0,0,0,16" />
+    <Setter Property="Margin" Value="0,0,0,10" />
   </Style>
 
   <!-- 工具调用折叠块 / 等宽输出 -->

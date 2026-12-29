@@ -35,6 +35,7 @@
   <!-- 布局尺寸独立于文字字号，留出行距和输入控件内边距。 -->
   <ScaleTransform x:Key="VelaMenuGlyphTransform" ScaleX="0.65" ScaleY="0.65" />
   <sys:Double x:Key="VelaUiLineHeight">17</sys:Double>
+  <sys:Double x:Key="VelaDockHeaderHeight">23</sys:Double>
   <sys:Double x:Key="VelaUiCompactHeight">24</sys:Double>
   <sys:Double x:Key="VelaUiRowHeight">28</sys:Double>
   <sys:Double x:Key="VelaUiFieldHeight">32</sys:Double>

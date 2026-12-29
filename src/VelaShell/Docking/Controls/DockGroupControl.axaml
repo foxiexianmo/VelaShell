@@ -34,17 +34,17 @@
     </Style>
   </UserControl.Styles>
 
-  <!-- 一个标签组:标签条(35px + 1px 分割线 = 36px,与侧栏头部分割线同一水平线)+
+  <!-- 一个标签组:标签条(默认 23px + 1px 分割线,与停靠工具标题对齐)+
        内容区。标签条按 TabsPosition 与工作区的 TabsAtBottom 停靠(代码后置调整),溢出时右端(纵排时底端)
-       出现固定 24px 三连按钮(设计 nunbT pZGS4):往前滚 / 往后滚 / 全部标签下拉。
+       出现固定 20px 三连按钮(设计 nunbT pZGS4):往前滚 / 往后滚 / 全部标签下拉。
        最后一个标签后面跟着「+」新建钮(宿主接了 NewTabRequested 才显示)。
-       开了「多行显示标签页」则换行成多排、每排 35px,标签条随排数长高,不再溢出。 -->
+       开了「多行显示标签页」则换行成多排、每排随界面字号增高,标签条随排数长高,不再溢出。 -->
   <DockPanel>
 
     <DockPanel x:Name="TabStripArea"
                DockPanel.Dock="Top"
                Background="{DynamicResource VelaBgPage}"
-               MinHeight="35">
+               MinHeight="23">
 
       <!-- 横排时停在右端;纵排(停到左 / 右侧)时由代码后置挪到底端、仍排成一行,
            两枚滚动箭头转成上 / 下,下拉箭头指向列表弹出的那一边(ApplyTabStripLayout)。
@@ -83,7 +83,7 @@
       </StackPanel>
 
       <!-- 标签区 + 「+」新建钮。「+」跟在最后一个标签后面(纵排时在它下面),标签放不下而滚动时
-           钉在视口末端,不随标签滚走;为此标签视口在排列方向的末端给它让出 24 + 2×2 px
+           钉在视口末端,不随标签滚走;为此标签视口在排列方向的末端给它让出 20 + 2×2 px
            (代码后置按方向设 TabScroll 的外边距、按最后一个标签的位置摆 Canvas 坐标)。
            Canvas 不设背景,点在它的空白处照样落到底下的标签上。 -->
       <Panel x:Name="TabScrollHost">

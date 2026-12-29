@@ -27,16 +27,16 @@
     </Style>
   </UserControl.Styles>
 
-  <StackPanel Spacing="14">
+  <StackPanel Spacing="{DynamicResource VelaSectionGap}">
     <StackPanel Spacing="2">
       <TextBlock Classes="page-title" Text="{loc:Localize SetXServer_Title}" />
       <TextBlock Classes="page-subtitle" Text="{loc:Localize SetXServer_Subtitle}" />
     </StackPanel>
 
-    <StackPanel Spacing="14">
+    <StackPanel Spacing="{DynamicResource VelaSectionGap}">
 
       <!-- 引擎:VcXsrv 只在 Windows 上,其它平台只有内置,这一节不出现。条目顺序与 XServerEngines.All 一一对应。 -->
-      <StackPanel Spacing="14" IsVisible="{Binding XServerEngineSelectable}">
+      <StackPanel Spacing="{DynamicResource VelaSectionGap}" IsVisible="{Binding XServerEngineSelectable}">
         <TextBlock Classes="section-title" Text="{loc:Localize SetXServer_SectionEngine}" />
         <Grid ColumnDefinitions="*,Auto">
           <StackPanel Spacing="2" Margin="0,0,16,0">
@@ -57,7 +57,7 @@
       <Border Classes="sep" />
 
       <!-- 程序(VcXsrv) -->
-      <StackPanel Spacing="14" IsVisible="{Binding XServerUsesVcXsrv}">
+      <StackPanel Spacing="{DynamicResource VelaSectionGap}" IsVisible="{Binding XServerUsesVcXsrv}">
         <TextBlock Classes="section-title" Text="{loc:Localize SetXServer_SectionProgram}" />
         <Grid ColumnDefinitions="*,Auto">
           <StackPanel Spacing="2" Margin="0,0,16,0">
@@ -181,7 +181,7 @@
 
       <!-- 安全(只有内置引擎):限制转发来的程序、每个 SSH 会话一个显示都要按连接区分(VcXsrv 是一个外部进程、一个显示);
            「也开 TCP 端口」只在 Linux / macOS 上出现。原先这几项都排在「键盘」下面。 -->
-      <StackPanel Spacing="14" IsVisible="{Binding XServerUsesBuiltIn}">
+      <StackPanel Spacing="{DynamicResource VelaSectionGap}" IsVisible="{Binding XServerUsesBuiltIn}">
         <Border Classes="sep" />
         <TextBlock Classes="section-title" Text="{loc:Localize SetXServer_SectionSecurity}" />
         <Grid ColumnDefinitions="*,Auto">
@@ -213,7 +213,7 @@
       <Border Classes="sep" IsVisible="{Binding !XServerUsesVcXsrv}" />
 
       <!-- 键盘的其余两项、扩展、高级(VcXsrv) -->
-      <StackPanel Spacing="14" IsVisible="{Binding XServerUsesVcXsrv}">
+      <StackPanel Spacing="{DynamicResource VelaSectionGap}" IsVisible="{Binding XServerUsesVcXsrv}">
         <Grid ColumnDefinitions="*,Auto">
           <StackPanel Spacing="2" Margin="0,0,16,0">
             <TextBlock Classes="row-label" Text="{loc:Localize SetXServer_KeyboardModel}" />

@@ -49,7 +49,7 @@
             Background="{DynamicResource VelaBgSurface}"
             BorderBrush="{DynamicResource VelaBorderSecondary}" BorderThickness="1"
             IsVisible="{Binding LockScreen, Converter={x:Static ObjectConverters.IsNotNull}}">
-      <StackPanel x:Name="Form" Spacing="12" DataContext="{Binding LockScreen}" x:DataType="vm:MasterPasswordDialogViewModel">
+      <StackPanel x:Name="Form" Spacing="{DynamicResource VelaSectionGap}" DataContext="{Binding LockScreen}" x:DataType="vm:MasterPasswordDialogViewModel">
 
         <!-- 锁形图标 + 标题 + 说明 -->
         <Border Width="48" Height="48" CornerRadius="24" HorizontalAlignment="Center"

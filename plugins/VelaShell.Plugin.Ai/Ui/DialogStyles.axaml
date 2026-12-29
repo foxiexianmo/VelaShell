@@ -143,7 +143,7 @@
     <Setter Property="BorderBrush" Value="{DynamicResource VelaBorderPrimary}" />
     <Setter Property="BorderThickness" Value="1" />
     <Setter Property="CornerRadius" Value="4" />
-    <Setter Property="Padding" Value="14,10,14,12" />
+    <Setter Property="Padding" Value="12,8" />
   </Style>
   <!-- 一节配置。比 card 淡一档:它是"分组"而不是"一块独立内容",
        底色跟表面同色只靠描边划界,免得整页看上去像一堆盒子摞在一起。 -->
@@ -152,7 +152,7 @@
     <Setter Property="BorderBrush" Value="{DynamicResource VelaBorderPrimary}" />
     <Setter Property="BorderThickness" Value="1" />
     <Setter Property="CornerRadius" Value="5" />
-    <Setter Property="Padding" Value="14" />
+    <Setter Property="Padding" Value="12,8" />
   </Style>
 
   <!-- 28 高(设计图):表单排成两列 / 三列之后,30 高的框把每一节都撑得比该有的高一截 -->

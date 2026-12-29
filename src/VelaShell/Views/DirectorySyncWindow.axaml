@@ -27,8 +27,8 @@
       <Setter Property="Margin" Value="0,0,14,0" />
     </Style>
     <Style Selector="TextBox.field">
-      <Setter Property="Height" Value="28" />
-      <Setter Property="MinHeight" Value="28" />
+      <Setter Property="Height" Value="{DynamicResource VelaUiCompactHeight}" />
+      <Setter Property="MinHeight" Value="0" />
       <Setter Property="Padding" Value="8,0" />
       <Setter Property="FontFamily" Value="{DynamicResource VelaUiMonoFont}" />
       <Setter Property="FontSize" Value="{DynamicResource VelaFontSize11}" />
@@ -39,7 +39,7 @@
       <Setter Property="Background" Value="Transparent" />
       <Setter Property="BorderThickness" Value="0" />
       <Setter Property="CornerRadius" Value="3" />
-      <Setter Property="Height" Value="24" />
+      <Setter Property="Height" Value="{DynamicResource VelaUiCompactHeight}" />
       <Setter Property="MinHeight" Value="24" />
       <Setter Property="Padding" Value="12,0" />
       <Setter Property="Foreground" Value="{DynamicResource VelaTextSecondary}" />
@@ -132,9 +132,9 @@
               Background="{DynamicResource VelaBgSurface}"
               BorderBrush="{DynamicResource VelaBorderSecondary}"
               BorderThickness="0,0,0,1"
-              Padding="14,10">
+              Padding="{DynamicResource VelaPanelPadding}">
         <Grid ColumnDefinitions="Auto,*,Auto"
-              RowDefinitions="Auto,8,Auto,8,Auto,8,Auto,8,Auto,8,Auto,8,Auto"
+              RowDefinitions="Auto,6,Auto,6,Auto,6,Auto,6,Auto,6,Auto,6,Auto"
               IsEnabled="{Binding CanEditOptions}">
           <TextBlock Grid.Row="0" Classes="label" Text="{loc:Localize Sync_LocalDirectory}" />
           <TextBox x:Name="LocalPathBox" Grid.Row="0" Grid.Column="1" Classes="field" Text="{Binding LocalPath}" />

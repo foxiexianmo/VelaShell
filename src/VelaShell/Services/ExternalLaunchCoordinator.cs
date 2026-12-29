@@ -190,7 +190,7 @@ public sealed class ExternalLaunchCoordinator(
             AddRow(grid, 4, Strings.Get("ExtLaunch_TabName"), tabName, mono: false);
         }
 
-        var panel = new StackPanel { Spacing = 12 };
+        var panel = new StackPanel { Spacing = 10 };
         panel.Children.Add(grid);
         panel.Children.Add(trustCheckBox);
         return panel;

@@ -85,7 +85,7 @@
     <Border CornerRadius="5" ClipToBounds="True">
     <Grid RowDefinitions="Auto,*">
       <Border Name="NotificationHeader"
-              MinHeight="36" Padding="12,0,16,0"
+              MinHeight="{DynamicResource VelaUiRowHeight}" Padding="12,0,16,0"
               Background="Transparent"
               BorderBrush="{DynamicResource VelaBorderPrimary}"
               BorderThickness="0,0,0,1">
@@ -131,7 +131,7 @@
       </Border>
 
       <!-- 空态 -->
-      <Border Grid.Row="1" Padding="12,16" IsVisible="{Binding IsEmpty}">
+      <Border Grid.Row="1" Padding="{DynamicResource VelaPanelPadding}" IsVisible="{Binding IsEmpty}">
         <TextBlock Text="{Binding EmptyHint}"
                    Foreground="{DynamicResource VelaTextMuted}"
                    FontFamily="{DynamicResource VelaUiMonoFont}"
@@ -178,7 +178,7 @@
                   <Button Grid.Column="1" Classes="row"
                           Command="{Binding $parent[ItemsControl].((vm:NotificationPanelViewModel)DataContext).ActivateCommand}"
                           CommandParameter="{Binding Id}">
-                    <StackPanel Margin="10,10,4,10" Spacing="4">
+                    <StackPanel Margin="10,6,4,6" Spacing="4">
                       <StackPanel Orientation="Horizontal" Spacing="6">
                         <!-- 种类徽标:未读用强调色底,已读退成描边 -->
                         <Border CornerRadius="2" Padding="5,1" VerticalAlignment="Center"
@@ -263,7 +263,7 @@
                        字号与右端的动作文案相同,两者同一条基线。MaxWidth 给右端的动作留出位置。 -->
                   <Button Grid.Column="1" Classes="secondary-link"
                           HorizontalAlignment="Left" VerticalAlignment="Bottom"
-                          Margin="10,0,0,10" MaxWidth="168"
+                          Margin="10,0,0,6" MaxWidth="168"
                           IsVisible="{Binding HasSecondaryLink}"
                           Command="{Binding $parent[ItemsControl].((vm:NotificationPanelViewModel)DataContext).ActivateSecondaryCommand}"
                           CommandParameter="{Binding Id}">
@@ -273,7 +273,7 @@
                                TextTrimming="CharacterEllipsis" />
                   </Button>
                   <!-- 右留白 16:与标题栏的关闭键同一条竖线,且让开展开后的悬浮滚动条。 -->
-                  <Button Grid.Column="2" Classes="row-action" Margin="0,10,16,0"
+                  <Button Grid.Column="2" Classes="row-action" Margin="0,6,16,0"
                           VerticalAlignment="Top"
                           ToolTip.Tip="{loc:Localize Notify_Remove}"
                           Command="{Binding $parent[ItemsControl].((vm:NotificationPanelViewModel)DataContext).RemoveCommand}"

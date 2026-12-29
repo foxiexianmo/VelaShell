@@ -45,7 +45,7 @@
   <ScrollViewer VerticalScrollBarVisibility="Auto">
     <StackPanel>
 
-      <Border MinHeight="36" Padding="12,0"
+      <Border MinHeight="{DynamicResource VelaUiRowHeight}" Padding="12,0"
               BorderBrush="{DynamicResource VelaBorderPrimary}"
               BorderThickness="0,0,0,1">
         <Grid ColumnDefinitions="Auto,*,Auto">
@@ -73,7 +73,7 @@
       </Border>
 
       <!-- 空状态 -->
-      <Border Padding="12,10"
+      <Border Padding="12,6"
               BorderBrush="{DynamicResource VelaBorderPrimary}"
               BorderThickness="0,0,0,1"
               IsVisible="{Binding !HasClients}">
@@ -89,7 +89,7 @@
           <ItemsControl.ItemTemplate>
             <DataTemplate x:DataType="vm:XServerClientItemViewModel">
               <!-- 右内边距 20 > 覆盖式滚动条展开宽 16:展开的滑道不压住行尾的断开键(同隧道行)。 -->
-              <Border Classes="client-row" Padding="12,8,20,8"
+              <Border Classes="client-row" Padding="12,5,20,5"
                       BorderBrush="{DynamicResource VelaBorderPrimary}"
                       BorderThickness="0,0,0,1">
                 <StackPanel Spacing="3">
@@ -167,7 +167,7 @@
       </ScrollViewer>
 
       <!-- 底部操作:解除卡住(不必停服)| 停止 X Server(有程序连着先确认) -->
-      <layout:AdaptiveToolBar ItemSpacing="8" RightFrom="0" CompactLabels="True" Margin="12,10">
+      <layout:AdaptiveToolBar ItemSpacing="8" RightFrom="0" CompactLabels="True" Margin="12,6">
         <Button Theme="{StaticResource VelaOutlineButtonTheme}"
                 ToolTip.Tip="{loc:Localize XServer_PanelBreakGrabsTip}"
                 Command="{Binding BreakGrabsCommand}">

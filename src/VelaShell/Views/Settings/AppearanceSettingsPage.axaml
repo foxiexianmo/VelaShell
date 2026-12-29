@@ -7,7 +7,7 @@
              x:Class="VelaShell.Views.Settings.AppearanceSettingsPage"
              x:DataType="vm:SettingsViewModel">
 
-  <StackPanel Spacing="14">
+  <StackPanel Spacing="{DynamicResource VelaSectionGap}">
     <StackPanel Spacing="2">
       <TextBlock Classes="page-title" Text="{loc:Localize SetAppear_Title}" />
       <TextBlock Classes="page-subtitle" Text="{loc:Localize SetAppear_Subtitle}" />
@@ -277,7 +277,7 @@
       <TextBlock Classes="row-desc" Text="{loc:Localize SetAppear_Ansi16Desc}" />
     </StackPanel>
     <!-- 色板行首共用一列，字号和语言变化后两行颜色仍对齐。 -->
-    <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto" ColumnSpacing="8" RowSpacing="14">
+    <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto" ColumnSpacing="8" RowSpacing="{DynamicResource VelaSectionGap}">
       <TextBlock Classes="row-desc ansi-label" Text="{loc:Localize SetAppear_AnsiNormal}" MinWidth="30"
                  TextWrapping="NoWrap" VerticalAlignment="Center" />
       <ItemsControl Grid.Column="1" ItemsSource="{Binding Appearance.AnsiNormal}">

@@ -49,15 +49,15 @@
       <Setter Property="Margin" Value="0,0,0,4" />
     </Style>
   </UserControl.Styles>
-  <Grid RowDefinitions="Auto,*" Margin="14,10">
-    <layout:AdaptiveToolBar ColumnDefinitions="*,Auto,Auto" ItemSpacing="8" Margin="0,0,0,10">
+  <Grid RowDefinitions="Auto,*" Margin="{DynamicResource VelaPanelPadding}">
+    <layout:AdaptiveToolBar ColumnDefinitions="*,Auto,Auto" ItemSpacing="8" Margin="0,0,0,6">
       <TextBox layout:AdaptiveToolBar.Flex="96" x:Name="SearchBox" Text="{Binding Query, Mode=TwoWay}" PlaceholderText="{loc:Localize PluginMarket_SearchHint}"
                AutomationProperties.Name="{loc:Localize PluginMarket_SearchHint}"
-               Height="{DynamicResource VelaUiRowHeight}" MinHeight="28" KeyDown="Search_KeyDown" />
+               Height="{DynamicResource VelaUiCompactHeight}" MinHeight="0" Padding="8,0" KeyDown="Search_KeyDown" />
       <ComboBox Grid.Column="1" ItemsSource="{Binding SortLabels}" SelectedIndex="{Binding SortIndex, Mode=TwoWay}"
-                AutomationProperties.Name="{loc:Localize PluginMarket_Sort}" MinWidth="110" Height="{DynamicResource VelaUiRowHeight}" MinHeight="28"
+                AutomationProperties.Name="{loc:Localize PluginMarket_Sort}" MinWidth="110" Height="{DynamicResource VelaUiCompactHeight}" MinHeight="0" Padding="8,0"
                 SelectionChanged="Sort_SelectionChanged" />
-      <Button Grid.Column="2" Content="{loc:Localize PluginMarket_Search}" Click="Search_Click" IsEnabled="{Binding CanBrowse}" />
+      <Button Grid.Column="2" Theme="{StaticResource VelaOutlineCompactButtonTheme}" Content="{loc:Localize PluginMarket_Search}" Click="Search_Click" IsEnabled="{Binding CanBrowse}" />
     </layout:AdaptiveToolBar>
     <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
     <Grid Width="{Binding $parent[ScrollViewer].Viewport.Width}" MinWidth="490" ColumnDefinitions="2*,5,3*">
@@ -82,13 +82,13 @@
         <pc:CircularProgressRing IsVisible="{Binding IsLoading}" IsIndeterminate="True" Width="24" Height="24"
                                  HorizontalAlignment="Center" VerticalAlignment="Center" />
         <TextBlock Text="{loc:Localize PluginMarket_Empty}" IsVisible="{Binding IsEmpty}" TextWrapping="Wrap"
-                   HorizontalAlignment="Center" VerticalAlignment="Center" Margin="14" />
-        <StackPanel IsVisible="{Binding SearchError, Converter={x:Static ObjectConverters.IsNotNull}}" Spacing="10" Margin="14"
+                   HorizontalAlignment="Center" VerticalAlignment="Center" Margin="12,8" />
+        <StackPanel IsVisible="{Binding SearchError, Converter={x:Static ObjectConverters.IsNotNull}}" Spacing="10" Margin="12,8"
                     VerticalAlignment="Center">
           <TextBlock Text="{Binding SearchError}" TextWrapping="Wrap" Foreground="{DynamicResource VelaError}" />
           <Button Content="{loc:Localize PluginMarket_Retry}" Click="RetrySearch_Click" HorizontalAlignment="Left" />
         </StackPanel>
-        <Grid Grid.Row="1" ColumnDefinitions="Auto,*,Auto" Margin="0,10,0,0">
+        <Grid Grid.Row="1" ColumnDefinitions="Auto,*,Auto" Margin="0,6,0,0">
           <Button Content="{loc:Localize PluginMarket_Previous}" Click="Previous_Click" IsEnabled="{Binding CanPrevious}" />
           <TextBlock Grid.Column="1" Text="{Binding PageText}" VerticalAlignment="Center" HorizontalAlignment="Center"
                      TextWrapping="Wrap" Margin="8,0" FontSize="{DynamicResource VelaFontSize11}" />
@@ -105,8 +105,8 @@
           <pc:CircularProgressRing IsVisible="{Binding IsLoadingDetail}" IsIndeterminate="True" Width="24" Height="24"
                                    HorizontalAlignment="Center" VerticalAlignment="Center" />
           <TextBlock Text="{loc:Localize PluginMarket_Select}" IsVisible="{Binding ShowDetailPlaceholder}"
-                     TextWrapping="Wrap" VerticalAlignment="Center" HorizontalAlignment="Center" Margin="14" />
-          <StackPanel IsVisible="{Binding DetailError, Converter={x:Static ObjectConverters.IsNotNull}}" Spacing="10" Margin="14"
+                     TextWrapping="Wrap" VerticalAlignment="Center" HorizontalAlignment="Center" Margin="12,8" />
+          <StackPanel IsVisible="{Binding DetailError, Converter={x:Static ObjectConverters.IsNotNull}}" Spacing="10" Margin="12,8"
                       VerticalAlignment="Center">
             <TextBlock Text="{Binding DetailError}" TextWrapping="Wrap" Foreground="{DynamicResource VelaError}" />
             <Button Content="{loc:Localize PluginMarket_Retry}" Click="RetryDetail_Click" HorizontalAlignment="Left" />
@@ -127,7 +127,7 @@
                 <md:MarkdownRenderer x:Name="DescriptionMarkdown" />
               </StackPanel>
             </ScrollViewer>
-            <Grid Grid.Row="1" ColumnDefinitions="*,Auto" Margin="0,10,0,0">
+            <Grid Grid.Row="1" ColumnDefinitions="*,Auto" Margin="0,6,0,0">
               <StackPanel Grid.Column="1" Spacing="8" HorizontalAlignment="Right" MaxWidth="360">
                 <TextBlock Text="{Binding StateText}" TextWrapping="Wrap" HorizontalAlignment="Right"
                            TextAlignment="Right" />

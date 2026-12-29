@@ -75,7 +75,7 @@
         </Grid>
       </Border>
 
-      <StackPanel Grid.Row="1" Margin="20,16" Spacing="14">
+      <StackPanel Grid.Row="1" Margin="{DynamicResource VelaDialogBodyMargin}" Spacing="{DynamicResource VelaSectionGap}">
         <StackPanel Spacing="4">
           <TextBlock Text="{Binding Summary}"
                      Foreground="{DynamicResource VelaTextPrimary}"

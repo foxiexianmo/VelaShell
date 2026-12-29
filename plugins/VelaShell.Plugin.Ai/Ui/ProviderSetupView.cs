@@ -159,7 +159,7 @@ public sealed partial class ProviderSetupView : UserControl
         SetupLayout.RowDefinitions[1].Height = compact ? GridLength.Star : GridLength.Auto;
         Grid.SetColumn(EditorPane, compact ? 0 : 1);
         Grid.SetRow(EditorPane, compact ? 1 : 0);
-        EndpointSidebar.Padding = compact ? new Thickness(10, 6) : new Thickness(12, 16);
+        EndpointSidebar.Padding = compact ? new Thickness(10, 6) : new Thickness(12, 10);
         EndpointSidebar.BorderThickness = compact ? new Thickness(0, 0, 0, 1) : new Thickness(0, 0, 1, 0);
     }
 
@@ -374,7 +374,7 @@ public sealed partial class ProviderSetupView : UserControl
         _primaryKeyId = existing is not null && !adding ? existing.Id : null;
         _primaryKeyBaseline = Task.FromResult<string?>(null);
         _confirm.Dismiss();
-        var panel = new StackPanel { Spacing = 14 };
+        var panel = new StackPanel { Spacing = 10 };
         _nameBox = new TextBox { Name = "SetupNameBox", Text = draft.Name };
         _baseUrlBox = Mono(new TextBox { Name = "SetupBaseUrlBox", Text = Placeholder(draft.BaseUrl) });
         _keyBox = Mono(new TextBox { Name = "SetupKeyBox", PasswordChar = '●' });
@@ -401,7 +401,7 @@ public sealed partial class ProviderSetupView : UserControl
             Label(_loc["Name"]), _nameBox, Label(_loc["BaseUrl"]), _baseUrlBox, Label(_loc["DefaultProtocol"]), _protocolCombo);
         Border credentials = FormCard("SetupCredentialsCard", "AiIcon.lock", _loc["ProviderCredentialsTitle"], "API KEY",
             Label(_loc.F("SetupApiKeyOrdinal", "01")), KeyRow(_keyBox), Hint(_loc["ApiKeyHint"]),
-            new Border { Classes = { "sep" }, Margin = new Thickness(0, 12, 0, 4) }, Hint(_loc["ProviderCredentialInheritance"]));
+            new Border { Classes = { "sep" }, Margin = new Thickness(0, 8, 0, 4) }, Hint(_loc["ProviderCredentialInheritance"]));
         panel.Children.Add(ArrangeCards(endpoint, credentials));
         panel.Children.Add(BuildRequestPreview());
         EditorActions.Content = BuildActions(row, existing, adding);

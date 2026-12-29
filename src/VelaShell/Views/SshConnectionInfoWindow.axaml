@@ -159,7 +159,7 @@
       </Border>
 
       <ScrollViewer Grid.Row="2" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
-        <StackPanel Margin="20,14,20,20" Spacing="12">
+        <StackPanel Margin="{DynamicResource VelaDialogBodyMargin}" Spacing="{DynamicResource VelaSectionGap}">
 
           <!-- 没连着:如实说,不留一片空白。 -->
           <Border Classes="info-card" IsVisible="{Binding IsUnavailable}">
@@ -172,7 +172,7 @@
           <ItemsControl ItemsSource="{Binding Sections}">
             <ItemsControl.ItemsPanel>
               <ItemsPanelTemplate>
-                <StackPanel Spacing="12" />
+                <StackPanel Spacing="{DynamicResource VelaSectionGap}" />
               </ItemsPanelTemplate>
             </ItemsControl.ItemsPanel>
             <ItemsControl.ItemTemplate>

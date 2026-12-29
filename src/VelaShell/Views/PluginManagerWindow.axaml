@@ -57,7 +57,7 @@
       <Setter Property="BorderBrush" Value="{DynamicResource VelaBorderPrimary}" />
       <Setter Property="BorderThickness" Value="1" />
       <Setter Property="CornerRadius" Value="6" />
-      <Setter Property="Padding" Value="14,12" />
+      <Setter Property="Padding" Value="{DynamicResource VelaPanelPadding}" />
       <Setter Property="Margin" Value="0,0,0,8" />
     </Style>
     <Style Selector="Border.plugin-card:pointerover">
@@ -141,7 +141,7 @@
             </StackPanel>
 
         <!-- 副标题:安全须知。安装是本页唯一会引入外部代码的动作,风险说明常驻在这里。 -->
-        <Border Grid.Row="1" Padding="14,9" BorderBrush="{DynamicResource VelaBorderPrimary}" BorderThickness="0,0,0,1">
+        <Border Grid.Row="1" Padding="12,6" BorderBrush="{DynamicResource VelaBorderPrimary}" BorderThickness="0,0,0,1">
           <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
             <pc:LucideIcon Width="13" Height="13" Data="{StaticResource Icon.shield}"
                            Foreground="{DynamicResource VelaWarning}" VerticalAlignment="Top" Margin="0,1,0,0" />
@@ -155,9 +155,9 @@
           <TabItem Header="{loc:Localize PluginMarket_InstalledTab}" FontSize="{DynamicResource VelaFontSize11}">
             <Grid RowDefinitions="Auto,*" IsEnabled="{Binding !IsPackageBusy}">
               <!-- 工具条:筛选 + 概况 | 全部更新 -->
-              <layout:AdaptiveToolBar RightFrom="2" CompactLabels="True" ItemSpacing="12" Margin="14,10,20,0"
+              <layout:AdaptiveToolBar RightFrom="2" CompactLabels="True" ItemSpacing="8" Margin="12,6,20,0"
                     IsVisible="{Binding !IsEmpty}">
-                <TextBox x:Name="FilterBox" layout:AdaptiveToolBar.Flex="92" MaxWidth="240" Height="{DynamicResource VelaUiRowHeight}" MinHeight="28"
+                <TextBox x:Name="FilterBox" layout:AdaptiveToolBar.Flex="92" MaxWidth="240" Height="{DynamicResource VelaUiCompactHeight}" MinHeight="0" Padding="4,0"
                          FontSize="{DynamicResource VelaFontSize11}"
                          Text="{Binding FilterText, Mode=TwoWay}"
                          PlaceholderText="{Binding FilterHintText}"
@@ -169,7 +169,7 @@
                 </TextBox>
                 <TextBlock layout:AdaptiveToolBar.Flex="90" Grid.Column="1" Text="{Binding SummaryText}" Classes="meta"
                            TextTrimming="CharacterEllipsis" />
-                <Button Grid.Column="2" Theme="{StaticResource VelaAccentPillButtonTheme}"
+                <Button Grid.Column="2" Theme="{StaticResource VelaAccentPillCompactButtonTheme}"
                         Click="UpdateAll_Click" IsVisible="{Binding HasUpdates}"
                         ToolTip.Tip="{Binding UpdateAllText}" AutomationProperties.Name="{Binding UpdateAllText}">
                   <StackPanel Orientation="Horizontal" Spacing="6">

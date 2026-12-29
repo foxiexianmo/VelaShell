@@ -308,7 +308,7 @@ public sealed class DockTabStripPlacementUiTests
             Rect last = BoundsIn(side, Container(side, docs[1]));
             Rect plusRect = BoundsIn(side, NewTabButton(side));
             Assert.AreEqual(last.Bottom + 2, plusRect.Top, 0.5, "纵排时在最后一个标签下面");
-            Assert.AreEqual(14d, plusRect.Left + 5, 0.5, "「+」字形与标签内容的左缘对齐");
+            Assert.AreEqual(10d, plusRect.Left + (plusRect.Width - 14) / 2, 0.5, "「+」字形与标签内容的左缘对齐");
             SaveOptionalFrame(window, "dock-tabs-new-button-side.png");
 
             window.Close();

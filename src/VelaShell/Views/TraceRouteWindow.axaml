@@ -48,23 +48,23 @@
               Background="{DynamicResource VelaBgSurface}"
               BorderBrush="{DynamicResource VelaBorderSecondary}"
               BorderThickness="0,0,0,1"
-              Padding="12,8">
+              Padding="{DynamicResource VelaToolBarPadding}">
         <ctl:AdaptiveToolBar ItemSpacing="4">
           <TextBlock Grid.Column="0" Classes="col" Text="{loc:Localize Trace_Target}" Margin="0,0,8,0" />
           <TextBox ctl:AdaptiveToolBar.Flex="90" MaxWidth="240" Grid.Column="1" Text="{Binding Target}"
-                   Height="{DynamicResource VelaUiRowHeight}" MinHeight="28" FontSize="{DynamicResource VelaFontSize11}" Padding="8,0"
+                   Height="{DynamicResource VelaUiCompactHeight}" MinHeight="0" FontSize="{DynamicResource VelaFontSize11}" Padding="8,0"
                    VerticalAlignment="Center" VerticalContentAlignment="Center" />
           <Button Grid.Column="2" Classes="tool" Margin="8,0,0,0"
                   Command="{Binding StartCommand}" Content="{loc:Localize Trace_Start}" />
           <Button Grid.Column="3" Classes="tool" Margin="6,0,0,0"
                   Command="{Binding StopCommand}" Content="{loc:Localize Trace_Stop}" />
-          <CheckBox Grid.Column="4" Margin="12,0,0,0"
+          <CheckBox Grid.Column="4" Margin="6,0,0,0" Theme="{StaticResource VelaCompactCheckBoxTheme}" MinHeight="0"
                     IsChecked="{Binding Continuous}"
                     Content="{loc:Localize Trace_Continuous}"
                     FontSize="{DynamicResource VelaFontSize11}"
                     Foreground="{DynamicResource VelaTextSecondary}"
                     VerticalAlignment="Center" />
-          <CheckBox x:Name="AutoRotateToggle" Grid.Column="5" Margin="12,0,0,0"
+          <CheckBox x:Name="AutoRotateToggle" Grid.Column="5" Margin="6,0,0,0" Theme="{StaticResource VelaCompactCheckBoxTheme}" MinHeight="0"
                     IsChecked="True" Content="{loc:Localize Trace_AutoRotate}"
                     FontSize="{DynamicResource VelaFontSize11}"
                     Foreground="{DynamicResource VelaTextSecondary}" VerticalAlignment="Center" />

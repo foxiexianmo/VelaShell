@@ -6,7 +6,7 @@
              x:Class="VelaShell.Views.Settings.ProxySettingsPage"
              x:DataType="vm:SettingsViewModel">
 
-  <StackPanel Spacing="14">
+  <StackPanel Spacing="{DynamicResource VelaSectionGap}">
     <StackPanel Spacing="2">
       <TextBlock Classes="page-title" Text="{loc:Localize SetProxy_Title}" />
       <TextBlock Classes="page-subtitle" Text="{loc:Localize SetProxy_Subtitle}" />
@@ -33,7 +33,7 @@
 
     <!-- 代理设置:仅 http / socks5 可编辑,其余类型整组禁用 -->
     <TextBlock Classes="section-title" Text="{loc:Localize SetProxy_SettingsSection}" />
-    <StackPanel Spacing="14" IsEnabled="{Binding IsProxyEditable}">
+    <StackPanel Spacing="{DynamicResource VelaSectionGap}" IsEnabled="{Binding IsProxyEditable}">
       <Grid ColumnDefinitions="*,Auto">
         <TextBlock Classes="row-label" Text="{loc:Localize SetProxy_Host}" VerticalAlignment="Center" />
         <TextBox Grid.Column="1" Width="220" x:Name="ProxyHostBox"

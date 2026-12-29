@@ -26,7 +26,7 @@ internal sealed class AdaptiveToolBar : Grid
     public int RightFrom { get; set; } = int.MaxValue;
     // 与 Grid.ColumnSpacing 分开，DockOnly 的原始网格可能已经包含间隔列。
     public double ItemSpacing { get; set; }
-    public double LineGap { get; set; } = 4;
+    public double LineGap { get; set; } = 2;
 
     public static readonly AttachedProperty<double> FlexProperty =
         AvaloniaProperty.RegisterAttached<AdaptiveToolBar, Control, double>("Flex", double.NaN);

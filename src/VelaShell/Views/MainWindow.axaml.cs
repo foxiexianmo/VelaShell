@@ -533,6 +533,7 @@ public partial class MainWindow : Window
         app.Resources["VelaMenuGlyphTransform"] = new ScaleTransform(scale, scale);
         double lineHeight = Math.Ceiling(uiFontSize * 1.4);
         app.Resources["VelaUiLineHeight"] = lineHeight;
+        app.Resources["VelaDockHeaderHeight"] = Math.Max(23, lineHeight + 4);
         app.Resources["VelaUiCompactHeight"] = Math.Max(24, lineHeight + 4);
         app.Resources["VelaUiRowHeight"] = Math.Max(28, lineHeight + 8);
         app.Resources["VelaUiFieldHeight"] = Math.Max(32, lineHeight + 12);

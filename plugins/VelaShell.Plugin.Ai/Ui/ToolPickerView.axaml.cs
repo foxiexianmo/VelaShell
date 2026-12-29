@@ -104,7 +104,7 @@ public sealed partial class ToolPickerView : UserControl
         var rail = new Border
         {
             Width = 210,
-            Padding = new Avalonia.Thickness(0, 14, 0, 14),
+            Padding = new Avalonia.Thickness(0, 8, 0, 8),
             Child = _nav,
             BorderThickness = new Avalonia.Thickness(0, 0, 1, 0),
             // 左栏贴着卡片左下角:内圆角 7 = 外框 8 − 1px 描边。方角背景会盖掉外框那段弧线,看起来像断线(同 SettingsView)
@@ -143,7 +143,7 @@ public sealed partial class ToolPickerView : UserControl
             // 覆盖式滚动条会压住右缘:留白放在内容上
             Content = new Border { Padding = new Avalonia.Thickness(0, 0, 12, 0), MaxWidth = 872, Child = _content }
         };
-        var right = new DockPanel { Margin = new Avalonia.Thickness(28, 20, 16, 16) };
+        var right = new DockPanel { Margin = new Avalonia.Thickness(20, 12, 16, 12) };
         right.Children.Add(header);
         right.Children.Add(_status);
         right.Children.Add(scroll);

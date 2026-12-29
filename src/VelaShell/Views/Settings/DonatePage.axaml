@@ -5,7 +5,7 @@
              x:Class="VelaShell.Views.Settings.DonatePage"
              x:DataType="vm:SettingsViewModel">
 
-  <StackPanel Spacing="14">
+  <StackPanel Spacing="{DynamicResource VelaSectionGap}">
     <StackPanel Spacing="2">
       <TextBlock Classes="page-title" Text="{loc:Localize SetDonate_Title}" />
       <TextBlock Classes="page-subtitle" Text="{loc:Localize SetDonate_Subtitle}" />
@@ -17,7 +17,7 @@
 
     <!-- 最佳支持方式:参与贡献 -->
     <Border Background="{DynamicResource VelaBgActive}"
-            CornerRadius="6" Padding="16,12">
+            CornerRadius="6" Padding="{DynamicResource VelaPanelPadding}">
       <StackPanel Spacing="6">
         <TextBlock FontSize="{DynamicResource VelaFontSize12}" FontWeight="SemiBold"
                    Foreground="{DynamicResource VelaAccent}"

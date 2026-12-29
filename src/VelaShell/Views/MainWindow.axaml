@@ -61,7 +61,7 @@
                                     NewTabToolTip="{Binding NewTabToolTip}">
           <dockc:DockWorkspaceControl.EmptyWorkspaceContentTemplate>
             <DataTemplate x:DataType="vm:EmptyWorkspaceViewModel">
-              <StackPanel Spacing="14" HorizontalAlignment="Center">
+              <StackPanel Spacing="{DynamicResource VelaSectionGap}" HorizontalAlignment="Center">
                 <TextBlock Text="{Binding Hint}" TextWrapping="Wrap"
                            HorizontalAlignment="Center"
                            TextAlignment="Center"

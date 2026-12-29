@@ -7,7 +7,7 @@ using VelaShell.Views;
 namespace VelaShell.Tests.Views;
 
 /// <summary>
-/// 资源管理器的过滤框按设计高 28,与快捷命令区、工具窗口的搜索框一致(DESIGN.md §4.2)。
+/// 资源管理器的过滤框按设计默认高 24,与快捷命令区、工具窗口的搜索框一致(DESIGN.md §4.2)。
 /// </summary>
 /// <remarks>
 /// 原先只写了 <c>Height="26"</c>,Fluent 的 TextBox 最小高度 32 压过它,实际渲染成 32 —— 照着 XAML 读不出来,
@@ -29,7 +29,7 @@ public sealed class SidebarSearchBoxHeightUiTests
         try
         {
             Dispatcher.UIThread.RunJobs();
-            Assert.AreEqual(28, filter.Bounds.Height, 0.5, "过滤框应按 28 渲染,不能被 Fluent 的最小高度撑到 32。");
+            Assert.AreEqual(24, filter.Bounds.Height, 0.5, "过滤框应按 24 渲染,不能被 Fluent 的最小高度撑到 32。");
         }
         finally
         {

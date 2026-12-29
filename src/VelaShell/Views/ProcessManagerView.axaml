@@ -114,22 +114,22 @@
             Background="{DynamicResource VelaBgSurface}"
             BorderBrush="{DynamicResource VelaBorderSecondary}"
             BorderThickness="0,0,0,1"
-            Padding="12,8">
+            Padding="{DynamicResource VelaToolBarPadding}">
       <layout:AdaptiveToolBar ItemSpacing="8" RightFrom="1" CompactLabels="True">
         <TextBox layout:AdaptiveToolBar.Flex="96" MaxWidth="260" HorizontalAlignment="Stretch" Grid.Column="0"
                  Text="{Binding SearchText}"
                  PlaceholderText="{loc:Localize Proc_SearchPlaceholder}"
-                 Height="{DynamicResource VelaUiRowHeight}" MinHeight="28" FontSize="{DynamicResource VelaFontSize11}" Padding="8,0"
+                 Height="{DynamicResource VelaUiCompactHeight}" MinHeight="0" FontSize="{DynamicResource VelaFontSize11}" Padding="8,0"
                  VerticalAlignment="Center"
                  VerticalContentAlignment="Center" />
 
-          <CheckBox IsChecked="{Binding ShowTree}"
+          <CheckBox Theme="{StaticResource VelaCompactCheckBoxTheme}" MinHeight="0" IsChecked="{Binding ShowTree}"
                     Content="{loc:Localize Proc_TreeView}"
                     FontSize="{DynamicResource VelaFontSize11}"
                     Foreground="{DynamicResource VelaTextSecondary}"
                     VerticalAlignment="Center" />
 
-          <CheckBox IsChecked="{Binding ShowKernelThreads}"
+          <CheckBox Theme="{StaticResource VelaCompactCheckBoxTheme}" MinHeight="0" IsChecked="{Binding ShowKernelThreads}"
                     Content="{loc:Localize Proc_ShowKernelThreads}"
                     FontSize="{DynamicResource VelaFontSize11}"
                     Foreground="{DynamicResource VelaTextSecondary}"
@@ -185,7 +185,7 @@
             Background="{DynamicResource VelaBgSurface}"
             BorderBrush="{DynamicResource VelaBorderSecondary}"
             BorderThickness="0,0,0,1"
-            Padding="12,6">
+            Padding="12,4">
       <!-- 每个指标一格,格高固定 18:标签、数值、占用条都在同一个盒子里居中,
            而不是靠"两个文本框恰好等高"来对齐 —— 换字体或换 DPI 后前者依然成立。 -->
       <WrapPanel ItemSpacing="24" LineSpacing="4" VerticalAlignment="Center">

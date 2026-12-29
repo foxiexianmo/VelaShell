@@ -105,7 +105,7 @@
       </Border>
 
       <!-- 内容区 -->
-      <StackPanel Grid.Row="1" Margin="20,16" Spacing="12">
+      <StackPanel Grid.Row="1" Margin="{DynamicResource VelaDialogBodyMargin}" Spacing="{DynamicResource VelaSectionGap}">
         <TextBlock Name="MessageText"
                    Foreground="{DynamicResource VelaTextSecondary}"
                    FontSize="{DynamicResource VelaFontSize12}" LineHeight="{DynamicResource VelaUiLineHeight}"

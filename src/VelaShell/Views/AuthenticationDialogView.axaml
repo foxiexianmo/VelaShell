@@ -124,7 +124,7 @@
       </Border>
 
       <!-- Body -->
-      <StackPanel Margin="20,16" Spacing="14">
+      <StackPanel Margin="{DynamicResource VelaDialogBodyMargin}" Spacing="{DynamicResource VelaSectionGap}">
 
         <!-- 步骤指示器 -->
         <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
@@ -201,7 +201,7 @@
         </StackPanel>
 
         <!-- 第 2 步:认证方式 -->
-        <StackPanel IsVisible="{Binding IsStep2}" Spacing="14">
+        <StackPanel IsVisible="{Binding IsStep2}" Spacing="{DynamicResource VelaSectionGap}">
 
           <!-- 分段选择:密码 / 证书 / 密钥 / Tailscale SSH。FTP 与插件协议只有密码一种,整条不显示 -->
           <Border Background="{DynamicResource VelaBgInput}" CornerRadius="4" Padding="2" Height="32"
@@ -228,7 +228,7 @@
                      FontSize="{DynamicResource VelaFontSize11}" />
 
           <!-- 密码 -->
-          <StackPanel IsVisible="{Binding IsPasswordMethod}" Spacing="14">
+          <StackPanel IsVisible="{Binding IsPasswordMethod}" Spacing="{DynamicResource VelaSectionGap}">
             <StackPanel>
               <TextBlock Classes="field-label" Text="{loc:Localize Password}" />
               <Border Classes="input-affix" MinHeight="34">
@@ -283,7 +283,7 @@
 
           <!-- 密钥 / 证书。证书页不另起一套表单:它就是密钥页再加一个证书文件 —— 签名
                始终由私钥出,证书只是 CA 的背书。 -->
-          <StackPanel IsVisible="{Binding ShowsKeyFields}" Spacing="14">
+          <StackPanel IsVisible="{Binding ShowsKeyFields}" Spacing="{DynamicResource VelaSectionGap}">
             <!-- 证书排在私钥前面:选完证书能按 OpenSSH 的 key-cert.pub 约定把私钥自动补上。 -->
             <StackPanel IsVisible="{Binding IsCertificateMethod}">
               <TextBlock Classes="field-label" Text="{loc:Localize Profile_CertificateFile}" />

@@ -12,16 +12,16 @@
 
         <!-- 过滤框钉在树的上方、不跟着树滚:两百台设备的列表滚到底再想过滤,不该还得先滚回顶上。 -->
         <Grid RowDefinitions="Auto,*" Background="{DynamicResource VelaBgSidebar}">
-          <views:SessionTreeFilterBox Grid.Row="0" Margin="8,8,8,0"
+          <views:SessionTreeFilterBox Grid.Row="0" Margin="8,4,8,0"
                                       DataContext="{Binding SessionTree}" />
           <Panel Grid.Row="1">
             <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"
                           IsEnabled="{Binding !SessionTree.IsLoading}">
-              <views:SessionTreeView DataContext="{Binding SessionTree}" Padding="0,6,0,8" />
+              <views:SessionTreeView DataContext="{Binding SessionTree}" Padding="0,4" />
             </ScrollViewer>
             <Panel x:Name="SessionLoadingOverlay" IsVisible="{Binding SessionTree.IsLoading, FallbackValue=False}">
               <Border Background="{DynamicResource VelaBgSurface}" Opacity="0.9" />
-              <Border HorizontalAlignment="Center" VerticalAlignment="Center" Padding="16,12"
+              <Border HorizontalAlignment="Center" VerticalAlignment="Center" Padding="{DynamicResource VelaPanelPadding}"
                       Background="{DynamicResource VelaBgSurface}" CornerRadius="6"
                       BorderBrush="{DynamicResource VelaBorderSecondary}" BorderThickness="1">
                 <StackPanel Spacing="8">

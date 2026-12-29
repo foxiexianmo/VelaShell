@@ -82,7 +82,7 @@
     <StackPanel>
 
       <Border
-              MinHeight="40" Padding="14,0"
+              MinHeight="{DynamicResource VelaUiRowHeight}" Padding="14,0"
               Background="Transparent"
               BorderBrush="{DynamicResource VelaBorderPrimary}"
               BorderThickness="0,0,0,1">
@@ -114,7 +114,7 @@
       </Border>
 
       <!-- 服务器选择:隧道经由哪台已保存的服务器;创建时后台自动连接 -->
-      <Border Padding="14,12"
+      <Border Padding="{DynamicResource VelaPanelPadding}"
               BorderBrush="{DynamicResource VelaBorderPrimary}"
               BorderThickness="0,0,0,1">
         <StackPanel Spacing="6">
@@ -157,7 +157,7 @@
       </Border>
 
       <!-- 空状态提示 -->
-      <Border Padding="14,12"
+      <Border Padding="{DynamicResource VelaPanelPadding}"
               BorderBrush="{DynamicResource VelaBorderPrimary}"
               BorderThickness="0,0,0,1"
               IsVisible="{Binding !Tunnels.Count}">
@@ -171,7 +171,7 @@
           <DataTemplate x:DataType="vm:TunnelItemViewModel">
             <!-- 右内边距 22 > 滚动条展开宽 16(VelaScrollBarSize):滚动条是覆盖式的,
                  与左边距一样留 14 时展开的滑道会压住行尾的删除键。 -->
-            <Border Padding="14,12,22,12"
+            <Border Padding="12,8,22,8"
                     BorderBrush="{DynamicResource VelaBorderPrimary}"
                     BorderThickness="0,0,0,1">
               <StackPanel Spacing="5">
@@ -358,7 +358,7 @@
       </ScrollViewer>
 
       <!-- 新建/编辑隧道表单(设计 tunNewForm) -->
-      <StackPanel Margin="14,12,14,14" Spacing="10">
+      <StackPanel Margin="12,8" Spacing="10">
         <StackPanel Orientation="Horizontal" Spacing="6">
           <pc:LucideIcon Width="13" Height="13"
                          Data="{StaticResource Icon.circle-plus}"
