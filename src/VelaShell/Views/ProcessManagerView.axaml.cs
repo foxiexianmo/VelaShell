@@ -14,11 +14,10 @@ namespace VelaShell.Views;
 /// </summary>
 public partial class ProcessManagerView : DockToolView
 {
-    /// <summary>初始化窗口并在打开时立刻取一轮数据(不必等第一个定时器周期)。</summary>
+    /// <summary>初始化任务管理器。</summary>
     public ProcessManagerView()
     {
         InitializeComponent();
-        Opened += OnOpened;
         Closed += OnClosed;
         DataContextChanged += OnDataContextChanged;
     }
@@ -31,7 +30,7 @@ public partial class ProcessManagerView : DockToolView
         {
             return;
         }
-        Title = Strings.Format("Proc_TitleFormat", viewModel.HostLabel);
+        Title = string.IsNullOrEmpty(viewModel.HostLabel) ? null : Strings.Format("Proc_TitleFormat", viewModel.HostLabel);
 
         // 确认与剪贴板都只有视图层拿得到,按隧道面板的做法用委托注入而不是服务定位。
         viewModel.ConfirmAction = (title, body) =>
@@ -44,8 +43,6 @@ public partial class ProcessManagerView : DockToolView
             }
         };
     }
-
-    private void OnOpened(object? sender, EventArgs e) => _ = ViewModel?.RefreshAsync();
 
     private void OnClosed(object? sender, EventArgs e) => ViewModel?.Dispose();
 

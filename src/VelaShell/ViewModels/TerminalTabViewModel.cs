@@ -136,14 +136,11 @@ public class TerminalTabViewModel : TabViewModel, IAsyncDisposable, INestedShell
         : this(terminalEmulator) => AttachTransportCore(shellStream ?? throw new ArgumentNullException(nameof(shellStream)));
 
     /// <summary>该标签所属会话的唯一标识,用于与宿主的会话管理关联。</summary>
-    public Guid SessionId { get; set; }
-
-    /// <summary>
-    /// 本标签的 SFTP 面板开关状态(标签生命周期内记忆,含断线重连):null 表示尚未
-    /// 决定过(首次连接时取设置「连接后自动打开文件浏览器」)。用户在该标签上
-    /// 打开/关闭面板时由宿主回写,切回本标签按此恢复,与其他标签互不影响。
-    /// </summary>
-    public bool? FileBrowserOpen { get; set; }
+    public Guid SessionId
+    {
+        get;
+        set => this.RaiseAndSetIfChanged(ref field, value);
+    }
 
     /// <summary>
     /// 认证后先 <c>cd</c> 进去的远端目录,优先于配置里的初始目录;文件栏「在此处打开终端」开出来的标签才有,其余为 null。

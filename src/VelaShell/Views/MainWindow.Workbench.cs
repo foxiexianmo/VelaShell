@@ -4,15 +4,13 @@ using System.Windows.Input;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
-using Avalonia.Threading;
-using Avalonia.VisualTree;
 using Dock.Model.Core;
 using Microsoft.Extensions.DependencyInjection;
 using ReactiveUI.Primitives;
 using VelaShell.Controls;
 using VelaShell.Core.Data;
 using VelaShell.Core.Diagnostics;
-using VelaShell.Core.Processes;
+using VelaShell.Core.Net;
 using VelaShell.Core.Resources;
 using VelaShell.Core.Services;
 using VelaShell.Docking;
@@ -26,9 +24,9 @@ namespace VelaShell.Views;
 public partial class MainWindow
 {
     private ToolWorkspace? _tools;
+    internal ToolWorkspace? Workbench => _tools;
     private MainWindowViewModel? _workbenchModel;
     private List<IDisposable>? _subscriptions;
-    private TerminalTabView? _searchOwner;
     private bool _restored;
     private bool _syncing;
 
@@ -39,7 +37,7 @@ public partial class MainWindow
         _workbenchModel = vm;
         DockHost.DataContext = vm;
         var services = (Application.Current as App)?.Services;
-        var tools = _tools = new(ToolDockHost, DockHost, services?.GetService<IAppDataStore>());
+        var tools = _tools = new(ToolDockHost, DockHost, vm.ToolLayoutStore);
         _subscriptions = new();
         vm.ToolRequested += RequestTool;
         vm.FileTransfer.ActivationRequested += ActivateTransfers;
@@ -54,10 +52,22 @@ public partial class MainWindow
             recent.RecentConnectRequested += OnSidebarRecentConnectRequested;
             return recent;
         }, Alignment.Left);
-        var files = new FileBrowserView { DataContext = vm.FileBrowser };
+        var files = new FileBrowserView();
         files.EnableToolScrolling();
-        tools.Register("files", () => Strings.Get("Cmd_SftpFileManager"), () => files, Alignment.Bottom,
-            () => { if (!_syncing) vm.FileBrowser.IsVisible = false; });
+        tools.Register("files", () => Strings.Get("Cmd_SftpFileManager"), () =>
+        {
+            vm.SetFileToolOpen(true);
+            return files;
+        }, Alignment.Bottom, () => vm.SetFileToolOpen(false));
+        tools.Register("processes", () => Strings.Get("Cmd_ProcessManager"), () => new ProcessManagerView(),
+            Alignment.Bottom, bindSession: view => BindProcesses(vm, (ProcessManagerView)view));
+        tools.Register("monitor", () => Strings.Get("Monitor_Title"), () => new ResourceMonitorWindow(),
+            Alignment.Bottom, bindSession: view => BindMonitor(vm, (ResourceMonitorWindow)view));
+        tools.Register("trace", () => Strings.Get("Trace_Title"), () => new TraceRouteWindow(),
+            Alignment.Bottom, bindSession: view => BindTrace(vm, (TraceRouteWindow)view));
+        tools.Register("search", () => Strings.Get("Cmd_FindInTerminal"), () => new TerminalSearchView(),
+            Alignment.Bottom, () => FocusActiveTerminal(vm), bindSession: view => ((TerminalSearchView)view).Bind(vm.ActiveTerminalTab));
+        vm.SessionToolsChanged += RefreshSessionTools;
         tools.Register("words", () => Strings.Get("Workbench_Words"), () => new WordColorsView(vm.CreateWordColors()));
         tools.Register("notifications", () => Strings.Notifications,
             () => new NotificationPanelView { DataContext = vm.NotificationPanel }, closed: () => vm.IsNotificationPanelOpen = false);
@@ -96,7 +106,7 @@ public partial class MainWindow
                     services.GetService<Infrastructure.Plugins.Market.IPluginMarketClient>(), services.GetService<PluginNotificationService>())
             }, Alignment.Bottom);
 
-        tools.Apply(ToolWorkspace.Default(vm.FileBrowser.IsVisible));
+        tools.Apply(ToolWorkspace.Default(vm.ShowFilesByDefault));
         BuildMenu(vm);
         void Track(string id, IObservable<bool> state)
         {
@@ -116,8 +126,11 @@ public partial class MainWindow
                 }
             })));
         }
-        _subscriptions.Add(vm.WhenAnyValue(x => x.FileBrowser).Subscribe(browser => files.DataContext = browser));
-        Track("files", vm.WhenAnyValue(x => x.FileBrowser.IsVisible));
+        _subscriptions.Add(vm.WhenAnyValue(x => x.FileBrowser).Subscribe(browser =>
+        {
+            files.IsEnabled = browser.SessionId != Guid.Empty;
+            files.DataContext = browser;
+        }));
         Track("tunnel", vm.WhenAnyValue(x => x.IsTunnelPanelOpen));
         Track("xserver", vm.WhenAnyValue(x => x.XServer.IsPanelOpen));
         Track("notifications", vm.WhenAnyValue(x => x.IsNotificationPanelOpen));
@@ -136,7 +149,6 @@ public partial class MainWindow
             await tools.RestoreAsync(() => !vm.IsLockScreenVisible);
             if (vm.IsLockScreenVisible) { _restored = false; return; }
             if (_tools != tools) return;
-            if (!vm.FileBrowser.IsVisible) tools.Close("files");
             if (tools.IsOpen("notifications")) vm.IsNotificationPanelOpen = true;
             if (tools.IsOpen("transfers")) vm.FileTransfer.IsPanelVisible = true;
         });
@@ -148,7 +160,6 @@ public partial class MainWindow
             BuildMenu(vm);
         if (e.PropertyName == nameof(MainWindowViewModel.ActiveTerminalTab))
         {
-            if (_searchOwner is not null) _tools?.Close("search");
             if (_tools?.View("history")?.DataContext is CommandHistoryViewModel history) history.Refresh();
         }
         if (e.PropertyName == nameof(MainWindowViewModel.NotificationPanel) && _tools?.View("notifications") is { } panel)
@@ -159,6 +170,7 @@ public partial class MainWindow
     {
         if (_workbenchModel is { } vm)
         {
+            vm.SessionToolsChanged -= RefreshSessionTools;
             vm.ToolRequested -= RequestTool;
             vm.FileTransfer.ActivationRequested -= ActivateTransfers;
             vm.WordColorsChanged -= RefreshWordColors;
@@ -190,8 +202,20 @@ public partial class MainWindow
                 tools.SaveNow();
                 break;
             case "reset":
-                tools.Reset(vm.FileBrowser.IsVisible);
+                tools.Reset(vm.ShowFilesByDefault);
                 break;
+            case "search":
+                tools.Show(id);
+                (tools.View(id) as TerminalSearchView)?.FocusSearch();
+                break;
+            case "trace":
+                bool opening = !tools.IsOpen(id);
+                tools.Show(id);
+                // 仅用户主动新开时追踪。布局恢复、重连与换目标都只填入主机。
+                if (opening && tools.View(id) is { IsEnabled: true, DataContext: TraceRouteViewModel trace })
+                    trace.StartCommand.Execute().Subscribe();
+                break;
+            case "files" when tools.IsOpen(id):
             case "explorer" when tools.IsOpen(id):
                 tools.Close(id);
                 break;
@@ -219,61 +243,48 @@ public partial class MainWindow
     internal void OpenChannelManager() => RequestTool("channels");
     private void OpenPluginManager() => RequestTool("plugins");
 
-    private void ShowProcesses(Guid sessionId, string label)
+    private void RefreshSessionTools() => RunOnUiThread(() => _tools?.RebindSession());
+
+    private static void BindProcesses(MainWindowViewModel vm, ProcessManagerView view)
     {
-        if ((Application.Current as App)?.Services?.GetService<IRemoteProcessService>() is not { } service) return;
-        ShowSessionTool($"processes.{sessionId}", Strings.Get("Cmd_ProcessManager"),
-            () => new ProcessManagerView { DataContext = new ProcessManagerViewModel(service, sessionId, label) });
+        ProcessManagerViewModel? model = vm.ConnectedSshTab is { } tab && vm.ProcessService is { } service
+            ? new(service, tab.SessionId, SessionLabel(tab)) : null;
+        view.IsEnabled = model is not null;
+        view.DataContext = model ?? new ProcessManagerViewModel();
+        if (model is not null) _ = model.RefreshAsync();
     }
 
-    private void ShowMonitor(Guid sessionId, string label)
+    private static void BindMonitor(MainWindowViewModel vm, ResourceMonitorWindow view)
     {
-        if ((Application.Current as App)?.Services?.GetService<ISessionMetricsService>() is not { } service) return;
-        ShowSessionTool($"monitor.{sessionId}", Strings.Get("Monitor_Title"),
-            () => new ResourceMonitorWindow { DataContext = new ResourceMonitorWindowViewModel(service, sessionId, label) });
+        ResourceMonitorWindowViewModel? model = vm.ConnectedSshTab is { } tab && vm.MetricsService is { } service
+            ? new(service, tab.SessionId, SessionLabel(tab)) : null;
+        view.IsEnabled = model is not null;
+        view.DataContext = model ?? new ResourceMonitorWindowViewModel();
+        if (model is not null) _ = model.RefreshAsync();
     }
 
-    private void ShowTrace(MainWindowViewModel vm, string host, string label) =>
-        ShowSessionTool($"trace.{host.ToUpperInvariant()}", Strings.Get("Trace_Title"), () =>
-        {
-            var services = (Application.Current as App)?.Services;
-            var settings = services?.GetService<ISettingsService>();
-            var model = new TraceRouteViewModel(vm.TraceRouteService, services?.GetService<IIpGeolocationService>(),
-                path => _ = RememberGeoDatabaseAsync(settings, path));
-            model.PointAt(host, label);
-            return new TraceRouteWindow { DataContext = model };
-        });
+    private static string SessionLabel(TerminalTabViewModel tab) => tab.Profile is { } profile
+        ? string.IsNullOrWhiteSpace(profile.Name) ? HostAddress.FormatEndPoint(profile.Host, profile.Port) : profile.Name
+        : tab.Title;
 
-    private void ShowSessionTool(string id, string title, Func<Control> create)
+    private static void BindTrace(MainWindowViewModel vm, TraceRouteWindow view)
     {
-        if (_tools is not { } tools) return;
-        tools.Register(id, () => title, create, Alignment.Bottom, persistent: false);
-        tools.Show(id);
+        var services = (Application.Current as App)?.Services;
+        var settings = services?.GetService<ISettingsService>();
+        var model = new TraceRouteViewModel(vm.TraceRouteService, services?.GetService<IIpGeolocationService>(),
+            path => _ = RememberGeoDatabaseAsync(settings, path));
+        if (vm.TraceRouteService is not null && vm.ActiveTerminalTab is { IsConnected: true, Profile: { } profile } tab
+            && !string.IsNullOrWhiteSpace(profile.Host))
+            model.PointAt(profile.Host, SessionLabel(tab));
+        view.IsEnabled = !string.IsNullOrWhiteSpace(model.Target);
+        view.DataContext = model;
     }
 
-    private void OnTerminalSearchRequested(object? sender, EventArgs e)
-    {
-        var view = DockHost.GetVisualDescendants().OfType<TerminalTabView>()
-            .FirstOrDefault(v => v.IsEffectivelyVisible && v.DataContext == _workbenchModel?.ActiveTerminalTab);
-        view?.OpenSearch();
-    }
+    internal void ShowSearch() => RequestTool("search");
 
-    internal void ShowSearch(TerminalTabView view, Control bar)
-    {
-        if (_tools is not { } tools) return;
-        if (_searchOwner != view)
-        {
-            tools.Close("search");
-            _searchOwner = view;
-            if (bar.Parent is Panel panel) panel.Children.Remove(bar);
-            tools.Register("search", () => Strings.Get("Cmd_FindInTerminal"), () => bar, Alignment.Bottom, () =>
-            {
-                _searchOwner = null;
-                view.EndSearch();
-            }, persistent: false);
-        }
-        tools.Show("search");
-    }
+    internal bool IsSearching => _tools?.View("search") is { IsEffectivelyVisible: true, IsEnabled: true };
+
+    internal bool SearchHasFocus => _tools?.View("search")?.IsKeyboardFocusWithin == true;
 
     internal void HideSearch() => _tools?.Close("search");
 
@@ -330,9 +341,6 @@ public partial class MainWindow
                 string tool = id switch
                 {
                     "view.sidebar" => "explorer", "app.palette" => "palette", "velashell.ai.chat" => "ai",
-                    "tools.processes" => $"processes.{vm.ActiveTerminalTab?.SessionId}",
-                    "tools.monitor" => $"monitor.{vm.ActiveTerminalTab?.SessionId}",
-                    "tools.trace" => $"trace.{vm.ActiveTerminalTab?.Profile?.Host.ToUpperInvariant()}",
                     "search.terminal" => "search", _ => id[(id.LastIndexOf('.') + 1)..]
                 };
                 if (command is null)

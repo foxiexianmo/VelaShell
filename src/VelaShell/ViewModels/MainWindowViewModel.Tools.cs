@@ -23,8 +23,8 @@ public partial class MainWindowViewModel
         Commands.Register(new("tools.transfers", Strings.Get("Transfer_Title"), Strings.Get("CmdCat_Tools"),
             () => FileTransfer.ShowPanel()));
         Commands.Register(new("tools.trace", Strings.Get("Trace_Title"), Strings.Get("CmdCat_Tools"),
-            () => OpenTraceRouteCommand.Execute().Subscribe(), () => CanToggleFileBrowser));
+            () => OpenTraceRouteCommand.Execute().Subscribe()));
         Commands.Register(new("tools.monitor", Strings.Get("Monitor_Title"), Strings.Get("CmdCat_Tools"),
-            () => OpenResourceMonitorCommand.Execute().Subscribe(), () => CanOpenProcessManager));
+            () => OpenResourceMonitorCommand.Execute().Subscribe()));
     }
 }

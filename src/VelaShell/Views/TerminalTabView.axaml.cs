@@ -25,7 +25,7 @@ using KeyModifiers = VelaShell.Services.KeyModifiers;
 namespace VelaShell.Views;
 
 /// <summary>
-/// 单个终端标签页的视图:承载终端控件,并叠加行内搜索、命令补全弹层、
+/// 单个终端标签页的视图:承载终端控件、命令补全弹层、
 /// 滚动条同步与快捷键回退等交互逻辑。
 /// </summary>
 public partial class TerminalTabView : UserControl
@@ -445,11 +445,6 @@ public partial class TerminalTabView : UserControl
         }
     }
 
-    // ---- 终端内搜索(spec §5.3) ------------------------------------
-
-    private IReadOnlyList<BufferSearchHit> _searchHits = [];
-
-    private int _searchIndex = -1;
     private bool _syncingScrollBar;
     private VelaTerminalControl? _termControl;
 
@@ -496,16 +491,6 @@ public partial class TerminalTabView : UserControl
                 ClosePasswordPopup();
             }
         };
-        // 首次拆入工具窗时，停靠布局可能在第一次 Focus 之后才把文本框接到窗口。
-        SearchBox.Loaded += (_, _) =>
-        {
-            if (SearchBar.IsVisible) FocusSearch();
-        };
-        SearchBox.TextChanged += (_, _) => ScheduleSearch();
-        SearchNext.Click += (_, _) => MoveHit(+1);
-        SearchPrev.Click += (_, _) => MoveHit(-1);
-        SearchClose.Click += (_, _) => CloseSearch();
-        SearchBox.KeyDown += OnSearchBoxKeyDown;
         SuggestList.Tapped += (_, _) => AcceptSuggestion();
         // 列表项不可聚焦(点密码不得抢走终端焦点),选中哪一行就是这次点击的全部语义。
         PasswordList.SelectionChanged += OnPasswordSelectionChanged;
@@ -565,9 +550,9 @@ public partial class TerminalTabView : UserControl
             e.Handled = true;
             return;
         }
-        if (e.Key == Key.Escape && SearchBar.IsVisible)
+        if (e.Key == Key.Escape && TopLevel.GetTopLevel(this) is MainWindow { IsSearching: true } owner)
         {
-            CloseSearch();
+            owner.HideSearch();
             e.Handled = true;
             return;
         }
@@ -1221,130 +1206,7 @@ public partial class TerminalTabView : UserControl
         }
     }
 
-    internal void OpenSearch()
-    {
-        (TopLevel.GetTopLevel(this) as MainWindow)?.ShowSearch(this, SearchBar);
-        SearchBar.IsVisible = true;
-        FocusSearch();
-        RunSearch();
-    }
-
-    private void FocusSearch() =>
-        Dispatcher.UIThread.Post(() =>
-        {
-            if (!SearchBar.IsVisible) return;
-            SearchBox.Focus();
-            SearchBox.SelectAll();
-        }, DispatcherPriority.Background);
-
-    private void CloseSearch()
-    {
-        if (TopLevel.GetTopLevel(this) is MainWindow window) window.HideSearch();
-        else EndSearch();
-    }
-
-    internal void EndSearch()
-    {
-        // DispatcherTimer 被调度器强引用,不停表会让关掉的搜索栏继续按时唤醒本视图。
-        _searchDebounce?.Stop();
-        SearchBar.IsVisible = false;
-        _searchHits = [];
-        _searchIndex = -1;
-        _termControl?.ClearSearchHighlights();
-        FocusTerminal();
-    }
-
-    /// <summary>
-    /// 搜索防抖间隔。<see cref="RunSearch" /> 要在 UI 线程上扫过整个缓冲区(回滚 + 屏幕,
-    /// 默认上限 1 万行);逐键直跑会让长会话下搜索框自己打字都发卡。取 150ms:低于连续
-    /// 击键的间隔,又短到松手即出结果。
-    /// </summary>
-    private static readonly TimeSpan SearchDebounce = TimeSpan.FromMilliseconds(150);
-
-    private DispatcherTimer? _searchDebounce;
-
-    /// <summary>把一次搜索排进防抖窗口;窗口内的后续击键只是把它往后推。</summary>
-    private void ScheduleSearch()
-    {
-        if (_searchDebounce is null)
-        {
-            _searchDebounce = new(SearchDebounce, DispatcherPriority.Input, (_, _) => RunSearch());
-        }
-        else
-        {
-            _searchDebounce.Stop(); // 重启计时 = 推迟到最后一次击键之后。
-        }
-        _searchDebounce.Start();
-    }
-
-    /// <summary>
-    /// 立即跑掉待处理的防抖搜索。Enter(下一处)/Esc 之类需要"此刻的结果"的动作先调它,
-    /// 否则会拿着上一次击键前的命中集做导航。
-    /// </summary>
-    private void FlushPendingSearch()
-    {
-        if (_searchDebounce is { IsEnabled: true })
-        {
-            _searchDebounce.Stop();
-            RunSearch();
-        }
-    }
-
-    private void RunSearch()
-    {
-        _searchDebounce?.Stop(); // 直接调用(打开搜索栏)时也要吃掉待处理的那一次。
-        if (_termControl is null || !SearchBar.IsVisible)
-        {
-            return;
-        }
-        string query = SearchBox.Text ?? string.Empty;
-        _searchHits = _termControl.SearchBuffer(query);
-        _searchIndex = _searchHits.Count > 0 ? 0 : -1;
-        ShowCurrentHit();
-    }
-
-    private void MoveHit(int delta)
-    {
-        FlushPendingSearch(); // 导航必须基于当前输入的命中集,不能用防抖窗口前的旧结果。
-        if (_searchHits.Count == 0)
-        {
-            return;
-        }
-        _searchIndex =
-            (((_searchIndex + delta) % _searchHits.Count) + _searchHits.Count) % _searchHits.Count;
-        ShowCurrentHit();
-    }
-
-    private void ShowCurrentHit()
-    {
-        SearchCount.Text =
-            _searchHits.Count == 0
-                ? string.IsNullOrEmpty(SearchBox.Text)
-                    ? ""
-                    : Strings.Get("Term_NoMatches")
-                : $"{_searchIndex + 1}/{_searchHits.Count}";
-
-        // 所有命中项均保持高亮;当前项以 accent 着色(§5.3)。
-        _termControl?.SetSearchHighlights(_searchHits, _searchIndex);
-        if (_searchIndex >= 0 && _termControl is not null)
-        {
-            _termControl.ShowHit(_searchHits[_searchIndex]);
-        }
-    }
-
-    private void OnSearchBoxKeyDown(object? sender, KeyEventArgs e)
-    {
-        if (e.Key == Key.Enter)
-        {
-            MoveHit(e.KeyModifiers.HasFlag(Avalonia.Input.KeyModifiers.Shift) ? -1 : +1);
-            e.Handled = true;
-        }
-        else if (e.Key == Key.Escape)
-        {
-            CloseSearch();
-            e.Handled = true;
-        }
-    }
+    internal void OpenSearch() => (TopLevel.GetTopLevel(this) as MainWindow)?.ShowSearch();
 
     /// <summary>宿主窗口(挂接失活事件用;弹层是独立顶层,不随主窗口失活自动收起)。</summary>
     private Window? _hostWindow;
@@ -1785,7 +1647,8 @@ public partial class TerminalTabView : UserControl
             {
                 // 密码列表开着时不抢焦点:那是用户为点选而保持的鼠标交互,焦点一旦回到
                 // 终端,弹层会立刻被"终端失焦"的镜像守卫收掉,点选就永远落不上。
-                if (PasswordPopup.IsOpen || SearchBar.IsVisible || !ReferenceEquals(DataContext, vm)
+                if (PasswordPopup.IsOpen || TopLevel.GetTopLevel(this) is MainWindow { SearchHasFocus: true }
+                    || !ReferenceEquals(DataContext, vm)
                     || !IsAttachedToVisualTree() || !IsEffectivelyVisible
                     || TopLevel.GetTopLevel(this) is not Window { IsActive: true } owner
                     || (owner.DataContext is MainWindowViewModel main && !ReferenceEquals(main.ActiveTerminalTab, vm))

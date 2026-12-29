@@ -3831,10 +3831,10 @@
     <value>// ターミナル本文の周囲の余白(ピクセル)。既定値は 0</value>
   </data>
   <data name="SetTerm_AutoOpenSftp" xml:space="preserve">
-    <value>接続時にファイルブラウザーを自動的に開く</value>
+    <value>既定のレイアウトにファイルマネージャーを表示</value>
   </data>
   <data name="SetTerm_AutoOpenSftpDesc" xml:space="preserve">
-    <value>新しく接続するリモートセッションで SFTP ファイルブラウザーを自動的に開くかどうかを決めます。以降は各タブが表示/非表示の状態を個別に記憶します。</value>
+    <value>初回起動時とレイアウトのリセット時に SFTP ファイルマネージャーを表示します。保存済みのレイアウトが優先され、接続やターミナルの切り替えでウィンドウの表示状態は変わりません。</value>
   </data>
   <data name="SetTerm_OutputEncoding" xml:space="preserve">
     <value>文字エンコーディング</value>

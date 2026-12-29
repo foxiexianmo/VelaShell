@@ -17,7 +17,6 @@ using VelaShell.Core.Diagnostics;
 using VelaShell.Core.Import;
 using VelaShell.Core.Logging;
 using VelaShell.Core.Models;
-using VelaShell.Core.Processes;
 using VelaShell.Core.Resources;
 using VelaShell.Core.Services;
 using VelaShell.Core.Ssh;
@@ -212,7 +211,6 @@ public partial class MainWindow : Window
         RestoreWorkbench();
         if (DataContext is MainWindowViewModel vm)
         {
-            vm.TerminalSearchRequested += OnTerminalSearchRequested;
             vm.SharedPasswordFillRequested += OnSharedPasswordFillRequested;
             vm.TerminalFocusRequested += (_, _) => FocusActiveTerminal(vm);
             // 关闭已连接标签前的确认对话框由视图提供 —— VM 不认识窗口。
@@ -263,10 +261,7 @@ public partial class MainWindow : Window
             // 工具菜单“连接诊断”:对当前标签的配置打开诊断中心(设计 RGXg1)。
             vm.DiagnosticsRequested += profile =>
                 Dispatcher.UIThread.Post(() => _ = OpenDiagnosticsDialogAsync(profile));
-            vm.ProcessManagerRequested += (id, label) => Dispatcher.UIThread.Post(() => ShowProcesses(id, label));
-            vm.ResourceMonitorRequested += (id, label) => Dispatcher.UIThread.Post(() => ShowMonitor(id, label));
             vm.CommandHistoryRequested += () => Dispatcher.UIThread.Post(() => _tools?.Show("history"));
-            vm.TraceRouteRequested += (host, label) => Dispatcher.UIThread.Post(() => ShowTrace(vm, host, label));
             // 标签右键 / 命令面板"连接信息":每个标签最多一扇窗,非模态。
             vm.ConnectionInfoRequested += tab =>
                 Dispatcher.UIThread.Post(() => FireAndForget.Run(() => OpenConnectionInfoAsync(vm, tab)));

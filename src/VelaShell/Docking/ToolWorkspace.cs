@@ -67,7 +67,8 @@ internal sealed partial class ToolWorkspace : IDisposable
     private IDocumentDock _center = null!;
     private IRootDock _root = null!;
 
-    private sealed record Entry(Func<string> Title, Func<Control> Create, Alignment Edge, Action? Closed, bool Persistent);
+    private sealed record Entry(Func<string> Title, Func<Control> Create, Alignment Edge, Action? Closed, bool Persistent,
+        Action<Control>? BindSession);
     private sealed class Pane(Control content) : Tool
     {
         public Control View { get; } = content;
@@ -239,7 +240,23 @@ internal sealed partial class ToolWorkspace : IDisposable
     }
 
     public void Register(string id, Func<string> title, Func<Control> create, Alignment edge = Alignment.Right,
-        Action? closed = null, bool persistent = true) => _entries[id] = new(title, create, edge, closed, persistent);
+        Action? closed = null, bool persistent = true, Action<Control>? bindSession = null) =>
+        _entries[id] = new(title, create, edge, closed, persistent, bindSession);
+
+    // 只替换模型，不调用 Show / Close，也不激活后台标签、预览图钉或移动浮窗。
+    internal void RebindSession()
+    {
+        foreach (var (id, entry) in _entries)
+        {
+            if (entry.BindSession is not { } bind) continue;
+            // 复位时暂存的采样任务只能在原会话内继续。
+            if (_background.Remove(id, out var hidden)) hidden.CloseTool();
+            if (!_open.TryGetValue(id, out var pane)) continue;
+            (pane.View.DataContext as IDisposable)?.Dispose();
+            bind(pane.View);
+            pane.Title = (pane.View as DockToolView)?.Title ?? entry.Title();
+        }
+    }
 
     public void RefreshTitles()
     {
@@ -260,6 +277,7 @@ internal sealed partial class ToolWorkspace : IDisposable
         Entry entry = _entries[id];
         bool resumed = _background.Remove(id, out var previous);
         Control view = previous ?? entry.Create();
+        if (!resumed) entry.BindSession?.Invoke(view);
         var pane = new Pane(view)
         {
             Id = id, Title = (view as DockToolView)?.Title ?? entry.Title(),
@@ -280,7 +298,7 @@ internal sealed partial class ToolWorkspace : IDisposable
         if (pane.View is DockToolView tool)
         {
             // 复位仅改变布局。监视和跟踪任务在重新打开时继续使用原视图。
-            if (resetting && (pane.Id.Contains('.') || pane.Id == "plugins"))
+            if (resetting && (pane.Id.Contains('.') || pane.Id is "plugins" or "monitor" or "processes" or "trace"))
             {
                 _background[pane.Id] = tool;
                 return;
@@ -359,7 +377,7 @@ internal sealed partial class ToolWorkspace : IDisposable
     private void RememberPosition(Pane pane)
     {
         var key = PositionKey(pane.Id);
-        if (key != "files" && _entries[pane.Id].Persistent) return;
+        if (key != "files" && _entries[pane.Id] is { Persistent: true, BindSession: null }) return;
         bool pinned = _factory.IsDockablePinned(pane, _root);
         Alignment edge = _entries[pane.Id].Edge;
         var dock = pane.Owner as IToolDock;

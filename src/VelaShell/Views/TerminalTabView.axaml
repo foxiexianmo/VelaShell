@@ -19,7 +19,7 @@
 
   </UserControl.Styles>
 
-  <Grid RowDefinitions="Auto,*,Auto">
+  <Grid RowDefinitions="Auto,*">
 
     <!-- Row 0: 同步输入频道横条——标签加入频道(标签右键菜单 → 同步输入)后出现,
          色块/字母与标签头同色联动;暂停 = 本标签暂不收发,离开频道 = 仅本标签退出,
@@ -79,68 +79,6 @@
         </StackPanel>
       </Grid>
     </Border>
-
-    <!-- 打开搜索时将此区域移入工具窗口，搜索范围始终是本标签的缓冲区。 -->
-    <Border Grid.Row="2"
-              x:Name="SearchBar"
-              IsVisible="False"
-              Background="{DynamicResource VelaBgSurface}"
-              BorderBrush="{DynamicResource VelaBorderPrimary}"
-              BorderThickness="0,1,0,0"
-              Padding="14,4">
-        <controls:AdaptiveToolBar DockOnly="True" ItemSpacing="6">
-          <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="Auto" />
-            <ColumnDefinition Width="8" />
-            <!-- 搜索输入:弹性加长(窄分屏可收缩,最宽 520,原为固定 240)。 -->
-            <ColumnDefinition Width="*" MinWidth="160" MaxWidth="520" />
-            <ColumnDefinition Width="8" />
-            <ColumnDefinition Width="Auto" />
-            <ColumnDefinition Width="4" />
-            <ColumnDefinition Width="Auto" />
-            <ColumnDefinition Width="4" />
-            <ColumnDefinition Width="Auto" />
-            <ColumnDefinition Width="8" />
-            <ColumnDefinition Width="Auto" />
-          </Grid.ColumnDefinitions>
-          <pc:LucideIcon Grid.Column="0" Width="12" Height="12"
-                         Data="{StaticResource Icon.search}"
-                         Foreground="{DynamicResource VelaTextTertiary}"
-                         VerticalAlignment="Center" />
-          <TextBox controls:AdaptiveToolBar.Flex="88" MaxWidth="520" x:Name="SearchBox" Grid.Column="2" Height="{DynamicResource VelaUiRowHeight}" VerticalAlignment="Center"
-                   MinHeight="24" Padding="8,2" CornerRadius="3"
-                   FontFamily="{DynamicResource VelaUiMonoFont}" FontSize="{DynamicResource VelaFontSize11}"
-                   Background="{DynamicResource VelaBgInput}"
-                   Foreground="{DynamicResource VelaTextPrimary}"
-                   BorderBrush="{DynamicResource VelaBorderPrimary}"
-                   PlaceholderText="{loc:Localize Term_SearchPlaceholder}" />
-          <TextBlock x:Name="SearchCount" Grid.Column="4"
-                     Foreground="{DynamicResource VelaTextMuted}"
-                     FontFamily="{DynamicResource VelaUiMonoFont}" FontSize="{DynamicResource VelaFontSize10}"
-                     VerticalAlignment="Center" />
-          <Button x:Name="SearchPrev" Grid.Column="6"
-                  Width="22" Height="22" Padding="0" Background="Transparent" CornerRadius="3"
-                  HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
-                  ToolTip.Tip="{loc:Localize Term_SearchPrev}">
-            <pc:LucideIcon Width="12" Height="12" Data="{StaticResource Icon.chevron-left}"
-                           Foreground="{DynamicResource VelaTextTertiary}" />
-          </Button>
-          <Button x:Name="SearchNext" Grid.Column="8"
-                  Width="22" Height="22" Padding="0" Background="Transparent" CornerRadius="3"
-                  HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
-                  ToolTip.Tip="{loc:Localize Term_SearchNext}">
-            <pc:LucideIcon Width="12" Height="12" Data="{StaticResource Icon.chevron-right}"
-                           Foreground="{DynamicResource VelaTextTertiary}" />
-          </Button>
-          <Button x:Name="SearchClose" Grid.Column="10"
-                  Width="22" Height="22" Padding="0" Background="Transparent" CornerRadius="3"
-                  HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
-                  ToolTip.Tip="{loc:Localize Term_SearchClose}">
-            <pc:LucideIcon Width="12" Height="12" Data="{StaticResource Icon.x}"
-                           Foreground="{DynamicResource VelaTextTertiary}" />
-          </Button>
-        </controls:AdaptiveToolBar>
-      </Border>
 
     <!-- 第 1 行:终端区域(含滚动条) -->
     <Grid Grid.Row="1">

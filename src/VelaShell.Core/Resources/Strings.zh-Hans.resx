@@ -4225,10 +4225,10 @@
     <value>// 终端正文四周的留白像素,0 为默认</value>
   </data>
   <data name="SetTerm_AutoOpenSftp" xml:space="preserve">
-    <value>连接后自动打开文件浏览器</value>
+    <value>默认布局显示文件管理器</value>
   </data>
   <data name="SetTerm_AutoOpenSftpDesc" xml:space="preserve">
-    <value>决定新连接的远程会话是否自动打开 SFTP 文件浏览器;此后每个标签页各自记忆自己的显示/隐藏状态,互不影响。</value>
+    <value>首次使用或复位默认布局时显示 SFTP 文件管理器。已保存的布局优先，连接或切换终端不会改变窗口的显示状态。</value>
   </data>
   <data name="SetTerm_OutputEncoding" xml:space="preserve">
     <value>字符编码</value>

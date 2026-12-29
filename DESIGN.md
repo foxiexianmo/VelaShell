@@ -238,6 +238,8 @@ ToolWorkspace (Dock.Avalonia, 4px margin)
 StatusBar (24px, bg-sidebar)
 ```
 
+Keep each session tool in its existing dock, floating window or auto-hide rail across terminal changes. When a compatible terminal is unavailable, clear session data and disable only the content view. Retain toolbars and table headers for sizing. Keep the title, grip, tabs, pin and close controls interactive. Automatic binding must preserve focus and tab selection.
+
 Tool dividers occupy 5 logical pixels. Bind the splitter surface to the current theme and accent. Use 78% opacity on hover and full opacity during a drag. Restore the idle surface after pointer exit. Terminal splits and two-pane file managers use the same hover and drag states.
 
 Docked and floating tools share the same minimum header height of 23px and drag grip. Floating headers provide a 20px restore button with a 15px icon, a localized tooltip and an accessible name. Use a continuous 1px `VelaBorderSecondary` along the tool strip, its empty stretch and the auto-hide rail. The active tab joins the content above it.

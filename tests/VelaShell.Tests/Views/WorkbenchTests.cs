@@ -37,7 +37,7 @@ using VelaShell.Views;
 namespace VelaShell.Tests.Views;
 
 [TestClass]
-public sealed class WorkbenchTests
+public sealed partial class WorkbenchTests
 {
     private static HeadlessUnitTestSession Session => HeadlessUnitTestSession.GetOrStartForAssembly(typeof(WorkbenchTests).Assembly);
 
@@ -245,7 +245,10 @@ public sealed class WorkbenchTests
             await WaitForUi(window, () => window.GetVisualDescendants().OfType<ListBox>()
                 .Any(list => list.Name == "FileList" && list.ContainerFromIndex(0) is not null));
             SelectTab(window, pending);
-            Assert.IsFalse(model.FileBrowser.IsVisible);
+            Assert.IsTrue(model.FileBrowser.IsVisible);
+            Assert.AreEqual(Guid.Empty, model.FileBrowser.SessionId);
+            Assert.IsEmpty(model.FileBrowser.Files);
+            Assert.IsFalse(window.GetVisualDescendants().OfType<FileBrowserView>().Single().IsEnabled);
             AssertTerminal(window, pending, connecting: true);
             SelectTab(window, connected);
             Assert.AreEqual(connected.SessionId, model.FileBrowser.SessionId);
@@ -426,12 +429,12 @@ public sealed class WorkbenchTests
                 search.RaiseEvent(new KeyEventArgs { RoutedEvent = InputElement.KeyDownEvent, Key = Key.Escape });
                 Pump(window);
                 Assert.IsNull(TopLevel.GetTopLevel(search));
-                model.FileBrowser.IsVisible = true;
+                Assert.IsTrue(model.FileBrowser.IsVisible);
                 Pump(window);
                 var files = window.GetVisualDescendants().OfType<FileBrowserView>().Single();
                 Assert.IsTrue(files.GetVisualAncestors().OfType<ToolControl>().Any());
                 Frame(window, "files");
-                model.FileBrowser.IsVisible = false;
+                model.Commands.Execute("tools.files");
                 Pump(window);
                 Assert.IsNull(TopLevel.GetTopLevel(files));
                 window.Width = 800;

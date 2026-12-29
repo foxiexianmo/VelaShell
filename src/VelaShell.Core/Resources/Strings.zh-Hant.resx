@@ -4225,10 +4225,10 @@
     <value>// 終端內文四周的留白像素,0 為預設</value>
   </data>
   <data name="SetTerm_AutoOpenSftp" xml:space="preserve">
-    <value>連線後自動開啟檔案瀏覽器</value>
+    <value>預設版面配置顯示檔案管理員</value>
   </data>
   <data name="SetTerm_AutoOpenSftpDesc" xml:space="preserve">
-    <value>決定新連線的遠端工作階段是否自動開啟 SFTP 檔案瀏覽器;此後每個分頁各自記憶自己的顯示/隱藏狀態,互不影響。</value>
+    <value>首次使用或重設預設版面配置時顯示 SFTP 檔案管理員。已儲存的版面配置優先，連線或切換終端機不會改變視窗的顯示狀態。</value>
   </data>
   <data name="SetTerm_OutputEncoding" xml:space="preserve">
     <value>字元編碼</value>

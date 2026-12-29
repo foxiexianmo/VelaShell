@@ -450,18 +450,6 @@ public partial class MainWindowViewModel : ReactiveObject, Services.Plugins.ITer
                 RevealActiveSessionInSidebar(activeTab);
             });
 
-        // SFTP 面板“打开/关闭”是每个标签自己的状态:跟踪当前面板实例上的 IsVisible
-        // 变化(标题栏切换、面板关闭按钮),回写到拥有该会话的标签
-        // (TerminalTabViewModel.FileBrowserOpen),切回该标签时按此恢复。对象整体替换
-        // (切标签重绑、驱逐后的占位)属于程序行为,Skip(1) 跳过替换瞬间的初值,
-        // 不污染标签状态。
-        this.WhenAnyValue(x => x.FileBrowser)
-            .SwitchMap(browser => browser
-                .WhenAnyValue(b => b.IsVisible)
-                .Skip(1)
-                .Select(visible => (browser.SessionId, Visible: visible)))
-            .Subscribe(change => RememberFileBrowserStateForTab(change.SessionId, change.Visible));
-
         this.WhenAnyValue(x => x.FileBrowser).Subscribe(_ => UpdateRemoteFreeSpace());
 
         // 状态栏随活动标签同步:活动标签变化时以及该标签自身的连接状态/延迟变化时刷新。
@@ -479,16 +467,15 @@ public partial class MainWindowViewModel : ReactiveObject, Services.Plugins.ITer
         this.WhenAnyValue(x => x.ActiveTerminalTab)
             .Subscribe(_ => RebindSelectionCounter());
 
+        // 会话切换只更换工具内容。重连即使复用同一标签，也会分配新的会话 ID。
         this.WhenAnyValue(x => x.ActiveTerminalTab)
-            .SwitchMap(tab =>
-                tab is null
-                    ? Signal.Emit(RxVoid.Default)
-                    : tab.WhenAnyValue(t => t.IsConnected).Select(_ => RxVoid.Default)
-            )
+            .SwitchMap(tab => tab is null
+                ? Signal.Emit(RxVoid.Default)
+                : tab.WhenAnyValue(t => t.IsConnected, t => t.SessionId).Select(_ => RxVoid.Default))
             .Subscribe(_ =>
             {
-                this.RaisePropertyChanged(nameof(CanToggleFileBrowser));
-                this.RaisePropertyChanged(nameof(CanOpenProcessManager));
+                RebindFileBrowser();
+                SessionToolsChanged?.Invoke();
             });
 
         // 已保存的设置即时应用到所有已打开的终端(#3/#15/#21) —— 回滚、字体、
@@ -536,23 +523,11 @@ public partial class MainWindowViewModel : ReactiveObject, Services.Plugins.ITer
         CommandPalette = new(BuildPaletteItems, _paletteRecency);
         _ = _paletteRecency.LoadAsync();
         OpenCommandPaletteCommand = ReactiveCommand.Create(() => CommandPalette.Open());
-        IObservable<bool> canToggleFileBrowser = this.WhenAnyValue(x => x.ActiveTerminalTab)
-            .SwitchMap(tab =>
-                tab is null
-                    ? Signal.Emit(false)
-                    : tab.WhenAnyValue(t => t.IsConnected).Select(_ => CanToggleFileBrowser)
-            );
-        ToggleFileBrowserCommand = ReactiveCommand.Create(ToggleFileBrowser, canToggleFileBrowser);
+        ToggleFileBrowserCommand = ReactiveCommand.Create(ToggleFileBrowser);
         // 侧栏折叠与会话状态无关(没有活动标签时照样能收),故不挂 canExecute。
         ToggleSidebarCommand = ReactiveCommand.Create(ToggleSidebar);
-        IObservable<bool> canOpenProcessManager = this.WhenAnyValue(x => x.ActiveTerminalTab)
-            .SwitchMap(tab =>
-                tab is null
-                    ? Signal.Emit(false)
-                    : tab.WhenAnyValue(t => t.IsConnected).Select(_ => CanOpenProcessManager)
-            );
-        OpenProcessManagerCommand = ReactiveCommand.Create(OpenProcessManager, canOpenProcessManager);
-        OpenResourceMonitorCommand = ReactiveCommand.Create(OpenResourceMonitor, canOpenProcessManager);
+        OpenProcessManagerCommand = ReactiveCommand.Create(() => ToolRequested?.Invoke("processes"));
+        OpenResourceMonitorCommand = ReactiveCommand.Create(() => ToolRequested?.Invoke("monitor"));
         // 命令注入状态栏,而不是让状态栏去 $parent[Window].DataContext 找:
         // 视图加载早于窗口 DataContext 赋值,跨树查找会在启动时刷一条绑定错误。
         StatusBar.OpenResourceMonitorCommand = OpenResourceMonitorCommand;
@@ -560,7 +535,7 @@ public partial class MainWindowViewModel : ReactiveObject, Services.Plugins.ITer
         // 用户多半是在试"这台机器到底是 GBK 还是 UTF-8",试错不该污染全局配置。
         StatusBar.AvailableEncodings = TerminalEncodings.All;
         StatusBar.ChangeEncodingCommand = ReactiveCommand.Create<string>(ChangeActiveTabEncoding);
-        OpenTraceRouteCommand = ReactiveCommand.Create(OpenTraceRoute, canToggleFileBrowser);
+        OpenTraceRouteCommand = ReactiveCommand.Create(() => ToolRequested?.Invoke("trace"));
         CloseActiveTabCommand = ReactiveCommand.Create(CloseActiveTab);
         RegisterCommands();
         // 锁屏期间(主密码锁着)一律不执行:菜单、命令面板、快捷键都被锁屏挡着,这里再兜一层底。
@@ -682,7 +657,7 @@ public partial class MainWindowViewModel : ReactiveObject, Services.Plugins.ITer
     /// <summary>打开命令面板(Ctrl+P)的命令。</summary>
     public ReactiveCommand<RxVoid, RxVoid> OpenCommandPaletteCommand { get; }
 
-    /// <summary>显示或隐藏当前 SSH 会话的远程文件面板。</summary>
+    /// <summary>切换工作区的文件管理器，离线时也可以排布。</summary>
     public ReactiveCommand<RxVoid, RxVoid> ToggleFileBrowserCommand { get; }
 
     /// <summary>切换连接资源管理器。</summary>
@@ -696,21 +671,16 @@ public partial class MainWindowViewModel : ReactiveObject, Services.Plugins.ITer
     /// <summary>切换资源管理器，保留原有的自定义快捷键。</summary>
     public void ToggleSidebar() => ToolRequested?.Invoke("explorer");
 
-    /// <summary>当前活动标签是否支持打开远程文件面板。</summary>
-    public bool CanToggleFileBrowser =>
-        _sftpService is not null
-        && ActiveTerminalTab is { IsConnected: true, Profile: not null } tab
-        && tab.SessionId != Guid.Empty;
+    internal event Action? SessionToolsChanged;
 
-    /// <summary>
-    /// 任务管理器是否可用:必须是一个已连接的 SSH 终端标签。本地终端(LocalShell 非空)
-    /// 没有远端可管;聚焦 SFTP 标签时 ActiveTerminalTab 已被置空(见 SetActiveFromDocument),
-    /// 两种情况按钮都自动变灰。
-    /// </summary>
-    public bool CanOpenProcessManager =>
-        _remoteProcessService is not null
-        && ActiveTerminalTab is { IsConnected: true, Profile: not null, LocalShell: null } tab
-        && tab.SessionId != Guid.Empty;
+    internal bool ShowFilesByDefault { get; private set; } = new TerminalBehaviorOptions().AutoOpenFileBrowser;
+
+    internal TerminalTabViewModel? ConnectedSshTab =>
+        ActiveTerminalTab is { IsConnected: true, IsSshTerminal: true } tab && tab.SessionId != Guid.Empty ? tab : null;
+
+    internal IRemoteProcessService? ProcessService => _remoteProcessService;
+    internal ISessionMetricsService? MetricsService => _metricsService;
+    internal IAppDataStore? ToolLayoutStore => _appDataStore;
 
     /// <summary>
     /// 由窗口注入的交互式身份验证(两步弹窗):补全用户名/密码/密钥后返回更新的配置,
@@ -972,55 +942,17 @@ public partial class MainWindowViewModel : ReactiveObject, Services.Plugins.ITer
     /// <summary>关闭当前活动标签(Ctrl+W);走停靠层的关闭语义,保证传输层同时拆除。</summary>
     public ReactiveCommand<RxVoid, RxVoid> CloseActiveTabCommand { get; }
 
-    /// <summary>打开当前 SSH 会话的任务管理器;本地终端与 SFTP 标签下不可用。</summary>
+    /// <summary>打开任务管理器。</summary>
     public ReactiveCommand<RxVoid, RxVoid> OpenProcessManagerCommand { get; }
 
-    /// <summary>打开链路追踪窗口;启用条件与 SFTP 资源管理器一致。</summary>
+    /// <summary>打开路由追踪工具。</summary>
     public ReactiveCommand<RxVoid, RxVoid> OpenTraceRouteCommand { get; }
 
     /// <summary>标题栏的本机 X Server 开关(Windows 上拉起 VcXsrv,显示远端 X11 转发过来的图形程序)。</summary>
     public XServerToggleViewModel XServer { get; }
 
-    /// <summary>
-    /// 请求为某个会话打开任务管理器窗口。参数依次为会话标识与窗口标题用的会话名称;
-    /// 由 MainWindow 承接(视图层才建得了窗口)。
-    /// </summary>
-    public event Action<Guid, string>? ProcessManagerRequested;
-
-    /// <summary>把打开任务管理器的请求转交视图层;条件不满足时是空操作。</summary>
-    private void OpenProcessManager()
-    {
-        if (!CanOpenProcessManager || ActiveTerminalTab is not { Profile: { } profile } tab)
-        {
-            return;
-        }
-        string label = string.IsNullOrWhiteSpace(profile.Name)
-                           ? HostAddress.FormatEndPoint(profile.Host, profile.Port)
-                           : profile.Name;
-        ProcessManagerRequested?.Invoke(tab.SessionId, label);
-    }
-
-    /// <summary>打开当前 SSH 会话的资源监视窗口(状态栏右下角的指示器按钮)。</summary>
+    /// <summary>打开系统资源监控工具。</summary>
     public ReactiveCommand<RxVoid, RxVoid> OpenResourceMonitorCommand { get; }
-
-    /// <summary>
-    /// 请求为某个会话打开资源监视窗口。参数依次为会话标识与窗口标题用的会话名称;
-    /// 由 MainWindow 承接(视图层才建得了窗口)。
-    /// </summary>
-    public event Action<Guid, string>? ResourceMonitorRequested;
-
-    /// <summary>把打开资源监视窗口的请求转交视图层;条件不满足时是空操作。</summary>
-    private void OpenResourceMonitor()
-    {
-        if (!CanOpenProcessManager || ActiveTerminalTab is not { Profile: { } profile } tab)
-        {
-            return;
-        }
-        string label = string.IsNullOrWhiteSpace(profile.Name)
-                           ? HostAddress.FormatEndPoint(profile.Host, profile.Port)
-                           : profile.Name;
-        ResourceMonitorRequested?.Invoke(tab.SessionId, label);
-    }
 
     private void RegisterCommands()
     {
@@ -1123,8 +1055,7 @@ public partial class MainWindowViewModel : ReactiveObject, Services.Plugins.ITer
                 "search.terminal",
                 Strings.Get("Cmd_FindInTerminal"),
                 Strings.Get("CmdCat_Search"),
-                () => TerminalSearchRequested?.Invoke(this, EventArgs.Empty),
-                () => ActiveTerminalTab is not null,
+                () => ToolRequested?.Invoke("search"),
                 Icon: "Icon.search"
             )
         );
@@ -1148,7 +1079,6 @@ public partial class MainWindowViewModel : ReactiveObject, Services.Plugins.ITer
                 Strings.Get("Cmd_SftpFileManager"),
                 Strings.Get("CmdCat_Tools"),
                 () => ToggleFileBrowserCommand.Execute().Subscribe(),
-                () => CanToggleFileBrowser,
                 Icon: "Icon.folder"
             )
         );
@@ -1168,7 +1098,6 @@ public partial class MainWindowViewModel : ReactiveObject, Services.Plugins.ITer
                 Strings.Get("Cmd_ProcessManager"),
                 Strings.Get("CmdCat_Tools"),
                 () => OpenProcessManagerCommand.Execute().Subscribe(),
-                () => CanOpenProcessManager,
                 Icon: "Icon.activity"
             )
         );
@@ -1794,9 +1723,9 @@ public partial class MainWindowViewModel : ReactiveObject, Services.Plugins.ITer
         UpdateStatusBarForActiveTab();
     }
 
-    /// <summary>创建一个空白占位 FileBrowserViewModel 用于隐藏底部面板。</summary>
+    /// <summary>无可用 SSH 会话时保留文件窗控件，不保留上一台主机的数据。</summary>
     private FileBrowserViewModel CreatePlaceholderFileBrowser() =>
-        new(_sftpService, Guid.Empty) { TransferSink = FileTransfer };
+        new(null, Guid.Empty) { TransferSink = FileTransfer, IsVisible = _fileToolOpen };
 
     /// <summary>
     /// 将 SFTP 文件浏览器指向活动标签的会话(#22)。每个已连接标签有一个根植于自己会话的浏览器;
@@ -1807,32 +1736,10 @@ public partial class MainWindowViewModel : ReactiveObject, Services.Plugins.ITer
     /// </summary>
     private void RebindFileBrowser()
     {
-        if (_sftpService is null)
+        if (_sftpService is null || ConnectedSshTab is not { } tab)
         {
-            return;
-        }
-        TerminalTabViewModel? tab = ActiveTerminalTab;
-        if (tab is null)
-        {
-            return;
-        }
-
-        // 这三种标签都没有可用的 SFTP 会话,不得继续展示上一个 SSH 会话的文件面板:
-        //   1. 本地终端(ConPTY)与插件终端协议(Telnet…)—— 它们压根没有 SFTP 通道,
-        //      否则切到 PowerShell / Telnet 标签后下方仍显示上一个 SSH 会话的文件面板;
-        //   2. 还在握手的 SSH 标签 —— 会话 id 要到握手完成才分配(见 RunHandshakeAsync),
-        //      在那之前 SessionId 是 Guid.Empty。这一条以前只是 return,于是新开标签期间
-        //      下方仍挂着上一个会话的文件面板,直到连上才换掉(#385)。
-        // 统一换成隐藏的空占位;上一个面板不 Detach(仍按其会话缓存),其开关状态留在
-        // 缓存实例与所属标签上,切回那个标签时恢复展示。
-        if (tab.LocalShell is not null
-            || tab.Profile?.ConnectionType == ConnectionType.Plugin
-            || tab.SessionId == Guid.Empty)
-        {
-            if (FileBrowser.SessionId != Guid.Empty || FileBrowser.IsVisible)
-            {
+            if (FileBrowser.SessionId != Guid.Empty)
                 FileBrowser = CreatePlaceholderFileBrowser();
-            }
             return;
         }
         if (FileBrowser.SessionId == tab.SessionId)
@@ -1840,24 +1747,14 @@ public partial class MainWindowViewModel : ReactiveObject, Services.Plugins.ITer
             return;
         }
 
-        // 切回看过的标签:面板照它自己的状态恢复(开着的自动展示并静默刷新,
-        // 关着的保持隐藏、不加载数据),与其他标签的开关互不影响。
+        // 目录、排序和选择属于会话，显示状态只由停靠工作区决定。
         if (_fileBrowserCache.TryGetValue(tab.SessionId, out FileBrowserViewModel? cached))
         {
+            cached.IsVisible = _fileToolOpen;
             FileBrowser = cached;
-            if (cached.IsVisible)
-            {
-                _ = cached.RefreshSilentlyAsync();
-            }
+            if (_fileToolOpen) RefreshOrLoadFileBrowser();
             return;
         }
-
-        // 本标签首次建面板:初始开关取标签生命周期内记忆的状态(断线重连沿用),
-        // 没有记忆时按设置「连接后自动打开文件浏览器」的当前值决定。
-        bool wasVisible = tab.FileBrowserOpen
-            ?? _latestSettings?.TerminalBehavior.AutoOpenFileBrowser
-            ?? new TerminalBehaviorOptions().AutoOpenFileBrowser;
-        tab.FileBrowserOpen = wasVisible;
 
         string serverName = tab.Profile is { } profile
             ? string.IsNullOrWhiteSpace(profile.Name)
@@ -1871,7 +1768,7 @@ public partial class MainWindowViewModel : ReactiveObject, Services.Plugins.ITer
             TransferSink = FileTransfer,
             // 上传 / 下载批次记进传输队列,断线或退出时没传完的按这条配置找回连接接着传。
             QueueOrigin = tab.Profile is { } origin ? new(origin.Id, serverName) : null,
-            IsVisible = wasVisible,
+            IsVisible = _fileToolOpen,
             GetDefaultEditorPath = QueryDefaultEditorPathAsync,
             TransferOptions = _latestSettings?.Transfer ?? new TransferOptions(),
             ShowHiddenFiles = _latestSettings?.Transfer.ShowHiddenFiles ?? false,
@@ -1909,7 +1806,7 @@ public partial class MainWindowViewModel : ReactiveObject, Services.Plugins.ITer
 
         _fileBrowserCache[tab.SessionId] = browser;
         FileBrowser = browser;
-        if (wasVisible)
+        if (_fileToolOpen)
         {
             // 全新面板首次展示:走初始加载(定位到登录家目录),而不是刷新根目录。
             FileBrowser.LoadInitialCommand.Execute().Subscribe(_ => { }, _ => { });
@@ -1930,7 +1827,7 @@ public partial class MainWindowViewModel : ReactiveObject, Services.Plugins.ITer
 
     /// <summary>
     /// 驱逐一个会话的缓存面板(标签关闭/连接断开):取消其在飞操作并移出缓存;
-    /// 若当前面板正指向该会话,换成隐藏的空占位。
+    /// 若当前面板正指向该会话，换成空占位。
     /// </summary>
     private void EvictFileBrowser(Guid sessionId)
     {
@@ -1951,28 +1848,7 @@ public partial class MainWindowViewModel : ReactiveObject, Services.Plugins.ITer
         {
             return;
         }
-        FileBrowser.Detach();
-
-        // 会话已死,面板收起(空面板没有可看内容);该标签的开关状态留在
-        // TerminalTabViewModel.FileBrowserOpen(对象替换不触发状态跟踪),
-        // 重连后由 RebindFileBrowser 按标签记忆恢复,不会被这里的隐藏传染。
-        FileBrowser = new(_sftpService, Guid.Empty) { TransferSink = FileTransfer };
-    }
-
-    /// <summary>
-    /// 把面板实例上的显示/隐藏变化回写到拥有该会话的标签
-    /// (<see cref="TerminalTabViewModel.FileBrowserOpen" />),作为该标签的生命周期记忆。
-    /// 只记在标签上:面板开/关是会话级的临时状态,不回写设置项「连接后自动打开
-    /// 文件浏览器」—— 该设置只由用户在设置页改动(#377)。
-    /// </summary>
-    private void RememberFileBrowserStateForTab(Guid sessionId, bool visible)
-    {
-        if (sessionId == Guid.Empty)
-        {
-            return;
-        }
-        TerminalTabViewModel? owner = TerminalTabs.FirstOrDefault(t => t.SessionId == sessionId);
-        owner?.FileBrowserOpen = visible;
+        FileBrowser = CreatePlaceholderFileBrowser();
     }
 
     /// <summary>
@@ -2070,43 +1946,18 @@ public partial class MainWindowViewModel : ReactiveObject, Services.Plugins.ITer
         return settings.Transfer.DefaultEditorPath;
     }
 
-    /// <summary>
-    /// 切换活动会话的 SFTP 面板(#22,规范 §9)。打开时(若尚未绑定)将浏览器绑定到当前会话并加载初始列表。
-    /// </summary>
-    public void ToggleFileBrowser()
+    /// <summary>切换文件工具窗。窗口的打开、关闭和恢复都经由工作区。</summary>
+    public void ToggleFileBrowser() => ToolRequested?.Invoke("files");
+
+    private bool _fileToolOpen;
+
+    internal void SetFileToolOpen(bool open)
     {
-        if (!CanToggleFileBrowser)
-        {
-            return;
-        }
-        // 在展示前确保浏览器指向活动标签(此时已连接)的会话。
-        // 活动标签订阅靠自己做不到:会话 Id 在标签激活后才分配,因此我们也在此按需重新绑定。
-        RebindFileBrowser();
-        FileBrowser.IsVisible = !FileBrowser.IsVisible;
-        if (FileBrowser.IsVisible && FileBrowser.SessionId != Guid.Empty)
-        {
+        if (_fileToolOpen == open) return;
+        _fileToolOpen = open;
+        FileBrowser.IsVisible = open;
+        if (open && FileBrowser.SessionId != Guid.Empty)
             RefreshOrLoadFileBrowser();
-        }
-    }
-
-    /// <summary>
-    /// 请求为当前会话打开链路追踪窗口。参数依次为目标主机与窗口标题用的会话名称;
-    /// 与任务管理器一样由 MainWindow 承接(视图层才建得了窗口)。
-    /// </summary>
-    public event Action<string, string>? TraceRouteRequested;
-
-    /// <summary>打开链路追踪窗口,目标默认取当前会话的主机。</summary>
-    private void OpenTraceRoute()
-    {
-        if (!CanToggleFileBrowser || ActiveTerminalTab?.Profile is not { } profile)
-        {
-            return;
-        }
-        string label = string.IsNullOrWhiteSpace(profile.Name)
-                           ? HostAddress.FormatEndPoint(profile.Host, profile.Port)
-                           : profile.Name;
-        // 目标不用用户再抄一遍 IP —— 这正是内建追踪相对 mtr 的意义。
-        TraceRouteRequested?.Invoke(profile.Host, label);
     }
 
     /// <summary>已加载过的面板静默刷新(保留旧列表秒显),从未加载过的走完整初始加载。</summary>
@@ -2121,18 +1972,6 @@ public partial class MainWindowViewModel : ReactiveObject, Services.Plugins.ITer
             FileBrowser.LoadInitialCommand.Execute().Subscribe(_ => { }, _ => { });
         }
     }
-
-    /// <summary>
-    /// 连接完成后调用:将文件浏览器绑定到该会话。 面板是否展示
-    /// 由 <see cref="RebindFileBrowser" /> 按标签自己的状态决定(首次连接取设置
-    /// 「连接后自动打开文件浏览器」的当前值,断线重连沿用标签生命周期内的记忆)。
-    /// </summary>
-    private void ShowFileBrowserForActiveSession() => RebindFileBrowser();
-
-    /// <summary>
-    /// 用户通过菜单/面板请求终端内搜索时触发;窗口将其转发到活动终端视图的搜索栏(§5.3)。
-    /// </summary>
-    public event EventHandler? TerminalSearchRequested;
 
     /// <summary>主动打开当前会话的共享密码选择器。</summary>
     public event EventHandler? SharedPasswordFillRequested;
@@ -2654,6 +2493,7 @@ public partial class MainWindowViewModel : ReactiveObject, Services.Plugins.ITer
 
     private void ApplyShellPreferences(AppSettings settings)
     {
+        ShowFilesByDefault = settings.TerminalBehavior.AutoOpenFileBrowser;
         Layout.MultiRowTabs = settings.Appearance.MultiRowTabs;
         ApplyTabBarPosition(settings.Appearance);
         EmptyWorkspace.ApplyDefaultShell(settings.TerminalBehavior.DefaultLocalShellId);
@@ -3525,9 +3365,6 @@ public partial class MainWindowViewModel : ReactiveObject, Services.Plugins.ITer
         ArmNestedShellFollow(terminalTab, client, settings, shellKind);
         SendSessionInjections(terminalTab, settings, shellKind, profile);
 
-        // 会话 Id 从现在起才存在(握手完成后)——活动标签订阅在它被赋值前已触发,
-        // 因此在这里绑定 SFTP 浏览器(并展示+加载),否则它将一直指向空占位,永远加载不到列表(#22)。
-        ShowFileBrowserForActiveSession();
         if (_metricsService is not null)
         {
             terminalTab.ResourceMonitor = new(
@@ -3809,12 +3646,13 @@ public partial class MainWindowViewModel : ReactiveObject, Services.Plugins.ITer
                 tab.TerminalEmulator.BeginNewSession(separator);
             }
             tab.Start();
+            // IsConnected 的订阅会立即按标签状态创建文件面板。
+            tab.GlobalSudo = (_latestSettings ?? settings).TerminalBehavior.RunCommandsWithSudo;
             tab.ConnectionStatus = SessionStatus.Connected;
             await FeedJumpChainNoticeAsync(tab, tab.Profile);
             FeedShellStreamNotices(tab, shellStream);
             tab.ResetReconnectAttempts();
             StartSessionLogging(tab, settings);
-            tab.GlobalSudo = (_latestSettings ?? settings).TerminalBehavior.RunCommandsWithSudo;
             tab.RemoteShellKind = shellKind; // 同 RunHandshakeAsync:注入前先落结论
             ArmNestedShellFollow(tab, client, settings, shellKind);
             // 重连也要跑:配置里那条命令描述的是"每次登进这台机器要做什么"
@@ -3825,8 +3663,6 @@ public partial class MainWindowViewModel : ReactiveObject, Services.Plugins.ITer
                 tab.ResourceMonitor = new(_metricsService, session.SessionId, tab.Title);
             }
 
-            // 重连产生全新的会话 id;重新绑定 SFTP 浏览器并重新加载(#22)。
-            ShowFileBrowserForActiveSession();
             StatusBar.ResetUptime();
             UpdateStatusBarForActiveTab();
             LastConnectionError = null;
@@ -7988,19 +7824,12 @@ public partial class MainWindowViewModel : ReactiveObject, Services.Plugins.ITer
         {
             ActiveTerminalTab = null;
             UpdateStatusBarForActiveTab();
-            if (FileBrowser.SessionId != Guid.Empty || FileBrowser.IsVisible)
-            {
-                // 用空白占位替换底部文件浏览器,使网格行塌缩;
-                // 终端的浏览器保留在 _fileBrowserCache 中,保持其真实的 IsVisible 状态。
-                FileBrowser = CreatePlaceholderFileBrowser();
-            }
             return;
         }
         // 这里就是"活动终端标签"的**唯一**赋值处:停靠布局说哪个文档活着,哪个就活着。
         // 原先还要反手把 TabBar.ActiveTab 也设一遍(并且防着回环),那份平行状态已经拆掉。
         ActiveTerminalTab = document.Terminal;
         document.Terminal.HasBellAlert = false; // 切到该标签即清除 Bell 提醒
-        RebindFileBrowser();
     }
 
     private Task GetOrCreateSftpCloseTask(SftpDocumentBase document)
@@ -8181,7 +8010,7 @@ public partial class MainWindowViewModel : ReactiveObject, Services.Plugins.ITer
 
     /// <summary>
     /// 拆除正在关闭的标签对应会话的 SFTP 通道,并在浏览器当前绑定到该会话时将面板替换为空白占位。
-    /// 面板仍在显示该会话时,取消绑定并隐藏 —— 关闭 SSH 标签不应留下一个活动的、可操作的 SFTP 面板(#22)。
+    /// 文件窗保留原处，失去会话后不能继续操作旧的远端文件。
     /// </summary>
     /// <remarks>
     /// 面板驱逐当场做完;返回的任务是收尾的后半段:先收掉这个面板开出来的外部编辑会话

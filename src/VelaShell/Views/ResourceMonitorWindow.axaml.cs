@@ -13,21 +13,17 @@ public partial class ResourceMonitorWindow : DockToolView
     public ResourceMonitorWindow()
     {
         InitializeComponent();
-        Opened += OnOpened;
         Closed += (_, _) => ViewModel?.Dispose();
         DataContextChanged += (_, _) =>
         {
             if (ViewModel is { } vm)
             {
-                Title = Strings.Format("Monitor_TitleFormat", vm.HostName);
+                Title = string.IsNullOrEmpty(vm.HostName) ? null : Strings.Format("Monitor_TitleFormat", vm.HostName);
             }
         };
     }
 
     private ResourceMonitorWindowViewModel? ViewModel => DataContext as ResourceMonitorWindowViewModel;
-
-    /// <summary>打开即拉一次数据 —— 不让用户对着空图表等一个采样周期。</summary>
-    private void OnOpened(object? sender, EventArgs e) => _ = ViewModel?.RefreshAsync();
 
     /// <inheritdoc />
     protected override void OnKeyDown(KeyEventArgs e)

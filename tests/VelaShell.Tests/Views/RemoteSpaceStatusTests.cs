@@ -63,10 +63,10 @@ public sealed class RemoteSpaceStatusTests
             Pump(floating);
             Assert.IsTrue(floating.GetVisualDescendants().OfType<FileTransferView>().Any(v => v.IsEffectivelyVisible));
             Assert.AreEqual(initial, main.StatusBar.RemoteFreeSpace);
-            browser.IsVisible = false;
+            main.Commands.Execute("tools.files");
             Pump(window);
             Assert.IsFalse(label.IsEffectivelyVisible);
-            browser.IsVisible = true;
+            main.Commands.Execute("tools.files");
             Assert.AreEqual(initial, main.StatusBar.RemoteFreeSpace);
 
             main.Layout.AddDocument(second);
@@ -160,7 +160,7 @@ public sealed class RemoteSpaceStatusTests
     private static TerminalDocument Terminal(string name) => new(new TerminalTabViewModel(new VelaTerminalControl())
     {
         Title = name, Profile = new() { Name = name, Host = name }, SessionId = Guid.NewGuid(),
-        ConnectionStatus = SessionStatus.Connected, FileBrowserOpen = true
+        ConnectionStatus = SessionStatus.Connected
     });
 
     private static DualSftpEndpoint Endpoint(string host)

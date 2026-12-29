@@ -117,13 +117,13 @@ At startup or during a refresh, the connection list in Explorer shows a “Loadi
 | Save or reset tool windows | Window → Save Current Layout / Reset Default Layout | Changes save locally, see 8.4 |
 | Find an application action | Command Palette, `Ctrl+P` | Search, select with arrow keys, execute with Enter |
 | Open a local terminal | The ▾ next to a tab bar's +; **Open local terminal** on the empty workspace; **Open local terminal here** in a dual file tab's local pane; or the Command Palette (default local terminal, or one per detected shell) | Windows only; installed shells are listed; commands run locally, not on the current SSH server. PowerShell and CMD also have "(Administrator)" versions that ask for UAC each time and elevate only that tab (see 7.1) |
-| Show the SSH file tool window | `Ctrl+Shift+F` | The active session must support file services |
+| Show the SSH file tool window | `Ctrl+Shift+F` | Open before connecting. Browsing requires SSH file services |
 | Open local/remote dual panes | A connection's file-document action or a new SFTP/FTP connection | Independent file tab with comparison, sync, and bookmark controls |
 | Copy between two servers | Ctrl-select two file connections → **Open in dual-pane SFTP** | Relayed through this computer; FTP/FTPS sources use streaming commit or full caching according to target capabilities, not server-direct transfer |
 | Manage SSH forwarding | Tools → Tunnels; `Ctrl+Shift+T` | Uses saved SSH profiles independently of terminal tabs |
 | Find a command you ran before | `Ctrl+Shift+H`; Command Palette **Command History** | Across all terminals, with host, directory, exit code and duration; exit codes need shell integration |
-| Manage processes or monitor resources | Tools menu; resource metrics also from the status bar | Connected SSH session; supported remote sampling commands |
-| Trace a route | Tools → Trace Route / Command Palette | Probes originate locally, not from remote traceroute |
+| Manage processes or monitor resources | Tools menu or status bar for resource metrics | You can open both tools offline. Sampling requires SSH and remote command support |
+| Trace a route | Tools → Route trace / Command Palette | Your computer sends the probes |
 | See which of a batch of hosts are unreachable | Group menu **Health-Check This Group**; multi-selection menu **Health-Check N Connections**; Command Palette **Session Health Check (All Connections)** | Runs only when you start it; opens no terminal and no dialog, see 13.4 |
 | Start or stop X Server | Title-bar X Server icon | Used together with a connection's X11-forwarding setting |
 | View recordings | Settings → Security Audit → playback center | Only previously recorded sessions are available |
@@ -438,6 +438,12 @@ As you narrow a tool window, search and path fields shrink first. Buttons with a
 
 Choose View for Explorer, Quick Commands, Recent Connections, files, transfers and notifications. Terminal includes history and channels. Tools includes tunnels, processes, monitoring, route tracing and Settings. Settings opens as a dialog.
 
+**Arrange tools before connecting.** Choose **View → SFTP File Manager** or **Edit → Find in Terminal**. The **Tools** menu offers **Task Manager**, **System Resources** and **Route trace**. While the toolbar and column headers are disabled, you can still drag titles or tabs, resize, float, auto-hide and close tools.
+
+Each tool has one window. Its contents follow the active terminal in place, including the next terminal selected when a tab closes. Without a compatible connection the contents clear and become disabled. Search works with connected local and remote terminals and clears the query and highlights when you switch. Files, processes and resource monitoring require SSH. A tool you close stays closed on the next connection. Command history, tunnels and transfer queues remain independent.
+
+**Settings → Terminal → Show file manager in the default layout** applies only on first use and when resetting the layout. Saved layouts take priority.
+
 **Move one tool** by dragging its tab at the bottom of the group. Drag within the strip to reorder tabs, or out of the strip to float the tool or dock it elsewhere. For example, dragging out Transfers leaves File Manager in place.
 
 **Move the whole group** by dragging its title bar or dotted grip. The group keeps its tab order and selected tool.
@@ -450,7 +456,7 @@ Double-click a docked tool tab or title bar to float the tool. Double-click the 
 
 To return all tools in the window to their original groups, click **Restore to original dock position** on the floating title bar. The button also works when the window is maximized. If the original group has closed, the tool returns next to a surviving neighbor or to its default position. Other layout changes are preserved. Use the pin to toggle auto-hide and drag dividers to resize. Reopen closed tools from the menu. The Tools menu can show or hide Text Colorizer in both normal and maximized windows.
 
-The app saves tool positions, proportions, groups, active tabs, floating windows and auto-hide state locally. Session tools open on demand. **Window → Save Current Layout** writes the current arrangement immediately. Later changes still save automatically. **Window → Reset Default Layout** immediately restores and saves the default arrangement while keeping terminal sessions and running tasks. Previous named templates remain stored. Opening, importing, exporting and syncing them is no longer available.
+The app saves tool positions, proportions, groups, active tabs, floating windows and auto-hide state locally. **Window → Save Current Layout** writes the current arrangement immediately. Later changes still save automatically. **Window → Reset Default Layout** immediately restores and saves the default arrangement while keeping terminal sessions and running tasks. Previous named templates remain stored. Opening, importing, exporting and syncing them is no longer available.
 
 Select text on one line of the terminal and **Shift+right-click** to open the text color editor. Edit the text and pick or clear the foreground and background independently. **Apply** saves both colors together. **Cancel**, Esc or dismissing the popup discards the draft. Selecting the same text again opens its existing rule. Ordinary right-click keeps the configured paste behavior. Changes on a saved connection affect all its tabs. Local terminals and unsaved connections keep changes in the current tab only. Avoid saving passwords or other sensitive text as rules.
 
@@ -465,7 +471,7 @@ Open **Tools → Text Colorizer**. The tree lists saved terminal connections wit
 
 ### 9.1 Side Pane or Independent Dual Panes?
 
-**Entry point and prerequisites:** Toggle the SSH file tool window with `Ctrl+Shift+F`; create SFTP or FTP profiles for independent file tabs. SSH/SFTP requires the server's file subsystem; FTP/FTPS requires its corresponding service. Plugin file protocols require the plugin first.
+Use `Ctrl+Shift+F` to toggle the file tool window. It shows the current session's files once SSH connects. Create SFTP or FTP profiles for independent file tabs. SSH/SFTP requires the server's file subsystem. FTP/FTPS requires its corresponding service. Plugin file protocols require the plugin first.
 
 **Steps and result:** Independent dual panes show local files on the left and remote files on the right. Resize with the divider; the ratio and the remote pane's column widths you dragged are remembered across restarts (one copy shared by all connections and both kinds of file tab, not on the settings page). Click a column header in either pane to sort by it (folders always stay first; click the same header again to reverse). The toolbar offers directory comparison, synchronization, **Save current directories**, and **Bookmarks**. The remote-only side pane does not have the complete local/remote comparison/sync toolbar. Navigate remotely with breadcrumbs; `Ctrl+L` edits a path, Enter navigates, and Esc cancels. The toolbar can go up one level, refresh, show hidden files, create files/directories, and view transfer history. Both panes have **Filter this folder** in the header (list-filter icon): type part of a name (case-insensitive) and the list keeps only the rows of the current folder whose names contain it; nothing is searched on the server, and select-all, upload, download and delete act only on the rows left. Changing folder clears the text (the box stays open); closing the box or pressing Esc in it clears the filter, and Enter returns focus to the list. **Compare Directories** clears both panes' filters before comparing.
 
@@ -720,7 +726,7 @@ The resource hover panel waits for its current sample before issuing another req
 
 **Packet loss** in the lower-left status bar shows the percentage of the current connection’s last 20 latency probes that received no reply. It uses the available samples until there are 20 and starts over on reconnect. SSH probes travel over the active connection, so TCP retransmissions can mask underlying network loss.
 
-**Entry point and prerequisites:** From a connected SSH session, use the status-bar resource entry or corresponding Command Palette action. The server must support the sampling commands and data sources.
+Open **System Resources** from Tools or the Command Palette. Sampling starts once SSH connects. The status bar also provides access while connected. The server must support the sampling commands and data sources.
 
 **Steps:** Inspect CPU, memory, network, and available disk/GPU metrics; choose a 1/2/5/10-second refresh. Correlate sampling times with the event under investigation. Close the window when done.
 
@@ -730,7 +736,7 @@ The resource hover panel waits for its current sample before issuing another req
 
 **Destructive-action warning:** Terminating processes/trees, force-killing, or changing priorities can affect other users, services, and unsaved data. Verify host, PID, owner, and full command. Prefer graceful termination; do not bulk-force-kill based only on a name.
 
-**Entry point and prerequisites:** Tools → Process Manager / Command Palette with connected SSH. Primarily for Linux with tools such as `ps`; unsupported platforms show an unavailable notice.
+Open **Task Manager** from Tools or the Command Palette. Processes appear when SSH connects. This feature primarily supports Linux hosts with tools such as `ps`. Unsupported platforms show an unavailable notice.
 
 **Steps:** Refresh defaults to every 2 seconds; choose 1 or 4 seconds or pause, and use F5 manually. Search by PID, name, command, or user; sort or view the process tree. Select and send SIGTERM or terminate a tree. Use SIGKILL/nice only when required, confirm, and inspect subsequent results.
 
@@ -738,7 +744,7 @@ The resource hover panel waits for its current sample before issuing another req
 
 ### 13.3 Route Tracing and Offline Maps
 
-**Entry point:** Tools → Trace Route / Command Palette; target defaults to the current session host.
+Open **Route trace** from Tools or the Command Palette. Opening the tool with a connected host starts tracing immediately. Connecting with the tool already open, switching terminals, reconnecting or restoring the layout only fills in the host. Check the target and click Start. Leaving a session stops its trace.
 
 **Steps:** Enter a target and start. Run continuously or perform a three-round test. Inspect per-hop loss, RTT, and destination; stop at any time. For geography, select a downloaded offline `.mmdb`/`.gz` database. Tracing still works without it. The download entry opens a third-party page in your browser only when clicked.
 
@@ -826,7 +832,7 @@ Long recordings export to `.cast` files one chunk at a time, avoiding an additio
 
 | Section | Available controls and ranges | Boundary |
 | --- | --- | --- |
-| Font & Display | Font, size 8–72, line height 0.8–2, padding 0–40; auto-open file browser; line times/milliseconds, numbers, separators, fold markers, gutter spacing | Monospaced fonts improve alignment; displayed times are client aids; folding needs recognized boundaries |
+| Font & Display | Font, size 8–72, line height 0.8–2, padding 0–40; show file manager in the default layout; line times/milliseconds, numbers, separators, fold markers, gutter spacing | Monospaced fonts improve alignment; displayed times are client aids; folding needs recognized boundaries |
 | Terminal Type & Encoding | TERM, character encoding | Match remote capabilities; fonts cannot repair decoding errors |
 | Cursor | Bar/block/underline, blinking | Presentation only, not remote editor mode |
 | Bell & Tab Notifications | System sound/none/visual flash, background-tab notification, remote clipboard writes (OSC 52) | Use conservative settings for untrusted hosts |
@@ -1406,7 +1412,7 @@ These are factory defaults; customized bindings in Settings take precedence. Glo
 | Maximize / restore pane | Ctrl+Shift+X | Split layout |
 | Focus adjacent pane | Alt+←/→/↑/↓ | Split only; otherwise sent remotely; with focus in a file pane, ←/→ go back/forward there |
 | Toggle Explorer | Ctrl+B | Window action |
-| File pane / tunnels | Ctrl+Shift+F / Ctrl+Shift+T | File-capable session for file pane |
+| File pane / tunnels | Ctrl+Shift+F / Ctrl+Shift+T | Both open offline. Browsing files requires SSH file services |
 | Command history | Ctrl+Shift+H | Rebindable |
 | Line-number/time gutter | Ctrl+Shift+L | Terminal display |
 

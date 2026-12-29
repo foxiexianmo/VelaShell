@@ -175,9 +175,7 @@ public sealed class WorkspaceIsTheTabSourceOfTruthTests
         var vm = new MainWindowViewModel();
         TerminalTabViewModel terminal = Tab("one");
         TerminalDocument terminalDocument = vm.Open(terminal);
-        // 用户把它打开了 —— 这正是这条用例的前提。不置这一下,收起那一支会被
-        // 「浏览器本来就是空占位」的守卫短路掉,用例就成了空壳(第一版正是如此)。
-        vm.FileBrowser.IsVisible = true;
+        vm.SetFileToolOpen(true);
         FileBrowserViewModel browserWhileOnTerminal = vm.FileBrowser;
 
         DockDocument chat = new PluginDocument("ai.chat", "AI", "velashell.ai", new Border());
@@ -207,7 +205,7 @@ public sealed class WorkspaceIsTheTabSourceOfTruthTests
         var vm = new MainWindowViewModel();
         TerminalTabViewModel terminal = Tab("one");
         vm.Open(terminal);
-        vm.FileBrowser.IsVisible = true;
+        vm.SetFileToolOpen(true);
         FileBrowserViewModel browserWhileOnTerminal = vm.FileBrowser;
 
         vm.Layout.AddDocument(new PlainDocument());
@@ -216,18 +214,16 @@ public sealed class WorkspaceIsTheTabSourceOfTruthTests
         Assert.AreSame(browserWhileOnTerminal, vm.FileBrowser);
     }
 
-    /// <summary>切到独立 SFTP / 工作台文档时,底部的文件浏览器收起来。</summary>
-    /// <remarks>
-    /// 那个文档<b>本身就是</b>一个文件面板,底下再挂一个属于别的会话的浏览器是重复的。
-    /// 这一支与上一条是同一个判断的两侧,一起钉住才说明白"判据是它还有没有意义"。
-    /// </remarks>
+    /// <summary>切到独立文件文档时，工具窗清空并保留。</summary>
     [TestMethod]
-    public void AStandaloneFileDocumentDoesCollapseTheFileBrowser()
+    public void StandaloneFileDocumentKeepsFileToolOpen()
     {
-        var vm = new MainWindowViewModel();
-        vm.Open(Tab("one"));
+        var vm = new MainWindowViewModel(sftpService: Substitute.For<ISftpService>());
+        var terminal = Tab("one");
+        terminal.SessionId = Guid.NewGuid();
+        vm.SetFileToolOpen(true);
+        vm.Open(terminal);
         FileBrowserViewModel browserWhileOnTerminal = vm.FileBrowser;
-        browserWhileOnTerminal.IsVisible = true;
 
         vm.Layout.AddDocument(new SftpDocument(new SftpDocumentViewModel(
             new SessionProfile { Name = "s", Host = "h" },
@@ -236,23 +232,27 @@ public sealed class WorkspaceIsTheTabSourceOfTruthTests
             Substitute.For<ISftpService>(),
             new TransferOptions())));
 
-        Assert.AreNotSame(browserWhileOnTerminal, vm.FileBrowser,
-            "独立 SFTP 文档自己就是文件面板,底下那个应当收起。");
+        Assert.AreNotSame(browserWhileOnTerminal, vm.FileBrowser);
+        Assert.IsTrue(vm.FileBrowser.IsVisible);
+        Assert.AreEqual(Guid.Empty, vm.FileBrowser.SessionId);
     }
 
-    /// <summary>关掉最后一个文档之后,文件浏览器收起来。</summary>
-    /// <remarks>没有任何会话了,浏览器里躺着的是一份已经死掉的列表。</remarks>
+    /// <summary>关闭最后一个文档只清空关联内容。</summary>
     [TestMethod]
-    public void ClosingEverythingCollapsesTheFileBrowser()
+    public void ClosingEverythingKeepsFileToolOpen()
     {
-        var vm = new MainWindowViewModel();
-        TerminalDocument only = vm.Open(Tab("one"));
-        vm.FileBrowser.IsVisible = true;
+        var vm = new MainWindowViewModel(sftpService: Substitute.For<ISftpService>());
+        var terminal = Tab("one");
+        terminal.SessionId = Guid.NewGuid();
+        vm.SetFileToolOpen(true);
+        TerminalDocument only = vm.Open(terminal);
         FileBrowserViewModel browserWhileOnTerminal = vm.FileBrowser;
 
         vm.Layout.RemoveDocument(only);
 
         Assert.AreNotSame(browserWhileOnTerminal, vm.FileBrowser);
+        Assert.IsTrue(vm.FileBrowser.IsVisible);
+        Assert.AreEqual(Guid.Empty, vm.FileBrowser.SessionId);
     }
 
     /// <summary>一个不承载终端的普通停靠文档。</summary>

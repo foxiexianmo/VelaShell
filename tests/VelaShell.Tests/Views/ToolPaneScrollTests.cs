@@ -163,13 +163,7 @@ public sealed class ToolPaneScrollTests
             return files;
         }
 
-        static Control Search()
-        {
-            var bar = new TerminalTabView().FindControl<Border>("SearchBar")!;
-            ((Panel)bar.Parent!).Children.Remove(bar);
-            bar.IsVisible = true;
-            return bar;
-        }
+        static Control Search() => new TerminalSearchView();
     });
 
     [TestMethod]

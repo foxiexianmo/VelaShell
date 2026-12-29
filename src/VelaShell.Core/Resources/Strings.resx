@@ -4117,10 +4117,10 @@ Keep it somewhere only you control and delete it when you are done; do not put i
     <value>// Blank margin around the terminal text, in pixels; 0 is the default</value>
   </data>
   <data name="SetTerm_AutoOpenSftp" xml:space="preserve">
-    <value>Auto-open file browser on connect</value>
+    <value>Show file manager in the default layout</value>
   </data>
   <data name="SetTerm_AutoOpenSftpDesc" xml:space="preserve">
-    <value>Decides whether the SFTP file browser opens when a new remote session connects. Each tab then remembers its own show/hide state independently.</value>
+    <value>Show the SFTP file manager on first use or when resetting the layout. Saved layouts take priority. Connecting or switching terminals keeps the window open or closed as you left it.</value>
   </data>
   <data name="SetTerm_OutputEncoding" xml:space="preserve">
     <value>Character encoding</value>

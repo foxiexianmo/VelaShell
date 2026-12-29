@@ -3831,10 +3831,10 @@
     <value>// 터미널 본문 주위의 여백(픽셀). 기본값은 0</value>
   </data>
   <data name="SetTerm_AutoOpenSftp" xml:space="preserve">
-    <value>연결 시 파일 브라우저 자동 열기</value>
+    <value>기본 레이아웃에 파일 관리자 표시</value>
   </data>
   <data name="SetTerm_AutoOpenSftpDesc" xml:space="preserve">
-    <value>새로 연결하는 원격 세션에서 SFTP 파일 브라우저를 자동으로 열지 결정합니다. 이후에는 각 탭이 표시/숨김 상태를 개별적으로 기억합니다.</value>
+    <value>처음 사용하거나 레이아웃을 초기화할 때 SFTP 파일 관리자를 표시합니다. 저장한 레이아웃이 우선하며 터미널을 연결하거나 전환해도 창의 표시 상태는 바뀌지 않습니다.</value>
   </data>
   <data name="SetTerm_OutputEncoding" xml:space="preserve">
     <value>문자 인코딩</value>
