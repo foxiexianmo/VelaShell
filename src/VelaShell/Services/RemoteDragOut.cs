@@ -6,7 +6,7 @@ namespace VelaShell.Services;
 /// <remarks>
 /// 共同原则是「放下之后才下载」,误拖不产生下载:
 /// <list type="bullet">
-/// <item>Windows:虚拟文件(<see cref="WindowsRemoteFileDrag" />)。资源管理器没有告诉来源落点的接口,只能放下后按需读流;流由 MTA 提供,读取不占 UI 线程。</item>
+/// <item>Windows:确认 Shell 文件夹背景后交给 <see cref="WindowsDropDelivery" />。其余接收方通过虚拟文件按需读流，流由 MTA 提供。</item>
 /// <item>Linux(X11):XdndDirectSave,目标给出落点后交传输队列下载;不认它的目标对小选择退回暂存后交本地路径(<see cref="LinuxRemoteFileDrag" />)。</item>
 /// <item>macOS:文件承诺,Finder 给出落点后交传输队列下载(<see cref="MacRemoteFileDrag" />)。实验功能,默认关闭。</item>
 /// </list>

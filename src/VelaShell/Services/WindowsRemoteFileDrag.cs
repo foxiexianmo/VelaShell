@@ -20,9 +20,10 @@ internal static partial class WindowsRemoteFileDrag
     private static readonly short PreferredEffectFormat = unchecked((short)RegisterClipboardFormat("Preferred DropEffect"));
     private static readonly short InDragLoopFormat = unchecked((short)RegisterClipboardFormat("InShellDragLoop"));
 
-    internal static void Run(RemoteDragDownload download, string internalPaths)
+    // 非空说明来源已接管落盘。未知接收方依旧请求虚拟文件流。
+    internal static string? Run(RemoteDragDownload download, string internalPaths)
     {
-        if (download.IsCompleted || download.Token.IsCancellationRequested || !PrimaryButtonHeld()) { download.Dispose(); return; }
+        if (download.IsCompleted || download.Token.IsCancellationRequested || !PrimaryButtonHeld()) { download.Dispose(); return null; }
         int initialized = OleInitialize(0);
         Marshal.ThrowExceptionForHR(initialized);
         var data = new ExportDataObject(download, internalPaths);
@@ -30,9 +31,15 @@ internal static partial class WindowsRemoteFileDrag
         try
         {
             dataPointer = Marshal.GetComInterfaceForObject(data, typeof(IDataObject));
-            sourcePointer = Marshal.GetComInterfaceForObject(CreateSource(download, data), typeof(IWindowsRemoteDragSource));
-            if (download.IsCompleted || download.Token.IsCancellationRequested || !PrimaryButtonHeld()) { download.Dispose(); return; }
+            var source = new DropSource(download, data, WindowsDropTarget.Resolve);
+            sourcePointer = Marshal.GetComInterfaceForObject(source, typeof(IWindowsRemoteDragSource));
+            if (download.IsCompleted || download.Token.IsCancellationRequested || !PrimaryButtonHeld()) { download.Dispose(); return null; }
             int result = DoDragDrop(dataPointer, sourcePointer, 1, out uint effect);
+            if (result == Cancel && source.Directory is { } directory && !data.InOperation)
+            {
+                GC.SuppressFinalize(data);
+                return directory;
+            }
             data.InDragLoop = false;
             if (!data.InOperation)
             {
@@ -40,6 +47,7 @@ internal static partial class WindowsRemoteFileDrag
                     result < 0 ? Marshal.GetExceptionForHR(result) : new OperationCanceledException());
             }
             Marshal.ThrowExceptionForHR(result);
+            return null;
         }
         catch (Exception ex)
         {
@@ -260,17 +268,30 @@ internal static partial class WindowsRemoteFileDrag
     }
 
     [ComVisible(true), ClassInterface(ClassInterfaceType.None)]
-    private sealed class DropSource(RemoteDragDownload download, ExportDataObject data) : IWindowsRemoteDragSource
+    internal sealed class DropSource(RemoteDragDownload download, ExportDataObject data,
+        Func<nint, string?>? resolve = null) : IWindowsRemoteDragSource, IWindowsDropSourceNotify
     {
+        private nint _target;
+        private bool _copy;
+        internal string? Directory { get; private set; }
+        public int DragEnterTarget(nint target) { _target = target; _copy = false; return 0; }
+        public int DragLeaveTarget() { _target = 0; _copy = false; return 0; }
+
         public int QueryContinueDrag(bool escape, uint keys)
         {
             if (escape || download.IsCompleted || download.Token.IsCancellationRequested) { return Cancel; }
             if ((keys & 1) != 0) { return 0; }
+            if (_copy && _target != 0 && !data.InOperation && resolve?.Invoke(_target) is { } directory)
+            {
+                // 在 IDropTarget.Drop 前取消原生交付，保证同一批次不会写两次。
+                Directory = directory;
+                return Cancel;
+            }
             data.InDragLoop = false;
             download.PermitContents();
             return Drop;
         }
-        public int GiveFeedback(uint effect) => 0x40102;
+        public int GiveFeedback(uint effect) { _copy = (effect & 1) != 0; return 0x40102; }
     }
 
     [ComVisible(true), ClassInterface(ClassInterfaceType.None)]
@@ -430,6 +451,17 @@ public interface IWindowsRemoteDragSource
     [PreserveSig] int QueryContinueDrag([MarshalAs(UnmanagedType.Bool)] bool escape, uint keys);
     /// <summary>Use the standard Windows drag cursor.</summary>
     [PreserveSig] int GiveFeedback(uint effect);
+}
+
+/// <summary>OLE 通知当前接收窗口。没有窗口或复制反馈时保留原生拖放。</summary>
+[SupportedOSPlatform("windows"), System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
+[ComVisible(true), Guid("0000012B-0000-0000-C000-000000000046"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+public interface IWindowsDropSourceNotify
+{
+    /// <summary>Enter an OLE target window.</summary>
+    [PreserveSig] int DragEnterTarget(nint target);
+    /// <summary>Leave the current OLE target.</summary>
+    [PreserveSig] int DragLeaveTarget();
 }
 
 /// <summary>Windows IDataObjectAsyncCapability ABI for asynchronous Shell consumers.</summary>

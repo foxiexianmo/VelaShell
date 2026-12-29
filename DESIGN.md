@@ -552,7 +552,7 @@ The existing SFTP file browser is the primary reusable component for the dual-pa
 **Structure:**
 - Outer `Border`: `VelaBgTerminal` background, top 1px `VelaBorderPrimary`
 - The header starts at 28px and keeps Edit and Copy beside the breadcrumb path. An SSH terminal adds Change directory and a play button for one executable regular file without an extension. Global sudo clears and hides the compact `S` checkbox. When available, it sits 10 logical pixels before play and retains sudo in its tooltip and accessible name. Long paths yield room to actions.
-- Remote list drags show a copy glyph and ask before copying to the current folder or the folder under the pointer. Cross-pane and external drops retain their platform handling.
+- Remote list drags show a copy glyph and ask before copying to the current folder or the folder under the pointer. Check the visible list and owning window before offering a same-pane copy. Windows drops on a verified Explorer or desktop background offer Overwrite (Merge for folders), Keep both and Cancel. Keep both is the default. Esc cancels. Other external drops retain platform handling.
 - File notices use a 1px semantic border on `VelaBgSurface`. Use `VelaSuccessText` only after a whole batch succeeds. Otherwise use `VelaErrorText`. Both derive from the current palette with a minimum text contrast of 4.5∶1.
 - Column header (26px, `VelaBgSurface`): resizable columns with splitter handles
 - File list (`ListBox`): 28px rows, multi-select, context menu

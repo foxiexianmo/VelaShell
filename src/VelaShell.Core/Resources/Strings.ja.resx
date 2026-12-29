@@ -10573,7 +10573,7 @@ Windows は exe のフルパスまたはコマンド名(例: notepad)、Linux �
     <value>すべてのコマンドを sudo で実行</value>
   </data>
   <data name="SetTerm_GlobalSudoHint" xml:space="preserve">
-    <value>対応する SSH コマンドに適用します。ファイル欄の S を非表示にし、保存済みの sudo -i をスキップします。サーバーがパスワードを求める場合があります。</value>
+    <value>対応する SSH コマンドに適用します。ファイル欄の S を非表示にし、保存済みの sudo -i をスキップします。サーバーがパスワードを求める場合があります。Windows でドラッグして取り出す際に SFTP が読み取りを拒否すると、非対話型 sudo を試みます。</value>
   </data>
   <data name="Sudo_LoginConflict" xml:space="preserve">
     <value>sudo -i を設定するには、端末設定で「すべてのコマンドを sudo で実行」をオフにしてください。</value>
@@ -10581,4 +10581,9 @@ Windows は exe のフルパスまたはコマンド名(例: notepad)、Linux �
   <data name="Sftp_InvalidTargetName" xml:space="preserve">
     <value>パスを含めずにファイル名またはフォルダー名を入力してください。</value>
   </data>
+  <data name="Sftp_DragMergeBody" xml:space="preserve"><value>フォルダー「{0}」は既に存在します。統合しますか？同名ファイルは個別に確認します。</value></data>
+  <data name="Sftp_DragMerge" xml:space="preserve"><value>統合</value></data>
+  <data name="Sftp_DragKeepBoth" xml:space="preserve"><value>上書きせず連番を付ける</value></data>
+  <data name="Sftp_DragUnsafeDestination" xml:space="preserve"><value>安全でないダウンロード先です：{0}</value></data>
+  <data name="Sftp_DragSudoDenied" xml:space="preserve"><value>非対話型 sudo で {0} を読み取れません（終了コード {1}）。サーバーの sudo 権限とファイル記述子へのアクセス権を確認してください。</value></data>
 </root>

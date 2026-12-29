@@ -34,9 +34,10 @@ public sealed partial class WindowsShellDragIntegrationTests
     {
         foreach ((string library, string[] exports) in new[]
         {
-            ("shell32.dll", new[] { "SHCreateItemFromParsingName" }),
+            ("shell32.dll", new[] { "SHCreateItemFromParsingName", "SHGetPathFromIDListEx" }),
             ("ole32.dll", new[] { "OleInitialize", "OleUninitialize", "ReleaseStgMedium" }),
-            ("user32.dll", new[] { "PeekMessageW", "TranslateMessage", "DispatchMessageW", "GetAsyncKeyState", "GetSystemMetrics" }),
+            ("user32.dll", new[] { "PeekMessageW", "TranslateMessage", "DispatchMessageW", "GetAsyncKeyState", "GetSystemMetrics",
+                "GetClassNameW", "GetAncestor", "IsChild", "GetCursorPos", "WindowFromPoint", "GetWindowThreadProcessId", "GetShellWindow" }),
         })
         {
             nint module = NativeLibrary.Load(library);
@@ -66,6 +67,7 @@ public sealed partial class WindowsShellDragIntegrationTests
             var data = new WindowsRemoteFileDrag.ExportDataObject(download, "VFTP|/目录");
             try
             {
+                VerifyShellView(item, destination);
                 Guid handler = new("3981E225-F559-11D3-8E3A-00C04F6837D5"), targetId = typeof(IDropTarget).GUID;
                 Marshal.ThrowExceptionForHR(item.BindToHandler(0, in handler, in targetId, out nint targetPointer));
                 target = (IDropTarget)Marshal.GetObjectForIUnknown(targetPointer);
@@ -109,6 +111,79 @@ public sealed partial class WindowsShellDragIntegrationTests
         finally { OleUninitialize(); }
     }
 
+    // 不依赖用户是否打开了资源管理器，也不切换桌面、选项卡或前台窗口。
+    private static void VerifyShellView(IShellItem item, string path)
+    {
+        Assert.IsNull(WindowsDropTarget.ExplorerPath(0));
+        _ = WindowsDropTarget.IsBackground(new(0, 0));
+        var browser = (IExplorerBrowser)Activator.CreateInstance(Type.GetTypeFromCLSID(
+            new Guid("71F96385-DDD6-48D3-A0C1-AE06E8B055FB"), true)!)!;
+        nint host = CreateWindow(0, "STATIC", null, 0x80000000, 0, 0, 640, 480, 0, 0, 0, 0);
+        Assert.AreNotEqual(0, host);
+        try
+        {
+            var rect = new NativeRect { Right = 640, Bottom = 480 };
+            browser.SetOptions(0x88); // EBO_NOTRAVELLOG | EBO_NOPERSISTVIEWSTATE
+            browser.Initialize(host, in rect, 0);
+            try
+            {
+                browser.BrowseToObject(item, 0);
+                Guid folderId = new("CDE725B0-CCC9-4519-917E-325D72FAB4CE");
+                DateTime limit = DateTime.UtcNow.AddSeconds(5);
+                while (DateTime.UtcNow < limit)
+                {
+                    while (PeekMessage(out var message, 0, 0, 0, 1))
+                    {
+                        TranslateMessage(in message);
+                        DispatchMessage(in message);
+                    }
+                    if (browser.GetCurrentView(in folderId, out nint view) >= 0 && view != 0)
+                    {
+                        try
+                        {
+                            if (WindowsDropTarget.FolderPath(view) == path) return;
+                        }
+                        finally { Marshal.Release(view); }
+                    }
+                    Thread.Sleep(10);
+                }
+                Assert.Fail("The hidden Shell view did not resolve to the isolated destination.");
+            }
+            finally { browser.Destroy(); }
+        }
+        finally
+        {
+            Marshal.ReleaseComObject(browser);
+            DestroyWindow(host);
+        }
+    }
+
+    [ComImport, Guid("DFD3B6B5-C10C-4BE9-85F6-A66969F402F6"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    private interface IExplorerBrowser
+    {
+        void Initialize(nint host, in NativeRect rect, nint settings);
+        void Destroy();
+        void SetRect();
+        void SetPropertyBag();
+        void SetEmptyText();
+        void SetFolderSettings();
+        void Advise();
+        void Unadvise();
+        void SetOptions(uint flags);
+        void GetOptions();
+        void BrowseToIDList();
+        void BrowseToObject([MarshalAs(UnmanagedType.IUnknown)] object item, uint flags);
+        void FillFromObject();
+        void RemoveAll();
+        [PreserveSig] int GetCurrentView(in Guid iid, out nint view);
+    }
+    [LibraryImport("user32.dll", EntryPoint = "CreateWindowExW", StringMarshalling = StringMarshalling.Utf16, SetLastError = true)]
+    private static partial nint CreateWindow(uint ex, string name, string? text, uint style, int x, int y, int w, int h,
+        nint parent, nint menu, nint instance, nint parameter);
+    [LibraryImport("user32.dll", EntryPoint = "DestroyWindow", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)] private static partial bool DestroyWindow(nint window);
+    [StructLayout(LayoutKind.Sequential)]
+    private struct NativeRect { public int Left, Top, Right, Bottom; }
     [StructLayout(LayoutKind.Sequential)]
     private struct NativePoint { public int X, Y; }
     [StructLayout(LayoutKind.Sequential)]

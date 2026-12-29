@@ -51,6 +51,76 @@ public class SftpServiceTests
         _sftpService = new SftpService(_connectionService, _ => _sftpClient, settings);
     }
 
+    [TestMethod]
+    [DataRow("off")]
+    [DataRow("link")]
+    [DataRow("unknown")]
+    [DataRow("ok")]
+    [DataRow("denied")]
+    [DataRow("truncated")]
+    [DataRow("overrun")]
+    [DataRow("cancel")]
+    public async Task DragRead_UsesOnlyEnabledNonInteractiveSudoAndChecksBinaryLength(string mode)
+    {
+        const string path = "/home/user/o'ne $(echo bad).cor";
+        var settings = Substitute.For<ISettingsService>();
+        settings.CurrentSnapshot.Returns(new AppSettings { TerminalBehavior = { RunCommandsWithSudo = mode != "off" } });
+        var ssh = Substitute.For<ISshClientWrapper>();
+        _connectionService.GetClient(_sessionId).Returns(ssh);
+        _sftpClient.GetEntryAsync(path, Arg.Any<CancellationToken>()).Returns(new SftpEntry
+        {
+            Name = "o'ne $(echo bad).cor", FullName = path, Length = 4,
+            IsRegularFile = mode != "unknown", IsSymbolicLink = mode == "link"
+        });
+        ssh.RunCommandDetailedAsync(RemoteShellProbe.PosixProbeCommand, Arg.Any<CancellationToken>())
+            .Returns(new RemoteCommandResult(RemoteShellProbe.PosixMarker + ":5:", "", 0));
+        byte[] bytes = [0, 128, 255, 10];
+        using var cancel = new CancellationTokenSource();
+        string? command = null;
+        ssh.StreamCommandBytesAsync(Arg.Any<string>(), Arg.Any<Func<ReadOnlyMemory<byte>, ValueTask>>(), Arg.Any<CancellationToken>())
+            .Returns(async call =>
+            {
+                command = (string)call[0];
+                var write = (Func<ReadOnlyMemory<byte>, ValueTask>)call[1];
+                if (mode == "denied") return 1;
+                await write(bytes.AsMemory(0, 2));
+                if (mode == "cancel") cancel.Cancel();
+                if (mode != "truncated") await write(bytes.AsMemory(2));
+                if (mode == "overrun") await write(bytes);
+                return 0;
+            });
+        await using var service = new SftpService(_connectionService, _ => _sftpClient, settings);
+        var cache = Path.GetTempFileName();
+        try
+        {
+            Task<bool> Read() => service.TryReadDeniedDragFileAsync(_sessionId, path, cache, bytes.Length, null, cancel.Token);
+            if (mode is "off" or "link" or "unknown")
+            {
+                bool accepted = await Read();
+                Assert.IsFalse(accepted);
+                Assert.IsNull(command);
+                return;
+            }
+            if (mode == "denied") await Assert.ThrowsExactlyAsync<VelaSftpPermissionDeniedException>(Read);
+            else if (mode is "truncated" or "overrun") await Assert.ThrowsExactlyAsync<InvalidDataException>(Read);
+            else if (mode == "cancel") await Assert.ThrowsAsync<OperationCanceledException>(Read);
+            else
+            {
+                bool accepted = await Read();
+                Assert.IsTrue(accepted);
+                Assert.AreSequenceEqual(bytes, File.ReadAllBytes(cache));
+            }
+            Assert.IsNotNull(command);
+            Assert.StartsWith("sudo -n -- sh -c ", command);
+            Assert.EndsWith("vela-read " + RemoteSearch.QuoteFor(RemoteShellKind.Bash, path), command);
+            Assert.Contains("[ ! -L", command);
+            Assert.Contains("readlink -n /proc/self/fd/3", command);
+            Assert.Contains("exec cat <&3", command);
+            Assert.IsFalse(command.Contains('\r'));
+        }
+        finally { File.Delete(cache); }
+    }
+
     /// <summary>
     /// 会话没了(从没登记、已断开)用专门的类型报:传输失败重试据此不在原会话上空转,
     /// 而是把这一项留给换一条连接再接着传。仍是 InvalidOperationException,按基类接的调用方不受影响。

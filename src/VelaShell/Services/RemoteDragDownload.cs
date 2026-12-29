@@ -9,7 +9,7 @@ namespace VelaShell.Services;
 internal sealed record RemoteDragEntry(string RemotePath, string RelativeName, bool IsDirectory, long Size, DateTime Modified);
 internal enum RemoteDragStage { Downloading, Retrying, Ready, Completed, Failed, Cancelled }
 internal sealed record RemoteDragUpdate(RemoteDragEntry Entry, RemoteDragStage Stage, TransferProgress? Progress = null,
-    Exception? Error = null, int Attempt = 0, int RetryLimit = 0);
+    Exception? Error = null, int Attempt = 0, int RetryLimit = 0, string? DeliveredPath = null);
 
 /// <summary>One frozen remote export. Content is fetched only after dropping, once per file, into a leased disk cache.</summary>
 internal sealed class RemoteDragDownload : IDisposable
@@ -23,6 +23,7 @@ internal sealed class RemoteDragDownload : IDisposable
     private readonly int _retries;
     private readonly object _gate = new();
     private readonly Dictionary<int, Task<string>> _files = [];
+    private readonly HashSet<int> _delivered = [];
     private readonly List<RemoteDragEntry> _entries = [];
     // Shell 只释放 COM 包装,不调用 Dispose;完成时由这里关闭仍打开的缓存流,不等终结器才放租约、删缓存。
     private readonly List<CachedStream> _open = [];
@@ -37,6 +38,7 @@ internal sealed class RemoteDragDownload : IDisposable
     internal CancellationToken Token => _token;
     internal bool IsCompleted { get { lock (_gate) { return _completed; } } }
     internal Action<RemoteDragUpdate>? Updated { get; set; }
+    internal Action? Finished { get; set; }
     internal bool PreserveTimestamps { get; init; } = true;
     internal bool ResumeEnabled { get; init; } = true;
     internal Func<TimeSpan, CancellationToken, Task> Delay { get; set; } = Task.Delay;
@@ -103,11 +105,21 @@ internal sealed class RemoteDragDownload : IDisposable
         }
     }
 
-    private Task<string> FileAsync(int index)
+    internal void MarkDelivered(int index, string path)
+    {
+        lock (_gate)
+        {
+            if (_completed || !_delivered.Add(index)) return;
+        }
+        Updated?.Invoke(new(_entries[index], RemoteDragStage.Completed, DeliveredPath: path));
+    }
+
+    internal Task<string> FileAsync(int index)
     {
         lock (_gate)
         {
             Token.ThrowIfCancellationRequested();
+            if (!_dropped) throw new InvalidOperationException(Strings.Get("Sftp_DragNotDropped"));
             if (_files.TryGetValue(index, out Task<string>? existing)) { return existing; }
             if (_completed) { throw new ObjectDisposedException(nameof(RemoteDragDownload)); }
             _references++;
@@ -155,13 +167,22 @@ internal sealed class RemoteDragDownload : IDisposable
                     long offset = attempt > 0 && ResumeEnabled && File.Exists(target) ? new FileInfo(target).Length : 0;
                     try
                     {
-                        await _service.DownloadFileAsync(_session, entry.RemotePath, target, progress,
-                            resumeOffset: offset, cancellationToken: Token).ConfigureAwait(false);
+                        try
+                        {
+                            await _service.DownloadFileAsync(_session, entry.RemotePath, target, progress,
+                                resumeOffset: offset, cancellationToken: Token).ConfigureAwait(false);
+                        }
+                        catch (VelaShell.Core.Ssh.VelaSftpResumeMismatchException) when (offset > 0)
+                        {
+                            await _service.DownloadFileAsync(_session, entry.RemotePath, target, progress,
+                                cancellationToken: Token).ConfigureAwait(false);
+                        }
                     }
-                    catch (VelaShell.Core.Ssh.VelaSftpResumeMismatchException) when (offset > 0)
+                    catch (VelaShell.Core.Ssh.VelaSftpPermissionDeniedException) when (!current.IsSymbolicLink)
                     {
-                        await _service.DownloadFileAsync(_session, entry.RemotePath, target, progress,
-                            cancellationToken: Token).ConfigureAwait(false);
+                        Token.ThrowIfCancellationRequested();
+                        if (!await _service.TryReadDeniedDragFileAsync(_session, entry.RemotePath, target, entry.Size, progress, Token)
+                            .ConfigureAwait(false)) throw;
                     }
                     Token.ThrowIfCancellationRequested();
                     RemoteFileInfo after = await _service.GetFileInfoAsync(_session, entry.RemotePath, Token).ConfigureAwait(false);
@@ -203,7 +224,7 @@ internal sealed class RemoteDragDownload : IDisposable
             if (_completed) { return; }
             _completed = true;
             _failure = success ? null : error;
-            started = [.. _files.Keys];
+            started = [.. _files.Keys.Where(index => !_delivered.Contains(index))];
             open = [.. _open];
             _open.Clear();
         }
@@ -213,6 +234,7 @@ internal sealed class RemoteDragDownload : IDisposable
             Updated?.Invoke(new(_entries[index], success ? RemoteDragStage.Completed
                 : error is OperationCanceledException ? RemoteDragStage.Cancelled : RemoteDragStage.Failed, Error: error));
         }
+        Finished?.Invoke();
         // 走到这里接收方已结束读取(EndOperation 或同步 DoDragDrop 返回),或批次已取消。
         foreach (CachedStream stream in open) { stream.Dispose(); }
         Release();

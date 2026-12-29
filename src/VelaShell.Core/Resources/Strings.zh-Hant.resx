@@ -11058,7 +11058,7 @@ Windows 填 exe 完整路徑或命令名稱(如 notepad);Linux 填命令名稱(�
     <value>所有命令以 sudo 身分執行</value>
   </data>
   <data name="SetTerm_GlobalSudoHint" xml:space="preserve">
-    <value>適用於支援 sudo 的 SSH 命令。啟用後隱藏檔案列的 S，並略過已儲存的 sudo -i 命令。伺服器可能會要求輸入密碼。</value>
+    <value>適用於支援 sudo 的 SSH 命令。啟用後隱藏檔案列的 S，並略過已儲存的 sudo -i 命令。伺服器可能會要求輸入密碼。Windows 拖出檔案時，若 SFTP 拒絕讀取，會嘗試非互動式 sudo 讀取。</value>
   </data>
   <data name="Sudo_LoginConflict" xml:space="preserve">
     <value>若要設定 sudo -i，請先在終端設定中關閉「所有命令以 sudo 身分執行」。</value>
@@ -11066,4 +11066,9 @@ Windows 填 exe 完整路徑或命令名稱(如 notepad);Linux 填命令名稱(�
   <data name="Sftp_InvalidTargetName" xml:space="preserve">
     <value>請輸入檔案或資料夾名稱，不要包含路徑。</value>
   </data>
+  <data name="Sftp_DragMergeBody" xml:space="preserve"><value>目標資料夾「{0}」已存在。是否合併？同名檔案將逐一確認。</value></data>
+  <data name="Sftp_DragMerge" xml:space="preserve"><value>合併</value></data>
+  <data name="Sftp_DragKeepBoth" xml:space="preserve"><value>不覆寫，自動編號</value></data>
+  <data name="Sftp_DragUnsafeDestination" xml:space="preserve"><value>下載目標路徑不安全：{0}</value></data>
+  <data name="Sftp_DragSudoDenied" xml:space="preserve"><value>非互動式 sudo 無法讀取 {0}（結束碼 {1}）。請檢查伺服器的 sudo 授權和檔案描述符存取權限。</value></data>
 </root>

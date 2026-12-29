@@ -402,6 +402,59 @@ public sealed class FileBrowserMarqueeUiTests
         }, withFolder: true);
     }
 
+    [TestMethod]
+    [DataRow(1.0, false)]
+    [DataRow(1.25, true)]
+    [DataRow(1.5, false)]
+    [DataRow(2.0, true)]
+    public void Windows_DragPastClippedColumns_ExportsInsteadOfCopyingIntoSource(double scale, bool docked)
+    {
+        int exports = 0, questions = 0;
+        RunWithBrowser(false, (window, list, vm) =>
+        {
+            window.SetRenderScaling(scale);
+            window.Width = 360;
+            Pump(window);
+            Point start = RowCenter(window, list, 1);
+            var end = new Point(window.ClientSize.Width + 35, start.Y);
+            Point inList = window.TranslatePoint(end, list)!.Value;
+            Assert.IsTrue(new Rect(list.Bounds.Size).Contains(inList), "The hidden columns must extend beyond the window.");
+            window.MouseDown(start, MouseButton.Left);
+            window.MouseMove(start.WithX(start.X + 15), RawInputModifiers.LeftMouseButton);
+            window.MouseMove(end, RawInputModifiers.LeftMouseButton);
+            Pump(window);
+            window.MouseUp(end, MouseButton.Left);
+            Pump(window);
+            Assert.AreEqual(0, questions);
+            Assert.AreEqual(1, exports);
+            Assert.IsNull(vm.ErrorMessage);
+        }, external: true, configure: (view, _) =>
+        {
+            if (docked) view.EnableToolScrolling();
+            view.ConfirmDropCopy = _ => { questions++; return Task.FromResult(false); };
+            view.StartExternalDrag = (batch, _) => { exports++; batch.Dispose(); return Task.CompletedTask; };
+        });
+    }
+
+    [TestMethod]
+    public void Windows_OccludedListDoesNotAcceptCapturedRelease()
+    {
+        int questions = 0;
+        RunWithBrowser(false, (window, list, _) =>
+        {
+            var start = RowCenter(window, list, 1);
+            var end = RowCenter(window, list, 3);
+            window.MouseDown(start, MouseButton.Left);
+            window.MouseMove(end, RawInputModifiers.LeftMouseButton);
+            Pump(window);
+            list.IsHitTestVisible = false;
+            window.MouseUp(end, MouseButton.Left);
+            Pump(window);
+            Assert.AreEqual(0, questions);
+        }, external: true, configure: (view, _) =>
+            view.ConfirmDropCopy = _ => { questions++; return Task.FromResult(false); });
+    }
+
     private static void DragOutside(Window window, ListBox list)
     {
         var start = RowCenter(window, list, 1);

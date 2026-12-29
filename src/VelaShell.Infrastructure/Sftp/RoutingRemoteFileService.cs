@@ -53,6 +53,11 @@ public sealed class RoutingRemoteFileService(
         Resolve(sessionId).DownloadFileAsync(sessionId, remotePath, localPath, progress, resumeOffset, cancellationToken);
 
     /// <inheritdoc />
+    public Task<bool> TryReadDeniedDragFileAsync(Guid sessionId, string remotePath, string localCache, long size,
+        IProgress<TransferProgress>? progress, CancellationToken cancellationToken) =>
+        Resolve(sessionId).TryReadDeniedDragFileAsync(sessionId, remotePath, localCache, size, progress, cancellationToken);
+
+    /// <inheritdoc />
     public Task DownloadStreamAsync(Guid sessionId, string remotePath, Stream destination, IProgress<TransferProgress>? progress = null, CancellationToken cancellationToken = default) =>
         Resolve(sessionId).DownloadStreamAsync(sessionId, remotePath, destination, progress, cancellationToken);
 

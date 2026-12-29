@@ -12,6 +12,27 @@ namespace VelaShell.Infrastructure.Tests.Ssh;
 public sealed class CommandRecordPumpTests
 {
     [TestMethod]
+    public async Task BinaryPump_RetainsAllBytesAcrossSuspensionsAndLargeRecords()
+    {
+        var pipe = new Pipe();
+        var expected = new byte[300017];
+        new Random(312).NextBytes(expected);
+        Array.Fill(expected, (byte)0xff, 0, 100000);
+        using var result = new MemoryStream();
+        var pump = VelaSshClientWrapper.PumpBytesAsync(pipe.Reader, async block =>
+        {
+            await Task.Yield();
+            await result.WriteAsync(block);
+        }, default);
+        await pipe.Writer.WriteAsync(expected.AsMemory(0, 200000));
+        await pipe.Writer.WriteAsync(expected.AsMemory(200000));
+        await pipe.Writer.CompleteAsync();
+        await pump;
+        await pipe.Reader.CompleteAsync();
+        Assert.AreSequenceEqual(expected, result.ToArray());
+    }
+
+    [TestMethod]
     public async Task SplitsOnTheSeparatorOnly_KeepingCarriageReturnsAndRawBytes()
     {
         byte[] gbk = [0xD6, 0xD0, 0xCE, 0xC4];

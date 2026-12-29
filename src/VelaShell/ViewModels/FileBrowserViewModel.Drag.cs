@@ -17,8 +17,12 @@ public partial class FileBrowserViewModel
         {
             Delay = RetryDelay, PreserveTimestamps = TransferOptions.PreserveTimestamps, ResumeEnabled = TransferOptions.ResumeEnabled,
         };
-        if (sink is not null) { download.Updated = new DragPresentation(download, sink,
-            message => ErrorMessage = message).Update; }
+        if (sink is not null)
+        {
+            var presentation = new DragPresentation(download, sink, message => ErrorMessage = message);
+            download.Updated = presentation.Update;
+            download.Finished = presentation.Finish;
+        }
         else { download.Updated = update => { if (update.Stage == RemoteDragStage.Failed && update.Error is { } error)
             { Dispatcher.UIThread.Post(() => ErrorMessage = Strings.Format("Sftp_DragFailed", error.Message)); } }; }
         // Windows 拖出准备期间必须保留文件栏的指针捕获，切换同组标签会取消拖动。
@@ -81,6 +85,14 @@ public partial class FileBrowserViewModel
         private CancellationTokenRegistration _registration;
         private Guid _batch;
         internal void Update(RemoteDragUpdate update) => Dispatcher.UIThread.Post(() => Apply(update));
+        internal void Finish() => Dispatcher.UIThread.Post(() =>
+        {
+            if (_batchCancellation is null) return;
+            sink.EndBatch(_batch);
+            _registration.Dispose();
+            _batchCancellation.Dispose();
+            _batchCancellation = null;
+        });
         private void Apply(RemoteDragUpdate update)
         {
             bool final = update.Stage is RemoteDragStage.Completed or RemoteDragStage.Failed or RemoteDragStage.Cancelled;
@@ -122,15 +134,10 @@ public partial class FileBrowserViewModel
                 {
                     error(Strings.Format("Sftp_DragFailed", failure.Message));
                 }
+                if (update.DeliveredPath is { } path) row.SetDeliveredPath(path);
                 row.CancelItem = null;
                 sink.NotifyTaskSettled();
-                if (_batchCancellation is not null)
-                {
-                    sink.EndBatch(_batch);
-                    _registration.Dispose();
-                    _batchCancellation.Dispose();
-                    _batchCancellation = null;
-                }
+                if (_batchCancellation is not null) sink.NotifyBatchItemSettled(_batch);
             }
         }
         private static TransferProgress SizeProgress(RemoteDragEntry entry, bool complete) => new()

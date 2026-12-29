@@ -34,6 +34,10 @@ public sealed record RemoteSpaceInfo(ulong TotalBytes, ulong AvailableBytes, boo
 /// </summary>
 public interface ISftpService : IAsyncDisposable
 {
+    /// <summary>仅外拖普通文件读取被拒时调用。没有可用的非交互 SSH 提权渠道时返回 false。</summary>
+    Task<bool> TryReadDeniedDragFileAsync(Guid sessionId, string remotePath, string localCache, long size,
+        IProgress<TransferProgress>? progress, CancellationToken cancellationToken) => Task.FromResult(false);
+
     /// <summary>列举远端目录的条目。</summary>
     Task<List<RemoteFileInfo>> ListDirectoryAsync(Guid sessionId, string path, CancellationToken cancellationToken = default);
 

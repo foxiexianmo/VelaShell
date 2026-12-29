@@ -67,6 +67,10 @@ public interface ISshClientWrapper : IAsyncDisposable
     /// <returns>标准输出、标准错误与退出码。</returns>
     Task<RemoteCommandResult> RunCommandDetailedAsync(string commandText, CancellationToken cancellationToken = default);
 
+    /// <summary>无 PTY 的二进制输出。stderr 不进入文件，等待回调完成后再读下一块，返回退出码。</summary>
+    Task<int> StreamCommandBytesAsync(string commandText, Func<ReadOnlyMemory<byte>, ValueTask> onBytes,
+        CancellationToken cancellationToken = default) => Task.FromException<int>(new NotSupportedException());
+
     /// <summary>
     /// 在远端主机上执行命令,并**边跑边按行**回调输出;进程结束后返回退出码。
     /// <para>

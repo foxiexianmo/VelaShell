@@ -350,6 +350,32 @@ public sealed class VelaSshClientWrapper : ISshClientWrapper
     }
 
     /// <inheritdoc />
+    public async Task<int> StreamCommandBytesAsync(string commandText, Func<ReadOnlyMemory<byte>, ValueTask> onBytes,
+        CancellationToken cancellationToken = default)
+    {
+        var result = await RunStreamingAsync(commandText, includeStandardError: false,
+            command => PumpBytesAsync(command.StandardOutput, onBytes, cancellationToken), cancellationToken).ConfigureAwait(false);
+        return result.ExitCode;
+    }
+
+    internal static async Task<long> PumpBytesAsync(PipeReader reader, Func<ReadOnlyMemory<byte>, ValueTask> onBytes,
+        CancellationToken cancellationToken)
+    {
+        while (true)
+        {
+            ReadResult result = await reader.ReadAsync(cancellationToken).ConfigureAwait(false);
+            try
+            {
+                if (result.IsCanceled) throw new OperationCanceledException(cancellationToken);
+                foreach (var block in result.Buffer)
+                    if (!block.IsEmpty) await onBytes(block).ConfigureAwait(false);
+            }
+            finally { reader.AdvanceTo(result.Buffer.End); }
+            if (result.IsCompleted) return 0;
+        }
+    }
+
+    /// <inheritdoc />
     public Task<RemoteCommandStreamResult> StreamCommandRecordsAsync(
         string commandText,
         byte separator,

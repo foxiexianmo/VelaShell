@@ -12,6 +12,30 @@ namespace VelaShell.Tests.Views;
 public sealed class WindowsRemoteFileDragTests
 {
     [TestMethod]
+    [DataRow(true, true)]
+    [DataRow(false, true)]
+    [DataRow(true, false)]
+    public async Task NotifyOnlyTakesOverForKnownCopyTarget(bool recognized, bool copy)
+    {
+        if (!OperatingSystem.IsWindows()) { Assert.Inconclusive("Requires Windows."); return; }
+        using var tree = new RemoteDragDownloadTests.ExportTree();
+        using var download = tree.Download();
+        await download.PrepareAsync([tree.Add("/file")]);
+        var data = new WindowsRemoteFileDrag.ExportDataObject(download, "VFTP|/file");
+        var source = new WindowsRemoteFileDrag.DropSource(download, data, hwnd => recognized && hwnd == 123 ? tree.Root : null);
+        nint pointer = Marshal.GetComInterfaceForObject(source, typeof(IWindowsDropSourceNotify));
+        Marshal.Release(pointer);
+        source.DragEnterTarget(123);
+        source.GiveFeedback(copy ? 1u : 0);
+        Assert.AreEqual(0, source.QueryContinueDrag(false, 1));
+        Assert.IsNull(source.Directory);
+        Assert.AreEqual(recognized && copy ? WindowsRemoteFileDrag.Cancel : WindowsRemoteFileDrag.Drop, source.QueryContinueDrag(false, 0));
+        Assert.AreEqual(recognized && copy ? tree.Root : null, source.Directory);
+        Assert.AreEqual(0, tree.Downloads);
+        GC.KeepAlive(data);
+    }
+
+    [TestMethod]
     public void FileDescriptors_EncodeDirectoriesUnicodeAnd64BitSizes_WithoutOpeningContent()
     {
         if (!OperatingSystem.IsWindows()) { Assert.Inconclusive("Windows Shell ABI test."); return; }

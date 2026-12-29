@@ -43,7 +43,13 @@ public class TransferItemViewModel : ReactiveObject
     public TransferType Type => _task.Type;
 
     /// <summary>本地路径(远端复制时为远端源路径),供重试与历史持久化使用。</summary>
-    public string LocalPath => _task.LocalPath;
+    public string LocalPath => _deliveredPath ?? _task.LocalPath;
+    private string? _deliveredPath;
+    internal void SetDeliveredPath(string path)
+    {
+        _deliveredPath = path;
+        this.RaisePropertyChanged(nameof(LocalPath));
+    }
 
     /// <summary>远端路径,供重试与历史持久化使用。</summary>
     public string RemotePath => _task.RemotePath;

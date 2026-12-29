@@ -577,6 +577,7 @@ public partial class FileBrowserView : UserControl
         if (ActiveDragEntries(vm, e.DataTransfer) is { } entries)
         {
             e.Handled = true;
+            if (!HitsVisibleList(e.GetPosition(FileList))) { e.DragEffects = DragDropEffects.None; return; }
             e.DragEffects = DragDropEffects.Copy;
             QueueDropCopy(vm, entries, e.GetPosition(FileList));
             return;
@@ -1079,7 +1080,7 @@ public partial class FileBrowserView : UserControl
             _isDragging = true;
         }
         // 留在文件列表时不启动系统导出，拖目录也无需先递归枚举全部内容。
-        if (new Rect(FileList.Bounds.Size).Contains(current))
+        if (HitsVisibleList(current))
         {
             e.Pointer.Capture(FileList);
             ShowDragIcon(current);
@@ -1090,6 +1091,18 @@ public partial class FileBrowserView : UserControl
         _insideDrag = null;
         CopyDragIcon.IsVisible = false;
         FireAndForget.Run(() => StartRemoteDragAsync(active, press));
+    }
+
+    // FileTable 的实际宽度可能大于横向滚动视口。捕获指针后，窗外仍会收到列表事件。
+    private bool HitsVisibleList(Point point)
+    {
+        if (!new Rect(FileList.Bounds.Size).Contains(point) || TopLevel.GetTopLevel(this) is not { } top ||
+            FileList.TranslatePoint(point, top) is not { } client || !new Rect(top.ClientSize).Contains(client) ||
+            top.InputHitTest(client) is not Visual hit || (hit != FileList && !FileList.IsVisualAncestorOf(hit))) return false;
+        if (!OperatingSystem.IsWindows() || top.TryGetPlatformHandle() is not { HandleDescriptor: "HWND" } handle)
+            return true;
+        var screen = top.PointToScreen(client);
+        return WindowsDropTarget.HitsWindow(handle.Handle, screen.X, screen.Y);
     }
 
     private void ShowDragIcon(Point point)
@@ -1125,7 +1138,7 @@ public partial class FileBrowserView : UserControl
             var point = e.GetPosition(FileList);
             ResetRemoteDragGesture();
             e.Pointer.Capture(null);
-            if (e.InitialPressMouseButton == MouseButton.Left && new Rect(FileList.Bounds.Size).Contains(point))
+            if (e.InitialPressMouseButton == MouseButton.Left && HitsVisibleList(point))
                 QueueDropCopy(active.Source, active.Entries, point);
             e.Handled = true;
             return;
@@ -1173,7 +1186,16 @@ public partial class FileBrowserView : UserControl
                     _nativeDragRunning = true;
                     pointerArgs.Pointer.Capture(null);
                     if (StartExternalDrag is { } start) { await start(download, active.Text); }
-                    else if (OperatingSystem.IsWindows()) { WindowsRemoteFileDrag.Run(download, active.Text); }
+                    else if (OperatingSystem.IsWindows())
+                    {
+                        var owner = TopLevel.GetTopLevel(this) as Window;
+                        string? directory = WindowsRemoteFileDrag.Run(download, active.Text);
+                        if (directory is not null)
+                        {
+                            // 原生拖动已经结束。下载可继续，下一次拖动不必等它完成。
+                            FireAndForget.Run(() => DeliverToWindowsAsync(vm, owner, download, directory));
+                        }
+                    }
                     else { download.Dispose(); }
                 }
                 catch { download.Dispose(); throw; }
@@ -1188,6 +1210,31 @@ public partial class FileBrowserView : UserControl
             _dragPreparation = null;
             if (ReferenceEquals(_activeRemoteDrag, active)) { _activeRemoteDrag = null; }
             ResetRemoteDragGesture();
+        }
+    }
+
+    private static async Task DeliverToWindowsAsync(FileBrowserViewModel vm, Window? owner,
+        RemoteDragDownload download, string directory)
+    {
+        try
+        {
+            vm.ErrorMessage = null;
+            await Task.Run(() => WindowsDropDelivery.DeliverAsync(download, directory,
+                (path, folder) => Dispatcher.UIThread.InvokeAsync(() => AskAsync(path, folder))));
+        }
+        catch (OperationCanceledException) { }
+        catch (Exception ex) { vm.ErrorMessage = Strings.Format("Sftp_DragFailed", ex.Message); }
+
+        async Task<DropConflictChoice> AskAsync(string path, bool folder)
+        {
+            download.Token.ThrowIfCancellationRequested();
+            if (owner is not { IsVisible: true }) throw new InvalidOperationException(Strings.Get("Sftp_ConfirmUnavailable"));
+            int result = await MessageDialog.ChooseAsync(owner, Strings.Get("Sftp_FileExistsTitle"),
+                folder ? Strings.Format("Sftp_DragMergeBody", path) : Strings.Format("Sftp_LocalOverwriteBody", path),
+                [folder ? Strings.Get("Sftp_DragMerge") : Strings.Get("Sftp_ConflictOverwrite"),
+                    Strings.Get("Sftp_DragKeepBoth"), Strings.Cancel],
+                primaryIndex: 1, cancelResult: 2, kind: MessageDialogKind.Warning);
+            return result switch { 0 => DropConflictChoice.Replace, 1 => DropConflictChoice.KeepBoth, _ => DropConflictChoice.Cancel };
         }
     }
 

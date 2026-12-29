@@ -10579,7 +10579,7 @@ Open About and check for an update?</value></data>
     <value>Run all commands with sudo</value>
   </data>
   <data name="SetTerm_GlobalSudoHint" xml:space="preserve">
-    <value>Applies to supported SSH commands. Hides S in the file browser and skips saved sudo -i commands. The server may ask for a password.</value>
+    <value>Applies to supported SSH commands. Hides S in the file browser and skips saved sudo -i commands. The server may ask for a password. On Windows, a denied SFTP drag-out read also tries non-interactive sudo.</value>
   </data>
   <data name="Sudo_LoginConflict" xml:space="preserve">
     <value>To configure sudo -i, turn off “Run all commands with sudo” in Terminal settings.</value>
@@ -10587,4 +10587,9 @@ Open About and check for an update?</value></data>
   <data name="Sftp_InvalidTargetName" xml:space="preserve">
     <value>Enter a file or folder name without a path.</value>
   </data>
+  <data name="Sftp_DragMergeBody" xml:space="preserve"><value>A folder already exists at {0}. Merge its contents? Existing files will be checked individually.</value></data>
+  <data name="Sftp_DragMerge" xml:space="preserve"><value>Merge</value></data>
+  <data name="Sftp_DragKeepBoth" xml:space="preserve"><value>Keep both</value></data>
+  <data name="Sftp_DragUnsafeDestination" xml:space="preserve"><value>Unsafe download destination: {0}</value></data>
+  <data name="Sftp_DragSudoDenied" xml:space="preserve"><value>Non-interactive sudo could not read {0} (exit code {1}). Check the server’s sudo permissions and file descriptor access.</value></data>
 </root>
