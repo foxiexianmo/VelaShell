@@ -300,6 +300,12 @@ public partial class SettingsView : UserControl
         _models = new ModelsDevCatalog(context);
         _catalogueHttp = catalogueHttp;
         InitializeComponent();
+        ModelTable.Define<WorkspaceModelRow>(88, new("name", 72, r => r.DisplayName),
+            new("model", 72, r => r.Model.Model), new("capacity", 60, r => r.InputLimit), null);
+        const string widthsKey = "layout.modelColumns";
+        ModelTable.Remember(
+            async () => await context.Storage.GetAsync<Dictionary<string, double>>(widthsKey, context.Shutdown),
+            async widths => await context.Storage.SetAsync(widthsKey, widths, context.Shutdown));
         ConfigureModelDetails();
         InitProviderConnection();
         ApplyLoc();

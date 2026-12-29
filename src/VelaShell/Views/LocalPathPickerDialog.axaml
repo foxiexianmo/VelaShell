@@ -26,7 +26,7 @@
     <DataTemplate x:Key="RowTemplate" x:DataType="vm:LocalFileEntry">
       <Border Classes="file-row" Classes.parent="{Binding IsParentEntry}" Height="28" Padding="16,0"
               BorderBrush="{DynamicResource VelaBorderPrimary}" BorderThickness="0,0,0,1">
-        <Grid ColumnDefinitions="24,*,90,130">
+        <controls:ColumnGrid ColumnDefinitions="24,*,90,130">
           <CheckBox Classes="upload-check" Theme="{StaticResource VelaCompactCheckBoxTheme}" MinHeight="0" Height="20" Width="20" Padding="0"
                     IsVisible="{Binding !IsParentEntry}" VerticalAlignment="Center"
                     AutomationProperties.Name="{Binding DisplayName}"
@@ -50,7 +50,7 @@
                      FontSize="{DynamicResource VelaFontSize11}" Foreground="{DynamicResource VelaTextTertiary}" VerticalAlignment="Center" />
           <TextBlock Classes="dnd-surface" Grid.Column="3" Text="{Binding FormattedModifiedTime}" FontFamily="{DynamicResource VelaUiMonoFont}"
                      FontSize="{DynamicResource VelaFontSize11}" Foreground="{DynamicResource VelaTextTertiary}" VerticalAlignment="Center" />
-        </Grid>
+        </controls:ColumnGrid>
       </Border>
     </DataTemplate>
 
@@ -373,69 +373,73 @@
         </Grid>
       </Border>
 
-      <!-- 列头(只在列表视图里有) -->
-      <Border Name="ColumnHeader" DockPanel.Dock="Top" Height="26" Padding="16,0"
-              Background="{DynamicResource VelaBgContentHeader}"
-              BorderBrush="{DynamicResource VelaBorderPrimary}" BorderThickness="0,0,0,1">
-        <Grid ColumnDefinitions="24,*,90,130">
-          <CheckBox Name="SelectAllCheck" Theme="{StaticResource VelaCompactCheckBoxTheme}" MinHeight="0" Height="20" Width="20" Padding="0"
-                    IsThreeState="True" Click="OnSelectAllClick"
-                    AutomationProperties.Name="{loc:Localize Sftp_UploadSelectAll}"
-                    ToolTip.Tip="{loc:Localize Sftp_UploadSelectAll}" />
-          <TextBlock Grid.Column="1" Text="{loc:Localize FileName}" FontFamily="{DynamicResource VelaUiMonoFont}"
-                     FontSize="{DynamicResource VelaFontSize10}" LetterSpacing="1" Foreground="{DynamicResource VelaTextMuted}"
-                     VerticalAlignment="Center" />
-          <TextBlock Grid.Column="2" Text="{loc:Localize Size}" FontFamily="{DynamicResource VelaUiMonoFont}"
-                     FontSize="{DynamicResource VelaFontSize10}" LetterSpacing="1" Foreground="{DynamicResource VelaTextMuted}"
-                     VerticalAlignment="Center" />
-          <TextBlock Grid.Column="3" Text="{loc:Localize Modified}" FontFamily="{DynamicResource VelaUiMonoFont}"
-                     FontSize="{DynamicResource VelaFontSize10}" LetterSpacing="1" Foreground="{DynamicResource VelaTextMuted}"
-                     VerticalAlignment="Center" />
-        </Grid>
-      </Border>
+      <controls:ColumnTable TableKey="localPicker" x:Name="PickerTable">
+        <DockPanel>
+          <!-- 列头(只在列表视图里有) -->
+          <Border Name="ColumnHeader" DockPanel.Dock="Top" Height="26" Padding="16,0"
+                  Background="{DynamicResource VelaBgContentHeader}"
+                  BorderBrush="{DynamicResource VelaBorderPrimary}" BorderThickness="0,0,0,1">
+            <controls:ColumnGrid IsHeader="True" ColumnDefinitions="24,*,90,130">
+              <CheckBox Name="SelectAllCheck" Theme="{StaticResource VelaCompactCheckBoxTheme}" MinHeight="0" Height="20" Width="20" Padding="0"
+                        IsThreeState="True" Click="OnSelectAllClick"
+                        AutomationProperties.Name="{loc:Localize Sftp_UploadSelectAll}"
+                        ToolTip.Tip="{loc:Localize Sftp_UploadSelectAll}" />
+              <TextBlock Grid.Column="1" Text="{loc:Localize FileName}" FontFamily="{DynamicResource VelaUiMonoFont}"
+                         FontSize="{DynamicResource VelaFontSize10}" LetterSpacing="1" Foreground="{DynamicResource VelaTextMuted}"
+                         VerticalAlignment="Center" />
+              <TextBlock Grid.Column="2" Text="{loc:Localize Size}" FontFamily="{DynamicResource VelaUiMonoFont}"
+                         FontSize="{DynamicResource VelaFontSize10}" LetterSpacing="1" Foreground="{DynamicResource VelaTextMuted}"
+                         VerticalAlignment="Center" />
+              <TextBlock Grid.Column="3" Text="{loc:Localize Modified}" FontFamily="{DynamicResource VelaUiMonoFont}"
+                         FontSize="{DynamicResource VelaFontSize10}" LetterSpacing="1" Foreground="{DynamicResource VelaTextMuted}"
+                         VerticalAlignment="Center" />
+            </controls:ColumnGrid>
+          </Border>
 
-      <Border Name="IconSelectionHeader" DockPanel.Dock="Top" Height="26" Padding="16,0" IsVisible="False"
-              BorderBrush="{DynamicResource VelaBorderPrimary}" BorderThickness="0,0,0,1">
-        <CheckBox Name="IconSelectAllCheck" Theme="{StaticResource VelaCompactCheckBoxTheme}" MinHeight="0" Height="22" Padding="0" IsThreeState="True"
-                  Content="{loc:Localize Sftp_UploadSelectAll}" Click="OnSelectAllClick"
-                  FontSize="{DynamicResource VelaFontSize10}" Foreground="{DynamicResource VelaTextSecondary}" />
-      </Border>
+          <Border Name="IconSelectionHeader" DockPanel.Dock="Top" Height="26" Padding="16,0" IsVisible="False"
+                  BorderBrush="{DynamicResource VelaBorderPrimary}" BorderThickness="0,0,0,1">
+            <CheckBox Name="IconSelectAllCheck" Theme="{StaticResource VelaCompactCheckBoxTheme}" MinHeight="0" Height="22" Padding="0" IsThreeState="True"
+                      Content="{loc:Localize Sftp_UploadSelectAll}" Click="OnSelectAllClick"
+                      FontSize="{DynamicResource VelaFontSize10}" Foreground="{DynamicResource VelaTextSecondary}" />
+          </Border>
 
-      <Border Name="PickerErrorBanner" DockPanel.Dock="Top" IsVisible="False"
-              Background="{DynamicResource VelaBgActive}" Padding="10,4">
-        <TextBlock Name="PickerErrorText" TextWrapping="Wrap" Foreground="{DynamicResource VelaError}" FontSize="{DynamicResource VelaFontSize11}" />
-      </Border>
+          <Border Name="PickerErrorBanner" DockPanel.Dock="Top" IsVisible="False"
+                  Background="{DynamicResource VelaBgActive}" Padding="10,4">
+            <TextBlock Name="PickerErrorText" TextWrapping="Wrap" Foreground="{DynamicResource VelaError}" FontSize="{DynamicResource VelaFontSize11}" />
+          </Border>
 
-      <!-- 文件与文件夹同列表混选:这正是系统对话框做不到、也是拆成两个菜单项的原因。
-           列表外面套一层 Panel,是为了在它上面叠一个框选矩形(见 Marquee)。
-           两种视图共用一个格子面板(见 VirtualizingTilePanel):切视图只换项模板与 tiles 类。 -->
-      <Panel>
-      <ListBox Name="FileList" ItemsSource="{Binding Entries}" SelectedItems="{Binding SelectedEntries}"
-               SelectionMode="Multiple" Background="Transparent" BorderThickness="0"
-               ScrollViewer.HorizontalScrollBarVisibility="Disabled"
-               ItemTemplate="{StaticResource RowTemplate}"
-               DoubleTapped="OnFileDoubleTapped">
-        <ListBox.ContextMenu>
-          <ContextMenu>
-            <MenuItem Header="{loc:Localize Rename}" Command="{Binding RenameCommand}"
-                      CommandParameter="{Binding #FileList.SelectedItem}" />
-          </ContextMenu>
-        </ListBox.ContextMenu>
-        <ListBox.ItemsPanel>
-          <ItemsPanelTemplate>
-            <views:VirtualizingTilePanel />
-          </ItemsPanelTemplate>
-        </ListBox.ItemsPanel>
-      </ListBox>
+          <!-- 文件与文件夹同列表混选:这正是系统对话框做不到、也是拆成两个菜单项的原因。
+               列表外面套一层 Panel,是为了在它上面叠一个框选矩形(见 Marquee)。
+               两种视图共用一个格子面板(见 VirtualizingTilePanel):切视图只换项模板与 tiles 类。 -->
+          <Panel>
+          <ListBox Name="FileList" ItemsSource="{Binding Entries}" SelectedItems="{Binding SelectedEntries}"
+                   SelectionMode="Multiple" Background="Transparent" BorderThickness="0"
+                   ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                   ItemTemplate="{StaticResource RowTemplate}"
+                   DoubleTapped="OnFileDoubleTapped">
+            <ListBox.ContextMenu>
+              <ContextMenu>
+                <MenuItem Header="{loc:Localize Rename}" Command="{Binding RenameCommand}"
+                          CommandParameter="{Binding #FileList.SelectedItem}" />
+              </ContextMenu>
+            </ListBox.ContextMenu>
+            <ListBox.ItemsPanel>
+              <ItemsPanelTemplate>
+                <views:VirtualizingTilePanel />
+              </ItemsPanelTemplate>
+            </ListBox.ItemsPanel>
+          </ListBox>
 
-        <!-- 框选矩形。IsHitTestVisible=False:它盖在列表上,不能把指针事件吃掉。
-             位置用 Margin 落点(左/上对齐),尺寸用 Width/Height。 -->
-        <Border Name="Marquee" IsVisible="False" IsHitTestVisible="False"
-                HorizontalAlignment="Left" VerticalAlignment="Top"
-                Background="{DynamicResource VelaAccent}" Opacity="0.18"
-                BorderBrush="{DynamicResource VelaAccent}" BorderThickness="1"
-                CornerRadius="1" />
-      </Panel>
+            <!-- 框选矩形。IsHitTestVisible=False:它盖在列表上,不能把指针事件吃掉。
+                 位置用 Margin 落点(左/上对齐),尺寸用 Width/Height。 -->
+            <Border Name="Marquee" IsVisible="False" IsHitTestVisible="False"
+                    HorizontalAlignment="Left" VerticalAlignment="Top"
+                    Background="{DynamicResource VelaAccent}" Opacity="0.18"
+                    BorderBrush="{DynamicResource VelaAccent}" BorderThickness="1"
+                    CornerRadius="1" />
+          </Panel>
+        </DockPanel>
+      </controls:ColumnTable>
       </DockPanel>
     </DockPanel>
   </Border>

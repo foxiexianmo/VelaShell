@@ -226,8 +226,8 @@
     </Border>
 
     <!-- 进程表 -->
-    <ScrollViewer Grid.Row="3" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
-    <Grid Width="{Binding $parent[ScrollViewer].Viewport.Width}" MinWidth="880" RowDefinitions="26,*">
+    <layout:ColumnTable TableKey="processes" Grid.Row="3">
+    <Grid RowDefinitions="26,*">
 
       <Border Grid.Row="0"
               Background="{DynamicResource VelaBgContentHeader}"
@@ -239,7 +239,7 @@
              宽度不同,右侧几列会整体错开。 -->
         <!-- 数值列的表头必须与数据一样右对齐、且用同一个右边距,否则表头贴左、数字贴右,
              整张表看着就是错位的(截图里 PID/CPU/内存/线程/运行时长 全中招)。 -->
-        <Grid x:Name="HeaderColumns" ColumnDefinitions="220,72,110,64,90,58,58,92,*">
+        <layout:ColumnGrid IsHeader="True" x:Name="HeaderColumns" ColumnDefinitions="220,72,110,64,90,58,58,92,*">
           <Button Grid.Column="0" Classes="col-header" Command="{Binding SortCommand}" CommandParameter="name">
             <StackPanel Orientation="Horizontal" Margin="0,0,8,0">
               <TextBlock Text="{loc:Localize Proc_ColName}" />
@@ -292,7 +292,7 @@
           <TextBlock Grid.Column="8" Text="{loc:Localize Proc_ColCommand}"
                      Foreground="{DynamicResource VelaTextMuted}"
                      FontSize="{DynamicResource VelaFontSize10}" LetterSpacing="1" VerticalAlignment="Center" />
-        </Grid>
+        </layout:ColumnGrid>
       </Border>
 
       <ListBox Grid.Row="1" x:Name="ProcessList"
@@ -336,7 +336,7 @@
         <ListBox.ItemTemplate>
           <DataTemplate x:DataType="vm:ProcessRowViewModel">
             <!-- 列宽必须与上面的 HeaderColumns 逐列一致,UI 测试会逐项比对。 -->
-            <Grid x:Name="RowColumns" ColumnDefinitions="220,72,110,64,90,58,58,92,*"
+            <layout:ColumnGrid x:Name="RowColumns" ColumnDefinitions="220,72,110,64,90,58,58,92,*"
                   ToolTip.Tip="{Binding CommandLine}">
               <Grid Grid.Column="0" ColumnDefinitions="Auto,*" Margin="0,0,8,0">
                 <!-- 树形视图的缩进与展开箭头;平铺视图下整块隐藏,名称照旧从最左开始。 -->
@@ -366,7 +366,7 @@
               <TextBlock Grid.Column="7" Classes="cell num" Text="{Binding ElapsedText}" Margin="0,0,12,0" />
               <TextBlock Grid.Column="8" Classes="cell" Text="{Binding CommandLine}"
                          Foreground="{DynamicResource VelaTextMuted}" />
-            </Grid>
+            </layout:ColumnGrid>
           </DataTemplate>
         </ListBox.ItemTemplate>
       </ListBox>
@@ -385,7 +385,7 @@
                    FontSize="{DynamicResource VelaFontSize11}" TextWrapping="Wrap" TextAlignment="Center" />
       </StackPanel>
     </Grid>
-    </ScrollViewer>
+    </layout:ColumnTable>
 
     <!-- 状态栏。同上,圆角跟随外框下方两角。 -->
     <Border x:Name="StatusStrip" Grid.Row="4"

@@ -1,6 +1,5 @@
 using Avalonia;
 using Avalonia.Controls;
-using Avalonia.Controls.Primitives;
 using Avalonia.Input;
 using Avalonia.Input.Platform;
 using Avalonia.Interactivity;
@@ -22,30 +21,11 @@ public partial class CommandHistoryWindow : DockToolView
     {
         InitializeComponent();
         Loaded += (_, _) => SearchBox.Focus();
-        SizeChanged += (_, _) => FitLayout();
         // TreeViewItem 自己会消费 Enter。先处理命令和分组，保证一次按键只插入一次。
         HistoryTree.AddHandler(KeyDownEvent, OnTreeKeyDown, RoutingStrategies.Tunnel);
         SearchBox.TextChanged += (_, _) => ResetScroll();
         ScopeBox.SelectionChanged += (_, _) => ResetScroll();
         FailedOnly.IsCheckedChanged += (_, _) => ResetScroll();
-    }
-
-    /// <inheritdoc />
-    protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
-    {
-        base.OnPropertyChanged(change);
-        if (change.Property == FontSizeProperty && HistoryTable is not null) FitLayout();
-    }
-
-    private void FitLayout()
-    {
-        double width = Bounds.Width;
-
-        // 表头与命令行一起横向滚动，避免窄窗和大字号组合把命令压成单个字符。
-        double minimum = Math.Ceiling(34 * FontSize);
-        bool overflow = width < minimum;
-        HistoryTable.Width = overflow ? minimum : double.NaN;
-        TableScroll.HorizontalScrollBarVisibility = overflow ? ScrollBarVisibility.Auto : ScrollBarVisibility.Disabled;
     }
 
     private void ResetScroll()

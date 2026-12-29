@@ -69,6 +69,14 @@ public sealed class WindowLayoutStore(IAppDataStore? store)
 {
     private const string Collection = "windowLayout";
 
+    // 一种表一条记录，仅保存主动调整过的列，不按会话、语言或窗口区分。
+    internal Task<Dictionary<string, double>?> LoadColumnsAsync(string table) =>
+        store?.GetAsync<Dictionary<string, double>>(Collection, "columns." + table)
+        ?? Task.FromResult<Dictionary<string, double>?>(null);
+
+    internal Task SaveColumnsAsync(string table, Dictionary<string, double> widths) =>
+        store?.UpsertAsync(Collection, "columns." + table, widths) ?? Task.CompletedTask;
+
     /// <summary>文件栏几何在 windowLayout 集合里的键(见 <see cref="FilePaneLayout" />)。</summary>
     private const string FilePanesKey = "filePanes";
     private Task<FilePaneLayout>? _filePanesLoad;

@@ -5,6 +5,7 @@ using Avalonia.Interactivity;
 using Avalonia.VisualTree;
 using Dock.Model.Core;
 using NSubstitute;
+using VelaShell.Controls;
 using VelaShell.Core.Data;
 using VelaShell.Core.Diagnostics;
 using VelaShell.Core.Models;
@@ -78,6 +79,8 @@ public sealed partial class WorkbenchTests
             tools.Show("files");
             Pump(window);
             Frame(window, "offline-tools");
+            var nameGrip = views["files"].GetVisualDescendants().OfType<ColumnGrip>().Single(g => g.Tag as string == "name");
+            Assert.IsFalse(nameGrip.IsEffectivelyEnabled);
             string snapshot = JsonSerializer.Serialize(tools.Capture());
             Assert.AreEqual(1, tools.Capture().Windows.Count);
             Assert.AreEqual("processes", tools.Capture().Pins.Single().Id);
@@ -94,6 +97,7 @@ public sealed partial class WorkbenchTests
             await WaitForUi(window, () => model.FileBrowser.Files.Count != 0);
             CheckLayout();
             foreach (var (id, view) in views) Assert.IsTrue(view.IsEnabled, id);
+            Assert.IsTrue(nameGrip.IsEffectivelyEnabled);
             Assert.IsTrue(monitorToken.CanBeCanceled && processToken.CanBeCanceled);
             var oldMonitor = (ResourceMonitorWindowViewModel)views["monitor"].DataContext!;
             var oldProcesses = (ProcessManagerViewModel)views["processes"].DataContext!;
@@ -127,6 +131,7 @@ public sealed partial class WorkbenchTests
                 Assert.IsFalse(tools.Item(id)!.Title!.Contains("beta.invalid"), id);
             }
             Assert.IsEmpty(model.FileBrowser.Files);
+            Assert.IsFalse(nameGrip.IsEffectivelyEnabled);
             Assert.IsEmpty(((TraceRouteViewModel)views["trace"].DataContext!).Target);
             Assert.IsEmpty(((ProcessManagerViewModel)views["processes"].DataContext!).Processes);
             Assert.IsNull(model.StatusBar.RemoteFreeSpace);

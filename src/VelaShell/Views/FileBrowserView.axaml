@@ -390,7 +390,9 @@
               <ColumnDefinition Width="{Binding GroupSplitterWidth}" />
               <ColumnDefinition Width="{Binding TypeGridWidth}" MinWidth="{Binding TypeGridMinWidth}" />
               <ColumnDefinition Width="{Binding TypeSplitterWidth}" />
-              <ColumnDefinition Width="*" MinWidth="110" />
+              <ColumnDefinition Width="{Binding ModifiedGridWidth}" MinWidth="{Binding ModifiedGridMinWidth}" />
+              <ColumnDefinition Width="{Binding ModifiedSplitterWidth}" />
+              <ColumnDefinition Width="*" />
             </Grid.ColumnDefinitions>
             <Button Grid.Column="0" Classes="col-header"
                     Command="{Binding SortCommand}" CommandParameter="name">
@@ -403,12 +405,7 @@
                            FontFamily="{DynamicResource VelaUiMonoFont}" FontSize="{DynamicResource VelaFontSize10}" />
               </StackPanel>
             </Button>
-            <Border Grid.Column="1"
-                    Background="Transparent"
-                    Cursor="SizeWestEast"
-                    Tag="name"
-                    PointerPressed="OnColumnSplitterPressed"
-                    PointerReleased="OnColumnSplitterReleased" />
+            <controls:ColumnGrip Grid.Column="1" Tag="name" />
             <Button Grid.Column="2" Classes="col-header"
                     IsVisible="{Binding ShowSizeColumn}"
                     Command="{Binding SortCommand}" CommandParameter="size">
@@ -421,13 +418,8 @@
                            FontFamily="{DynamicResource VelaUiMonoFont}" FontSize="{DynamicResource VelaFontSize10}" />
               </StackPanel>
             </Button>
-            <Border Grid.Column="3"
-                    Background="Transparent"
-                    Cursor="SizeWestEast"
-                    Tag="size"
-                    IsVisible="{Binding ShowSizeColumn}"
-                    PointerPressed="OnColumnSplitterPressed"
-                    PointerReleased="OnColumnSplitterReleased" />
+            <controls:ColumnGrip Grid.Column="3" Tag="size"
+                    IsVisible="{Binding ShowSizeColumn}" />
             <Button Grid.Column="4" Classes="col-header"
                     IsVisible="{Binding ShowPermissionsColumn}"
                     Command="{Binding SortCommand}" CommandParameter="permissions">
@@ -440,13 +432,8 @@
                            FontFamily="{DynamicResource VelaUiMonoFont}" FontSize="{DynamicResource VelaFontSize10}" />
               </StackPanel>
             </Button>
-            <Border Grid.Column="5"
-                    Background="Transparent"
-                    Cursor="SizeWestEast"
-                    Tag="permissions"
-                    IsVisible="{Binding ShowPermissionsColumn}"
-                    PointerPressed="OnColumnSplitterPressed"
-                    PointerReleased="OnColumnSplitterReleased" />
+            <controls:ColumnGrip Grid.Column="5" Tag="permissions"
+                    IsVisible="{Binding ShowPermissionsColumn}" />
             <Button Grid.Column="6" Classes="col-header"
                     IsVisible="{Binding ShowOwnerColumn}"
                     Command="{Binding SortCommand}" CommandParameter="owner">
@@ -459,13 +446,8 @@
                            FontFamily="{DynamicResource VelaUiMonoFont}" FontSize="{DynamicResource VelaFontSize10}" />
               </StackPanel>
             </Button>
-            <Border Grid.Column="7"
-                    Background="Transparent"
-                    Cursor="SizeWestEast"
-                    Tag="owner"
-                    IsVisible="{Binding ShowOwnerColumn}"
-                    PointerPressed="OnColumnSplitterPressed"
-                    PointerReleased="OnColumnSplitterReleased" />
+            <controls:ColumnGrip Grid.Column="7" Tag="owner"
+                    IsVisible="{Binding ShowOwnerColumn}" />
             <Button Grid.Column="8" Classes="col-header"
                     IsVisible="{Binding ShowGroupColumn}"
                     Command="{Binding SortCommand}" CommandParameter="group">
@@ -478,13 +460,8 @@
                            FontFamily="{DynamicResource VelaUiMonoFont}" FontSize="{DynamicResource VelaFontSize10}" />
               </StackPanel>
             </Button>
-            <Border Grid.Column="9"
-                    Background="Transparent"
-                    Cursor="SizeWestEast"
-                    Tag="group"
-                    IsVisible="{Binding ShowGroupColumn}"
-                    PointerPressed="OnColumnSplitterPressed"
-                    PointerReleased="OnColumnSplitterReleased" />
+            <controls:ColumnGrip Grid.Column="9" Tag="group"
+                    IsVisible="{Binding ShowGroupColumn}" />
             <Button Grid.Column="10" Classes="col-header"
                     IsVisible="{Binding ShowTypeColumn}"
                     Command="{Binding SortCommand}" CommandParameter="type">
@@ -497,13 +474,8 @@
                            FontFamily="{DynamicResource VelaUiMonoFont}" FontSize="{DynamicResource VelaFontSize10}" />
               </StackPanel>
             </Button>
-            <Border Grid.Column="11"
-                    Background="Transparent"
-                    Cursor="SizeWestEast"
-                    Tag="type"
-                    IsVisible="{Binding ShowTypeColumn}"
-                    PointerPressed="OnColumnSplitterPressed"
-                    PointerReleased="OnColumnSplitterReleased" />
+            <controls:ColumnGrip Grid.Column="11" Tag="type"
+                    IsVisible="{Binding ShowTypeColumn}" />
             <Button Grid.Column="12" Classes="col-header"
                     IsVisible="{Binding ShowModifiedColumn}"
                     Command="{Binding SortCommand}" CommandParameter="modified">
@@ -516,6 +488,7 @@
                            FontFamily="{DynamicResource VelaUiMonoFont}" FontSize="{DynamicResource VelaFontSize10}" />
               </StackPanel>
             </Button>
+            <controls:ColumnGrip Grid.Column="13" Tag="modified" IsVisible="{Binding ShowModifiedColumn}" />
           </Grid>
         </Border>
 
@@ -941,7 +914,9 @@
                       <ColumnDefinition Width="{Binding $parent[ListBox].((vm:FileBrowserViewModel)DataContext).GroupSplitterWidth}" />
                       <ColumnDefinition Width="{Binding $parent[ListBox].((vm:FileBrowserViewModel)DataContext).TypeGridWidth}" MinWidth="{Binding $parent[ListBox].((vm:FileBrowserViewModel)DataContext).TypeGridMinWidth}" />
                       <ColumnDefinition Width="{Binding $parent[ListBox].((vm:FileBrowserViewModel)DataContext).TypeSplitterWidth}" />
-                      <ColumnDefinition Width="*" MinWidth="110" />
+                      <ColumnDefinition Width="{Binding $parent[ListBox].((vm:FileBrowserViewModel)DataContext).ModifiedGridWidth}" MinWidth="{Binding $parent[ListBox].((vm:FileBrowserViewModel)DataContext).ModifiedGridMinWidth}" />
+                      <ColumnDefinition Width="{Binding $parent[ListBox].((vm:FileBrowserViewModel)DataContext).ModifiedSplitterWidth}" />
+                      <ColumnDefinition Width="*" />
                     </Grid.ColumnDefinitions>
                     <Grid Grid.Column="0" ClipToBounds="True" VerticalAlignment="Center">
                       <Grid.ColumnDefinitions>

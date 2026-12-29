@@ -48,7 +48,7 @@ public partial class FileBrowserViewModel : ReactiveObject
     /// <summary>“类型”列的最小像素宽度。</summary>
     public const double MinTypeWidth = 80;
 
-    /// <summary>“修改时间”列(末列,吸收剩余宽度)的最小像素宽度。</summary>
+    /// <summary>“修改时间”列的最小像素宽度。</summary>
     public const double MinModifiedWidth = 110;
 
     /// <summary>列间拖拽条的宽度;所属列隐藏时随之塌缩为 0。</summary>
@@ -1152,10 +1152,18 @@ public partial class FileBrowserViewModel : ReactiveObject
         }
     } = true;
 
-    /// <summary>
-    /// 是否显示“修改时间”列。末列吃 * 宽度,没有自己的宽度/拖拽条,
-    /// 隐藏它只是把表头与单元格藏起来,那段宽度留作空白。
-    /// </summary>
+    /// <summary>“修改时间”列的用户可调宽度。</summary>
+    public GridLength ModifiedColumnWidth
+    {
+        get;
+        set
+        {
+            this.RaiseAndSetIfChanged(ref field, ClampColumnWidth(value, MinModifiedWidth));
+            this.RaisePropertyChanged(nameof(ModifiedGridWidth));
+        }
+    } = new(160);
+
+    /// <summary>是否显示“修改时间”列及其拖动柄。</summary>
     public bool ShowModifiedColumn
     {
         get;
@@ -1166,6 +1174,7 @@ public partial class FileBrowserViewModel : ReactiveObject
                 return;
             }
             this.RaiseAndSetIfChanged(ref field, value);
+            RaiseColumnGeometryChanged(nameof(ModifiedGridWidth), nameof(ModifiedGridMinWidth), nameof(ModifiedSplitterWidth));
             ColumnVisibilityToggled?.Invoke("modified", value);
         }
     } = true;
@@ -1241,6 +1250,15 @@ public partial class FileBrowserViewModel : ReactiveObject
 
     /// <summary>“类型”列右侧拖拽条的宽度。</summary>
     public GridLength TypeSplitterWidth => ShowTypeColumn ? SplitterWidth : CollapsedWidth;
+
+    /// <summary>“修改时间”列的实际宽度。</summary>
+    public GridLength ModifiedGridWidth => ShowModifiedColumn ? ModifiedColumnWidth : CollapsedWidth;
+
+    /// <summary>隐藏时允许收缩到零。</summary>
+    public double ModifiedGridMinWidth => ShowModifiedColumn ? MinModifiedWidth : 0;
+
+    /// <summary>“修改时间”列拖动柄的实际宽度。</summary>
+    public GridLength ModifiedSplitterWidth => ShowModifiedColumn ? SplitterWidth : CollapsedWidth;
 
     /// <summary>加载遮罩是否应显示删除进度条。</summary>
     public bool IsDeleteProgressVisible
@@ -1588,7 +1606,6 @@ public partial class FileBrowserViewModel : ReactiveObject
 
     /// <summary>
     /// 按列键取该列当前的用户可调宽度(视图侧的拖拽与双击自适应用)。
-    /// 末列“修改时间”吃 * 宽度、不可调,故不在此列。
     /// </summary>
     public GridLength GetColumnWidth(string columnKey) =>
         columnKey switch
@@ -1598,6 +1615,7 @@ public partial class FileBrowserViewModel : ReactiveObject
             "owner" => OwnerColumnWidth,
             "group" => GroupColumnWidth,
             "type" => TypeColumnWidth,
+            "modified" => ModifiedColumnWidth,
             _ => NameColumnWidth,
         };
 
@@ -1620,6 +1638,9 @@ public partial class FileBrowserViewModel : ReactiveObject
                 break;
             case "type":
                 TypeColumnWidth = new(pixels);
+                break;
+            case "modified":
+                ModifiedColumnWidth = new(pixels);
                 break;
             default:
                 NameColumnWidth = new(pixels);

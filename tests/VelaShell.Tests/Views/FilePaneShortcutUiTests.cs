@@ -325,7 +325,7 @@ public sealed class FilePaneShortcutUiTests
             var view = list.FindAncestorOfType<FileBrowserView>()!;
             var back = Named<Button>(view, "RemoteBackButton");
             var forward = Named<Button>(view, "RemoteForwardButton");
-            var bar = (StackPanel)back.Parent!;
+            var bar = (Panel)back.Parent!;
             var visible = bar.Children.Where(c => c.IsVisible).ToList();
             Assert.AreSame(back, visible[0]);
             Assert.AreSame(forward, visible[1]);

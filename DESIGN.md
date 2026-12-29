@@ -626,6 +626,13 @@ Windows Explorer semantics, both orientations, application-wide (ScrollViewer, l
 - The thumb control keeps the full 16px width, so the grab area does not shrink with the visible pill
 - Isolated plugin processes (`VelaShell.PluginHost`) intentionally stay on stock Fluent — that host may not reference app assemblies
 
+### 5.9 Resizable tables
+
+- Give each labelled column a 6px drag target at its right edge, including the last column. Use a 1px `VelaBorderSecondary` divider and the horizontal resize cursor. Keep sorting on the label and right-click menus on the header. Unlabelled cells for selection, row actions and drag handles keep their original sizes.
+- A drag changes only that column. A double-click fits the heading and current data, including unrealized rows. Keep a usable minimum per column. Use the original grid proportions for untouched columns as the viewport changes.
+- Scroll the heading and rows together horizontally on overflow. Keep vertical scrolling inside the list. Toolbars and card titles stay in place. A disabled tool disables its column grips too. Switching to icons or a watch log removes the table width constraint.
+- Save widths by table and column key on the local device. Use the same keys across UI languages and connections. Keep the remote file pane compatible with saved `filePanes` layouts.
+
 ---
 
 ## 6. Motion & Interaction

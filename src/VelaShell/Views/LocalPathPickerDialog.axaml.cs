@@ -144,6 +144,7 @@ public partial class LocalPathPickerDialog : Window
             FileList.Classes.Set("tiles", icons);
             FileList.ItemTemplate = (IDataTemplate)Resources[icons ? "TileTemplate" : "RowTemplate"]!;
             ColumnHeader.IsVisible = !icons;
+            PickerTable.IsTableVisible = !icons;
             IconSelectionHeader.IsVisible = icons;
             ListViewButton.IsChecked = !icons;
             IconViewButton.IsChecked = icons;

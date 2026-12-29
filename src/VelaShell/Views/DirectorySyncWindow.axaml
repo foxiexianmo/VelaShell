@@ -1,4 +1,5 @@
 <Window xmlns="https://github.com/avaloniaui"
+             xmlns:layout="using:VelaShell.Controls"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
@@ -91,7 +92,7 @@
  ClipToBounds="True"
           Background="{DynamicResource VelaBgPage}"
           BorderBrush="{DynamicResource VelaBorderSecondary}">
-    <Grid RowDefinitions="Auto,Auto,26,*,Auto,44">
+    <Grid RowDefinitions="Auto,Auto,*,Auto,44">
 
       <!-- 标题栏 -->
       <Border x:Name="TitleBarStrip" Grid.Row="0"
@@ -207,79 +208,83 @@
       </Border>
 
       <!-- 列头(预览)/ 记录标题(保持最新) -->
-      <Border Grid.Row="2"
-              Background="{DynamicResource VelaBgContentHeader}"
-              BorderBrush="{DynamicResource VelaBorderSecondary}"
-              BorderThickness="0,0,0,1" Padding="14,0">
-        <Panel>
-          <Grid ColumnDefinitions="28,170,*,210,210" IsVisible="{Binding !ShowWatchLog}">
-            <TextBlock Grid.Column="1" Classes="col" Text="{loc:Localize Sync_ColAction}" />
-            <TextBlock Grid.Column="2" Classes="col" Text="{loc:Localize Sync_ColPath}" />
-            <TextBlock Grid.Column="3" Classes="col" Text="{loc:Localize Sync_ColLocal}" />
-            <TextBlock Grid.Column="4" Classes="col" Text="{loc:Localize Sync_ColRemote}" />
-          </Grid>
-          <TextBlock Classes="col" Text="{loc:Localize Sync_WatchLogHeader}" IsVisible="{Binding ShowWatchLog}" />
-        </Panel>
-      </Border>
+      <layout:ColumnTable TableKey="directorySync" Grid.Row="2" IsTableVisible="{Binding !ShowWatchLog}">
+        <Grid RowDefinitions="26,*">
+          <Border Grid.Row="0"
+                  Background="{DynamicResource VelaBgContentHeader}"
+                  BorderBrush="{DynamicResource VelaBorderSecondary}"
+                  BorderThickness="0,0,0,1" Padding="14,0">
+            <Panel>
+              <layout:ColumnGrid IsHeader="True" ColumnDefinitions="28,170,*,210,210" IsVisible="{Binding !ShowWatchLog}">
+                <TextBlock Grid.Column="1" Classes="col" Text="{loc:Localize Sync_ColAction}" />
+                <TextBlock Grid.Column="2" Classes="col" Text="{loc:Localize Sync_ColPath}" />
+                <TextBlock Grid.Column="3" Classes="col" Text="{loc:Localize Sync_ColLocal}" />
+                <TextBlock Grid.Column="4" Classes="col" Text="{loc:Localize Sync_ColRemote}" />
+              </layout:ColumnGrid>
+              <TextBlock Classes="col" Text="{loc:Localize Sync_WatchLogHeader}" IsVisible="{Binding ShowWatchLog}" />
+            </Panel>
+          </Border>
 
-      <Panel Grid.Row="3">
-        <ListBox x:Name="PreviewList" Classes="rows"
-                 ItemsSource="{Binding Items}"
-                 IsVisible="{Binding !ShowWatchLog}"
-                 Background="Transparent" BorderThickness="0"
-                 ScrollViewer.HorizontalScrollBarVisibility="Disabled">
-          <ListBox.ItemTemplate>
-            <DataTemplate x:DataType="vm:SyncActionItemViewModel">
-              <Grid ColumnDefinitions="28,170,*,210,210">
-                <CheckBox Grid.Column="0" IsChecked="{Binding IsChecked}"
-                          MinWidth="0" MinHeight="0" Padding="0" VerticalAlignment="Center" />
-                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-                  <pc:LucideIcon Width="12" Height="12" Data="{StaticResource Icon.upload}"
-                                 Foreground="{DynamicResource VelaAccent}" IsVisible="{Binding IsToRemote}" />
-                  <pc:LucideIcon Width="12" Height="12" Data="{StaticResource Icon.download}"
-                                 Foreground="{DynamicResource VelaAccent}" IsVisible="{Binding IsToLocal}" />
-                  <pc:LucideIcon Width="12" Height="12" Data="{StaticResource Icon.trash-2}"
-                                 Foreground="{DynamicResource VelaError}" IsVisible="{Binding IsDelete}" />
-                  <pc:LucideIcon Width="12" Height="12" Data="{StaticResource Icon.timer}"
-                                 Foreground="{DynamicResource VelaInfo}" IsVisible="{Binding IsTimestamp}" />
-                  <TextBlock Text="{Binding KindText}" FontSize="{DynamicResource VelaFontSize11}"
-                             Foreground="{DynamicResource VelaTextSecondary}" VerticalAlignment="Center"
-                             IsVisible="{Binding !IsDelete}" />
-                  <TextBlock Text="{Binding KindText}" FontSize="{DynamicResource VelaFontSize11}"
-                             Foreground="{DynamicResource VelaError}" VerticalAlignment="Center"
-                             IsVisible="{Binding IsDelete}" />
-                </StackPanel>
-                <TextBlock Grid.Column="2" Classes="cell" Text="{Binding Path}" ToolTip.Tip="{Binding Path}"
-                           Foreground="{DynamicResource VelaTextPrimary}" />
-                <TextBlock Grid.Column="3" Classes="cell" Text="{Binding LocalDetail}" />
-                <TextBlock Grid.Column="4" Classes="cell" Text="{Binding RemoteDetail}" />
-              </Grid>
-            </DataTemplate>
-          </ListBox.ItemTemplate>
-        </ListBox>
+          <Panel Grid.Row="1">
+            <ListBox x:Name="PreviewList" Classes="rows"
+                     ItemsSource="{Binding Items}"
+                     IsVisible="{Binding !ShowWatchLog}"
+                     Background="Transparent" BorderThickness="0"
+                     ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+              <ListBox.ItemTemplate>
+                <DataTemplate x:DataType="vm:SyncActionItemViewModel">
+                  <layout:ColumnGrid ColumnDefinitions="28,170,*,210,210">
+                    <CheckBox Grid.Column="0" IsChecked="{Binding IsChecked}"
+                              MinWidth="0" MinHeight="0" Padding="0" VerticalAlignment="Center" />
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                      <pc:LucideIcon Width="12" Height="12" Data="{StaticResource Icon.upload}"
+                                     Foreground="{DynamicResource VelaAccent}" IsVisible="{Binding IsToRemote}" />
+                      <pc:LucideIcon Width="12" Height="12" Data="{StaticResource Icon.download}"
+                                     Foreground="{DynamicResource VelaAccent}" IsVisible="{Binding IsToLocal}" />
+                      <pc:LucideIcon Width="12" Height="12" Data="{StaticResource Icon.trash-2}"
+                                     Foreground="{DynamicResource VelaError}" IsVisible="{Binding IsDelete}" />
+                      <pc:LucideIcon Width="12" Height="12" Data="{StaticResource Icon.timer}"
+                                     Foreground="{DynamicResource VelaInfo}" IsVisible="{Binding IsTimestamp}" />
+                      <TextBlock Text="{Binding KindText}" FontSize="{DynamicResource VelaFontSize11}"
+                                 Foreground="{DynamicResource VelaTextSecondary}" VerticalAlignment="Center"
+                                 IsVisible="{Binding !IsDelete}" />
+                      <TextBlock Text="{Binding KindText}" FontSize="{DynamicResource VelaFontSize11}"
+                                 Foreground="{DynamicResource VelaError}" VerticalAlignment="Center"
+                                 IsVisible="{Binding IsDelete}" />
+                    </StackPanel>
+                    <TextBlock Grid.Column="2" Classes="cell" Text="{Binding Path}" ToolTip.Tip="{Binding Path}"
+                               Foreground="{DynamicResource VelaTextPrimary}" />
+                    <TextBlock Grid.Column="3" Classes="cell" Text="{Binding LocalDetail}" />
+                    <TextBlock Grid.Column="4" Classes="cell" Text="{Binding RemoteDetail}" />
+                  </layout:ColumnGrid>
+                </DataTemplate>
+              </ListBox.ItemTemplate>
+            </ListBox>
 
-        <ListBox Classes="rows"
-                 ItemsSource="{Binding WatchLog}"
-                 IsVisible="{Binding ShowWatchLog}"
-                 Background="Transparent" BorderThickness="0"
-                 ScrollViewer.HorizontalScrollBarVisibility="Disabled">
-          <ListBox.ItemTemplate>
-            <DataTemplate x:DataType="sys:String">
-              <TextBlock Classes="cell" Text="{Binding}" Foreground="{DynamicResource VelaTextSecondary}" />
-            </DataTemplate>
-          </ListBox.ItemTemplate>
-        </ListBox>
+            <ListBox Classes="rows"
+                     ItemsSource="{Binding WatchLog}"
+                     IsVisible="{Binding ShowWatchLog}"
+                     Background="Transparent" BorderThickness="0"
+                     ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+              <ListBox.ItemTemplate>
+                <DataTemplate x:DataType="sys:String">
+                  <TextBlock Classes="cell" Text="{Binding}" Foreground="{DynamicResource VelaTextSecondary}" />
+                </DataTemplate>
+              </ListBox.ItemTemplate>
+            </ListBox>
 
-        <TextBlock IsVisible="{Binding ShowEmptyHint}"
-                   Text="{loc:Localize Sync_EmptyHint}"
-                   HorizontalAlignment="Center" VerticalAlignment="Center"
-                   MaxWidth="520" TextAlignment="Center" TextWrapping="Wrap"
-                   Foreground="{DynamicResource VelaTextMuted}"
-                   FontSize="{DynamicResource VelaFontSize12}" />
-      </Panel>
+            <TextBlock IsVisible="{Binding ShowEmptyHint}"
+                       Text="{loc:Localize Sync_EmptyHint}"
+                       HorizontalAlignment="Center" VerticalAlignment="Center"
+                       MaxWidth="520" TextAlignment="Center" TextWrapping="Wrap"
+                       Foreground="{DynamicResource VelaTextMuted}"
+                       FontSize="{DynamicResource VelaFontSize12}" />
+          </Panel>
+        </Grid>
+      </layout:ColumnTable>
 
       <!-- 汇总 / 附注 / 错误 -->
-      <StackPanel Grid.Row="4">
+      <StackPanel Grid.Row="3">
         <TextBlock Margin="14,6,14,0" Text="{Binding SummaryText}"
                    IsVisible="{Binding SummaryText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
                    Foreground="{DynamicResource VelaTextSecondary}"
@@ -295,7 +300,7 @@
       </StackPanel>
 
       <!-- 状态栏与操作 -->
-      <Border x:Name="StatusStrip" Grid.Row="5"
+      <Border x:Name="StatusStrip" Grid.Row="4"
               Background="{DynamicResource VelaBgSurface}"
               BorderBrush="{DynamicResource VelaBorderSecondary}"
               BorderThickness="0,1,0,0"

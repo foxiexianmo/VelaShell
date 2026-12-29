@@ -3,6 +3,7 @@ using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Input;
 using Avalonia.VisualTree;
+using VelaShell.Controls;
 using VelaShell.Plugin.Ai.Configuration;
 using VelaShell.Plugin.Ai.Ui;
 using VelaShell.PluginSdk.Testing;
@@ -16,6 +17,42 @@ public sealed partial class SettingsViewUiTests
 
     private static Point InventoryPoint(Control control, Window window, double fractionY = .5) =>
         control.TranslatePoint(new Point(control.Bounds.Width / 2, control.Bounds.Height * fractionY), window)!.Value;
+
+    [TestMethod]
+    public void InventoryColumnDrag_ResizesRowsAndSavesIndependentlyOfModelOrder()
+    {
+        OnUi(async () =>
+        {
+            using var context = new TestPluginContext();
+            AiSettings seed = TwoProviders();
+            (Window window, SettingsView view, _, _) = await ShowAsync(context, seed);
+            try
+            {
+                Click(view.GetControl<Button>("ModelsTabButton"));
+                await PumpAsync();
+                var table = view.GetControl<ColumnTable>("ModelTable");
+                var header = table.GetVisualDescendants().OfType<ColumnGrid>().Single(g => g.IsHeader);
+                var row = table.GetVisualDescendants().OfType<ColumnGrid>().First(g => !g.IsHeader);
+                var grips = header.Children.OfType<ColumnGrip>().ToList();
+                Assert.HasCount(3, grips);
+                double before = header.ColumnDefinitions[0].ActualWidth;
+                double next = header.ColumnDefinitions[1].ActualWidth;
+                Point start = InventoryPoint(grips[0], window);
+                Point end = start + new Point(72, 0);
+                window.MouseDown(start, MouseButton.Left);
+                window.MouseMove(end);
+                window.MouseUp(end, MouseButton.Left);
+                await PumpAsync();
+                Assert.AreEqual(before + 72, row.ColumnDefinitions[0].ActualWidth, 1);
+                Assert.AreEqual(next, header.ColumnDefinitions[1].ActualWidth);
+                Assert.IsGreaterThan(table.Viewport.Width, table.Extent.Width);
+                var saved = await context.Storage.GetAsync<Dictionary<string, double>>("layout.modelColumns", context.Shutdown);
+                Assert.AreEqual(header.ColumnDefinitions[0].Width.Value, saved!["name"], 1);
+                Assert.IsNull(seed.Providers[0].InventoryModelOrder);
+            }
+            finally { window.Close(); }
+        });
+    }
 
     [TestMethod]
     public void InventoryGripDrag_PersistsDisplayOrder_RowClickStillEdits()

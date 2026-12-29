@@ -1,4 +1,3 @@
-using System.Globalization;
 using System.Text;
 using Avalonia;
 using Avalonia.Controls;
@@ -37,28 +36,11 @@ public partial class FileBrowserView : UserControl
     private static RemoteDirectoryPickerStateStore CopyDirectoryState =>
         (Application.Current as App)?.Services?.GetService<RemoteDirectoryPickerStateStore>() ?? FallbackCopyDirectoryState;
 
-    /// <summary>
-    /// 可拖拽列的列键,顺序同表头。末列“修改时间”吃 * 宽度、右侧没有拖拽条,故不在此列。
-    /// 每根拖拽条调整的是它左边那一列(Tag 即该列的列键)。
-    /// </summary>
-    private static readonly string[] ResizableColumns =
-    [
-        "name",
-        "size",
-        "permissions",
-        "owner",
-        "group",
-        "type",
-    ];
-
-    /// <summary>单根拖拽条的宽度(同 axaml 的拖拽条列定义)。</summary>
-    private const double SplitterWidth = 6;
-
     /// <summary>表头/行的左右内边距合计(axaml 里 Padding="14,0,20,0";右侧的 20 是让开覆盖式滚动条)。</summary>
     private const double HorizontalPadding = 34;
 
-    // 只给停靠工具的表头和文件行共用横向视口。双栏文档仍使用原布局。
-    internal void EnableToolScrolling()
+    // 停靠工具与双栏文档均允许表格独立横向滚动。
+    private void EnableTableScrolling()
     {
         if (FileTable.Parent is not DockPanel dock) return;
         dock.Children.Remove(FileTable);
@@ -87,6 +69,19 @@ public partial class FileBrowserView : UserControl
             };
         UpdateTableWidth();
 
+        foreach (var grip in FileColumns.Children.OfType<ColumnGrip>())
+        {
+            if (grip.Tag is not string key) continue;
+            grip.Configure(
+                () => _viewModel?.GetColumnWidth(key).Value ?? 0,
+                width => _viewModel?.SetColumnWidth(key, Math.Clamp(width, FileBrowserViewModel.MinWidthFor(key), ColumnTable.MaxColumnWidth)),
+                () => _viewModel is { } vm ? EstimateAutoWidth(vm, key) : 0,
+                () => { if (_viewModel is { } vm) FilePaneLayoutMemory.SaveColumns(vm); });
+        }
+    }
+
+    internal void EnableToolScrolling()
+    {
         // 编辑时让输入框独占路径列，避免长主机名把光标推到裁剪区之外。
         if (PathEditBox.Parent is Panel path)
         {
@@ -103,8 +98,6 @@ public partial class FileBrowserView : UserControl
     // 这里只留取不到令牌时的兜底。
     private static readonly FontFamily DefaultMonoFont = new("fonts:VelaShell#Cascadia Mono, JetBrains Mono, Consolas, monospace");
     private static readonly Typeface DefaultMonoTypeface = new(DefaultMonoFont);
-    private string? _activeSplitter;
-    private double _dragStartX;
 
     // 跨面板拖拽发起状态(SFTP 双栏模式)。
     private bool _isDragging;
@@ -121,13 +114,11 @@ public partial class FileBrowserView : UserControl
     internal bool ExternalDragEnabled { get; set; } = RemoteDragOut.IsSupported;
     internal Func<RemoteDragDownload, string, Task>? StartExternalDrag { get; set; }
 
-    /// <summary>按下拖拽条那一刻的列宽快照(列键 → 像素),拖拽期间按位移量增量应用。</summary>
-    private readonly Dictionary<string, double> _startWidths = [];
-
     /// <summary>初始化视图,为视图模型提供操作系统选择器/对话框,并挂接列拖拽条与拖放事件处理。</summary>
     public FileBrowserView()
     {
         InitializeComponent();
+        EnableTableScrolling();
         _rename = CreateRename();
 
         // VM 无法访问 Avalonia 的存储 API;由视图提供操作系统的选择器。
@@ -219,8 +210,6 @@ public partial class FileBrowserView : UserControl
             fileList.AddHandler(KeyDownEvent, OnFileListKeyDown, RoutingStrategies.Bubble, handledEventsToo: true);
             fileList.KeepFocusAcrossReloads();
         }
-        AddHandler(PointerMovedEvent, OnColumnSplitterPointerMoved, RoutingStrategies.Tunnel);
-        AddHandler(PointerReleasedEvent, OnColumnSplitterReleased, RoutingStrategies.Tunnel);
 
         // Ctrl+L 切到手动输入路径(浏览器/文件管理器的通用手势)。走隧道,免得先被
         // 文件列表的键盘导航吃掉。F5 / F2 / Delete 同一个处理器(见 FilePaneKeys)。
@@ -371,81 +360,6 @@ public partial class FileBrowserView : UserControl
         );
     }
 
-    private void OnColumnSplitterPressed(object? sender, PointerPressedEventArgs e)
-    {
-        if (DataContext is not FileBrowserViewModel vm || sender is not Control { Tag: string tag })
-        {
-            return;
-        }
-
-        // 这里用 ClickCount,这样即使指针处理/捕获激活时,自适应宽度仍能工作。
-        if (e.ClickCount >= 2)
-        {
-            AutoFitColumnBySplitterTag(vm, tag);
-            FilePaneLayoutMemory.SaveColumns(vm);
-            e.Handled = true;
-            return;
-        }
-        _activeSplitter = tag;
-        _dragStartX = e.GetPosition(this).X;
-        _startWidths.Clear();
-        foreach (string column in ResizableColumns)
-        {
-            _startWidths[column] = vm.GetColumnWidth(column).Value;
-        }
-        e.Pointer.Capture(this);
-        e.Handled = true;
-    }
-
-    private void OnColumnSplitterPointerMoved(object? sender, PointerEventArgs e)
-    {
-        if (
-            _activeSplitter is null
-            || DataContext is not FileBrowserViewModel vm
-            || !_startWidths.TryGetValue(_activeSplitter, out double startWidth)
-        )
-        {
-            return;
-        }
-        double delta = e.GetPosition(this).X - _dragStartX;
-        vm.SetColumnWidth(
-            _activeSplitter,
-            ClampColumnWidth(
-                startWidth + delta,
-                FileBrowserViewModel.MinWidthFor(_activeSplitter),
-                GetMaxWidth(vm, _activeSplitter)
-            )
-        );
-        e.Handled = true;
-    }
-
-    private void OnColumnSplitterReleased(object? sender, PointerReleasedEventArgs e)
-    {
-        if (_activeSplitter is null)
-        {
-            return;
-        }
-        _activeSplitter = null;
-        e.Pointer.Capture(null);
-        e.Handled = true;
-        if (DataContext is FileBrowserViewModel vm)
-        {
-            FilePaneLayoutMemory.SaveColumns(vm);
-        }
-    }
-
-    private void AutoFitColumnBySplitterTag(FileBrowserViewModel vm, string tag)
-    {
-        vm.SetColumnWidth(
-            tag,
-            ClampColumnWidth(
-                EstimateAutoWidth(vm, tag),
-                FileBrowserViewModel.MinWidthFor(tag),
-                GetMaxWidth(vm, tag)
-            )
-        );
-    }
-
     /// <summary>
     /// 双击拖拽条的自适应宽度:取表头与所有行里最宽的那条文本。“文件名”列还要
     /// 额外让出前导图标区(14px 图标 + 6px 间距)。上限防止一个超长名字把列撑爆。
@@ -455,47 +369,28 @@ public partial class FileBrowserView : UserControl
         (
             string Header,
             Func<RemoteFileInfoViewModel, string> Cell,
-            double Padding,
-            double Max
+            double Padding
         ) spec = columnKey switch
         {
-            "size" => (Strings.Size, f => f.FormattedSize, 8d, 260d),
-            "permissions" => (Strings.Permissions, f => f.Permissions, 8d, 300d),
-            "owner" => (Strings.PermissionOwner, f => f.Owner, 8d, 300d),
-            "group" => (Strings.PermissionGroup, f => f.Group, 8d, 300d),
-            "type" => (Strings.FileType, f => f.FileTypeDisplay, 8d, 300d),
-            _ => (Strings.FileName, f => f.DisplayName, 34d, 760d),
+            "size" => (Strings.Size, f => f.FormattedSize, 8d),
+            "permissions" => (Strings.Permissions, f => f.Permissions, 8d),
+            "owner" => (Strings.PermissionOwner, f => f.Owner, 8d),
+            "group" => (Strings.PermissionGroup, f => f.Group, 8d),
+            "type" => (Strings.FileType, f => f.FileTypeDisplay, 8d),
+            "modified" => (Strings.Modified, f => f.FormattedModifiedTime, 8d),
+            _ => (Strings.FileName, f => f.DisplayName, 34d),
         };
         // 度量必须用【当前生效的】字体与字号:两者都跟随设置 → 外观 → 界面字体/字号,
         // 写死就会在用户改过设置后把列算窄一截(文字被截断)。
         Typeface typeface = ResolveMonoTypeface();
-        double headerWidth = MeasureTextWidth(spec.Header, FontSize, typeface);
-        double rowsWidth = vm.Files.Count > 0
-            ? vm.Files.Max(f => MeasureTextWidth(spec.Cell(f), FontSize, typeface))
-            : 0;
-        return Math.Clamp(
-            Math.Max(headerWidth, rowsWidth) + spec.Padding,
-            FileBrowserViewModel.MinWidthFor(columnKey),
-            spec.Max
-        );
-    }
-
-    /// <summary>
-    /// 一列能撑到的最大宽度:面板宽度扣掉其余各列、各拖拽条(隐藏列两者都不占位)、
-    /// 末列“修改时间”的下限,以及左右内边距。据此拖拽不会把末列挤没。
-    /// </summary>
-    private double GetMaxWidth(FileBrowserViewModel vm, string columnKey)
-    {
-        string[] visible = [.. ResizableColumns.Where(vm.IsColumnVisible)];
-        double others = visible.Where(c => c != columnKey).Sum(c => vm.GetColumnWidth(c).Value);
-        double splitters = visible.Length * SplitterWidth;
-        double reserved = vm.IsColumnVisible("modified")
-            ? FileBrowserViewModel.MinModifiedWidth
-            : 0;
-        return Math.Max(
-            FileBrowserViewModel.MinWidthFor(columnKey),
-            Bounds.Width - others - splitters - reserved - HorizontalPadding
-        );
+        double size = this.TryFindResource("VelaFontSize11", out var token) && token is double px ? px : FontSize;
+        double width = ColumnTable.MeasureText(spec.Header, typeface, size) + spec.Header.Length + 16;
+        foreach (var file in vm.Files)
+        {
+            width = Math.Max(width, ColumnTable.MeasureText(spec.Cell(file), typeface, size) + spec.Padding);
+            if (width >= ColumnTable.MaxColumnWidth) break;
+        }
+        return Math.Ceiling(width);
     }
 
     /// <summary>列表实际渲染用的等宽字体(VelaUiMonoFont 令牌);取不到时退回内置默认。</summary>
@@ -503,28 +398,6 @@ public partial class FileBrowserView : UserControl
         this.TryFindResource("VelaUiMonoFont", out object? value) && value is FontFamily family
             ? new Typeface(family)
             : DefaultMonoTypeface;
-
-    private static double MeasureTextWidth(string text, double fontSize, Typeface typeface)
-    {
-        var ft = new FormattedText(
-            text,
-            CultureInfo.CurrentCulture,
-            FlowDirection.LeftToRight,
-            typeface,
-            fontSize,
-            Brushes.White
-        );
-        return Math.Ceiling(ft.WidthIncludingTrailingWhitespace);
-    }
-
-    private static double ClampColumnWidth(double value, double min, double max)
-    {
-        if (max < min)
-        {
-            return min;
-        }
-        return Math.Clamp(value, min, max);
-    }
 
     /// <summary>
     /// 双击一行进入目录,或将文件下载到临时文件夹并用操作系统默认程序打开(§6)。

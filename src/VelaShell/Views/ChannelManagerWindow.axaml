@@ -128,10 +128,10 @@
                  PlaceholderText="{loc:Localize ChannelManager_Search}" />
       </StackPanel>
 
-      <ScrollViewer Grid.Row="2" Margin="14,0" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
-      <Grid Width="{Binding $parent[ScrollViewer].Viewport.Width}" MinWidth="532" RowDefinitions="Auto,*">
+      <layout:ColumnTable TableKey="channels" Grid.Row="2" Margin="14,0">
+      <Grid RowDefinitions="Auto,*">
         <Border Grid.Row="0" Classes="matrix-header" Padding="0" Height="28">
-          <Grid ColumnDefinitions="60,3*,0.55*,0.55*,0.55*,0.55*,0.55*,0.55*,1.4*" ColumnSpacing="4">
+          <layout:ColumnGrid IsHeader="True" ColumnDefinitions="60,3*,0.55*,0.55*,0.55*,0.55*,0.55*,0.55*,1.4*" ColumnSpacing="4">
             <TextBlock Grid.Column="0" Classes="column-header" HorizontalAlignment="Center" Text="{loc:Localize ChannelManager_ColumnSelection}" />
             <TextBlock Grid.Column="1" Classes="column-header" Text="{loc:Localize ChannelManager_ColumnTerminal}" />
             <TextBlock Grid.Column="2" Classes="column-header" Text="A" Foreground="{DynamicResource VelaSyncChannelA}" FontWeight="Bold" HorizontalAlignment="Center" />
@@ -141,7 +141,7 @@
             <TextBlock Grid.Column="6" Classes="column-header" Text="E" Foreground="{DynamicResource VelaSyncChannelE}" FontWeight="Bold" HorizontalAlignment="Center" />
             <TextBlock Grid.Column="7" Classes="column-header" Text="F" Foreground="{DynamicResource VelaSyncChannelF}" FontWeight="Bold" HorizontalAlignment="Center" />
             <TextBlock Grid.Column="8" Classes="column-header" HorizontalAlignment="Center" Text="{loc:Localize ChannelManager_ColumnStatus}" />
-          </Grid>
+          </layout:ColumnGrid>
         </Border>
         <Panel Grid.Row="1">
           <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
@@ -153,7 +153,7 @@
                 <DataTemplate x:DataType="vm:ChannelManagerRow">
                   <Border Classes="matrix-row" Classes.group="{Binding IsGroup}" Height="30" Padding="0"
                           BorderThickness="0,0,0,1" BorderBrush="{DynamicResource VelaBorderPrimary}">
-                    <Grid ColumnDefinitions="60,3*,0.55*,0.55*,0.55*,0.55*,0.55*,0.55*,1.4*" ColumnSpacing="4">
+                    <layout:ColumnGrid ColumnDefinitions="60,3*,0.55*,0.55*,0.55*,0.55*,0.55*,0.55*,1.4*" ColumnSpacing="4">
                       <Grid Grid.Column="0" HorizontalAlignment="Center">
                         <CheckBox IsThreeState="True" IsChecked="{Binding IsChecked, Mode=OneWay}"
                                   Click="Selection_Click" MinWidth="0" MinHeight="0" Padding="0"
@@ -195,7 +195,7 @@
                                    IsChecked="{Binding InF, Mode=OneWay}" AutomationProperties.Name="{loc:Localize SyncInput_JoinChannelF}"
                                    IsVisible="{Binding !IsGroup}" IsEnabled="{Binding CanMove}" Click="Channel_Click" />
                       <TextBlock Grid.Column="8" HorizontalAlignment="Center" Classes="matrix-state" Text="{Binding Status}" />
-                    </Grid>
+                    </layout:ColumnGrid>
                   </Border>
                 </DataTemplate>
               </ItemsControl.ItemTemplate>
@@ -206,7 +206,7 @@
                      Foreground="{DynamicResource VelaTextMuted}" FontSize="{DynamicResource VelaFontSize12}" />
         </Panel>
       </Grid>
-      </ScrollViewer>
+      </layout:ColumnTable>
 
       <StackPanel Grid.Row="3" Margin="14,8,14,14" Spacing="9">
           <TextBlock Text="{Binding SelectedText}" Foreground="{DynamicResource VelaTextMuted}"

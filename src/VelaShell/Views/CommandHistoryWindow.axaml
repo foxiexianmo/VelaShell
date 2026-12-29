@@ -146,18 +146,18 @@
       </layout:AdaptiveToolBar>
     </Border>
 
-    <ScrollViewer x:Name="TableScroll" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Disabled">
+    <layout:ColumnTable TableKey="commandHistory" x:Name="TableScroll">
       <DockPanel x:Name="HistoryTable">
         <!-- 首列为连接和命令。表头与叶节点共享相同的分栏比例，右侧给滚动条让位。 -->
         <Border DockPanel.Dock="Top" Padding="8,4,20,4"
                 BorderBrush="{DynamicResource VelaBorderPrimary}" BorderThickness="0,0,0,1">
-          <Grid ColumnDefinitions="2.4*,1.5*,1.6*,0.6*,0.7*" ColumnSpacing="8">
+          <layout:ColumnGrid IsHeader="True" ColumnDefinitions="2.4*,1.5*,1.6*,0.6*,0.7*" ColumnSpacing="8">
             <TextBlock Classes="column-header" Text="{loc:Localize CommandHistory_ColumnCommand}" />
             <TextBlock Grid.Column="1" Classes="column-header" Text="{loc:Localize CommandHistory_ColumnTime}" />
             <TextBlock Grid.Column="2" Classes="column-header" Text="{loc:Localize CommandHistory_ColumnDirectory}" />
             <TextBlock Grid.Column="3" Classes="column-header" Text="{loc:Localize CommandHistory_ColumnExit}" HorizontalAlignment="Right" />
             <TextBlock Grid.Column="4" Classes="column-header" Text="{loc:Localize CommandHistory_ColumnDuration}" HorizontalAlignment="Right" />
-          </Grid>
+          </layout:ColumnGrid>
         </Border>
 
         <Grid>
@@ -182,7 +182,7 @@
                 <Border Padding="8,0,20,0" Background="Transparent" MinHeight="{DynamicResource VelaUiRowHeight}"
                         BorderBrush="{DynamicResource VelaBorderPrimary}" BorderThickness="0,0,0,1"
                         DoubleTapped="OnRowDoubleTapped">
-                  <Grid ColumnDefinitions="2.4*,1.5*,1.6*,0.6*,0.7*" ColumnSpacing="8">
+                  <layout:ColumnGrid ColumnDefinitions="2.4*,1.5*,1.6*,0.6*,0.7*" ColumnSpacing="8">
                     <TextBlock Classes="cell mono command" Margin="22,0,0,0" Text="{Binding Command}" ToolTip.Tip="{Binding Command}" />
                     <TextBlock Grid.Column="1" Classes="cell mono muted" Text="{Binding Time}" ToolTip.Tip="{Binding Time}" />
                     <TextBlock Grid.Column="2" Classes="cell mono muted" Text="{Binding Directory}" ToolTip.Tip="{Binding Directory}" />
@@ -190,7 +190,7 @@
                                Text="{Binding ExitCode}" ToolTip.Tip="{Binding ExitCode}" HorizontalAlignment="Right" />
                     <TextBlock Grid.Column="4" Classes="cell mono muted" Text="{Binding Duration}"
                                ToolTip.Tip="{Binding Duration}" HorizontalAlignment="Right" />
-                  </Grid>
+                  </layout:ColumnGrid>
                 </Border>
               </DataTemplate>
             </TreeView.DataTemplates>
@@ -203,6 +203,6 @@
                      FontSize="{DynamicResource VelaFontSize12}" />
         </Grid>
       </DockPanel>
-    </ScrollViewer>
+    </layout:ColumnTable>
   </DockPanel>
 </viewshell:DockToolView>

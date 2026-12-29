@@ -1,4 +1,5 @@
 <Window xmlns="https://github.com/avaloniaui"
+             xmlns:layout="using:VelaShell.Controls"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:VelaShell.ViewModels"
         xmlns:loc="using:VelaShell.Localization"
@@ -204,30 +205,34 @@
           <Border Classes="info-card" IsVisible="{Binding HasDetails}">
             <StackPanel Spacing="4">
               <TextBlock Classes="block-title" Text="{Binding ChannelsTitle}" />
-              <Grid ColumnDefinitions="40,*,110,80,90,90" Margin="0,0,0,2">
-                <TextBlock Grid.Column="0" Classes="header" Text="#" />
-                <TextBlock Grid.Column="1" Classes="header" Text="{loc:Localize SshInfo_ColType}" />
-                <TextBlock Grid.Column="2" Classes="header" Text="{loc:Localize SshInfo_ColState}" />
-                <TextBlock Grid.Column="3" Classes="header" Text="{loc:Localize SshInfo_ColAge}" />
-                <TextBlock Grid.Column="4" Classes="header" Text="{loc:Localize SshInfo_Sent}" />
-                <TextBlock Grid.Column="5" Classes="header" Text="{loc:Localize SshInfo_Received}" />
-              </Grid>
-              <TextBlock Text="{loc:Localize SshInfo_NoChannels}" IsVisible="{Binding HasNoChannels}"
-                         Foreground="{DynamicResource VelaTextMuted}" FontSize="{DynamicResource VelaFontSize11}" />
-              <ItemsControl ItemsSource="{Binding Channels}">
-                <ItemsControl.ItemTemplate>
-                  <DataTemplate x:DataType="vm:ConnectionInfoChannelRow">
-                    <Grid ColumnDefinitions="40,*,110,80,90,90" Height="22">
-                      <TextBlock Grid.Column="0" Classes="cell" Text="{Binding Id}" />
-                      <TextBlock Grid.Column="1" Classes="cell" Text="{Binding Type}" ToolTip.Tip="{Binding Type}" />
-                      <TextBlock Grid.Column="2" Classes="cell" Text="{Binding Phase}" />
-                      <TextBlock Grid.Column="3" Classes="cell" Text="{Binding Age}" />
-                      <TextBlock Grid.Column="4" Classes="cell" Text="{Binding Sent}" />
-                      <TextBlock Grid.Column="5" Classes="cell" Text="{Binding Received}" />
-                    </Grid>
-                  </DataTemplate>
-                </ItemsControl.ItemTemplate>
-              </ItemsControl>
+              <layout:ColumnTable TableKey="sshChannels">
+                <StackPanel Spacing="4">
+                  <layout:ColumnGrid IsHeader="True" ColumnDefinitions="40,*,110,80,90,90" Margin="0,0,0,2">
+                    <TextBlock Grid.Column="0" Classes="header" Text="#" />
+                    <TextBlock Grid.Column="1" Classes="header" Text="{loc:Localize SshInfo_ColType}" />
+                    <TextBlock Grid.Column="2" Classes="header" Text="{loc:Localize SshInfo_ColState}" />
+                    <TextBlock Grid.Column="3" Classes="header" Text="{loc:Localize SshInfo_ColAge}" />
+                    <TextBlock Grid.Column="4" Classes="header" Text="{loc:Localize SshInfo_Sent}" />
+                    <TextBlock Grid.Column="5" Classes="header" Text="{loc:Localize SshInfo_Received}" />
+                  </layout:ColumnGrid>
+                  <TextBlock Text="{loc:Localize SshInfo_NoChannels}" IsVisible="{Binding HasNoChannels}"
+                             Foreground="{DynamicResource VelaTextMuted}" FontSize="{DynamicResource VelaFontSize11}" />
+                  <ItemsControl ItemsSource="{Binding Channels}">
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate x:DataType="vm:ConnectionInfoChannelRow">
+                        <layout:ColumnGrid ColumnDefinitions="40,*,110,80,90,90" Height="22">
+                          <TextBlock Grid.Column="0" Classes="cell" Text="{Binding Id}" />
+                          <TextBlock Grid.Column="1" Classes="cell" Text="{Binding Type}" ToolTip.Tip="{Binding Type}" />
+                          <TextBlock Grid.Column="2" Classes="cell" Text="{Binding Phase}" />
+                          <TextBlock Grid.Column="3" Classes="cell" Text="{Binding Age}" />
+                          <TextBlock Grid.Column="4" Classes="cell" Text="{Binding Sent}" />
+                          <TextBlock Grid.Column="5" Classes="cell" Text="{Binding Received}" />
+                        </layout:ColumnGrid>
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                </StackPanel>
+              </layout:ColumnTable>
             </StackPanel>
           </Border>
 

@@ -1,10 +1,12 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless;
+using Avalonia.Input;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using NSubstitute;
 using ReactiveUI.Primitives;
+using VelaShell.Controls;
 using VelaShell.Core.Models;
 using VelaShell.Core.Sftp;
 using VelaShell.Docking;
@@ -125,6 +127,49 @@ public class FileBrowserColumnsUiTests
             Relayout(header);
 
             Assert.AreEqual(0, WidthOf(row, OwnerColumn));
+        });
+    }
+
+    [TestMethod]
+    public void DocumentLastColumnScrollsIndependentlyAndCollapsesWithItsGrip()
+    {
+        OnUi(() =>
+        {
+            var (vm, header) = ShowBrowser();
+            var table = header.FindAncestorOfType<ScrollViewer>()!;
+            var grip = header.Children.OfType<ColumnGrip>().Single(g => g.Tag as string == "modified");
+            var window = _shownWindow!;
+            double before = WidthOf(header, 12), name = WidthOf(header, NameColumn);
+            Point start = grip.TranslatePoint(new Point(3, grip.Bounds.Height / 2), window)!.Value;
+            Point end = start + new Point(320, 0);
+            window.MouseMove(start);
+            window.MouseDown(start, MouseButton.Left);
+            window.MouseMove(end);
+            window.MouseUp(end, MouseButton.Left);
+            Relayout(header);
+            Assert.AreEqual(before + 320, WidthOf(header, 12), 1);
+            Assert.AreEqual(name, WidthOf(header, NameColumn));
+            Assert.AreEqual(WidthOf(header, 12), WidthOf(FirstRowGrid(header), 12));
+            Assert.IsGreaterThan(table.Viewport.Width, table.Extent.Width);
+            vm.ShowModifiedColumn = false;
+            Relayout(header);
+            Assert.AreEqual(0, WidthOf(header, 12));
+            Assert.AreEqual(0, WidthOf(header, 13));
+            vm.ShowModifiedColumn = true;
+            Relayout(header);
+            Assert.AreEqual(before + 320, WidthOf(header, 12), 1);
+            table.Offset = new Vector(table.Extent.Width, 0);
+            Relayout(header);
+            Point divider = grip.TranslatePoint(new Point(3, grip.Bounds.Height / 2), window)!.Value;
+            window.MouseMove(divider);
+            for (int i = 0; i < 2; i++)
+            {
+                window.MouseDown(divider, MouseButton.Left);
+                window.MouseUp(divider, MouseButton.Left);
+            }
+            Relayout(header);
+            Assert.IsLessThan(before + 320, WidthOf(header, 12));
+            Assert.AreEqual(vm.ModifiedColumnWidth.Value, WidthOf(FirstRowGrid(header), 12));
         });
     }
 

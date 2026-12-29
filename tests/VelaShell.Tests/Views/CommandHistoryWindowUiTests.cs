@@ -10,6 +10,7 @@ using Avalonia.Styling;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using NSubstitute;
+using VelaShell.Controls;
 using VelaShell.Core.Data;
 using VelaShell.Core.Localization;
 using VelaShell.Core.Models;
@@ -234,6 +235,106 @@ public sealed class CommandHistoryWindowUiTests
 
     private static TextBlock Label(Window window, string text) =>
         window.GetVisualDescendants().OfType<TextBlock>().First(t => t.IsEffectivelyVisible && t.Text == text);
+
+    [TestMethod]
+    public Task ColumnDragKeepsRowsAndNeighboursAlignedAndRestoresOnReopen() => Session.RunOnUiAsync(() =>
+    {
+        using var vm = new CommandHistoryViewModel(Sample(), () => new("ops@web-1", Web, null), _ => true);
+        var data = Substitute.For<IAppDataStore>();
+        Dictionary<string, double>? saved = new() { ["unknown"] = 44, ["time"] = -20, ["directory"] = double.NaN };
+        data.GetAsync<Dictionary<string, double>>("windowLayout", "columns.commandHistory")
+            .Returns(_ => Task.FromResult<Dictionary<string, double>?>(saved));
+        data.UpsertAsync("windowLayout", "columns.commandHistory", Arg.Any<Dictionary<string, double>>())
+            .Returns(call => { saved = call.Arg<Dictionary<string, double>>(); return Task.CompletedTask; });
+        var previous = FilePaneLayoutMemory.StoreResolver;
+        var window = new ToolTestWindow<CommandHistoryWindow> { DataContext = vm, Width = 920, Height = 320 };
+        try
+        {
+            var store = new WindowLayoutStore(data);
+            FilePaneLayoutMemory.StoreResolver = () => store;
+            window.Show();
+            Pump(window);
+            var table = window.Pane.FindControl<ColumnTable>("TableScroll")!;
+            var header = table.GetVisualDescendants().OfType<ColumnGrid>().Single(g => g.IsHeader);
+            var grips = header.Children.OfType<ColumnGrip>().ToArray();
+            Assert.HasCount(5, grips);
+            var columns = header.ColumnDefinitions;
+            double command = columns[0].ActualWidth, time = columns[1].ActualWidth, duration = columns[4].ActualWidth;
+            Assert.IsGreaterThan(64, time);
+            void Drag(Control grip, int delta)
+            {
+                Point from = grip.TranslatePoint(new Point(3, grip.Bounds.Height / 2), window)!.Value;
+                Point to = from + new Point(delta, 0);
+                window.MouseMove(from);
+                window.MouseDown(from, MouseButton.Left);
+                window.MouseMove(to);
+                window.MouseUp(to, MouseButton.Left);
+                Pump(window);
+            }
+            Drag(grips[0], 125);
+            Assert.AreEqual(command + 125, columns[0].ActualWidth, 1);
+            Assert.AreEqual(time, columns[1].ActualWidth);
+            Assert.AreEqual(duration, columns[4].ActualWidth);
+            Assert.IsGreaterThan(table.Viewport.Width, table.Extent.Width);
+            table.Offset = new Vector(table.Extent.Width, 0);
+            Pump(window);
+            Drag(grips[4], -18);
+            Assert.AreEqual(duration - 18, columns[4].ActualWidth, 1);
+            Assert.HasCount(2, saved!);
+            Assert.AreEqual(columns[0].Width.Value, saved!["command"], 1);
+            Assert.AreEqual(columns[4].Width.Value, saved["duration"], 1);
+            var row = Label(window, "nginx -t").FindAncestorOfType<ColumnGrid>()!;
+            Assert.AreEqual(header.TranslatePoint(default, window)!.Value.X, row.TranslatePoint(default, window)!.Value.X, 1);
+            Assert.AreSequenceEqual(columns.Select(c => c.ActualWidth).ToArray(), row.ColumnDefinitions.Select(c => c.ActualWidth).ToArray());
+            Frame(window, "resized-history");
+            window.Close();
+
+            store = new WindowLayoutStore(data);
+            window = new ToolTestWindow<CommandHistoryWindow> { DataContext = vm, Width = 760, Height = 320 };
+            window.Show();
+            Pump(window);
+            var reopened = window.GetVisualDescendants().OfType<ColumnGrid>().Single(g => g.IsHeader);
+            Assert.AreEqual(command + 125, reopened.ColumnDefinitions[0].ActualWidth, 1);
+            Assert.AreEqual(duration - 18, reopened.ColumnDefinitions[4].ActualWidth, 1);
+            Assert.IsLessThan(time, reopened.ColumnDefinitions[1].ActualWidth);
+        }
+        finally
+        {
+            window.Close();
+            FilePaneLayoutMemory.StoreResolver = previous;
+        }
+    });
+
+    [TestMethod]
+    public Task ColumnAutoFitUsesCollapsedRowsAndRespectsDisabledContent() => Session.RunOnUiAsync(() =>
+    {
+        var history = Sample();
+        history.Record(new string('M', 96), "ops@web-1", Web, "/srv", T0.AddHours(1));
+        using var vm = new CommandHistoryViewModel(history, () => null, _ => true);
+        var window = new ToolTestWindow<CommandHistoryWindow> { DataContext = vm, Width = 780, Height = 320 };
+        window.Show();
+        try
+        {
+            Pump(window);
+            Click(window, Label(window, "ops@web-1"));
+            var table = window.Pane.FindControl<ColumnTable>("TableScroll")!;
+            var header = table.GetVisualDescendants().OfType<ColumnGrid>().Single(g => g.IsHeader);
+            var grip = header.Children.OfType<ColumnGrip>().First();
+            double original = header.ColumnDefinitions[0].ActualWidth;
+            table.IsEnabled = false;
+            Pump(window);
+            Click(window, grip, 2);
+            Assert.AreEqual(original, header.ColumnDefinitions[0].ActualWidth);
+            table.IsEnabled = true;
+            Pump(window);
+            Click(window, header.Children.OfType<ColumnGrip>().ElementAt(1));
+            Click(window, grip, 2);
+            Assert.IsGreaterThan(original + 200, header.ColumnDefinitions[0].ActualWidth);
+            Assert.IsFalse(vm.Groups.Single(g => g.Title == "ops@web-1").IsExpanded);
+            Assert.IsNull(vm.SelectedRow);
+        }
+        finally { window.Close(); }
+    });
 
     [TestMethod]
     public Task OnlyDoubleClickingACommandInsertsItOnce() => Session.RunOnUiAsync(() =>
