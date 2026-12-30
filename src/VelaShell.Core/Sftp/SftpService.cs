@@ -63,7 +63,7 @@ public class SftpService : ISftpService
         _connectionService = connectionService ?? throw new ArgumentNullException(nameof(connectionService));
         _sftpClientFactory = sftpClientFactory;
         _settingsService = settingsService;
-        _identities = new(connectionService);
+        _identities = new(connectionService, settingsService);
         _connectionService.SessionDisconnected += OnSshSessionDisconnected;
     }
 
@@ -368,10 +368,16 @@ public class SftpService : ISftpService
     }
 
     /// <inheritdoc />
-    public async Task<bool> TryReadDeniedDragFileAsync(Guid sessionId, string remotePath, string localCache, long size,
-        IProgress<TransferProgress>? progress, CancellationToken cancellationToken)
+    public Task<bool> TryReadDeniedDragFileAsync(Guid sessionId, string remotePath, string localCache, long size,
+        IProgress<TransferProgress>? progress, CancellationToken cancellationToken) =>
+        TryReadDeniedFileAsync(sessionId, remotePath, localCache, null, size, progress, cancellationToken);
+
+    // 外拖与同机复制共用只读提权。目标路径不进入命令行，上传仍由原 SFTP 账号执行。
+    private async Task<bool> TryReadDeniedFileAsync(Guid sessionId, string remotePath, string? localCache,
+        string? copyDestination, long size, IProgress<TransferProgress>? progress, CancellationToken cancellationToken)
     {
-        if (_settingsService?.CurrentSnapshot?.TerminalBehavior.RunCommandsWithSudo != true ||
+        cancellationToken.ThrowIfCancellationRequested();
+        if (!await SudoCommand.IsEnabledAsync(_settingsService).ConfigureAwait(false) ||
             size < 0 || !remotePath.StartsWith('/') || remotePath.Contains('\0') ||
             remotePath.Split('/').Skip(1).Any(part => part is "" or "." or "..") ||
             !CanPassPathToCommand(sessionId, remotePath) || _connectionService.GetClient(sessionId) is not { } client)
@@ -393,10 +399,10 @@ public class SftpService : ISftpService
             "exec 3<\"./$file\"; [ -f /proc/self/fd/3 ] && [ \"$(readlink -n /proc/self/fd/3 && printf .)\" = \"$1.\" ] || exit 125; " +
             "exec cat <&3";
         string command = $"sudo -n -- sh -c {RemoteSearch.QuoteFor(shell, read)} vela-read {RemoteSearch.QuoteFor(shell, remotePath)}";
-        var (_, limit, _, _) = await GetTransferTuningAsync().ConfigureAwait(false);
+        var (uploadLimit, limit, preserveTime, fsync) = await GetTransferTuningAsync().ConfigureAwait(false);
         cancellationToken.ThrowIfCancellationRequested();
-        if (_settingsService.CurrentSnapshot?.TerminalBehavior.RunCommandsWithSudo != true) return false;
-        await using var cache = OpenLocalWrite(localCache);
+        if (!await SudoCommand.IsEnabledAsync(_settingsService).ConfigureAwait(false)) return false;
+        await using var cache = localCache is null ? OpenPrivateCopyCache() : OpenLocalWrite(localCache);
         Stream sink = limit > 0 ? new ThrottledStream(cache, limit) : cache;
         var reporter = new TransferProgressThrottle(progress, GetUnixFileName(remotePath), size);
         long written = 0;
@@ -406,6 +412,20 @@ public class SftpService : ISftpService
             throw new VelaSftpPermissionDeniedException(Strings.Format("Sftp_DragSudoDenied", remotePath, exit));
         if (written != size) throw new InvalidDataException(Strings.Format("Sftp_DragSourceChanged", remotePath));
         reporter.ReportFinal(written);
+        if (copyDestination is not null)
+        {
+            // 已验证退出码和完整长度。独占创建副本，防止重名检查之后出现的链接或文件被覆盖。
+            var target = await GetTransferClientAsync(sessionId, cancellationToken).ConfigureAwait(false);
+            cancellationToken.ThrowIfCancellationRequested();
+            cache.Position = 0;
+            Stream input = uploadLimit > 0 ? new ThrottledStream(cache, uploadLimit) : cache;
+            var upload = new UploadProgress(new TransferProgressThrottle(progress, GetUnixFileName(copyDestination), size), size);
+            DateTimeOffset? time = preserveTime && entry.LastWriteTime != default ? new DateTimeOffset(entry.LastWriteTime) : null;
+            var options = new RemoteUploadOptions(LastWriteTime: time, Fsync: fsync,
+                CreateMode: entry.OwnerCanExecute ? 0x1C0u : 0x180u) { CreateNew = true }; // 0700 / 0600
+            await target.UploadAsync(input, copyDestination, options, upload.OnBytes, cancellationToken).ConfigureAwait(false);
+            upload.Complete();
+        }
         return true;
 
         async ValueTask WriteBlockAsync(ReadOnlyMemory<byte> block)
@@ -415,6 +435,17 @@ public class SftpService : ISftpService
             written += block.Length;
             reporter.Report(written);
         }
+    }
+
+    private static FileStream OpenPrivateCopyCache()
+    {
+        var options = new FileStreamOptions
+        {
+            Mode = FileMode.CreateNew, Access = FileAccess.ReadWrite, Share = FileShare.None,
+            BufferSize = LocalStreamBufferSize, Options = FileOptions.Asynchronous | FileOptions.DeleteOnClose
+        };
+        if (!OperatingSystem.IsWindows()) options.UnixCreateMode = UnixFileMode.UserRead | UnixFileMode.UserWrite;
+        return new FileStream(Path.Combine(Path.GetTempPath(), Path.GetRandomFileName()), options);
     }
 
     /// <summary>将远端文件写入调用方提供的流,保留限速与实际字节统计。</summary>
@@ -739,7 +770,7 @@ public class SftpService : ISftpService
 
         if (!isDir)
         {
-            await CopySingleFileAsync(sessionId, sourcePath, destPath, progress, cancellationToken)
+            await CopySingleFileAsync(sessionId, sourcePath, destPath, entry, progress, cancellationToken)
                 .ConfigureAwait(false);
         }
         else
@@ -757,14 +788,30 @@ public class SftpService : ISftpService
         Guid sessionId,
         string sourcePath,
         string destPath,
+        SftpEntry? entry,
         IProgress<TransferProgress>? progress,
         CancellationToken cancellationToken)
     {
-        if (await TryCopyOnServerAsync(sessionId, sourcePath, destPath, progress, cancellationToken).ConfigureAwait(false))
+        try
         {
-            return;
+            if (await TryCopyOnServerAsync(sessionId, sourcePath, destPath, progress, cancellationToken).ConfigureAwait(false))
+                return;
+            await CopyViaLocalFileAsync(sessionId, sourcePath, destPath, progress, cancellationToken).ConfigureAwait(false);
         }
+        catch (VelaSftpPermissionDeniedException ex) when (
+            ex.OpenOrReadPath == sourcePath && sourcePath != destPath &&
+            entry is { IsRegularFile: true, IsSymbolicLink: false, IsDirectory: false })
+        {
+            // copy-data 的源 OPEN 和普通下载的 OPEN/READ 都可能被拒。目标拒写及不明方向的失败不得提权。
+            bool copied = await TryReadDeniedFileAsync(sessionId, sourcePath, null, destPath, entry.Length, progress, cancellationToken)
+                .ConfigureAwait(false);
+            if (!copied) throw;
+        }
+    }
 
+    private async Task CopyViaLocalFileAsync(Guid sessionId, string sourcePath, string destPath,
+        IProgress<TransferProgress>? progress, CancellationToken cancellationToken)
+    {
         string tempDir = Path.Combine(Path.GetTempPath(), "VelaShell", "copy");
         Directory.CreateDirectory(tempDir);
         string tempPath = Path.Combine(tempDir, Guid.NewGuid().ToString("N"));
@@ -883,7 +930,7 @@ public class SftpService : ISftpService
             }
             else
             {
-                await CopySingleFileAsync(sessionId, childSource, childDest, progress, cancellationToken)
+                await CopySingleFileAsync(sessionId, childSource, childDest, child, progress, cancellationToken)
                     .ConfigureAwait(false);
             }
         }
@@ -985,7 +1032,8 @@ public class SftpService : ISftpService
         RemoteCommandResult result;
         try
         {
-            result = await client.RunCommandDetailedAsync(SudoCommand.Background(_settingsService, RemoteSha256.BuildCommand(passable)), cancellationToken).ConfigureAwait(false);
+            string prepared = await SudoCommand.BackgroundAsync(_settingsService, RemoteSha256.BuildCommand(passable)).ConfigureAwait(false);
+            result = await client.RunCommandDetailedAsync(prepared, cancellationToken).ConfigureAwait(false);
         }
         catch (OperationCanceledException)
         {
@@ -1390,8 +1438,9 @@ public class SftpService : ISftpService
         {
             // 0 / 0 = 不确定态:这条路上没有逐条进度,界面据此显示转圈而不是一根不动的进度条。
             progress?.Report(new(0, 0, remotePath));
+            string prepared = await SudoCommand.BackgroundAsync(_settingsService, $"rm -rf -- {QuoteForShell(remotePath)}").ConfigureAwait(false);
             RemoteCommandResult result = await ssh
-                .RunCommandDetailedAsync(SudoCommand.Background(_settingsService, $"rm -rf -- {QuoteForShell(remotePath)}"), cancellationToken)
+                .RunCommandDetailedAsync(prepared, cancellationToken)
                 .ConfigureAwait(false);
             return result.ExitCode == 0;
         }

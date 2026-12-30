@@ -182,6 +182,10 @@ public partial class FileBrowserViewModel : ReactiveObject
     /// </summary>
     public string ServerDisplayName { get; init; } = string.Empty;
 
+    // 任务所属终端在入列时确定。独立文件窗口没有终端标签，按实际会话区分两端。
+    internal TransferOrigin? TerminalOrigin { get; init; }
+    private TransferOrigin TransferSource => TerminalOrigin ?? new(SessionId, ServerDisplayName);
+
     /// <summary>该连接的稳定标识色(与标签页色条同色,见 ConnectionAccent)。</summary>
     public Avalonia.Media.IBrush? AccentBrush { get; init; }
 
@@ -1977,7 +1981,7 @@ public partial class FileBrowserViewModel : ReactiveObject
             Status = TransferStatus.Queued,
         };
         TransferSink?.ShowPanel();
-        TransferSink?.AddTransfer(task);
+        TransferSink?.AddTransfer(task, TransferSource);
         TransferItemViewModel? item = TransferSink?.FindTransfer(task.Id);
         var progress = new Progress<TransferProgress>(p =>
         {
@@ -3531,7 +3535,7 @@ public partial class FileBrowserViewModel : ReactiveObject
             Status = TransferStatus.Queued,
         };
         TransferStatus finalStatus = TransferStatus.Failed;
-        TransferSink?.AddTransfer(task);
+        TransferSink?.AddTransfer(task, TransferSource);
         TransferItemViewModel? item = TransferSink?.FindTransfer(task.Id);
         if (item is not null && type is TransferType.Upload or TransferType.Download or TransferType.Relay)
         {

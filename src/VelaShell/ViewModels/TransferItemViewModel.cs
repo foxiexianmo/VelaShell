@@ -36,6 +36,8 @@ public class TransferItemViewModel : ReactiveObject
     /// <summary>传输任务的唯一标识。</summary>
     public Guid Id => _task.Id;
 
+    internal TransferOrigin? Origin { get; init; }
+
     /// <summary>从远程路径中提取的文件名,用于列表展示。</summary>
     public string FileName => Path.GetFileName(_task.RemotePath);
 

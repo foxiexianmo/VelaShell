@@ -10579,7 +10579,7 @@ Open About and check for an update?</value></data>
     <value>Run all commands with sudo</value>
   </data>
   <data name="SetTerm_GlobalSudoHint" xml:space="preserve">
-    <value>Applies to supported SSH commands. Hides S in the file browser and skips saved sudo -i commands. The server may ask for a password. On Windows, a denied SFTP drag-out read also tries non-interactive sudo.</value>
+    <value>Applies to supported SSH commands. Hides S and skips saved sudo -i commands. Background commands require non-interactive sudo and stop on denial. Plugins need approval. For remote copies and Windows drag-out, sudo can only read regular files after SFTP denies reading.</value>
   </data>
   <data name="Sudo_LoginConflict" xml:space="preserve">
     <value>To configure sudo -i, turn off “Run all commands with sudo” in Terminal settings.</value>
@@ -10609,4 +10609,8 @@ Open About and check for an update?</value></data>
   <data name="Editor_FullEncoding" xml:space="preserve"><value>The file cannot be decoded without data loss. Check the session encoding.</value></data>
   <data name="Editor_FullConflict" xml:space="preserve"><value>The remote file has changed or its modification time is unknown. Saving will replace the entire remote file, including any new content. Overwrite it?</value></data>
   <data name="Editor_ConfirmOverwrite" xml:space="preserve"><value>Confirm overwrite</value></data>
+  <data name="Transfer_Search" xml:space="preserve"><value>Find a terminal or file path</value></data>
+  <data name="Transfer_AllTerminals" xml:space="preserve"><value>All terminals</value></data>
+  <data name="Sudo_ApprovalUnavailable" xml:space="preserve"><value>The host cannot verify the plugin or session for sudo approval.</value></data>
+  <data name="Sudo_ApprovalDenied" xml:space="preserve"><value>The sudo command was not approved for this session.</value></data>
 </root>

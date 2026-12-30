@@ -56,7 +56,11 @@ public class VelaSshOperationTimeoutException(string message, Exception? innerEx
 public class VelaSftpOperationException(string message, Exception? innerException = null) : VelaSshClientException(message, innerException);
 
 /// <summary>SFTP 服务器返回权限拒绝(SSH_FX_PERMISSION_DENIED)。</summary>
-public class VelaSftpPermissionDeniedException(string message, Exception? innerException = null) : VelaSftpOperationException(message, innerException);
+public class VelaSftpPermissionDeniedException(string message, Exception? innerException = null) : VelaSftpOperationException(message, innerException)
+{
+    /// <summary>仅 OPEN / READ 失败时的请求路径。复制时与源路径精确比较，不从错误文案猜测读写方向。</summary>
+    public string? OpenOrReadPath { get; init; }
+}
 
 /// <summary>
 /// 写入中断(断线、服务端拒写、本端释放),带着**精确**的续传点:远端文件从开头起连续确认落盘了多少字节。

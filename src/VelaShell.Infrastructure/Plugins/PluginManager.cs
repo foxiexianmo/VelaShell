@@ -2717,7 +2717,7 @@ public sealed class PluginManager(PluginManagerOptions options) : IAsyncDisposab
                     uploadPermissions: options.UploadPermissions, storage: storage)
                 : new UnavailableRemoteFs(),
             RemoteExec = options.Connections is { } execConnections
-                ? new RemoteExecCapability(execConnections, manifest.Id, options.SudoPrompt, runtime.Lifetime.Token)
+                ? new RemoteExecCapability(execConnections, manifest.Id, options.SudoPrompt, runtime.Lifetime.Token, options.CommandSettings)
                 : new UnavailableRemoteExec(),
             RemoteTunnel = options.Connections is { } tunnelConnections
                 ? new RemoteTunnelCapability(tunnelConnections)

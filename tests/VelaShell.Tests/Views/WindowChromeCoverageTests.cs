@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.LogicalTree;
@@ -166,6 +167,20 @@ public sealed partial class WindowChromeCoverageTests
                     else if (bars.Length == 1 && Math.Abs(bars[0].Bounds.Height - WindowChrome.TitleBarHeight) > 0.01)
                     {
                         offenders.Add($"{type.Name}: 标题栏高 {bars[0].Bounds.Height},应为 {WindowChrome.TitleBarHeight}");
+                    }
+                    else if (bars.Length == 1 && type != typeof(PluginPermissionDialog))
+                    {
+                        // 授权对话框必须由底部的明确选择结束。其余自绘标题栏的 × 均贴住右上角。
+                        Border bar = bars[0];
+                        var close = bar.GetLogicalDescendants().OfType<Button>().SingleOrDefault(b => b.Classes.Contains("caption-close"));
+                        if (close is null) offenders.Add($"{type.Name}: 缺少统一的关闭按钮");
+                        else if (close.IsEffectivelyVisible)
+                        {
+                            Point? corner = close.TranslatePoint(new Point(close.Bounds.Width, 0), bar);
+                            if (Math.Abs(close.Bounds.Width - 27) > 0.5 || Math.Abs(close.Bounds.Height - 27) > 0.5
+                                || corner is not { } at || Math.Abs(bar.Bounds.Width - at.X) > 0.5 || Math.Abs(at.Y) > 0.5)
+                                offenders.Add($"{type.Name}: 关闭按钮 {close.Bounds.Size} 右上角 {corner}，标题栏宽 {bar.Bounds.Width}");
+                        }
                     }
                 }
                 finally

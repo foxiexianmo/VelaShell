@@ -598,6 +598,22 @@ public sealed class FileBrowserTerminalDirectoryTests
     });
 
     [TestMethod]
+    public Task GlobalSudo_TypedPipelineWrapsTheVerifiedLineWithoutReplayingIt() => Session.RunOnUiAsync(async () =>
+    {
+        Scenario scenario = Create();
+        try
+        {
+            scenario.Tab.GlobalSudo = true;
+            Feed(scenario.Control, "$ id | cat");
+            scenario.Control.WriteInput(Encoding.UTF8.GetBytes("id | cat"));
+            scenario.Sent.Clear();
+            scenario.Tab.PrefixTypedCommand(scenario.Control);
+            Assert.AreEqual("\u0001sudo -- bash -c '\u0005'", Sent(scenario));
+        }
+        finally { await scenario.Tab.DisposeAsync(); }
+    });
+
+    [TestMethod]
     [DataRow("$ id", "id", true)]
     [DataRow("$ cd /tmp", "cd /tmp", false)]
     [DataRow("Password: ", "secret", false)]

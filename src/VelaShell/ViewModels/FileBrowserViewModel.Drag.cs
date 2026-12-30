@@ -19,7 +19,7 @@ public partial class FileBrowserViewModel
         };
         if (sink is not null)
         {
-            var presentation = new DragPresentation(download, sink, message => ErrorMessage = message);
+            var presentation = new DragPresentation(download, sink, TransferSource, message => ErrorMessage = message);
             download.Updated = presentation.Update;
             download.Finished = presentation.Finish;
         }
@@ -78,7 +78,7 @@ public partial class FileBrowserViewModel
     private sealed class EmptyDragSlot : IDisposable { public void Dispose() { } }
 
     // Shell stream callbacks run on a COM consumer thread. UI updates are posted, never synchronously awaited there.
-    private sealed class DragPresentation(RemoteDragDownload download, FileTransferViewModel sink, Action<string> error)
+    private sealed class DragPresentation(RemoteDragDownload download, FileTransferViewModel sink, TransferOrigin origin, Action<string> error)
     {
         private readonly Dictionary<RemoteDragEntry, TransferItemViewModel> _rows = [];
         private CancellationTokenSource? _batchCancellation;
@@ -112,7 +112,7 @@ public partial class FileBrowserViewModel
                     RemotePath = update.Entry.RemotePath, Status = TransferStatus.InProgress,
                     Progress = SizeProgress(update.Entry, update.Stage == RemoteDragStage.Completed),
                 };
-                sink.AddTransfer(task);
+                sink.AddTransfer(task, origin);
                 row = sink.FindTransfer(task.Id)!;
                 row.CancelItem = download.Dispose;
                 _rows.Add(update.Entry, row);

@@ -264,7 +264,7 @@ Terminal selection, swatches and the text rule menu open the same editor with `V
 | Tab item | 23px minimum | 10px horizontal padding and 6px gaps. Active: `VelaTabActiveBg` + 2px top accent; inactive: `VelaTabInactiveBg`. Width follows the title; when one row is too narrow the widest tabs shrink first (title ellipsis, icons and the end button untouched) down to 120px, then the strip scrolls. A pinned tab sorts first and shows a pin (click = unpin) where the close `x` would be |
 | File toolbar | 28px minimum | Local, remote and document actions. Allow extra lines when a docked file pane gets narrow. |
 | Command History toolbar | 29px | 24px fields and actions, 2px above and below, 1px bottom border |
-| Transfers toolbar | 24px minimum | Centre Clear finished and the batch actions. Keep at least 20px for the button. |
+| Transfers toolbar | 24px minimum | Wrap search, terminal scope and failure filter as width decreases. Keep batch actions and Clear finished at least 20px high. |
 | Column header | 26px | `VelaBgSurface`, bottom 1px `VelaBorderPrimary` |
 | Search / filter box | 24px | Use `VelaUiCompactHeight` for Command History, the terminal search, the explorer filter and the quick-command search in the sidebar (`VelaUiFontSize`), the task manager / trace route / audit log search and the field rows of the remote-search and directory-sync windows (`VelaUiFontSize`). Settings pages and the tunnel panel use 30px inputs, dialog forms 32px. ⚠️ Fluent gives `TextBox`, `ComboBox`, `CheckBox`, `RadioButton` and friends `MinHeight="32"`, and `MinHeight` beats `Height`: a lone `Height` below 32 renders at 32 — always set `MinHeight` with it (the path editors use `MinHeight="22"` and grow to fit the text). `InputMinHeightTests` scans for a missing one |
 | File row | 28px | `padding:[0,14]`, bottom 1px `VelaBorderPrimary` |
@@ -824,6 +824,8 @@ A standalone dock document hosting a side-by-side local + remote file browser fo
 - Parent `..` row: `VelaBgHover` background, no bottom border, `corner-left-up` icon
 
 #### Transfer Interaction
+
+- **Transfers tool window** groups files by terminal with a chevron, terminal title and matching count. Accent the active terminal and put it first. Indent each file row below the header. Keep the non-virtualized 280px maximum viewport and the separate paused-batch list.
 
 - **Drag from local to remote**: Upload (triggers file transfer component)
 - **Drag from remote to local**: Download

@@ -3,6 +3,7 @@ using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Input;
 using Avalonia.Layout;
+using Avalonia.Media.Imaging;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using VelaShell.Core.Localization;
@@ -33,6 +34,91 @@ public sealed class FileTransferPanelUiTests
     private const double ListMaxHeight = 280;
 
     private static HeadlessUnitTestSession _session = null!;
+
+    [TestMethod]
+    public void TerminalsKeepTheirOwnRowsAndExpansionAcrossSearchAndTabChanges() => OnUi(() =>
+    {
+        using var fixture = Fixture.Show(0);
+        var panel = fixture.ViewModel;
+        var a = new TransferOrigin(Guid.NewGuid(), "prod");
+        var b = new TransferOrigin(Guid.NewGuid(), "prod");
+        panel.ActiveTerminalId = a.Id;
+        void Add(TransferOrigin origin, string path) => panel.AddTransfer(new()
+        {
+            Id = Guid.NewGuid(), Type = TransferType.Download, Status = TransferStatus.InProgress,
+            RemotePath = "/var/" + path, LocalPath = "/tmp/" + path
+        }, origin);
+        void Layout()
+        {
+            Dispatcher.UIThread.RunJobs();
+            fixture.Window.UpdateLayout();
+        }
+        Add(a, "first.log");
+        Add(a, "second.log");
+        Add(b, "third.log");
+        Layout();
+        var header = (TransferGroupViewModel)panel.VisibleRows[0];
+        Assert.IsTrue(header.IsCurrent);
+        Assert.AreEqual(2, header.Count);
+        Assert.AreEqual("second.log", ((TransferItemViewModel)panel.VisibleRows[1]).FileName);
+        Assert.AreNotEqual(header.Title, ((TransferGroupViewModel)panel.VisibleRows[3]).Title);
+        Assert.HasCount(5, fixture.RealizedRows());
+        fixture.SaveFrame("terminal-transfers");
+        Button toggle = fixture.View.GetVisualDescendants().OfType<Button>()
+            .Single(control => control.Name == "TerminalHeader" && ReferenceEquals(control.DataContext, header));
+        Point center = toggle.TranslatePoint(new Point(toggle.Bounds.Width / 2, toggle.Bounds.Height / 2), fixture.Window)!.Value;
+        fixture.Window.MouseDown(center, MouseButton.Left);
+        fixture.Window.MouseUp(center, MouseButton.Left);
+        Layout();
+        Assert.IsFalse(header.IsExpanded);
+        Assert.HasCount(3, fixture.RealizedRows());
+        var search = fixture.View.GetVisualDescendants().OfType<TextBox>().Single(t => t.Name == "TransferSearch");
+        search.Text = "TMP/FIRST";
+        Layout();
+        Assert.HasCount(2, fixture.RealizedRows());
+        Assert.AreSame(panel.Transfers[2], panel.VisibleRows[1]);
+        search.Text = "";
+        Layout();
+        Assert.IsFalse(header.IsExpanded);
+        panel.ActiveTerminalId = b.Id;
+        panel.ScopeIndex = 1;
+        panel.OnlyFailed = true;
+        Assert.IsTrue(panel.NoMatches);
+        panel.Transfers[0].Status = TransferStatus.Failed;
+        Assert.AreSame(panel.Transfers[0], panel.VisibleRows[1]);
+        panel.OnlyFailed = false;
+        panel.ScopeIndex = 0;
+        Assert.AreEqual(b.Id, ((TransferGroupViewModel)panel.VisibleRows[0]).Id);
+        Assert.IsFalse(header.IsExpanded);
+        panel.Transfers[1].Status = panel.Transfers[2].Status = TransferStatus.Completed;
+        ((System.Windows.Input.ICommand)panel.ClearCompletedCommand).Execute(null);
+        Layout();
+        Assert.HasCount(2, fixture.RealizedRows());
+        Assert.AreSame(panel.Transfers[0], panel.VisibleRows[1]);
+    });
+
+    [TestMethod]
+    public void NarrowPanelKeepsFileAndCancelInsideViewport() => OnUi(() =>
+    {
+        using var fixture = Fixture.Show(0);
+        fixture.Window.Width = 280;
+        var model = fixture.ViewModel;
+        model.AddTransfer(new()
+        {
+            Id = Guid.NewGuid(), Type = TransferType.Copy, Status = TransferStatus.InProgress,
+            RemotePath = "/srv/project/received_files/recovery/checkpoint_b.bin", LocalPath = "/tmp/original"
+        }, new(Guid.NewGuid(), "Production · admin@long.example.org"));
+        var row = model.Transfers[0];
+        row.CancelItem = () => { };
+        Dispatcher.UIThread.RunJobs();
+        fixture.Window.UpdateLayout();
+        Button cancel = fixture.CancelButtonOf(row);
+        Assert.IsTrue(cancel.IsEffectivelyVisible);
+        Assert.IsLessThanOrEqualTo(280, cancel.TranslatePoint(new(cancel.Bounds.Width, 0), fixture.Window)!.Value.X);
+        var name = fixture.View.GetVisualDescendants().OfType<TextBlock>().Single(t => t.Text == row.FileName);
+        Assert.IsGreaterThan(50, name.Bounds.Width);
+        fixture.SaveFrame("terminal-transfers-narrow");
+    });
 
     [ClassInitialize]
     public static void Init(TestContext _)
@@ -211,6 +297,14 @@ public sealed class FileTransferPanelUiTests
                 .Single(button => button.Name == "CancelItemButton" && ReferenceEquals(button.DataContext, row));
 
         public void Dispose() => Window.Close();
+
+        public void SaveFrame(string name)
+        {
+            if (Environment.GetEnvironmentVariable("VELASHELL_UI_ARTIFACTS") is not { Length: > 0 } path) return;
+            Directory.CreateDirectory(path);
+            using var frame = Window.CaptureRenderedFrame() ?? throw new AssertFailedException("No transfer frame");
+            frame.Save(Path.Combine(path, name + ".png"), PngBitmapEncoderOptions.Default);
+        }
     }
 
     private static void OnUi(Action action) => _session.Dispatch(action, CancellationToken.None).GetAwaiter().GetResult();

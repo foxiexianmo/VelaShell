@@ -48,7 +48,7 @@
     <Grid RowDefinitions="Auto,Auto,52">
 
       <!-- 标题栏(可拖动) -->
-      <Border Grid.Row="0" Classes="window-titlebar" Padding="20,0"
+      <Border Grid.Row="0" Classes="window-titlebar" Padding="20,0,0,0"
               Background="Transparent"
               PointerPressed="Header_PointerPressed"
               BorderBrush="{DynamicResource VelaBorderPrimary}"
@@ -63,13 +63,11 @@
                      Foreground="{DynamicResource VelaTextPrimary}"
                      FontSize="{DynamicResource VelaFontSize13}" FontWeight="SemiBold"
                      VerticalAlignment="Center" />
-          <Button Grid.Column="2" Width="24" Height="24"
-                  Background="Transparent" Padding="0" CornerRadius="3"
-                  Cursor="Hand" Command="{Binding DenyCommand}"
-                  VerticalAlignment="Center">
-            <pc:LucideIcon Width="13" Height="13"
-                           Data="{DynamicResource Icon.x}"
-                           Foreground="{DynamicResource VelaTextTertiary}" />
+          <Button Grid.Column="2" Classes="caption caption-close" VerticalAlignment="Top"
+                  Command="{Binding DenyCommand}" ToolTip.Tip="{loc:Localize Close}"
+                  AutomationProperties.Name="{loc:Localize Close}">
+            <pc:LucideIcon Width="12" Height="12" Data="{StaticResource Icon.x}"
+                           Foreground="{DynamicResource VelaTextSecondary}" />
           </Button>
         </Grid>
       </Border>

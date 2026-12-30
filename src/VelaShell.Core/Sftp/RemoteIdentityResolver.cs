@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using System.Globalization;
+using VelaShell.Core.Data;
 using VelaShell.Core.Ssh;
 
 namespace VelaShell.Core.Sftp;
@@ -84,7 +85,8 @@ internal sealed record RemoteIdentityMap(
 /// 整表一次读回并按会话缓存,后续切目录零额外往返;查不到就回退数字,不阻断浏览。
 /// </summary>
 /// <param name="connectionService">用于按会话取 SSH 客户端执行查表命令。</param>
-internal sealed class RemoteIdentityResolver(ISshConnectionService connectionService)
+/// <param name="settings">每次发起查表命令前读取全局 sudo 设置。</param>
+internal sealed class RemoteIdentityResolver(ISshConnectionService connectionService, ISettingsService? settings = null)
 {
     /// <summary>passwd 段与 group 段的分隔标记(一次往返读回两张表)。</summary>
     /// <remarks>
@@ -206,7 +208,8 @@ internal sealed class RemoteIdentityResolver(ISshConnectionService connectionSer
         try
         {
             using var timeout = new CancellationTokenSource(LookupTimeout);
-            string output = await client.RunCommandAsync(LookupCommand, timeout.Token).ConfigureAwait(false);
+            string prepared = await SudoCommand.BackgroundAsync(settings, LookupCommand, script: true).ConfigureAwait(false);
+            string output = await client.RunCommandAsync(prepared, timeout.Token).ConfigureAwait(false);
             return Parse(output);
         }
         catch

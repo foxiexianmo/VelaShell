@@ -85,6 +85,7 @@ public static class PluginServiceCollectionExtensions
                 SessionProfiles = sp.GetService<Core.Data.ISessionRepository>(),
                 SessionOpener = sp.GetService<IPluginSessionOpener>(),
                 SudoPrompt = sp.GetService<ISudoPrompt>(),
+                CommandSettings = sp.GetService<Core.Data.ISettingsService>(),
                 Sftp = sp.GetService<ISftpService>(),
                 UploadPermissions = sp.GetService<PluginPermissionGate>(),
                 Notifications = sp.GetService<PluginNotificationService>(),

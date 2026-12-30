@@ -20,7 +20,20 @@
               Background="Transparent"
               BorderBrush="{DynamicResource VelaBorderPrimary}"
               BorderThickness="0,0,0,1">
-        <layout:AdaptiveToolBar RightFrom="1" ItemSpacing="4">
+        <layout:AdaptiveToolBar RightFrom="4" ItemSpacing="6">
+          <TextBox Name="TransferSearch" layout:AdaptiveToolBar.Flex="90" MinWidth="90"
+                   Text="{Binding SearchText}" PlaceholderText="{loc:Localize Transfer_Search}"
+                   AutomationProperties.Name="{loc:Localize Transfer_Search}"
+                   ToolTip.Tip="{loc:Localize Transfer_Search}" />
+          <ComboBox Name="TransferScope" SelectedIndex="{Binding ScopeIndex}" VerticalAlignment="Center"
+                    MinHeight="0" Height="{DynamicResource VelaUiCompactHeight}" Padding="8,0"
+                    VerticalContentAlignment="Center" AutomationProperties.Name="{loc:Localize CommandHistory_ScopeLabel}">
+            <ComboBoxItem Content="{loc:Localize Transfer_AllTerminals}" />
+            <ComboBoxItem Content="{loc:Localize QuickCmd_CurrentTerminal}" />
+          </ComboBox>
+          <CheckBox Name="FailedOnly" IsChecked="{Binding OnlyFailed}" VerticalAlignment="Center"
+                    MinHeight="0" Theme="{StaticResource VelaCompactCheckBoxTheme}"
+                    Content="{loc:Localize CommandHistory_OnlyFailed}" />
           <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
             <pc:LucideIcon Width="12" Height="12"
                            Data="{StaticResource Icon.arrow-up-down}"
@@ -133,28 +146,62 @@
            而排查那次"下方一大片空白"时,虚拟化面板的实现窗口是最先被怀疑的一环,
            徒增一层不确定。那片空白的真凶是历史恢复(见 FileTransferViewModel 的
            「传输历史」注释):行在面板隐藏期间入列,占着高度却画不出来。 -->
+      <TextBlock Text="{loc:Localize Term_NoMatches}" IsVisible="{Binding NoMatches}" Margin="10,6"
+                 Foreground="{DynamicResource VelaTextMuted}" FontSize="{DynamicResource VelaFontSize11}" />
       <ScrollViewer Name="TransferViewport"
                     VerticalScrollBarVisibility="Auto"
                     HorizontalScrollBarVisibility="Disabled"
                     MaxHeight="280">
-        <ItemsControl Name="TransferRows" ItemsSource="{Binding Transfers}">
-          <ItemsControl.ItemTemplate>
-            <DataTemplate x:DataType="vm:TransferItemViewModel">
+        <ItemsControl Name="TransferRows" ItemsSource="{Binding VisibleRows}">
+          <ItemsControl.DataTemplates>
+            <DataTemplate DataType="{x:Type vm:TransferGroupViewModel}">
+              <Button Name="TerminalHeader" Padding="8,0,20,0" Background="Transparent" Cursor="Hand"
+                      MinHeight="{DynamicResource VelaUiRowHeight}" BorderThickness="0"
+                      HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+                      Command="{Binding ToggleCommand}" ToolTip.Tip="{Binding Title}"
+                      AutomationProperties.Name="{Binding Title}">
+                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="6" HorizontalAlignment="Left">
+                  <pc:LucideIcon Width="12" Height="12" Foreground="{DynamicResource VelaTextSecondary}"
+                                 Data="{StaticResource Icon.chevron-down}" IsVisible="{Binding IsExpanded}" />
+                  <pc:LucideIcon Width="12" Height="12" Foreground="{DynamicResource VelaTextSecondary}"
+                                 Data="{StaticResource Icon.chevron-right}" IsVisible="{Binding !IsExpanded}" />
+                  <TextBlock Grid.Column="1" Text="{Binding Title}" FontWeight="SemiBold"
+                             FontSize="{DynamicResource VelaFontSize11}" TextTrimming="CharacterEllipsis"
+                             VerticalAlignment="Center" Classes.current="{Binding IsCurrent}">
+                    <TextBlock.Styles>
+                      <Style Selector="TextBlock">
+                        <Setter Property="Foreground" Value="{DynamicResource VelaTextPrimary}" />
+                      </Style>
+                      <Style Selector="TextBlock.current">
+                        <Setter Property="Foreground" Value="{DynamicResource VelaAccent}" />
+                      </Style>
+                    </TextBlock.Styles>
+                  </TextBlock>
+                  <TextBlock Grid.Column="2" Text="{Binding Count, StringFormat='({0})'}" VerticalAlignment="Center"
+                             FontSize="{DynamicResource VelaFontSize11}" Foreground="{DynamicResource VelaTextTertiary}" />
+                </Grid>
+              </Button>
+            </DataTemplate>
+            <DataTemplate DataType="{x:Type vm:TransferItemViewModel}">
               <!-- 右内边距 20 > 滚动条展开宽 16(VelaScrollBarSize):滚动条是覆盖式的,
                    留 12 时展开的滑道会压住行尾的百分比读数。 -->
-              <Border Padding="10,5,20,5"
+              <Border Padding="26,5,20,5"
                       BorderBrush="{DynamicResource VelaBorderPrimary}"
                       BorderThickness="0,0,0,1">
                 <StackPanel Spacing="4">
 
                   <!-- 名称 / 重试 / 百分比 / × -->
                   <Grid ColumnDefinitions="*,Auto,Auto,Auto">
-                    <TextBlock Grid.Column="0"
+                    <DockPanel Grid.Column="0" ToolTip.Tip="{Binding RemotePath}">
+                      <TextBlock DockPanel.Dock="Left" Text="{Binding Direction}" Margin="0,0,5,0"
+                                 Foreground="{DynamicResource VelaTextSecondary}" FontSize="{DynamicResource VelaFontSize10}" />
+                      <TextBlock
                                Text="{Binding FileName}"
                                Foreground="{DynamicResource VelaTextPrimary}"
                                FontFamily="{DynamicResource VelaUiMonoFont}"
                                FontSize="{DynamicResource VelaFontSize10}" FontWeight="Medium"
                                TextTrimming="CharacterEllipsis" />
+                    </DockPanel>
                     <!-- 失败且原会话仍在时可重试:重新探测续传起点后单文件重跑(断点续传收尾)。 -->
                     <Button Grid.Column="1" Theme="{StaticResource VelaAccentPillCompactButtonTheme}" Margin="0,0,6,0"
                             IsVisible="{Binding CanRetry}"
@@ -221,7 +268,7 @@
                 </StackPanel>
               </Border>
             </DataTemplate>
-          </ItemsControl.ItemTemplate>
+          </ItemsControl.DataTemplates>
         </ItemsControl>
       </ScrollViewer>
 

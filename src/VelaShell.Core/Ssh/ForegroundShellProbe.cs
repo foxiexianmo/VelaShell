@@ -136,14 +136,15 @@ public static class ForegroundShellProbe
     /// 跑一次探针。任何失败 —— exec 被禁、通道开不出来、超时、连接已断、输出认不出来 —— 一律返回 null,
     /// 调用方据此什么都不做。
     /// </summary>
-    public static async Task<ForegroundShell?> DetectAsync(ISshClientWrapper client, CancellationToken cancellationToken = default)
+    public static async Task<ForegroundShell?> DetectAsync(ISshClientWrapper client, CancellationToken cancellationToken = default,
+        bool useSudo = false)
     {
         ArgumentNullException.ThrowIfNull(client);
         try
         {
             using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
             timeout.CancelAfter(ProbeTimeout);
-            RemoteCommandResult result = await client.RunCommandDetailedAsync(Command, timeout.Token).ConfigureAwait(false);
+            RemoteCommandResult result = await client.RunCommandDetailedAsync(SudoCommand.Background(useSudo, Command), timeout.Token).ConfigureAwait(false);
             return Resolve(result.StandardOutput);
         }
         catch (Exception ex)

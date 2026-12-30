@@ -52,14 +52,14 @@ public class SftpRecursiveDeleteCommandTests
             LastWriteTime = DateTime.UtcNow
         };
 
-    private SftpService CreateService(bool useCommand = true, bool withExecChannel = true)
+    private SftpService CreateService(bool useCommand = true, bool withExecChannel = true, bool sudo = false)
     {
         // null 要显式写:NSubstitute 的递归替身会给接口返回值凭空造一个替身,
         // 不写就测不到"没有 exec 通道"这件事。
         _connectionService.GetClient(_sessionId).Returns(withExecChannel ? _ssh : null);
         ISettingsService settings = Substitute.For<ISettingsService>();
         settings.GetSettingsAsync()
-                .Returns(new AppSettings { Transfer = { UseRecursiveDeleteCommand = useCommand } });
+                .Returns(new AppSettings { Transfer = { UseRecursiveDeleteCommand = useCommand }, TerminalBehavior = { RunCommandsWithSudo = sudo } });
         return new(_connectionService, _ => _sftpClient, settings);
     }
 
@@ -88,14 +88,17 @@ public class SftpRecursiveDeleteCommandTests
     }
 
     [TestMethod]
-    public async Task DirectoryOnSshSession_IsDeletedByOneCommand_NotByWalkingTheTree()
+    [DataRow(false)]
+    [DataRow(true)]
+    public async Task DirectoryOnSshSession_IsDeletedByOneCommand_NotByWalkingTheTree(bool sudo)
     {
         StubTree();
         StubExit(0);
 
-        await CreateService().DeleteAsync(_sessionId, Dir);
+        await CreateService(sudo: sudo).DeleteAsync(_sessionId, Dir);
 
-        await _ssh.Received(1).RunCommandDetailedAsync($"rm -rf -- '{Dir}'", Arg.Any<CancellationToken>());
+        string expected = SudoCommand.Background(sudo, $"rm -rf -- '{Dir}'");
+        await _ssh.Received(1).RunCommandDetailedAsync(expected, Arg.Any<CancellationToken>());
 
         // 关键的一半:快路径成立时,那棵树连列都不该列一遍 —— 列举本身就是它要省掉的开销。
         await _sftpClient.DidNotReceive().ListDirectoryAsync(Arg.Any<string>(), Arg.Any<CancellationToken>());

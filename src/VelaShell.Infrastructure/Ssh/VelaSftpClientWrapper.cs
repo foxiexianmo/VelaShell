@@ -139,6 +139,10 @@ public sealed class VelaSftpClientWrapper(Func<CancellationToken, ValueTask<Sftp
             // setuid / setgid / 粘滞位不在这里带 —— 属主还没对上,带了就是一个以上传者身份运行的 setuid 程序。
             SftpFileStream remote = (resumeOffset > 0, options.CreateMode) switch
             {
+                (false, { } mode) when options.CreateNew => await fs.OpenAsync(path,
+                    SftpOpenModes.Write | SftpOpenModes.Create | SftpOpenModes.Exclusive,
+                    SftpFileAttributes.WithPermissions(mode & 0x1FF), SftpWriteMode.Pipelined, ct).ConfigureAwait(false),
+                _ when options.CreateNew => throw new ArgumentException(nameof(options)),
                 (true, { } mode) => await fs.OpenAppendAsync(path, resumeOffset, mode & 0x1FF, ct).ConfigureAwait(false),
                 (true, null) => await fs.OpenAppendAsync(path, resumeOffset, cancellationToken: ct).ConfigureAwait(false),
                 (false, { } mode) => await fs.OpenWriteAsync(path, mode & 0x1FF, cancellationToken: ct).ConfigureAwait(false),

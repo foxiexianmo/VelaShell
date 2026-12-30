@@ -65,9 +65,9 @@
             <TextBlock Text="{loc:Localize Sftp_UploadMappingBindTitle}" Margin="12,0"
                        VerticalAlignment="Center" FontSize="{DynamicResource VelaFontSize12}"
                        FontWeight="SemiBold" Foreground="{DynamicResource VelaTextPrimary}" />
-            <Button Grid.Column="1" Classes="caption-close window-caption" Width="27" Height="27"
-                    Padding="0" Click="OnCancel" Background="Transparent" BorderThickness="0"
-                    AutomationProperties.Name="{loc:Localize Cancel}" ToolTip.Tip="{loc:Localize Cancel}">
+            <Button Grid.Column="1" Classes="caption caption-close window-caption" VerticalAlignment="Top"
+                    Click="OnCancel" ToolTip.Tip="{loc:Localize Close}"
+                    AutomationProperties.Name="{loc:Localize Close}">
               <pc:LucideIcon Width="12" Height="12" Data="{StaticResource Icon.x}"
                              Foreground="{DynamicResource VelaTextSecondary}" />
             </Button>

@@ -1139,10 +1139,22 @@ public class TerminalTabViewModel : TabViewModel, IAsyncDisposable, INestedShell
         if (!IsConnected || !CanElevate || RemoteShellKind == RemoteShellKind.PosixSh
             || control.IsAlternateScreenActive || (!control.IsAtShellPrompt && !control.CanAcceptDirectoryChange)
             || InputTracker.CurrentInput is not { Length: > 0 } input
-            || input != input.TrimStart() || SudoCommand.Prepare(input) != "sudo " + input) return;
+            || input != input.TrimStart()) return;
         string line = control.GetLogicalLineEndingAt(control.CursorRow);
         if (!string.Equals(ExtractCommandAfterPrompt(line), input.TrimEnd(), StringComparison.Ordinal)) return;
-        TerminalEmulator.WriteInput(TerminalEmulator.SessionEncoding.GetBytes("\u0001sudo \u0005"));
+        string prepared = SudoCommand.Prepare(input, RemoteShellKind);
+        if (prepared == input) return;
+        if (prepared == "sudo " + input)
+        {
+            TerminalEmulator.WriteInput(TerminalEmulator.SessionEncoding.GetBytes("\u0001sudo \u0005"));
+            return;
+        }
+        // 复合命令只在无需删除或重新发送用户输入时包住整行。保留当前 shell 的 cd / export。
+        if (!prepared.StartsWith("sudo ", StringComparison.Ordinal) || input.Contains('\'')) return;
+        string wrapped = SudoCommand.PrepareScript(input, RemoteShellKind);
+        if (!wrapped.EndsWith("'" + input + "'", StringComparison.Ordinal)) return;
+        string prefix = wrapped[..^(input.Length + 1)];
+        TerminalEmulator.WriteInput(TerminalEmulator.SessionEncoding.GetBytes("\u0001" + prefix + "\u0005'"));
     }
 
     // 文件栏已按全局/单栏设置构造命令。切目录回执的 printf 必须和 cd 在同一 shell 直接执行。
@@ -1155,7 +1167,7 @@ public class TerminalTabViewModel : TabViewModel, IAsyncDisposable, INestedShell
             return false;
         }
         string payload = command.TrimEnd('\r', '\n');
-        SendProgrammatic(!prepared && CanElevate ? SudoCommand.Prepare(payload) : payload, submit, forwardToSyncChannel: false, background: false);
+        SendProgrammatic(!prepared && CanElevate ? SudoCommand.Prepare(payload, RemoteShellKind) : payload, submit, forwardToSyncChannel: false, background: false);
         return true;
     }
 
@@ -1295,7 +1307,7 @@ public class TerminalTabViewModel : TabViewModel, IAsyncDisposable, INestedShell
     public void SendSilentCommand(string command)
     {
         if (GlobalSudo && IsSshTerminal && SudoCommand.RequestsLogin(command)) return;
-        SendInjection(null, CanElevate ? SudoCommand.Prepare(command) : command);
+        SendInjection(null, CanElevate ? SudoCommand.Prepare(command, RemoteShellKind) : command);
     }
 
     /// <summary>

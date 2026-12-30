@@ -446,6 +446,7 @@ public partial class MainWindowViewModel : ReactiveObject, Services.Plugins.ITer
         this.WhenAnyValue(x => x.ActiveTerminalTab)
             .Subscribe(activeTab =>
             {
+                FileTransfer.ActiveTerminalId = activeTab?.Id;
                 RefreshQuickCommandTargets();
                 RevealActiveSessionInSidebar(activeTab);
             });
@@ -1761,8 +1762,11 @@ public partial class MainWindowViewModel : ReactiveObject, Services.Plugins.ITer
                 ? profile.Host
                 : profile.Name
             : tab.Title;
+        string host = CommandOriginOf(tab).Host;
+        string terminalName = string.IsNullOrWhiteSpace(tab.Title) ? serverName : tab.Title;
         var browser = new FileBrowserViewModel(_sftpService, tab.SessionId)
         {
+            TerminalOrigin = new(tab.Id, string.IsNullOrWhiteSpace(host) || terminalName == host ? terminalName : $"{terminalName} · {host}"),
             IsDragEnabled = true,
             GlobalSudo = tab.GlobalSudo,
             TransferSink = FileTransfer,
@@ -4042,6 +4046,15 @@ public partial class MainWindowViewModel : ReactiveObject, Services.Plugins.ITer
             )
             : Task.FromResult(RemoteShellKind.Unknown);
 
+    private async Task DetectShellForGlobalSudoAsync(TerminalTabViewModel tab, ISshClientWrapper client, AppSettings settings)
+    {
+        Guid id = tab.SessionId;
+        RemoteShellKind shell = await ProbeShellKindAsync(client, tab.Profile, settings, CancellationToken.None);
+        if (tab.GlobalSudo && tab.IsConnected && tab.SessionId == id && tab.RemoteShellKind == RemoteShellKind.Unknown
+            && ReferenceEquals(client, _sshConnectionService?.GetClient(id)))
+            tab.RemoteShellKind = shell;
+    }
+
     /// <summary>
     /// 这次连接会注入目录上报钩子时,顺带挂上嵌套 shell 的补注(#637,见 <see cref="NestedShellFollower" />):
     /// 用户之后 <c>su - node</c>、<c>sudo -i</c> 进了新 shell,也照样跟随。
@@ -4068,7 +4081,7 @@ public partial class MainWindowViewModel : ReactiveObject, Services.Plugins.ITer
             return;
         }
         tab.EnableNestedShellFollow(
-            ct => ForegroundShellProbe.DetectAsync(client, ct),
+            ct => ForegroundShellProbe.DetectAsync(client, ct, tab.GlobalSudo),
             () => (_latestSettings ?? settings).TerminalBehavior.ReportWorkingDirectory);
     }
 
@@ -7184,7 +7197,14 @@ public partial class MainWindowViewModel : ReactiveObject, Services.Plugins.ITer
                 ApplyShellPreferences(settings);
                 ApplyLiveSettingsToOpenTabs(settings);
                 foreach (TerminalTabViewModel tab in TerminalTabs)
+                {
+                    bool enabling = !tab.GlobalSudo && settings.TerminalBehavior.RunCommandsWithSudo;
                     tab.GlobalSudo = settings.TerminalBehavior.RunCommandsWithSudo;
+                    // 连接时若关闭了全部 Shell 功能，握手没有发过语法探针。开启后为已有标签补探。
+                    if (enabling && tab.IsSshTerminal && tab.IsConnected && tab.RemoteShellKind == RemoteShellKind.Unknown
+                        && _sshConnectionService?.GetClient(tab.SessionId) is { } client)
+                        _ = DetectShellForGlobalSudoAsync(tab, client, settings);
+                }
                 WordColorsChanged?.Invoke();
                 // 采样间隔改了要当场生效,而不是等下次启动 —— 用户调它多半正是因为
                 // 现在这个频率让远端不好受。
@@ -7207,6 +7227,7 @@ public partial class MainWindowViewModel : ReactiveObject, Services.Plugins.ITer
                 // 限速、保留时间戳、上传后落盘由 SftpService 每次传输现读设置,本来就跟得上。
                 foreach (FileBrowserViewModel pane in DocumentFilePanes())
                 {
+                    pane.GlobalSudo = settings.TerminalBehavior.RunCommandsWithSudo;
                     pane.TransferOptions = settings.Transfer;
                     pane.ApplyDisplayOptions(settings.Transfer);
                 }

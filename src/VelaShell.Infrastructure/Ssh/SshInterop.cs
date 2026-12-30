@@ -248,7 +248,10 @@ internal static partial class SshInterop
         return ex.StatusCode switch
         {
             SftpStatusCode.NoSuchFile or SftpStatusCode.NoSuchPath => new VelaSftpPathNotFoundException(message, ex),
-            SftpStatusCode.PermissionDenied => new VelaSftpPermissionDeniedException(message, ex),
+            SftpStatusCode.PermissionDenied => new VelaSftpPermissionDeniedException(message, ex)
+            {
+                OpenOrReadPath = ex.Operation is SftpOperation.Open or SftpOperation.Read ? ex.Path : null
+            },
             _ => new VelaSftpOperationException(message, ex),
         };
     }

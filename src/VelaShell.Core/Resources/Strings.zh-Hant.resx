@@ -11058,7 +11058,7 @@ Windows 填 exe 完整路徑或命令名稱(如 notepad);Linux 填命令名稱(�
     <value>所有命令以 sudo 身分執行</value>
   </data>
   <data name="SetTerm_GlobalSudoHint" xml:space="preserve">
-    <value>適用於支援 sudo 的 SSH 命令。啟用後隱藏檔案列的 S，並略過已儲存的 sudo -i 命令。伺服器可能會要求輸入密碼。Windows 拖出檔案時，若 SFTP 拒絕讀取，會嘗試非互動式 sudo 讀取。</value>
+    <value>適用於支援 sudo 的 SSH 命令。隱藏檔案列的 S，略過已儲存的 sudo -i。背景命令使用非互動式 sudo，遭拒即停止。外掛程式提權需確認。遠端複製與 Windows 拖出僅在 SFTP 拒絕讀取一般檔案時嘗試以 sudo 讀取。</value>
   </data>
   <data name="Sudo_LoginConflict" xml:space="preserve">
     <value>若要設定 sudo -i，請先在終端設定中關閉「所有命令以 sudo 身分執行」。</value>
@@ -11088,4 +11088,8 @@ Windows 填 exe 完整路徑或命令名稱(如 notepad);Linux 填命令名稱(�
   <data name="Editor_FullEncoding" xml:space="preserve"><value>無法完整解碼檔案，請檢查工作階段編碼。</value></data>
   <data name="Editor_FullConflict" xml:space="preserve"><value>遠端檔案已變更或無法確認修改時間。儲存將覆蓋整個遠端檔案，包含新增的內容。確定覆蓋嗎？</value></data>
   <data name="Editor_ConfirmOverwrite" xml:space="preserve"><value>確認覆寫遠端檔案</value></data>
+  <data name="Transfer_Search" xml:space="preserve"><value>搜尋終端或檔案路徑</value></data>
+  <data name="Transfer_AllTerminals" xml:space="preserve"><value>全部終端</value></data>
+  <data name="Sudo_ApprovalUnavailable" xml:space="preserve"><value>主程式無法驗證外掛程式或工作階段，不能核准 sudo 命令。</value></data>
+  <data name="Sudo_ApprovalDenied" xml:space="preserve"><value>此工作階段的 sudo 命令未獲核准。</value></data>
 </root>

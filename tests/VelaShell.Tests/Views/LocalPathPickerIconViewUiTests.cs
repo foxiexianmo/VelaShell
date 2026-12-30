@@ -36,6 +36,22 @@ public sealed class LocalPathPickerIconViewUiTests
     }
 
     [TestMethod]
+    public void CloseButtonTouchesCornerWithoutCoveringViewSwitch()
+    {
+        RunWithPicker((dialog, _, _, _) =>
+        {
+            Button close = dialog.TitleBar.GetVisualDescendants().OfType<Button>()
+                .Single(button => button.Classes.Contains("caption-close"));
+            var switchEnd = dialog.IconViewButton.TranslatePoint(new Point(dialog.IconViewButton.Bounds.Width, 0), close)!.Value;
+            Assert.IsLessThanOrEqualTo(-8d, switchEnd.X);
+            DialogTitleBarAssert.CloseHoverStaysInsideTheRoundedCorner(dialog);
+            ClickCenter(dialog, close);
+            Dispatcher.UIThread.RunJobs();
+            Assert.IsFalse(dialog.IsVisible);
+        });
+    }
+
+    [TestMethod]
     public void ResizedColumnsStayInListModeAndReturnAfterIconView()
     {
         RunWithPicker((dialog, list, _, _) =>

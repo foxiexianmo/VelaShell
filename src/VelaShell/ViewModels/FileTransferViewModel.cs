@@ -14,7 +14,7 @@ namespace VelaShell.ViewModels;
 /// <summary>
 /// 文件传输工具窗口的视图模型。队列和进度独立于窗口的开关状态。
 /// </summary>
-public class FileTransferViewModel : ReactiveObject, IDraggablePanel
+public partial class FileTransferViewModel : ReactiveObject, IDraggablePanel
 {
     private static readonly ILogger Log = AppLog.For("VelaShell");
 
@@ -560,6 +560,7 @@ public class FileTransferViewModel : ReactiveObject, IDraggablePanel
                 item.PropertyChanged -= OnTransferItemChanged;
             }
         }
+        RefreshRows();
     }
 
     private void OnTransferItemChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
@@ -568,6 +569,11 @@ public class FileTransferViewModel : ReactiveObject, IDraggablePanel
         {
             this.RaisePropertyChanged(nameof(ActiveCount));
             this.RaisePropertyChanged(nameof(PendingCount));
+            if (OnlyFailed) RefreshRows();
+        }
+        else if (e.PropertyName == nameof(TransferItemViewModel.LocalPath) && !string.IsNullOrWhiteSpace(SearchText))
+        {
+            RefreshRows();
         }
     }
 
@@ -683,9 +689,11 @@ public class FileTransferViewModel : ReactiveObject, IDraggablePanel
     }
 
     /// <summary>新增一个传输任务;插入列表顶部,使进行中的传输无需滚动即可看到。</summary>
-    public void AddTransfer(TransferTask task)
+    public void AddTransfer(TransferTask task) => AddTransfer(task, null);
+
+    internal void AddTransfer(TransferTask task, TransferOrigin? origin)
     {
-        var item = new TransferItemViewModel(task);
+        var item = new TransferItemViewModel(task) { Origin = origin };
         // 新任务出现在顶部,这样进行中的上传无需滚动即可看到。
         Transfers.Insert(0, item);
         TrimToLimit();

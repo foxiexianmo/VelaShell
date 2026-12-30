@@ -131,8 +131,9 @@ public sealed class RemoteSearchService(ISshConnectionService connections, TimeS
         try
         {
             // 按原始字节、只以换行分记录:按行解码会按 UTF-8 解、还把名字里的 \r 当成行尾(见 RemoteSearch 的类型说明)。
+            string prepared = await SudoCommand.BackgroundAsync(settings, command).ConfigureAwait(false);
             RemoteCommandStreamResult result = await client.StreamCommandRecordsAsync(
-                SudoCommand.Background(settings, command),
+                prepared,
                 (byte)'\n',
                 async bytes =>
                 {

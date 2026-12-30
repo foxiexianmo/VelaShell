@@ -140,7 +140,8 @@ public sealed class RemoteProcessService(ISshConnectionService connectionService
     {
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         timeout.CancelAfter(CommandTimeout);
-        return await client.RunCommandAsync(SudoCommand.Background(settings, command, script: true), timeout.Token).ConfigureAwait(false);
+        string prepared = await SudoCommand.BackgroundAsync(settings, command, script: true).ConfigureAwait(false);
+        return await client.RunCommandAsync(prepared, timeout.Token).ConfigureAwait(false);
     }
 
     /// <summary>

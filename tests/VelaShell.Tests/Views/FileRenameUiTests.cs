@@ -132,6 +132,36 @@ public sealed class FileRenameUiTests
     });
 
     [TestMethod]
+    public Task RenamingThenEnteringShortDirectoryLeavesNoStaleRows() => Session.RunOnUiAsync(async () =>
+    {
+        using var h = await Harness.CreateAsync(1);
+        foreach (string name in new[] { "one", "two" })
+        {
+            h.Select(name);
+            h.Key(Key.F2);
+            h.Editing.Input.Text = name + "-renamed";
+            h.Key(Key.Enter);
+            await WaitAsync(() => h.HasName(name + "-renamed"));
+            h.Window.UpdateLayout();
+            Dispatcher.UIThread.RunJobs();
+            Assert.AreSame(h.Item(name + "-renamed"), h.List.SelectedItem);
+        }
+        await h.NavigateFolderAsync();
+        h.Window.UpdateLayout();
+        Dispatcher.UIThread.RunJobs();
+        Assert.IsEmpty(h.Browser.SelectedFiles);
+        Assert.IsEmpty(h.List.SelectedItems!);
+        var rows = h.List.GetVisualDescendants().OfType<ListBoxItem>().Where(r => r.IsEffectivelyVisible).ToArray();
+        string details = string.Join(", ", rows.Select(r => $"{r.Content} {r.IsSelected} {r.Bounds}"));
+        Assert.HasCount(h.Browser.Files.Count, rows, details);
+        foreach (ListBoxItem row in rows)
+        {
+            Assert.IsFalse(row.IsSelected, details);
+            Assert.IsTrue(h.Browser.Files.Contains((RemoteFileInfoViewModel)row.DataContext!), details);
+        }
+    });
+
+    [TestMethod]
     public Task LateRenameResult_DoesNotRefreshOrReopenTheOldDirectory() => Session.RunOnUiAsync(async () =>
     {
         using var h = await Harness.CreateAsync(1);
@@ -373,7 +403,7 @@ public sealed class FileRenameUiTests
         private readonly string _root = Path.Combine(Path.GetTempPath(), "VelaShellRename-" + Guid.NewGuid().ToString("N"));
         private LocalFilePaneViewModel? _local;
         private FileBrowserViewModel? _remote;
-        private readonly List<string> _remoteNames = ["item.txt", "folder"];
+        private readonly List<string> _remoteNames = ["item.txt", "folder", "one", "two"];
         private int _remoteWrites;
         internal bool FailRename { get; set; }
         internal TaskCompletionSource<bool>? DelayRename { get; set; }
@@ -401,12 +431,14 @@ public sealed class FileRenameUiTests
             {
                 var files = Substitute.For<ISftpService>();
                 files.ListDirectoryAsync(Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
-                    .Returns(_ =>
+                    .Returns(call =>
                     {
                         h.ListRequests++;
-                        return Task.FromResult(h._remoteNames.Select(name => new RemoteFileInfo
+                        string directory = call.ArgAt<string>(1);
+                        IEnumerable<string> entries = directory == "/work" ? h._remoteNames : ["inner"];
+                        return Task.FromResult(entries.Select(name => new RemoteFileInfo
                         {
-                            Name = name, FullPath = "/work/" + name, IsDirectory = name == "folder", Size = 1,
+                            Name = name, FullPath = directory + "/" + name, IsDirectory = !name.EndsWith(".txt", StringComparison.Ordinal), Size = 1,
                             Permissions = "", Owner = "", Group = "", LastModified = DateTime.UtcNow
                         }).ToList());
                     });

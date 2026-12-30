@@ -138,6 +138,16 @@ internal sealed class FilePaneRename<TEntry> where TEntry : class
 
     private void OnEditingEnded(bool hadFocus)
     {
-        if (hadFocus && TopLevel.GetTopLevel(_host) is not null) _list.FocusSelectedOrFirstRow();
+        if (!hadFocus || TopLevel.GetTopLevel(_host) is not { } top) return;
+        // 集合 Reset 时旧行会在回收过程中结束编辑。此时同步 ScrollIntoView / Focus
+        // 会把正在回收的容器重新留在虚拟面板里，即使切换目录也仍然可见。
+        int generation = _generation;
+        Dispatcher.UIThread.Post(() =>
+        {
+            if (generation != _generation || IsEditing || TopLevel.GetTopLevel(_host) != top || !_list.IsEffectivelyVisible) return;
+            var focus = top.FocusManager?.GetFocusedElement();
+            if (focus is null || ReferenceEquals(focus, top) || _list.IsKeyboardFocusWithin)
+                _list.FocusSelectedOrFirstRow();
+        }, DispatcherPriority.Loaded);
     }
 }

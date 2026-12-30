@@ -15,7 +15,11 @@ namespace VelaShell.Core.Ssh;
 /// 文件已经存在时不改它的模式。覆盖上传的临时文件靠它一建出来就不比被替换的文件宽,而不是写完、提交前才收窄。
 /// </param>
 public sealed record RemoteUploadOptions(long ResumeOffset = 0, DateTimeOffset? LastWriteTime = null, bool Fsync = false,
-    uint? CreateMode = null);
+    uint? CreateMode = null)
+{
+    /// <summary>只能新建，不跟随或覆盖上传前出现的同名目标。</summary>
+    public bool CreateNew { get; init; }
+}
 
 /// <summary>
 /// SFTP 客户端的库中立抽象(参见 <see cref="ISshClientWrapper" /> 的隔离说明):

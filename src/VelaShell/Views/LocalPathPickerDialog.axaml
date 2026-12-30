@@ -190,19 +190,19 @@
     <DockPanel>
 
       <!-- 标题栏(可拖动);右上角是视图切换器与关闭键。 -->
-      <Border Name="TitleBar" DockPanel.Dock="Top" Classes="window-titlebar" Padding="16,0"
+      <Border Name="TitleBar" DockPanel.Dock="Top" Classes="window-titlebar" Padding="16,0,0,0"
               Background="Transparent"
               PointerPressed="OnTitleBarPointerPressed"
               BorderBrush="{DynamicResource VelaBorderPrimary}" BorderThickness="0,0,0,1">
-        <Grid ColumnDefinitions="Auto,*,Auto,Auto">
-          <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+        <Grid ColumnDefinitions="*,Auto,Auto">
+          <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center" ClipToBounds="True">
             <pc:LucideIcon Width="14" Height="14" Data="{StaticResource Icon.upload}"
                            Foreground="{DynamicResource VelaAccent}" />
             <TextBlock Text="{loc:Localize Sftp_PickUploadTitle}"
                        Foreground="{DynamicResource VelaTextPrimary}"
                        FontSize="{DynamicResource VelaFontSize12}" FontWeight="SemiBold" VerticalAlignment="Center" />
           </StackPanel>
-          <Border Grid.Column="2" Height="22" Margin="0,0,8,0" VerticalAlignment="Center"
+          <Border Grid.Column="1" Height="22" Margin="0,0,8,0" VerticalAlignment="Center"
                   CornerRadius="4" BorderThickness="1" BorderBrush="{DynamicResource VelaBorderSecondary}">
             <StackPanel Orientation="Horizontal">
               <RadioButton Name="ListViewButton" Theme="{StaticResource ViewSwitchSegmentTheme}"
@@ -224,12 +224,11 @@
               </RadioButton>
             </StackPanel>
           </Border>
-          <Button Grid.Column="3" Classes="toolbar-btn" Width="24" Height="24" Padding="0"
-                  Click="OnCancelClick"
-                  ToolTip.Tip="{loc:Localize Cancel}"
-                  ToolTip.Placement="Top">
-            <pc:LucideIcon Width="13" Height="13" Data="{StaticResource Icon.x}"
-                           Foreground="{DynamicResource VelaTextTertiary}" />
+          <Button Grid.Column="2" Classes="caption caption-close" VerticalAlignment="Top"
+                  Click="OnCancelClick" ToolTip.Tip="{loc:Localize Close}"
+                  AutomationProperties.Name="{loc:Localize Close}">
+            <pc:LucideIcon Width="12" Height="12" Data="{StaticResource Icon.x}"
+                           Foreground="{DynamicResource VelaTextSecondary}" />
           </Button>
         </Grid>
       </Border>

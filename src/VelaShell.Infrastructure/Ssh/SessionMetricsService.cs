@@ -94,7 +94,8 @@ public sealed class SessionMetricsService : ISessionMetricsService, IDisposable
         }
         try
         {
-            string output = await client.RunCommandAsync(SudoCommand.Background(_settings, SessionMetrics.BuildCommand(scope), script: true), cancellationToken).ConfigureAwait(false);
+            string prepared = await SudoCommand.BackgroundAsync(_settings, SessionMetrics.BuildCommand(scope), script: true).ConfigureAwait(false);
+            string output = await client.RunCommandAsync(prepared, cancellationToken).ConfigureAwait(false);
             var metrics = SessionMetrics.Parse(output);
             if (metrics is not null)
             {
@@ -134,7 +135,8 @@ public sealed class SessionMetricsService : ISessionMetricsService, IDisposable
         }
         try
         {
-            string output = await client.RunCommandAsync(SudoCommand.Background(_settings, SessionMetrics.StaticCommand, script: true), cancellationToken).ConfigureAwait(false);
+            string prepared = await SudoCommand.BackgroundAsync(_settings, SessionMetrics.StaticCommand, script: true).ConfigureAwait(false);
+            string output = await client.RunCommandAsync(prepared, cancellationToken).ConfigureAwait(false);
             SessionStaticInfo info = SessionMetrics.ParseStatic(output);
             lock (_cacheGate)
             {

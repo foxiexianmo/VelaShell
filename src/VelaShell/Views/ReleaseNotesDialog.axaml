@@ -77,16 +77,6 @@
       <Setter Property="FontFamily" Value="{DynamicResource VelaUiMonoFont}" />
       <Setter Property="FontSize" Value="{DynamicResource VelaFontSize12}" />
     </Style>
-    <Style Selector="Button.caption-close">
-      <Setter Property="Background" Value="Transparent" />
-      <Setter Property="BorderThickness" Value="0" />
-      <Setter Property="CornerRadius" Value="0" />
-      <Setter Property="Width" Value="27" />
-      <Setter Property="Height" Value="27" />
-      <Setter Property="Padding" Value="0" />
-      <Setter Property="HorizontalContentAlignment" Value="Center" />
-      <Setter Property="VerticalContentAlignment" Value="Center" />
-    </Style>
   </Window.Styles>
   <Border Classes="window-card" ClipToBounds="True"
           Background="{DynamicResource VelaBgSurface}"
@@ -103,8 +93,9 @@
                      Foreground="{DynamicResource VelaTextPrimary}"
                      FontSize="{DynamicResource VelaFontSize13}" FontWeight="SemiBold"
                      VerticalAlignment="Center" />
-          <Button Grid.Column="2" Classes="caption-close" Click="Close_Click"
-                  AutomationProperties.Name="{loc:Localize Close}" ToolTip.Tip="{loc:Localize Close}">
+          <Button Grid.Column="2" Classes="caption caption-close" VerticalAlignment="Top"
+                  Click="Close_Click" ToolTip.Tip="{loc:Localize Close}"
+                  AutomationProperties.Name="{loc:Localize Close}">
             <pc:LucideIcon Width="12" Height="12" Data="{StaticResource Icon.x}"
                            Foreground="{DynamicResource VelaTextSecondary}" />
           </Button>

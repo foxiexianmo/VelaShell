@@ -11058,7 +11058,7 @@ Windows 填 exe 完整路径或命令名(如 notepad);Linux 填命令名(如 ged
     <value>所有命令以 sudo 身份执行</value>
   </data>
   <data name="SetTerm_GlobalSudoHint" xml:space="preserve">
-    <value>适用于支持 sudo 的 SSH 命令。开启后隐藏文件栏的 S，并跳过已保存的 sudo -i 命令。服务器可能会要求输入密码。Windows 外拖文件时，若 SFTP 拒绝读取，会尝试免交互 sudo 读取。</value>
+    <value>适用于支持 sudo 的 SSH 命令。隐藏文件栏的 S，跳过已保存的 sudo -i。后台命令使用免交互 sudo，拒绝时停止。插件提权需确认。远端复制和 Windows 外拖仅在 SFTP 拒绝读取普通文件时尝试用 sudo 读取。</value>
   </data>
   <data name="Sudo_LoginConflict" xml:space="preserve">
     <value>要配置 sudo -i，请先在终端设置中关闭“所有命令以 sudo 身份执行”。</value>
@@ -11088,4 +11088,8 @@ Windows 填 exe 完整路径或命令名(如 notepad);Linux 填命令名(如 ged
   <data name="Editor_FullEncoding" xml:space="preserve"><value>无法无损解码完整文件，请检查会话编码。</value></data>
   <data name="Editor_FullConflict" xml:space="preserve"><value>远端文件已变化或无法确认修改时间。保存将覆盖整个远端文件，包括新增的内容。确定覆盖吗？</value></data>
   <data name="Editor_ConfirmOverwrite" xml:space="preserve"><value>确认覆盖远端文件</value></data>
+  <data name="Transfer_Search" xml:space="preserve"><value>搜索终端或文件路径</value></data>
+  <data name="Transfer_AllTerminals" xml:space="preserve"><value>全部终端</value></data>
+  <data name="Sudo_ApprovalUnavailable" xml:space="preserve"><value>宿主无法核实插件或会话，不能批准 sudo 命令。</value></data>
+  <data name="Sudo_ApprovalDenied" xml:space="preserve"><value>本次会话的 sudo 命令未获批准。</value></data>
 </root>

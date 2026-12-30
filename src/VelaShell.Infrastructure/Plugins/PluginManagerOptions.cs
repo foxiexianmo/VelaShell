@@ -158,6 +158,9 @@ public sealed class PluginManagerOptions
     /// <summary>宿主可信 sudo 授权及认证交互;缺席必须明确不支持,不读取 SSH 登录密码。</summary>
     public ISudoPrompt? SudoPrompt { get; init; }
 
+    /// <summary>每条插件远端命令发送前读取当前终端提权设置。</summary>
+    public Core.Data.ISettingsService? CommandSettings { get; init; }
+
     /// <summary>SFTP 服务(远程文件能力的来源)。</summary>
     public ISftpService? Sftp { get; init; }
 

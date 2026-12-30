@@ -161,8 +161,9 @@ public sealed class RemoteArchiveService(ISshConnectionService connections, ISet
         var errors = new List<string>();
         try
         {
+            string prepared = await SudoCommand.BackgroundAsync(settings, command).ConfigureAwait(false);
             RemoteCommandStreamResult result = await client.StreamCommandAsync(
-                SudoCommand.Background(settings, command),
+                prepared,
                 includeStandardError: true,
                 (isError, line) =>
                 {

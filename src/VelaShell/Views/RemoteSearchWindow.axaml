@@ -46,7 +46,7 @@
             BorderBrush="{DynamicResource VelaBorderSecondary}">
       <DockPanel>
         <Border DockPanel.Dock="Top" Classes="window-titlebar window-card-top"
-                Height="28" Padding="12,0"
+                Height="28" Padding="12,0,0,0"
                 Background="{DynamicResource VelaBgSurface}"
                 BorderBrush="{DynamicResource VelaBorderPrimary}" BorderThickness="0,0,0,1"
                 PointerPressed="OnTitleBarPointerPressed">
@@ -66,9 +66,8 @@
                          FontSize="{DynamicResource VelaFontSize11}"
                          VerticalAlignment="Center" />
             </StackPanel>
-            <Button Grid.Column="1" Classes="toolbar-btn window-caption"
-                    Width="27" Height="27" Padding="0" Click="OnCloseClick"
-                    ToolTip.Tip="{loc:Localize Close}"
+            <Button Grid.Column="1" Classes="caption caption-close window-caption" VerticalAlignment="Top"
+                    Click="OnCloseClick" ToolTip.Tip="{loc:Localize Close}"
                     AutomationProperties.Name="{loc:Localize Close}">
               <pc:LucideIcon Width="12" Height="12" Data="{StaticResource Icon.x}"
                              Foreground="{DynamicResource VelaTextSecondary}" />
