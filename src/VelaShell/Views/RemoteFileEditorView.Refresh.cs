@@ -4,6 +4,7 @@ using Avalonia.Interactivity;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using VelaShell.Core.Resources;
+using VelaShell.Core.Sftp;
 using VelaShell.Services;
 
 namespace VelaShell.Views;
@@ -11,7 +12,7 @@ namespace VelaShell.Views;
 public partial class RemoteFileEditorView
 {
     private readonly DispatcherTimer _refreshTimer = new();
-    private readonly Func<string, CancellationToken, Task>? _downloadAsync;
+    private Func<string, CancellationToken, Task>? _downloadAsync;
     private readonly CancellationToken _sourceLifetime;
     private CancellationTokenRegistration _sourceLifetimeRegistration;
     private CancellationTokenSource? _refreshCancellation;
@@ -28,7 +29,8 @@ public partial class RemoteFileEditorView
 
     private bool CanRefresh => _loaded && !_closed && !_closingRequested && !_saving
                                && !_sourceLifetime.IsCancellationRequested
-                               && _downloadAsync is not null && AutoRefreshCheckBox.IsChecked == true;
+                               && (_preview ? !_expanded : _downloadAsync is not null)
+                               && AutoRefreshCheckBox.IsChecked == true;
 
     /// <summary>受控推进一轮刷新,不必在回归测试中依赖实际计时器到点。</summary>
     internal Task RefreshForTestAsync()
@@ -96,6 +98,11 @@ public partial class RemoteFileEditorView
             return;
         }
         _refreshImmediately = false;
+        if (_preview)
+        {
+            BeginPreviewRead(false);
+            return;
+        }
         var cancellation = CancellationTokenSource.CreateLinkedTokenSource(_sourceLifetime);
         _refreshCancellation = cancellation;
         _refreshTask = RefreshFromRemoteAsync(cancellation, _refreshGeneration);
@@ -107,21 +114,18 @@ public partial class RemoteFileEditorView
         CancellationToken token = cancellation.Token;
         try
         {
-            await _downloadAsync!(stagingPath, token);
+            try
+            {
+                await _downloadAsync!(stagingPath, token);
+            }
+            catch (EditorSizeLimitException) when (_readTail is not null && !IsDirty)
+            {
+                await LoadPreviewAsync(false, generation, token);
+                return;
+            }
             token.ThrowIfCancellationRequested();
             // 解码与磁盘读取在后台完成;任何 Span 都只在同步方法中存活。
-            (string text, EditorEncodingDetector.Result detected, long length) = await Task.Run(() =>
-            {
-                long size = new FileInfo(stagingPath).Length;
-                if (size > LargeFileThresholdBytes)
-                {
-                    throw new IOException(Strings.Format("Editor_TooLarge", (size / (1024.0 * 1024)).ToString("F1"),
-                                                         (LargeFileThresholdBytes / (1024.0 * 1024)).ToString("F0")));
-                }
-                byte[] bytes = File.ReadAllBytes(stagingPath);
-                EditorEncodingDetector.Result encoding = EditorEncodingDetector.Detect(bytes, _sessionEncoding);
-                return (EditorEncodingDetector.Decode(bytes, encoding), encoding, size);
-            }, token);
+            var (text, detected, length) = await Task.Run(() => ReadCompleteFile(stagingPath), token);
             token.ThrowIfCancellationRequested();
             if (!CanRefresh || generation != _refreshGeneration)
             {
@@ -152,17 +156,22 @@ public partial class RemoteFileEditorView
         {
             try { File.Delete(stagingPath); }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
-            _refreshCancellation = null;
-            cancellation.Dispose();
-            if (_refreshImmediately && CanRefresh)
-            {
-                // 让当前任务先返回,避免同步下载回调导致递归重入。
-                Dispatcher.UIThread.Post(BeginRefresh);
-            }
-            else
-            {
-                ScheduleRefresh();
-            }
+            FinishRead(cancellation);
+        }
+    }
+
+    private void FinishRead(CancellationTokenSource cancellation)
+    {
+        _refreshCancellation = null;
+        cancellation.Dispose();
+        if (_preview) UpdatePreviewControls();
+        if (_refreshImmediately && CanRefresh)
+        {
+            Dispatcher.UIThread.Post(BeginRefresh);
+        }
+        else
+        {
+            ScheduleRefresh();
         }
     }
 
@@ -187,7 +196,7 @@ public partial class RemoteFileEditorView
                 while (suffix < limit - prefix && previous[^(suffix + 1)] == text[^(suffix + 1)]) { suffix++; }
                 Editor.Document.Replace(prefix, previous.Length - prefix - suffix,
                                         text.Substring(prefix, text.Length - prefix - suffix));
-                if (!string.Equals(FirstLineOf(previous), FirstLineOf(text), StringComparison.Ordinal))
+                if (!_preview && !string.Equals(FirstLineOf(previous), FirstLineOf(text), StringComparison.Ordinal))
                 {
                     ApplySyntaxHighlighting();
                 }
@@ -247,6 +256,7 @@ public partial class RemoteFileEditorView
         AutoRefreshCheckBox.IsChecked = false;
         AutoRefreshCheckBox.IsEnabled = false;
         CancelRefresh();
+        if (_preview) UpdatePreviewControls();
         StatusText.Text = Strings.Get("Editor_RefreshSourceEnded");
     }
 }

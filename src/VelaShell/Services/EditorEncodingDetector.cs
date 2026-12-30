@@ -1,4 +1,5 @@
 using System.Text;
+using VelaShell.Core.Resources;
 
 namespace VelaShell.Services;
 
@@ -36,32 +37,35 @@ public static class EditorEncodingDetector
     {
         ArgumentNullException.ThrowIfNull(bytes);
 
-        // ① BOM 是明确声明,优先级最高。
-        if (bytes is [0xEF, 0xBB, 0xBF, ..])
+        if (DetectBom(bytes) is { } bom)
         {
-            return new(new UTF8Encoding(true), 3, false);
-        }
-        if (bytes is [0xFF, 0xFE, ..])
-        {
-            return new(Encoding.Unicode, 2, false);
-        }
-        if (bytes is [0xFE, 0xFF, ..])
-        {
-            return new(Encoding.BigEndianUnicode, 2, false);
+            return new(bom, bom.Preamble.Length, false);
         }
 
-        // ② 没有 BOM:用严格 UTF-8 试一次。合法就是 UTF-8 —— 这个判定几乎不会误判,
-        //    因为多字节的 GBK / Big5 / Shift_JIS 文本撞上合法 UTF-8 序列的概率极低。
-        var strict = new UTF8Encoding(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: true);
-        try
+        if (System.Text.Unicode.Utf8.IsValid(bytes))
         {
-            strict.GetString(bytes);
             return new(new UTF8Encoding(false), 0, false);
         }
-        catch (DecoderFallbackException)
+        return new(sessionEncoding ?? new UTF8Encoding(false), 0, sessionEncoding is not null);
+    }
+
+    internal static Encoding? DetectBom(ReadOnlySpan<byte> header) => header switch
+    {
+        [0xef, 0xbb, 0xbf, ..] => new UTF8Encoding(true),
+        [0xff, 0xfe, ..] => Encoding.Unicode,
+        [0xfe, 0xff, ..] => Encoding.BigEndianUnicode,
+        _ => null
+    };
+
+    internal static void EnsureText(string text)
+    {
+        int controls = 0;
+        foreach (char ch in text)
         {
-            // ③ 不是合法 UTF-8:按会话编码解。这正是 GBK / Big5 文件走的路。
-            return new(sessionEncoding ?? new UTF8Encoding(false), 0, sessionEncoding is not null);
+            if (ch == '\0' || (ch < ' ' && ch is not ('\r' or '\n' or '\t' or '\x1b') && ++controls > text.Length / 10))
+            {
+                throw new InvalidDataException(Strings.Get("Editor_PreviewBinary"));
+            }
         }
     }
 

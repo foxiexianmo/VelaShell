@@ -467,6 +467,30 @@ public sealed class FtpFileService(IProxyResolver? proxyResolver = null) : ISftp
         return localLength;
     }
 
+    /// <inheritdoc />
+    public async Task<RemoteFileTail> ReadTailAsync(Guid sessionId, string remotePath, int maxBytes, CancellationToken cancellationToken = default)
+    {
+        RemoteFileTail.ValidateLimit(maxBytes);
+        string path = NormalizePath(remotePath);
+        long size = await GetRemoteBinarySizeAsync(sessionId, path, cancellationToken).ConfigureAwait(false);
+        if (size < 0)
+        {
+            throw new NotSupportedException();
+        }
+        if (size == 0)
+        {
+            return new RemoteFileTail(0, [], []);
+        }
+        long offset = Math.Max(0, size - maxBytes);
+        // 先验证 REST 能力并完整收取尾段的完成回复。单独的文件头短读由 LeasedStream 丢弃连接。
+        byte[] bytes = await ReadRemoteWindowAsync(sessionId, path, offset, (int)(size - offset), size, cancellationToken)
+            .ConfigureAwait(false) ?? throw new EndOfStreamException();
+        byte[] header = offset == 0 ? [] :
+            await ReadRemoteWindowAsync(sessionId, path, 0, (int)Math.Min(size, RemoteFileTail.HeaderBytes), size, cancellationToken)
+                .ConfigureAwait(false) ?? throw new EndOfStreamException();
+        return new RemoteFileTail(size, header, bytes);
+    }
+
     /// <summary>远端文件此刻的二进制长度(SIZE);不在或问不出时为 -1。</summary>
     private async Task<long> GetRemoteBinarySizeAsync(Guid sessionId, string path, CancellationToken cancellationToken)
     {

@@ -1833,7 +1833,7 @@
     <value>失敗</value>
   </data>
   <data name="Msg_FileTooLargeForBuiltInEditor" xml:space="preserve">
-    <value>ファイルが 5 MB を超えています。内蔵エディターは小さなテキスト向けです。ダウンロードしてローカルで編集してください。</value>
+    <value>ファイルが 5 MiB を超えました。編集中の内容は保持されています。末尾をプレビューするには開き直してください。</value>
   </data>
   <data name="Msg_GenerateFailed" xml:space="preserve">
     <value>生成に失敗しました: {0}</value>
@@ -10586,4 +10586,12 @@ Windows は exe のフルパスまたはコマンド名(例: notepad)、Linux �
   <data name="Sftp_DragKeepBoth" xml:space="preserve"><value>上書きせず連番を付ける</value></data>
   <data name="Sftp_DragUnsafeDestination" xml:space="preserve"><value>安全でないダウンロード先です：{0}</value></data>
   <data name="Sftp_DragSudoDenied" xml:space="preserve"><value>非対話型 sudo で {0} を読み取れません（終了コード {1}）。サーバーの sudo 権限とファイル記述子へのアクセス権を確認してください。</value></data>
+  <data name="Editor_PreviewRange" xml:space="preserve"><value>読み取り専用 · 末尾 {0} / 全体 {1}</value></data>
+  <data name="Editor_ExpandPreview" xml:space="preserve"><value>末尾 5 MiB を表示</value></data>
+  <data name="Editor_CollapsePreview" xml:space="preserve"><value>512 KiB に戻す</value></data>
+  <data name="Editor_PreviewPaused" xml:space="preserve"><value> · 自動更新停止中</value></data>
+  <data name="Editor_PartialLine" xml:space="preserve"><value> · 先頭行は途中から表示</value></data>
+  <data name="Editor_PreviewTip" xml:space="preserve"><value>末尾 512 KiB を更新します。5 MiB に広げると自動更新が一時停止します。</value></data>
+  <data name="Editor_PreviewUnsupported" xml:space="preserve"><value>このサーバーまたはプロトコルでは末尾を読み取れません。ダウンロードして開いてください。</value></data>
+  <data name="Editor_PreviewBinary" xml:space="preserve"><value>バイナリファイルの可能性があります。ダウンロードして開いてください。</value></data>
 </root>

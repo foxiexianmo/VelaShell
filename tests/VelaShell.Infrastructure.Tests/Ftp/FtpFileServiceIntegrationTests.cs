@@ -55,6 +55,39 @@ public class FtpFileServiceIntegrationTests
     }
 
     [TestMethod]
+    public async Task ReadTail_UsesRestAndSurvivesPartialHeaderRead()
+    {
+        byte[] content = Encoding.UTF8.GetBytes("header" + new string('x', 6 * 1024 * 1024) + "最新");
+        string file = Path.Combine(_root, "log.txt");
+        await File.WriteAllBytesAsync(file, content);
+        Guid session = await OpenAsync();
+        const int limit = 512 * 1024;
+        RemoteFileTail result = await _service.ReadTailAsync(session, "/log.txt", limit);
+        Assert.AreEqual(content.Length - limit, result.Offset);
+        Assert.IsTrue(_server.RestartOffsets.Contains(result.Offset));
+        Assert.IsTrue(result.Header.AsSpan().StartsWith("header"u8));
+        Assert.IsTrue(content.AsSpan(^limit).SequenceEqual(result.Bytes));
+        await File.WriteAllTextAsync(file, "new");
+        RemoteFileTail shortFile = await _service.ReadTailAsync(session, "/log.txt", limit);
+        Assert.AreEqual(0, shortFile.Offset);
+        Assert.AreEqual("new", Encoding.UTF8.GetString(shortFile.Bytes));
+        await File.WriteAllBytesAsync(file, []);
+        RemoteFileTail empty = await _service.ReadTailAsync(session, "/log.txt", limit);
+        Assert.AreEqual(0, empty.Bytes.Length);
+    }
+
+    [TestMethod]
+    public async Task ReadTail_RefusedRestDoesNotFallBackToDownloadingFromStart()
+    {
+        _server.SupportsRest = false;
+        await File.WriteAllTextAsync(Path.Combine(_root, "log.txt"), new string('a', 8192));
+        Guid session = await OpenAsync();
+        await Assert.ThrowsAsync<VelaSftpResumeUnsupportedException>(() => _service.ReadTailAsync(session, "/log.txt", 1024));
+        Assert.IsTrue(_server.UnsupportedResumeCommands > 0);
+        Assert.IsEmpty(_server.RetrCounts);
+    }
+
+    [TestMethod]
     public async Task OpenSession_ThenList_ParsesEntriesFromUnixListing()
     {
         await File.WriteAllTextAsync(Path.Combine(_root, "readme.txt"), "hello ftp");

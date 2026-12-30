@@ -25,8 +25,6 @@ public sealed record BreadcrumbSegment(string Name, string Path);
 /// </summary>
 public partial class FileBrowserViewModel : ReactiveObject
 {
-    private const long MaxBuiltInEditSize = 5 * 1024 * 1024;
-
     // 各列的最小像素宽度。列宽钳制(本类)与视图侧的拖拽/双击自适应共用这一份下限,
     // 否则两边各写一套魔数,改一处就会错位(见 FileBrowserView.OnColumnSplitterPointerMoved)。
 
@@ -1559,17 +1557,9 @@ public partial class FileBrowserViewModel : ReactiveObject
 
     /// <summary>
     /// 由视图设置:打开内置 AvaloniaEdit 编辑器窗口。
-    /// (文件, 本地临时路径, 上传回调, 重新下载回调, 来源生命周期)。
+    /// 预览没有本地副本和上传回调。
     /// </summary>
-    public Func<
-        RemoteFileInfoViewModel,
-        string,
-        Func<Task>,
-        Func<string, CancellationToken, Task>,
-        CancellationToken,
-        Task
-    >? OpenInBuiltInEditor
-    { get; set; }
+    public Func<BuiltInEditorRequest, Task>? OpenInBuiltInEditor { get; set; }
 
     /// <summary>Set by the host: resolves the configured default editor (设置 → 文件传输)。</summary>
     public Func<Task<string?>>? GetDefaultEditorPath { get; set; }
@@ -2014,57 +2004,85 @@ public partial class FileBrowserViewModel : ReactiveObject
     }
 
     /// <summary>
-    /// 「打开」:文件下载到独占临时目录后,交给视图打开内置编辑器;
-    /// 编辑器保存时通过回调把临时副本上传回原远程路径。
+    /// 「打开」:按当前远端大小分流，预览窗口不取得临时目录或上传回调。
     /// </summary>
     private async Task OpenItemAsync(RemoteFileInfoViewModel? file, CancellationToken ct = default)
     {
-        if (OpenInBuiltInEditor is null || file is null || !file.IsRegularFile)
+        if (OpenInBuiltInEditor is not { } open || file is null || !file.IsRegularFile)
         {
             return;
         }
-        if (file.SizeBytes > MaxBuiltInEditSize)
-        {
-            ErrorMessage = Strings.Get("Msg_FileTooLargeForBuiltInEditor");
-            return;
-        }
+        using LifetimeScope lifetime = LinkToLifetime(ct);
+        CancellationToken token = lifetime.Token;
         try
         {
             ErrorMessage = null;
-            // 编辑器关窗时删掉整个子目录;崩溃留下的由启动时的 BuiltInEditTempFiles.SweepStale 兜底。
             string tempDir = BuiltInEditTempFiles.NewDirectory();
             if (!LocalPathSafety.TryResolveDestination(tempDir, file.Name, out string localPath))
             {
                 ErrorMessage = Strings.Get("KeySvc_InvalidName");
                 return;
             }
-            await BuiltInEditTempFiles.OpenOwnedAsync(tempDir, async () =>
+            string path = file.FullPath;
+            var source = new BuiltInEditorRequest(file, _lifetime.Token,
+                (limit, cancellation) => UploadDirectoryService.ReadTailAsync(_sessionId, path, limit, cancellation));
+            try
             {
-                await UploadDirectoryService.DownloadFileAsync(_sessionId, file.FullPath, localPath, null, cancellationToken: ct);
-                ct.ThrowIfCancellationRequested();
-                string remotePath = file.FullPath;
-                await OpenInBuiltInEditor(
-                    file,
-                    localPath,
-                    () => UploadEditedFileAsync(localPath, remotePath),
-                    async (destination, refreshToken) =>
+                await CheckSizeAsync(token);
+                await BuiltInEditTempFiles.OpenOwnedAsync(tempDir, async () =>
+                {
+                    await DownloadAsync(localPath, token);
+                    token.ThrowIfCancellationRequested();
+                    await open(source with
                     {
-                        using LifetimeScope scope = LinkToLifetime(refreshToken);
-                        CancellationToken token = scope.Token;
-                        token.ThrowIfCancellationRequested();
-                        RemoteFileInfo info = await UploadDirectoryService.GetFileInfoAsync(_sessionId, remotePath, token);
-                        token.ThrowIfCancellationRequested();
-                        if (info.Size > MaxBuiltInEditSize)
-                        {
-                            throw new IOException(Strings.Get("Msg_FileTooLargeForBuiltInEditor"));
-                        }
-                        await UploadDirectoryService.DownloadFileAsync(_sessionId, remotePath, destination, null, cancellationToken: token);
-                        token.ThrowIfCancellationRequested();
-                    },
-                    _lifetime.Token
-                );
-            });
+                        LocalPath = localPath,
+                        Upload = () => UploadEditedFileAsync(localPath, path),
+                        Download = RefreshAsync
+                    });
+                });
+            }
+            catch (EditorSizeLimitException)
+            {
+                token.ThrowIfCancellationRequested();
+                await open(source);
+            }
+
+            async Task CheckSizeAsync(CancellationToken cancellation)
+            {
+                cancellation.ThrowIfCancellationRequested();
+                RemoteFileInfo info = await UploadDirectoryService.GetFileInfoAsync(_sessionId, path, cancellation);
+                cancellation.ThrowIfCancellationRequested();
+                if (info.IsDirectory) throw new FileNotFoundException(path);
+                if (info.Size > RemoteFileTail.MaxBytes) throw new EditorSizeLimitException();
+            }
+
+            async Task RefreshAsync(string destination, CancellationToken cancellation)
+            {
+                using LifetimeScope scope = LinkToLifetime(cancellation);
+                await CheckSizeAsync(scope.Token);
+                await DownloadAsync(destination, scope.Token);
+            }
+
+            async Task DownloadAsync(string destination, CancellationToken cancellation)
+            {
+                // stat 和实际读取之间日志仍可能增长。只多探测一个字节，超限的副本绝不交给编辑器。
+                await using Stream fileStream = await UploadDirectoryService.OpenReadAsync(_sessionId, path, cancellation).ConfigureAwait(false);
+                long bps = TransferOptions.BandwidthLimitEnabled ? (long)TransferOptions.DownloadLimitMBps * 1024 * 1024 : 0;
+                Stream input = bps > 0 ? new ThrottledStream(fileStream, bps) : fileStream;
+                await using var output = new FileStream(destination, FileMode.CreateNew, FileAccess.Write, FileShare.None, 4096, true);
+                byte[] buffer = new byte[64 * 1024];
+                int remaining = RemoteFileTail.MaxBytes;
+                while (true)
+                {
+                    int read = await input.ReadAsync(buffer.AsMemory(0, Math.Min(remaining + 1, buffer.Length)), cancellation).ConfigureAwait(false);
+                    if (read == 0) return;
+                    if (read > remaining) throw new EditorSizeLimitException();
+                    await output.WriteAsync(buffer.AsMemory(0, read), cancellation).ConfigureAwait(false);
+                    remaining -= read;
+                }
+            }
         }
+        catch (OperationCanceledException) when (token.IsCancellationRequested) { }
         catch (Exception ex)
         {
             ErrorMessage = ex.Message;

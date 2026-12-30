@@ -1014,6 +1014,37 @@ public class SftpService : ISftpService
         return await client.OpenAsync(remotePath, FileMode.Open, FileAccess.Read, cancellationToken).ConfigureAwait(false);
     }
 
+    /// <inheritdoc />
+    public async Task<RemoteFileTail> ReadTailAsync(Guid sessionId, string remotePath, int maxBytes, CancellationToken cancellationToken = default)
+    {
+        RemoteFileTail.ValidateLimit(maxBytes);
+        await using Stream file = await OpenReadAsync(sessionId, remotePath, cancellationToken).ConfigureAwait(false);
+        if (!file.CanSeek)
+        {
+            throw new NotSupportedException();
+        }
+        // 优先使用打开句柄的长度，轮转时路径可能已指向新文件。FSTAT 没拿到长度时再查路径。
+        long size = file.Length;
+        if (size == 0)
+        {
+            RemoteFileInfo info = await GetFileInfoAsync(sessionId, remotePath, cancellationToken).ConfigureAwait(false);
+            size = info.Size;
+        }
+        if (size < 0)
+        {
+            throw new NotSupportedException();
+        }
+        var (_, downloadBps, _, _) = await GetTransferTuningAsync().ConfigureAwait(false);
+        Stream source = downloadBps > 0 ? new ThrottledStream(file, downloadBps) : file;
+        long offset = Math.Max(0, size - maxBytes);
+        byte[] header = offset == 0 ? [] : new byte[Math.Min(size, RemoteFileTail.HeaderBytes)];
+        await source.ReadExactlyAsync(header, cancellationToken).ConfigureAwait(false);
+        source.Position = offset;
+        byte[] bytes = new byte[size - offset];
+        await source.ReadExactlyAsync(bytes, cancellationToken).ConfigureAwait(false);
+        return new RemoteFileTail(size, header, bytes);
+    }
+
     /// <summary>获取远端指定路径文件/目录的详细信息;路径不存在时抛出 <see cref="FileNotFoundException" />。</summary>
     public async Task<RemoteFileInfo> GetFileInfoAsync(Guid sessionId, string remotePath, CancellationToken cancellationToken = default)
     {

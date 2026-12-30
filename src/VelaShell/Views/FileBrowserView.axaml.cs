@@ -921,26 +921,16 @@ public partial class FileBrowserView : UserControl
         }
     }
 
-    /// <summary>「打开」:非模态弹出内置 AvaloniaEdit 编辑器,保存时经回调上传回服务器。</summary>
-    private Task OpenInBuiltInEditorAsync(
-        RemoteFileInfoViewModel file,
-        string localPath,
-        Func<Task> uploadAsync,
-        Func<string, CancellationToken, Task> downloadAsync,
-        CancellationToken sourceLifetime
-    )
+    /// <summary>编辑和预览共用窗口，只有完整副本可以保存。</summary>
+    private Task OpenInBuiltInEditorAsync(BuiltInEditorRequest request)
     {
-        if (TopLevel.GetTopLevel(this) is not Window owner)
+        if (TopLevel.GetTopLevel(this) is not Window owner || request.SourceLifetime.IsCancellationRequested)
         {
             return Task.CompletedTask;
         }
-        // 把会话编码带进去:UTF-8 严格解码失败时(GBK / Big5 / Shift_JIS 文件)
-        // 靠它回落,而不是用会静默把每个中文字变成 � 的替换解码器。
-        Encoding sessionEncoding = OwnerModel(owner) is { } main
-            ? main.ActiveSessionEncoding
-            : Encoding.UTF8;
-        var editor = new RemoteFileEditorView(file.Name, file.FullPath, localPath, uploadAsync, sessionEncoding,
-                                             downloadAsync, sourceLifetime);
+        Encoding sessionEncoding = OwnerModel(owner) is { } main ? main.ActiveSessionEncoding : Encoding.UTF8;
+        var editor = new RemoteFileEditorView(request.File.Name, request.File.FullPath, request.LocalPath,
+            request.Upload, sessionEncoding, request.Download, request.SourceLifetime, request.ReadTail);
         editor.Show(owner);
         return Task.CompletedTask;
     }

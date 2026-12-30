@@ -2330,7 +2330,7 @@
     <value>失敗</value>
   </data>
   <data name="Msg_FileTooLargeForBuiltInEditor" xml:space="preserve">
-    <value>檔案超過 5 MB,內建編輯器僅適合小型文字;請下載後在本機編輯。</value>
+    <value>檔案已超過 5 MiB，已保留目前的修改。重新開啟可唯讀預覽末尾。</value>
   </data>
   <data name="Msg_GenerateFailed" xml:space="preserve">
     <value>產生失敗:{0}</value>
@@ -11071,4 +11071,12 @@ Windows 填 exe 完整路徑或命令名稱(如 notepad);Linux 填命令名稱(�
   <data name="Sftp_DragKeepBoth" xml:space="preserve"><value>不覆寫，自動編號</value></data>
   <data name="Sftp_DragUnsafeDestination" xml:space="preserve"><value>下載目標路徑不安全：{0}</value></data>
   <data name="Sftp_DragSudoDenied" xml:space="preserve"><value>非互動式 sudo 無法讀取 {0}（結束碼 {1}）。請檢查伺服器的 sudo 授權和檔案描述符存取權限。</value></data>
+  <data name="Editor_PreviewRange" xml:space="preserve"><value>唯讀預覽 · 末尾 {0} / 共 {1}</value></data>
+  <data name="Editor_ExpandPreview" xml:space="preserve"><value>檢視最近 5 MiB</value></data>
+  <data name="Editor_CollapsePreview" xml:space="preserve"><value>返回 512 KiB</value></data>
+  <data name="Editor_PreviewPaused" xml:space="preserve"><value> · 自動重新整理已暫停</value></data>
+  <data name="Editor_PartialLine" xml:space="preserve"><value> · 首行已截斷</value></data>
+  <data name="Editor_PreviewTip" xml:space="preserve"><value>重新整理末尾 512 KiB，展開至 5 MiB 時暫停自動重新整理。</value></data>
+  <data name="Editor_PreviewUnsupported" xml:space="preserve"><value>目前的伺服器或通訊協定不支援按位置讀取，請下載到本機檢視。</value></data>
+  <data name="Editor_PreviewBinary" xml:space="preserve"><value>檔案可能是二進位檔，請下載到本機檢視。</value></data>
 </root>

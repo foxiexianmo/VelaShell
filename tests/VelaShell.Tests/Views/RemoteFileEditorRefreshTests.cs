@@ -7,12 +7,18 @@ using Avalonia.Controls;
 using Avalonia.Controls.Presenters;
 using Avalonia.Headless;
 using Avalonia.Input;
+using Avalonia.Interactivity;
 using Avalonia.Media.Imaging;
 using Avalonia.Styling;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using AvaloniaEdit;
+using AvaloniaEdit.Search;
+using VelaShell.Core.Localization;
 using VelaShell.Core.Resources;
+using VelaShell.Core.Sftp;
+using VelaShell.Localization;
+using VelaShell.Services;
 using VelaShell.Tests.TestSupport;
 using VelaShell.Views;
 
@@ -22,11 +28,219 @@ namespace VelaShell.Tests.Views;
 [TestCategory("EditorUI")]
 public sealed class RemoteFileEditorRefreshTests
 {
+    public TestContext TestContext { get; set; } = null!;
     private static HeadlessUnitTestSession _session = null!;
 
     [ClassInitialize]
     public static void Init(TestContext _) =>
         _session = HeadlessUnitTestSession.GetOrStartForAssembly(typeof(RemoteFileEditorRefreshTests).Assembly);
+
+    [TestMethod]
+    [DataRow("en", 1.0, false)]
+    [DataRow("zh-Hans", 1.5, true)]
+    [DataRow("zh-Hant", 1.25, false)]
+    [DataRow("ja", 2.0, true)]
+    [DataRow("ko", 1.5, false)]
+    public Task Preview_TailOnlyReadOnlyAndToggleRange(string culture, double scale, bool light) => _session.RunOnUiAsync(async () =>
+    {
+        var limits = new List<int>();
+        int uploads = 0;
+        string lines = string.Join('\n', Enumerable.Range(1, 1200).Select(n => $"{n:D5}  15:20:05 INFO  Starting worker {n}"));
+        var original = CultureInfo.CurrentUICulture;
+        CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo(culture);
+        LocalizedStrings.Instance.Attach(new LocalizationService());
+        var view = new RemoteFileEditorView("server.log", "/var/log/server.log", null,
+            () => { uploads++; return Task.CompletedTask; }, readTail: (limit, _) =>
+            {
+                limits.Add(limit);
+                byte[] bytes = Encoding.UTF8.GetBytes("partial\n" + lines + $"\nlatest {limits.Count}");
+                return Task.FromResult(new RemoteFileTail(9L << 30, "INFO"u8.ToArray(), bytes));
+            });
+        try
+        {
+            view.RequestedThemeVariant = light ? ThemeVariant.Light : ThemeVariant.Dark;
+            view.Width = view.MinWidth;
+            view.Height = view.MinHeight;
+            view.Show();
+            view.SetRenderScaling(scale);
+            var editor = view.FindControl<TextEditor>("Editor")!;
+            var size = view.FindControl<Button>("PreviewSizeButton")!;
+            var refresh = view.FindControl<Button>("PreviewRefreshButton")!;
+            var auto = view.FindControl<CheckBox>("AutoRefreshCheckBox")!;
+            var range = view.FindControl<TextBlock>("PreviewRange")!;
+            await UntilAsync(() => size.IsEnabled && editor.Text.EndsWith("latest 1", StringComparison.Ordinal));
+            await SettleAsync();
+            var scroll = editor.GetVisualDescendants().OfType<ScrollViewer>().First();
+            Assert.IsTrue(scroll.Offset.Y > 0);
+            Assert.AreEqual(editor.Document.TextLength, editor.CaretOffset);
+            Assert.IsTrue(editor.IsReadOnly);
+            Assert.IsNull(editor.SyntaxHighlighting);
+            Assert.IsFalse(view.FindControl<Button>("SaveButton")!.IsVisible);
+            Assert.IsTrue(range.Text!.Contains("9 GiB", StringComparison.Ordinal));
+            editor.Focus();
+            editor.Select(0, 5);
+            Assert.AreEqual("00001", editor.SelectedText);
+            view.KeyTextInput("overwrite");
+            view.KeyPress(Key.S, RawInputModifiers.Control, PhysicalKey.None, null);
+            view.KeyRelease(Key.S, RawInputModifiers.Control, PhysicalKey.None, null);
+            await view.SaveForTestAsync();
+            Assert.AreEqual(0, uploads);
+            Assert.IsTrue(editor.Text.StartsWith("00001", StringComparison.Ordinal));
+            Assert.IsFalse(view.IsDirtyForTest);
+            view.KeyPress(Key.H, RawInputModifiers.Control, PhysicalKey.None, null);
+            view.KeyRelease(Key.H, RawInputModifiers.Control, PhysicalKey.None, null);
+            Assert.IsFalse(editor.GetVisualDescendants().OfType<SearchPanel>().Any(p => p.IsReplaceMode));
+            foreach (var panel in editor.GetVisualDescendants().OfType<SearchPanel>().ToList()) panel.Close();
+            view.FindControl<NumericUpDown>("RefreshIntervalInput")!.Value = 60000;
+            auto.IsChecked = true;
+            await UntilAsync(() => size.IsEnabled && editor.Text.EndsWith("latest 2", StringComparison.Ordinal));
+            size.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            await UntilAsync(() => !auto.IsEnabled && size.IsEnabled);
+            Assert.IsTrue(auto.IsChecked);
+            Assert.IsTrue(range.Text.Contains(Strings.Get("Editor_PreviewPaused"), StringComparison.Ordinal));
+            await SettleAsync();
+            foreach (Control control in new Control[] { range, size, refresh })
+            {
+                var origin = control.TranslatePoint(default, view)!.Value;
+                Assert.IsTrue(control.Bounds.Width > 0 && origin.X >= 0 && origin.X + control.Bounds.Width <= view.Bounds.Width + 1);
+            }
+            string? artifacts = Environment.GetEnvironmentVariable("VELASHELL_UI_ARTIFACTS");
+            if (artifacts is not null)
+            {
+                using var bitmap = view.CaptureRenderedFrame() ?? throw new AssertFailedException();
+                bitmap.Save(Path.Combine(artifacts, $"tail-{culture}.png"), PngBitmapEncoderOptions.Default);
+            }
+            refresh.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            await UntilAsync(() => size.IsEnabled && editor.Text.EndsWith("latest 4", StringComparison.Ordinal));
+            size.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            await UntilAsync(() => auto.IsEnabled && size.IsEnabled);
+            Assert.IsTrue(auto.IsChecked);
+            CollectionAssert.AreEqual(new[] { 524288, 524288, 5242880, 5242880, 524288 }, limits);
+        }
+        finally
+        {
+            view.Close();
+            CultureInfo.CurrentUICulture = original;
+            LocalizedStrings.Instance.Attach(new LocalizationService());
+        }
+    });
+
+    [TestMethod]
+    public Task Preview_UnsupportedBackendCanRetryWithoutEnablingSave() => _session.RunOnUiAsync(async () =>
+    {
+        int calls = 0;
+        var view = new RemoteFileEditorView("log", "/log", null, null, readTail: (_, _) =>
+            ++calls == 1 ? throw new NotSupportedException() : Task.FromResult(new RemoteFileTail(0, [], [])));
+        try
+        {
+            view.Show();
+            var range = view.FindControl<TextBlock>("PreviewRange")!;
+            var retry = view.FindControl<Button>("PreviewRefreshButton")!;
+            await UntilAsync(() => retry.IsEnabled && range.Text == Strings.Get("Editor_PreviewUnsupported"));
+            Assert.IsTrue(view.FindControl<TextEditor>("Editor")!.IsReadOnly);
+            retry.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            await UntilAsync(() => view.FindControl<CheckBox>("AutoRefreshCheckBox")!.IsEnabled);
+            Assert.IsTrue(view.FindControl<TextEditor>("Editor")!.IsReadOnly);
+            Assert.IsFalse(view.FindControl<Button>("SaveButton")!.IsEnabled);
+            Assert.AreEqual(2, calls);
+        }
+        finally
+        {
+            view.Close();
+        }
+    });
+
+    [TestMethod]
+    public Task Preview_FullWindowsRotateFailAndCancelWithoutChangingTheSnapshot() => _session.RunOnUiAsync(async () =>
+    {
+        int count = 0;
+        using var source = new CancellationTokenSource();
+        var late = new TaskCompletionSource<RemoteFileTail>(TaskCreationOptions.RunContinuationsAsynchronously);
+        CancellationToken last = default;
+        Task<RemoteFileTail> Read(int limit, CancellationToken token)
+        {
+            last = token;
+            count++;
+            if (count == 3) throw new EndOfStreamException();
+            if (count == 4) return Task.FromResult(new RemoteFileTail(3, [], "new"u8.ToArray()));
+            if (count == 5) throw new IOException("unavailable");
+            if (count == 6) return late.Task;
+            byte[] data = new byte[limit];
+            Array.Fill(data, (byte)'x');
+            for (int i = 0; i < data.Length - 1; i += 100) data[i] = 10;
+            data[^1] = (byte)'!';
+            return Task.FromResult(new RemoteFileTail(100L << 20, [65], data));
+        }
+        var view = new RemoteFileEditorView("test.log", "/test.log", null, null, sourceLifetime: source.Token, readTail: Read);
+        try
+        {
+            var size = view.FindControl<Button>("PreviewSizeButton")!;
+            var refresh = view.FindControl<Button>("PreviewRefreshButton")!;
+            var editor = view.FindControl<TextEditor>("Editor")!;
+            long before = GC.GetTotalAllocatedBytes();
+            var timer = Stopwatch.StartNew();
+            view.Show();
+            await UntilAsync(() => size.IsEnabled && editor.Document.TextLength == RemoteEditorPreview.DefaultBytes - 1);
+            await SettleAsync();
+            TestContext.WriteLine($"512 KiB to layout {timer.ElapsedMilliseconds} ms, process allocation delta {GC.GetTotalAllocatedBytes() - before:N0}");
+            before = GC.GetTotalAllocatedBytes();
+            timer.Restart();
+            size.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            await UntilAsync(() => size.IsEnabled && editor.Document.TextLength == RemoteFileTail.MaxBytes - 1);
+            await SettleAsync();
+            TestContext.WriteLine($"5 MiB to layout {timer.ElapsedMilliseconds} ms, process allocation delta {GC.GetTotalAllocatedBytes() - before:N0}");
+            Assert.AreEqual('!', editor.Text[^1]);
+            refresh.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            await UntilAsync(() => editor.Text == "new");
+            Assert.IsTrue(editor.IsReadOnly);
+            refresh.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            await UntilAsync(() => view.FindControl<TextBlock>("StatusText")!.Text!.Contains("unavailable", StringComparison.Ordinal));
+            Assert.AreEqual("new", editor.Text);
+            refresh.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Assert.IsFalse(refresh.IsEnabled);
+            source.Cancel();
+            Assert.IsTrue(last.IsCancellationRequested);
+            late.SetResult(new RemoteFileTail(4, [], "late"u8.ToArray()));
+            await SettleAsync();
+            Assert.AreEqual("new", editor.Text);
+            Assert.IsFalse(refresh.IsEnabled);
+            Assert.AreEqual(6, count);
+        }
+        finally
+        {
+            view.Close();
+        }
+    });
+
+    [TestMethod]
+    [DataRow("clean")]
+    [DataRow("dirty")]
+    [DataRow("during")]
+    public Task Preview_GrowingFileProtectsEditsEvenDuringTailRead(string state) => _session.RunOnUiAsync(async () =>
+    {
+        var gate = new TaskCompletionSource<RemoteFileTail>(TaskCreationOptions.RunContinuationsAsynchronously);
+        int requests = 0;
+        await using var f = await Fixture.OpenAsync("before", readTail: (_, _) => { requests++; return gate.Task; });
+        if (state == "dirty") f.Editor.Text = "mine";
+        f.Auto.IsChecked = true;
+        Task refresh = f.View.RefreshForTestAsync();
+        f.Remote.Fail(new EditorSizeLimitException(), false);
+        if (state != "dirty") await UntilAsync(() => requests == 1);
+        if (state == "during") f.Editor.Text = "mine";
+        gate.SetResult(new RemoteFileTail(1L << 30, [65], "cut\nlatest"u8.ToArray()));
+        await refresh;
+        Assert.AreEqual(state == "dirty" ? 0 : 1, requests);
+        Assert.AreEqual(state == "clean" ? "latest" : "mine", f.Editor.Text);
+        Assert.AreEqual(state == "clean", f.Editor.IsReadOnly);
+        Assert.AreEqual(state != "clean", f.View.IsDirtyForTest);
+        Assert.AreEqual(state == "clean", f.Auto.IsChecked == true);
+        Assert.AreEqual("before", File.ReadAllText(f.LocalPath));
+        if (state == "clean")
+        {
+            await f.View.SaveForTestAsync();
+            Assert.AreEqual(0, f.UploadCount);
+        }
+    });
 
     [TestMethod]
     public Task DefaultsAndImmediateRefresh_OverwriteUnsavedEditsAndClearUndo() => _session.RunOnUiAsync(async () =>
@@ -509,14 +723,15 @@ public sealed class RemoteFileEditorRefreshTests
         public NumericUpDown Interval => View.FindControl<NumericUpDown>("RefreshIntervalInput")!;
         public ScrollViewer Scroll => Editor.GetVisualDescendants().OfType<ScrollViewer>().First();
 
-        public static async Task<Fixture> OpenAsync(string content, Encoding? encoding = null)
+        public static async Task<Fixture> OpenAsync(string content, Encoding? encoding = null,
+            Func<int, CancellationToken, Task<RemoteFileTail>>? readTail = null)
         {
             var f = new Fixture();
             Directory.CreateDirectory(f.DirectoryPath);
             await File.WriteAllTextAsync(f.LocalPath, content);
             f.View = new RemoteFileEditorView("config.conf", "/etc/config.conf", f.LocalPath,
                                             () => { f.UploadCount++; return f.UploadGate?.Task ?? Task.CompletedTask; },
-                                            encoding, f.Remote.RunAsync, f.Source.Token);
+                                            encoding, f.Remote.RunAsync, f.Source.Token, readTail);
             f.View.Show();
             await UntilAsync(() => !f.Editor.IsReadOnly);
             f.View.UpdateLayout();

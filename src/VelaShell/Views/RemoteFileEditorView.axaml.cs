@@ -12,22 +12,21 @@ using Microsoft.Extensions.DependencyInjection;
 using VelaShell.Core.Models;
 using VelaShell.Core.Resources;
 using VelaShell.Core.Services;
+using VelaShell.Core.Sftp;
 using VelaShell.Services;
 using VelaShell.Services.Syntax;
 
 namespace VelaShell.Views;
 
 /// <summary>
-/// SFTP「打开」的内置快速文本编辑器(AvaloniaEdit)。文件已由 FileBrowserViewModel 下载到
-/// 本地临时副本;保存 = 按原编码写回临时文件 + 通过回调上传到服务器。窗口关闭时删除临时副本。
+/// SFTP「打开」的内置快速文本编辑器(AvaloniaEdit)。完整副本按原编码保存并回传，关窗后清理。
+/// 大文件只在内存中预览尾段，不绑定上传回调。
 /// </summary>
 public partial class RemoteFileEditorView : Window
 {
-    /// <summary>初次加载和自动刷新共用的文件大小上限。</summary>
-    private const long LargeFileThresholdBytes = 5L * 1024 * 1024;
-
     private readonly string _localPath = string.Empty;
-    private readonly Func<Task>? _uploadAsync;
+    private Func<Task>? _uploadAsync;
+    private readonly SearchPanel? _searchPanel;
     private IDisposable? _directoryLease;
 
     /// <summary>主题服务:语法配色取当前界面主题,主题切换时重新着色。无服务(设计器/单测)时按明暗兜底。</summary>
@@ -62,7 +61,7 @@ public partial class RemoteFileEditorView : Window
     private Task? _saveTask;
 
     /// <summary>内容是否有未落到远端的改动。</summary>
-    private bool IsDirty => _revision != _savedRevision;
+    private bool IsDirty => !_preview && _revision != _savedRevision;
 
     /// <summary>脏状态(回归用例读它:"保存 A 期间敲出 B" 之后必须仍为脏)。</summary>
     internal bool IsDirtyForTest => IsDirty;
@@ -100,17 +99,20 @@ public partial class RemoteFileEditorView : Window
     /// </param>
     /// <param name="downloadAsync">重新从远端下载到指定暂存路径的回调。</param>
     /// <param name="sourceLifetime">来源文件面板的生命周期,结束后停止刷新。</param>
+    /// <param name="readTail">有界预览回调。仅预览时 localPath 和 uploadAsync 均为空。</param>
     public RemoteFileEditorView(
         string fileName,
         string remotePath,
-        string localPath,
-        Func<Task> uploadAsync,
+        string? localPath,
+        Func<Task>? uploadAsync,
         Encoding? sessionEncoding = null,
         Func<string, CancellationToken, Task>? downloadAsync = null,
-        CancellationToken sourceLifetime = default)
+        CancellationToken sourceLifetime = default,
+        Func<int, CancellationToken, Task<RemoteFileTail>>? readTail = null)
         : this()
     {
-        _localPath = localPath;
+        _localPath = localPath ?? string.Empty;
+        _readTail = readTail;
         _uploadAsync = uploadAsync;
         _sessionEncoding = sessionEncoding;
         _downloadAsync = downloadAsync;
@@ -121,18 +123,34 @@ public partial class RemoteFileEditorView : Window
         PathText.Text = remotePath;
         // AvaloniaEdit 自带查找/替换面板(Ctrl+F / Ctrl+H),只是默认没装。
         // 编辑远端配置时"找一处改一处"是最常做的事,没有它只能靠肉眼翻。
-        SearchPanel.Install(Editor);
+        _searchPanel = SearchPanel.Install(Editor);
+        _searchPanel.PropertyChanged += (_, e) =>
+        {
+            if (_preview && e.Property.Name == nameof(SearchPanel.IsReplaceMode) && _searchPanel.IsReplaceMode)
+            {
+                _searchPanel.IsReplaceMode = false;
+            }
+        };
 
         // EffectiveThemeChanged 在新令牌贴到应用资源之后才触发(见 IThemeService),
         // 此时解析出来的主题与界面上的底色是同一套。
         _themeService = (Application.Current as App)?.Services?.GetService<IThemeService>();
         _themeService?.EffectiveThemeChanged += OnEffectiveThemeChanged;
 
-        _loadTask = LoadFileAsync();
+        if (localPath is null)
+        {
+            ArgumentNullException.ThrowIfNull(readTail);
+            EnterPreview();
+            PreviewRange.Text = Strings.Get("Loading");
+        }
+        else
+        {
+            _loadTask = LoadFileAsync();
+        }
         Editor.TextChanged += (_, _) =>
         {
             _revision++;
-            if (_applyingRefresh)
+            if (_applyingRefresh || _preview)
             {
                 return;
             }
@@ -159,44 +177,25 @@ public partial class RemoteFileEditorView : Window
 
     private async Task LoadFileAsync()
     {
-        // 磁盘读取放后台线程:同步 ReadAllBytes 在构造(UI 线程)里读大文件会卡住
-        // 窗口打开;读完回 UI 线程装配编辑器。修订号基线取在赋值之后(赋值自己也会
-        // 触发一次 TextChanged)。
-        // 保留原文件的 BOM/编码:UTF-8(无 BOM)为缺省,识别 UTF-8 BOM 与 UTF-16 LE/BE。
-        byte[] bytes;
-        // 读盘期间锁住编辑器。窗口是先显示、后台再读文件的,这中间用户完全可以开始打字,
-        // 而读完那一下 `Editor.Text = …` 会把敲进去的内容整段冲掉 —— 且不留痕迹。
-        // 读失败时**保持只读**:内容压根没进来,让人编辑再保存等于拿空白覆盖远端文件。
+        // 失败时保持只读，防止空白文档覆盖远端文件。
         Editor.IsReadOnly = true;
+        string text;
+        EditorEncodingDetector.Result detected;
+        long length;
         try
         {
-            // 大文件保护:整份读进内存 + 交给 AvaloniaEdit 建文档,几十 MB 的日志能把
-            // 窗口卡住半分钟,而"用内置编辑器打开一个 200MB 的 access.log"多半是误点。
-            // 超过阈值就只提示、不加载,让用户改用外部编辑器。
-            var info = new FileInfo(_localPath);
-            if (info.Exists && info.Length > LargeFileThresholdBytes)
-            {
-                Editor.IsReadOnly = true;
-                StatusText.Text = Strings.Format(
-                    "Editor_TooLarge",
-                    (info.Length / (1024.0 * 1024)).ToString("F1"),
-                    (LargeFileThresholdBytes / (1024.0 * 1024)).ToString("F0"));
-                return;
-            }
-            bytes = await Task.Run(() => File.ReadAllBytes(_localPath));
+            (text, detected, length) = await Task.Run(() => ReadCompleteFile(_localPath));
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException)
         {
             StatusText.Text = ex.Message;
+            ToolTip.SetTip(StatusText, ex.Message);
+            SaveButton.IsEnabled = false;
             return;
         }
-        if (_closed)
-        {
-            return;
-        }
-        EditorEncodingDetector.Result detected = EditorEncodingDetector.Detect(bytes, _sessionEncoding);
+        if (_closed) return;
         _encoding = detected.Encoding;
-        Editor.Text = EditorEncodingDetector.Decode(bytes, detected);
+        Editor.Text = text;
         // 赋值本身会触发 TextChanged 把修订号推上去,所以基线在赋值之后才能取。
         _savedRevision = _revision;
         RefreshSaveIndicator();
@@ -207,8 +206,25 @@ public partial class RemoteFileEditorView : Window
         StatusText.Text = detected.FellBackToSessionEncoding
             // 明说回落到了哪个编码:猜错时用户得看得见,才知道该怎么办
             // (而不是保存之后才发现整篇中文变成了 �)。
-            ? Strings.Format("Editor_LoadedStatusFallback", bytes.Length.ToString("N0"), _encoding.WebName)
-            : Strings.Format("Editor_LoadedStatus", bytes.Length.ToString("N0"));
+            ? Strings.Format("Editor_LoadedStatusFallback", length.ToString("N0"), _encoding.WebName)
+            : Strings.Format("Editor_LoadedStatus", length.ToString("N0"));
+    }
+
+    private (string Text, EditorEncodingDetector.Result Encoding, long Size) ReadCompleteFile(string path)
+    {
+        using FileStream file = File.OpenRead(path);
+        long size = file.Length;
+        if (size > RemoteFileTail.MaxBytes)
+        {
+            throw new IOException(Strings.Format("Editor_TooLarge", (size / (1024.0 * 1024)).ToString("F1"),
+                                                 (RemoteFileTail.MaxBytes / (1024.0 * 1024)).ToString("F0")));
+        }
+        byte[] bytes = new byte[size];
+        file.ReadExactly(bytes);
+        var detected = EditorEncodingDetector.Detect(bytes, _sessionEncoding);
+        string text = EditorEncodingDetector.Decode(bytes, detected);
+        EditorEncodingDetector.EnsureText(text);
+        return (text, detected, size);
     }
 
     /// <summary>
@@ -218,6 +234,7 @@ public partial class RemoteFileEditorView : Window
     /// </summary>
     private void ApplySyntaxHighlighting()
     {
+        if (_preview) return;
         try
         {
             string? path = string.IsNullOrEmpty(PathText.Text) ? Title : PathText.Text;
@@ -261,7 +278,7 @@ public partial class RemoteFileEditorView : Window
     /// <summary>发起一次保存并记住这个任务(关窗要等它)。</summary>
     private void BeginSave()
     {
-        if (!_loaded || _closed || Editor.IsReadOnly)
+        if (!_loaded || _closed || _preview || Editor.IsReadOnly)
         {
             return;
         }
@@ -354,7 +371,14 @@ public partial class RemoteFileEditorView : Window
     {
         base.OnOpened(e);
         FitIntoWorkArea();
-        _directoryLease = BuiltInEditTempFiles.TakeOwnership(_localPath);
+        if (_preview)
+        {
+            BeginPreviewRead(false);
+        }
+        else
+        {
+            _directoryLease = BuiltInEditTempFiles.TakeOwnership(_localPath);
+        }
     }
 
     private void FitIntoWorkArea()

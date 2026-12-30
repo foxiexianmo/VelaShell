@@ -2221,7 +2221,7 @@ Paste anyway?</value>
     <value>Failed</value>
   </data>
   <data name="Msg_FileTooLargeForBuiltInEditor" xml:space="preserve">
-    <value>The file exceeds 5 MB; the built-in editor is for small text files only. Download it and edit locally.</value>
+    <value>The file now exceeds 5 MiB. Your edits are intact. Reopen it to preview the tail.</value>
   </data>
   <data name="Msg_GenerateFailed" xml:space="preserve">
     <value>Generation failed: {0}</value>
@@ -10592,4 +10592,12 @@ Open About and check for an update?</value></data>
   <data name="Sftp_DragKeepBoth" xml:space="preserve"><value>Keep both</value></data>
   <data name="Sftp_DragUnsafeDestination" xml:space="preserve"><value>Unsafe download destination: {0}</value></data>
   <data name="Sftp_DragSudoDenied" xml:space="preserve"><value>Non-interactive sudo could not read {0} (exit code {1}). Check the server’s sudo permissions and file descriptor access.</value></data>
+  <data name="Editor_PreviewRange" xml:space="preserve"><value>Read-only · Last {0} of {1}</value></data>
+  <data name="Editor_ExpandPreview" xml:space="preserve"><value>Show last 5 MiB</value></data>
+  <data name="Editor_CollapsePreview" xml:space="preserve"><value>Back to 512 KiB</value></data>
+  <data name="Editor_PreviewPaused" xml:space="preserve"><value> · Auto refresh paused</value></data>
+  <data name="Editor_PartialLine" xml:space="preserve"><value> · First line truncated</value></data>
+  <data name="Editor_PreviewTip" xml:space="preserve"><value>Refresh the last 512 KiB. Expanding to 5 MiB pauses automatic refresh.</value></data>
+  <data name="Editor_PreviewUnsupported" xml:space="preserve"><value>This server or protocol cannot read the file tail. Download the file to view it locally.</value></data>
+  <data name="Editor_PreviewBinary" xml:space="preserve"><value>This appears to be a binary file. Download it to view it locally.</value></data>
 </root>

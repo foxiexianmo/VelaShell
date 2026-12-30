@@ -2330,7 +2330,7 @@
     <value>失败</value>
   </data>
   <data name="Msg_FileTooLargeForBuiltInEditor" xml:space="preserve">
-    <value>文件超过 5 MB,内置编辑器仅适合小文本;请下载后在本地编辑。</value>
+    <value>文件已超过 5 MiB，已保留当前修改。重新打开可只读查看末尾。</value>
   </data>
   <data name="Msg_GenerateFailed" xml:space="preserve">
     <value>生成失败:{0}</value>
@@ -11071,4 +11071,12 @@ Windows 填 exe 完整路径或命令名(如 notepad);Linux 填命令名(如 ged
   <data name="Sftp_DragKeepBoth" xml:space="preserve"><value>不覆盖，自动编号</value></data>
   <data name="Sftp_DragUnsafeDestination" xml:space="preserve"><value>下载目标路径不安全：{0}</value></data>
   <data name="Sftp_DragSudoDenied" xml:space="preserve"><value>免交互 sudo 无法读取 {0}（退出码 {1}）。请检查服务器的 sudo 授权和文件描述符访问权限。</value></data>
+  <data name="Editor_PreviewRange" xml:space="preserve"><value>只读预览 · 末尾 {0} / 共 {1}</value></data>
+  <data name="Editor_ExpandPreview" xml:space="preserve"><value>查看最近 5 MiB</value></data>
+  <data name="Editor_CollapsePreview" xml:space="preserve"><value>返回 512 KiB</value></data>
+  <data name="Editor_PreviewPaused" xml:space="preserve"><value> · 自动刷新已暂停</value></data>
+  <data name="Editor_PartialLine" xml:space="preserve"><value> · 首行已截断</value></data>
+  <data name="Editor_PreviewTip" xml:space="preserve"><value>刷新末尾 512 KiB，展开至 5 MiB 时暂停自动刷新。</value></data>
+  <data name="Editor_PreviewUnsupported" xml:space="preserve"><value>当前服务器或协议不支持按位置读取，请下载到本地查看。</value></data>
+  <data name="Editor_PreviewBinary" xml:space="preserve"><value>文件可能是二进制文件，请下载到本地查看。</value></data>
 </root>

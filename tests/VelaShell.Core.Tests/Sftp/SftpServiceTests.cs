@@ -11,6 +11,7 @@ namespace VelaShell.Core.Tests.Sftp;
 [TestCategory("Sftp")]
 public class SftpServiceTests
 {
+    public TestContext TestContext { get; set; } = null!;
     private readonly ISshConnectionService _connectionService;
     private readonly Guid _sessionId;
     private readonly ISftpClientWrapper _sftpClient;
@@ -49,6 +50,47 @@ public class SftpServiceTests
         ISettingsService settings = Substitute.For<ISettingsService>();
         settings.GetSettingsAsync().Returns(new AppSettings { Transfer = { PreserveTimestamps = false } });
         _sftpService = new SftpService(_connectionService, _ => _sftpClient, settings);
+    }
+
+    [TestMethod]
+    [DataRow(100L * 1024 * 1024, 512 * 1024)]
+    [DataRow(9L * 1024 * 1024 * 1024 + 5, 512 * 1024)]
+    [DataRow(9L * 1024 * 1024 * 1024 + 5, 5 * 1024 * 1024)]
+    [DataRow(18L, 512 * 1024)]
+    public async Task ReadTail_SeeksWithoutReadingTheMiddleAndHonoursShortReads(long size, int limit)
+    {
+        const string path = "/var/log/large.log";
+        var stream = new VirtualLog(size);
+        _sftpClient.OpenAsync(path, FileMode.Open, FileAccess.Read, Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult<Stream>(stream));
+        var serialized = new SerializedSftpService(_sftpService, _sessionId);
+        var timer = System.Diagnostics.Stopwatch.StartNew();
+        long before = GC.GetTotalAllocatedBytes();
+        RemoteFileTail tail = await serialized.ReadTailAsync(_sessionId, path, limit);
+        long allocated = GC.GetTotalAllocatedBytes() - before;
+        TestContext.WriteLine($"Length {size}, payload {tail.Bytes.Length}, reads {stream.ReadBytes}, elapsed {timer.Elapsed.TotalMilliseconds:F1} ms, process allocation delta {allocated:N0}");
+        Assert.AreEqual(size, tail.Size);
+        Assert.AreEqual(Math.Max(0, size - limit), tail.Offset);
+        Assert.AreEqual(Math.Min(size, limit) + (size > limit ? RemoteFileTail.HeaderBytes : 0), stream.ReadBytes);
+        Assert.AreEqual((byte)'!', tail.Bytes[^1]);
+        Assert.IsFalse(stream.CanRead);
+    }
+
+    private sealed class VirtualLog(long size) : MemoryStream
+    {
+        public long ReadBytes { get; private set; }
+        public override long Length => size;
+        public override long Position { get; set; }
+        public override ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken cancellationToken = default)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            int count = (int)Math.Min(Math.Min(buffer.Length, 8179), Length - Position);
+            buffer.Span[..count].Fill((byte)'x');
+            Position += count;
+            ReadBytes += count;
+            if (Position == Length && count > 0) buffer.Span[count - 1] = (byte)'!';
+            return ValueTask.FromResult(count);
+        }
     }
 
     [TestMethod]

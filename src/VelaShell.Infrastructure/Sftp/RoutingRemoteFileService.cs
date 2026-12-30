@@ -132,6 +132,10 @@ public sealed class RoutingRemoteFileService(
         Resolve(sessionId).OpenReadAsync(sessionId, remotePath, cancellationToken);
 
     /// <inheritdoc />
+    public Task<RemoteFileTail> ReadTailAsync(Guid sessionId, string remotePath, int maxBytes, CancellationToken cancellationToken = default) =>
+        Resolve(sessionId).ReadTailAsync(sessionId, remotePath, maxBytes, cancellationToken);
+
+    /// <inheritdoc />
     public Task<bool> ExistsAsync(Guid sessionId, string remotePath, CancellationToken cancellationToken = default) =>
         Resolve(sessionId).ExistsAsync(sessionId, remotePath, cancellationToken);
 

@@ -29,6 +29,24 @@ public sealed record RemoteOwnerChoices(IReadOnlyList<string> Users, IReadOnlyLi
 /// <param name="IsReadOnly">挂载成只读的。</param>
 public sealed record RemoteSpaceInfo(ulong TotalBytes, ulong AvailableBytes, bool IsReadOnly);
 
+/// <summary>有界的文件尾部快照。Offset 为零时完整内容已包含文件头，Header 为空。</summary>
+public sealed record RemoteFileTail(long Size, byte[] Header, byte[] Bytes)
+{
+    /// <summary>单次正文最大长度，亦为内置编辑器的完整编辑上限。</summary>
+    public const int MaxBytes = 5 * 1024 * 1024;
+    /// <summary>用于编码与二进制识别的文件头探测长度。</summary>
+    public const int HeaderBytes = 512;
+    /// <summary>正文在远端文件中的起始字节位置。</summary>
+    public long Offset => Size - Bytes.LongLength;
+
+    /// <summary>在发起网络请求和分配缓冲区前检查读取上限。</summary>
+    public static void ValidateLimit(int limit)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(limit);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(limit, MaxBytes);
+    }
+}
+
 /// <summary>
 /// 基于已有 SSH 会话的 SFTP 文件操作:目录列举、上传/下载、删除、创建、重命名、权限与元数据查询,以会话 id 为键。
 /// </summary>
@@ -198,6 +216,10 @@ public interface ISftpService : IAsyncDisposable
     /// (日志、导出),不经本地临时文件中转。
     /// </summary>
     Task<Stream> OpenReadAsync(Guid sessionId, string remotePath, CancellationToken cancellationToken = default);
+
+    /// <summary>只读取文件头与最后至多 maxBytes 字节。不具备远端定位能力时禁止顺序下载整份文件。</summary>
+    Task<RemoteFileTail> ReadTailAsync(Guid sessionId, string remotePath, int maxBytes, CancellationToken cancellationToken = default)
+        => throw new NotSupportedException();
 
     /// <summary>
     /// 远端路径是否存在(文件或目录)。用于在覆盖远端文件前进行上传冲突检测。
