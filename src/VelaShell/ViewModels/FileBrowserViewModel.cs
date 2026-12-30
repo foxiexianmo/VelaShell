@@ -2485,7 +2485,15 @@ public partial class FileBrowserViewModel : ReactiveObject
                 localPath.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)
             );
             string remoteSub = RemotePath.Combine(remoteDir, name);
-            await UploadDirectoryService.EnsureDirectoryAsync(_sessionId, remoteSub, ct);
+            try
+            {
+                await UploadDirectoryService.EnsureDirectoryAsync(_sessionId, remoteSub, ct);
+            }
+            catch (VelaSftpPermissionDeniedException denied) when (
+                denied.CreateDirectoryPath == remoteSub || denied.AttributesPath == remoteSub)
+            {
+                if (!await UploadDirectoryService.TryCreateDeniedUploadDirectoryAsync(_sessionId, remoteSub, ct)) throw;
+            }
             foreach (string child in Directory.EnumerateFileSystemEntries(localPath))
             {
                 await BuildUploadPlanAsync(child, remoteSub, plan, ct);
@@ -3057,7 +3065,7 @@ public partial class FileBrowserViewModel : ReactiveObject
                     TransferStatus status;
                     using (await AcquireTransferSlotAsync(maxConcurrent, cts.Token))
                     {
-                        status = await RunTransferAsync(item.Type, item.LocalPath, item.RemotePath, item.ResumeOffset, cts.Token, conflictDecision, item.Source, pausable: journal is not null, uploadWriteAuthorized: item.UploadWriteAuthorized);
+                        status = await RunTransferAsync(item.Type, item.LocalPath, item.RemotePath, item.ResumeOffset, cts.Token, conflictDecision, item.Source, pausable: journal is not null, uploadWriteAuthorized: item.UploadWriteAuthorized, allowSudoOverwrite: item.AllowSudoOverwrite);
                     }
                     Account(position, status);
                     TransferSink?.NotifyBatchItemSettled(batchId);
@@ -3115,7 +3123,8 @@ public partial class FileBrowserViewModel : ReactiveObject
                                 conflictDecision,
                                 item.Source,
                                 pausable: journal is not null,
-                                uploadWriteAuthorized: item.UploadWriteAuthorized
+                                uploadWriteAuthorized: item.UploadWriteAuthorized,
+                                allowSudoOverwrite: item.AllowSudoOverwrite
                             );
                         }
                         Account(position, status);
@@ -3401,14 +3410,24 @@ public partial class FileBrowserViewModel : ReactiveObject
     private async Task<bool> RemoteExistsAsync(
         string remotePath,
         Dictionary<string, HashSet<string>> remoteNames,
-        CancellationToken ct
+        CancellationToken ct,
+        bool localUpload = false
     )
     {
         if (remoteNames.TryGetValue(RemotePath.Parent(remotePath), out HashSet<string>? names))
         {
             return names.Contains(NameOf(remotePath));
         }
-        return await UploadDirectoryService.ExistsAsync(_sessionId, remotePath, ct);
+        try
+        {
+            return await UploadDirectoryService.ExistsAsync(_sessionId, remotePath, ct);
+        }
+        catch (VelaSftpPermissionDeniedException denied) when (localUpload && denied.AttributesPath == remotePath)
+        {
+            bool? exists = await UploadDirectoryService.TryCheckDeniedUploadTargetAsync(_sessionId, remotePath, ct);
+            if (exists is null) throw;
+            return exists.Value;
+        }
     }
 
     private static string NameOf(string remotePath) =>
@@ -3432,11 +3451,11 @@ public partial class FileBrowserViewModel : ReactiveObject
         CancellationToken ct
     )
     {
-        if (!WritesRemote(item.Type) || TransferOptions.ConflictPolicy == "overwrite")
-        {
-            return item;
-        }
-        if (!await RemoteExistsAsync(item.RemotePath, remoteNames, ct))
+        if (!WritesRemote(item.Type)) return item;
+        bool localUpload = item.Type == TransferType.Upload;
+        if (TransferOptions.ConflictPolicy == "overwrite")
+            return item with { AllowSudoOverwrite = localUpload };
+        if (!await RemoteExistsAsync(item.RemotePath, remoteNames, ct, localUpload))
         {
             return item;
         }
@@ -3448,12 +3467,13 @@ public partial class FileBrowserViewModel : ReactiveObject
                 RemotePath = await NextAvailableRemoteNameAsync(
                                     item.RemotePath,
                                     remoteNames,
-                                    ct
+                                    ct,
+                                    localUpload
                                 ),
             },
             // ask
             _ => await AskConflictAsync(
-                                item,
+                                item with { AllowSudoOverwrite = localUpload },
                                 item.RemotePath,
                                 ConfirmRemoteOverwrite ?? decision.Prompts?.RemoteOverwrite ?? (item.Type == TransferType.Upload
                                     ? throw new InvalidOperationException(Strings.Get("Sftp_ConfirmUnavailable")) : null),
@@ -3469,14 +3489,15 @@ public partial class FileBrowserViewModel : ReactiveObject
     private async Task<string> NextAvailableRemoteNameAsync(
         string remotePath,
         Dictionary<string, HashSet<string>> remoteNames,
-        CancellationToken ct
+        CancellationToken ct,
+        bool localUpload = false
     )
     {
         string dir = RemotePath.Parent(remotePath);
         foreach (string name in UniqueNames.Candidates(NameOf(remotePath)))
         {
             string candidate = RemotePath.Combine(dir, name);
-            if (!await RemoteExistsAsync(candidate, remoteNames, ct))
+            if (!await RemoteExistsAsync(candidate, remoteNames, ct, localUpload))
             {
                 if (remoteNames.TryGetValue(dir, out HashSet<string>? names))
                 {
@@ -3517,7 +3538,8 @@ public partial class FileBrowserViewModel : ReactiveObject
         BatchConflictDecision? conflictDecision = null,
         RelaySource? source = null,
         bool pausable = false,
-        bool uploadWriteAuthorized = false
+        bool uploadWriteAuthorized = false,
+        bool allowSudoOverwrite = false
     )
     {
         if (type == TransferType.Relay && source is null)
@@ -3541,7 +3563,7 @@ public partial class FileBrowserViewModel : ReactiveObject
         {
             // 失败后可从传输面板重试:闭包捕获本会话与路径(中转还有源端),重试时重新探测续传起点。
             item.RetryAsync = () => RetryTransferAsync(new(type, localPath, remotePath, Source: source,
-                UploadWriteAuthorized: uploadWriteAuthorized));
+                UploadWriteAuthorized: uploadWriteAuthorized, AllowSudoOverwrite: allowSudoOverwrite));
         }
         // 这一项自己的取消源,链在批次的上面:「全部取消」照样停得下它,浮窗那一行的 × 只停它。
         // 下面凡是属于这一项的等待(传输本身、重试前的退避、续传探测、冲突改名)都吃它的令牌;
@@ -3765,8 +3787,7 @@ public partial class FileBrowserViewModel : ReactiveObject
 
         Task TransferOnceAsync(long startAt) => type switch
         {
-            TransferType.Upload =>
-                UploadDirectoryService.UploadFileAsync(_sessionId, localPath, remotePath, progress, startAt, itemCt),
+            TransferType.Upload => UploadOnceAsync(startAt),
             // Copy:LocalPath = 远端源路径,RemotePath = 远端目标路径。
             TransferType.Copy =>
                 UploadDirectoryService.CopyAsync(_sessionId, localPath, remotePath, progress, itemCt),
@@ -3775,6 +3796,30 @@ public partial class FileBrowserViewModel : ReactiveObject
             _ =>
                 UploadDirectoryService.DownloadFileAsync(_sessionId, remotePath, localPath, progress, startAt, itemCt),
         };
+
+        async Task UploadOnceAsync(long startAt)
+        {
+            try
+            {
+                targetTouched = true;
+                await UploadDirectoryService.UploadFileAsync(_sessionId, localPath, remotePath, progress, startAt, itemCt);
+            }
+            catch (UnauthorizedAccessException)
+            {
+                // 本地源文件无法打开时，远端同名文件不属于本次上传。
+                targetTouched = false;
+                throw;
+            }
+            catch (VelaSftpPermissionDeniedException denied)
+            {
+                // OPEN / 续传检查被拒，或拒绝来源不明时，不能把原目标当成本次上传的半截文件删掉。
+                targetTouched = VelaSftpUploadFailureDetails.Get(denied) is not null;
+                if (!uploadWriteAuthorized || targetTouched ||
+                    (denied.OpenOrReadPath != remotePath && denied.AttributesPath != remotePath)) throw;
+                if (!await UploadDirectoryService.TryUploadDeniedFileAsync(
+                        _sessionId, localPath, remotePath, allowSudoOverwrite, progress, itemCt)) throw;
+            }
+        }
 
         async Task TransferRelayAsync(long startAt)
         {
@@ -4005,7 +4050,8 @@ public partial class FileBrowserViewModel : ReactiveObject
                        Math.Clamp(TransferOptions.MaxConcurrentTransfers, 1, 16), cts.Token))
             {
                 await RunTransferAsync(resolved.Type, resolved.LocalPath, resolved.RemotePath, resolved.ResumeOffset, cts.Token,
-                    source: resolved.Source, uploadWriteAuthorized: resolved.UploadWriteAuthorized);
+                    source: resolved.Source, uploadWriteAuthorized: resolved.UploadWriteAuthorized,
+                    allowSudoOverwrite: resolved.AllowSudoOverwrite);
             }
             TransferSink?.NotifyBatchItemSettled(batchId);
         }
@@ -4675,7 +4721,9 @@ public partial class FileBrowserViewModel : ReactiveObject
         string RemotePath,
         long ResumeOffset = 0,
         RelaySource? Source = null,
-        bool UploadWriteAuthorized = false
+        bool UploadWriteAuthorized = false,
+        // 仅覆盖策略或明确同意覆盖可替换受保护文件。新建、自动编号、跨重启恢复不能凭空取得覆盖权。
+        bool AllowSudoOverwrite = false
     );
 
     /// <summary>中转传输的源端:另一栏的文件服务、会话与显示名(日志与传输面板用)。</summary>

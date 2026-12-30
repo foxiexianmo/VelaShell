@@ -71,6 +71,10 @@ public interface ISshClientWrapper : IAsyncDisposable
     Task<int> StreamCommandBytesAsync(string commandText, Func<ReadOnlyMemory<byte>, ValueTask> onBytes,
         CancellationToken cancellationToken = default) => Task.FromException<int>(new NotSupportedException());
 
+    /// <summary>无 PTY 的上传通道。收到准备回执后发送原始字节，发送 EOF 后仍须确认提交回执和退出码。</summary>
+    Task<int> UploadCommandBytesAsync(string commandText, Stream input, Action<ulong> onBytes,
+        CancellationToken cancellationToken) => Task.FromException<int>(new NotSupportedException());
+
     /// <summary>
     /// 在远端主机上执行命令,并**边跑边按行**回调输出;进程结束后返回退出码。
     /// <para>

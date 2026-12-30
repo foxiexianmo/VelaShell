@@ -60,6 +60,12 @@ public class VelaSftpPermissionDeniedException(string message, Exception? innerE
 {
     /// <summary>仅 OPEN / READ 失败时的请求路径。复制时与源路径精确比较，不从错误文案猜测读写方向。</summary>
     public string? OpenOrReadPath { get; init; }
+
+    /// <summary>仅查询属性被拒时记录目标路径，供上传冲突检测使用。</summary>
+    public string? AttributesPath { get; init; }
+
+    /// <summary>仅创建目录被拒时记录目标路径。</summary>
+    public string? CreateDirectoryPath { get; init; }
 }
 
 /// <summary>

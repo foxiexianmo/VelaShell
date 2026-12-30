@@ -95,6 +95,81 @@ public class SftpServiceTests
 
     [TestMethod]
     [DataRow("off")]
+    [DataRow("disconnected")]
+    [DataRow("relative")]
+    [DataRow("parent")]
+    [DataRow("new")]
+    [DataRow("overwrite")]
+    [DataRow("denied")]
+    [DataRow("conflict")]
+    [DataRow("cancel")]
+    public async Task DeniedUpload_RequiresEnabledLiveSessionAndChecksCommit(string mode)
+    {
+        string path = mode switch
+        {
+            "relative" => "a/b",
+            "parent" => "/a/../b",
+            _ => "/a/o'ne $(echo bad).bin"
+        };
+        var settings = Substitute.For<ISettingsService>();
+        settings.CurrentSnapshot.Returns(new AppSettings
+        {
+            TerminalBehavior = { RunCommandsWithSudo = mode != "off" },
+            Transfer = { PreserveTimestamps = false, FsyncAfterUpload = true }
+        });
+        var ssh = Substitute.For<ISshClientWrapper>();
+        ssh.IsConnected.Returns(mode != "disconnected");
+        _connectionService.GetClient(_sessionId).Returns(ssh);
+        ssh.RunCommandDetailedAsync(RemoteShellProbe.PosixProbeCommand, Arg.Any<CancellationToken>())
+            .Returns(new RemoteCommandResult(RemoteShellProbe.PosixMarker + ":5:", "", 0));
+        using var cancel = new CancellationTokenSource();
+        using var sent = new MemoryStream();
+        string? command = null;
+        ssh.UploadCommandBytesAsync(Arg.Any<string>(), Arg.Any<Stream>(), Arg.Any<Action<ulong>>(), Arg.Any<CancellationToken>())
+            .Returns(async call =>
+            {
+                command = (string)call[0];
+                if (mode == "denied") return 1;
+                await ((Stream)call[1]).CopyToAsync(sent);
+                ((Action<ulong>)call[2])((ulong)sent.Length);
+                if (mode == "cancel") cancel.Cancel();
+                return mode == "conflict" ? 123 : 0;
+            });
+        await using var service = new SftpService(_connectionService, _ => _sftpClient, settings);
+        var serialized = new SerializedSftpService(service, _sessionId);
+        byte[] bytes = [0, 255, 13, 10, 128];
+        string file = Path.GetTempFileName();
+        try
+        {
+            File.WriteAllBytes(file, bytes);
+            bool overwrite = mode == "overwrite";
+            Task<bool> Upload() => serialized.TryUploadDeniedFileAsync(_sessionId, file, path, overwrite, null, cancel.Token);
+            if (mode is "off" or "disconnected" or "relative" or "parent")
+            {
+                bool accepted = await Upload();
+                Assert.IsFalse(accepted);
+                Assert.IsNull(command);
+                return;
+            }
+            if (mode is "denied" or "conflict") await Assert.ThrowsExactlyAsync<VelaSftpPermissionDeniedException>(Upload);
+            else if (mode == "cancel") await Assert.ThrowsAsync<OperationCanceledException>(Upload);
+            else
+            {
+                bool accepted = await Upload();
+                Assert.IsTrue(accepted);
+                Assert.AreSequenceEqual(bytes, sent.ToArray());
+            }
+            Assert.IsNotNull(command);
+            Assert.Contains("exec sudo -n --", command);
+            Assert.Contains("vela-upload-ready", command);
+            Assert.Contains("vela-upload-done", command);
+            Assert.EndsWith($"vela-upload {RemoteSearch.QuoteFor(RemoteShellKind.Bash, path)} 5 {(overwrite ? 1 : 0)} - 1", command);
+        }
+        finally { File.Delete(file); }
+    }
+
+    [TestMethod]
+    [DataRow("off")]
     [DataRow("link")]
     [DataRow("unknown")]
     [DataRow("ok")]

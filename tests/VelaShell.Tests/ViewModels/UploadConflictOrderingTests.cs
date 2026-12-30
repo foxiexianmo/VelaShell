@@ -1,4 +1,5 @@
 using NSubstitute;
+using NSubstitute.ExceptionExtensions;
 using ReactiveUI.Primitives;
 using VelaShell.Core.Models;
 using VelaShell.Core.Resources;
@@ -12,6 +13,80 @@ namespace VelaShell.Tests.ViewModels;
 [TestCategory("FileBrowser")]
 public sealed class UploadConflictOrderingTests
 {
+    [TestMethod]
+    [DataRow("ask", true, "/target/item.bin")]
+    [DataRow("overwrite", true, "/target/item.bin")]
+    [DataRow("rename", false, "/target/item (1).bin")]
+    [DataRow("skip", false, "")]
+    public async Task DeniedDrop_RespectsOriginalConflictDecision(string policy, bool overwrite, string expected)
+    {
+        using var rig = new Rig(20, policy);
+        var sink = rig.Browser.TransferSink = new();
+        rig.Browser.ConfirmRemoteOverwrite = _ => Task.FromResult(FileConflictResolution.Overwrite);
+        rig.UploadError = path => new VelaSftpPermissionDeniedException("open") { OpenOrReadPath = path };
+        await rig.Browser.UploadLocalPathsAsync([rig.LocalPath]);
+        if (policy == "skip")
+        {
+            Assert.IsEmpty(rig.Uploads);
+            Assert.IsEmpty(rig.SudoUploads);
+            return;
+        }
+        Assert.AreEqual((expected, overwrite), rig.SudoUploads.Single());
+        Assert.AreEqual(TransferStatus.Completed, sink.Transfers.Single().Status);
+    }
+
+    [TestMethod]
+    [DataRow("other")]
+    [DataRow("unknown")]
+    [DataRow("local")]
+    [DataRow("rejected")]
+    [DataRow("cancelled")]
+    public async Task DeniedDrop_OnlyElevatesKnownRemoteRequestsAndNeverDeletesRejectedTarget(string mode)
+    {
+        using var rig = new Rig(20, "overwrite", resume: false);
+        var sink = rig.Browser.TransferSink = new();
+        rig.Browser.TransferOptions.AutoCleanTempFiles = true;
+        rig.UploadError = path => mode switch
+        {
+            "local" => new UnauthorizedAccessException(),
+            "other" => new VelaSftpPermissionDeniedException("other") { OpenOrReadPath = "/elsewhere" },
+            "unknown" => new VelaSftpPermissionDeniedException("unknown"),
+            _ => new VelaSftpPermissionDeniedException("open") { OpenOrReadPath = path }
+        };
+        rig.SudoResult = () => mode == "cancelled" ? Task.FromCanceled<bool>(new CancellationToken(true)) : Task.FromResult(false);
+        await rig.Browser.UploadLocalPathsAsync([rig.LocalPath]);
+        Assert.HasCount(mode is "rejected" or "cancelled" ? 1 : 0, rig.SudoUploads);
+        Assert.AreNotEqual(TransferStatus.Completed, sink.Transfers.Single().Status);
+        await rig.Files.DidNotReceiveWithAnyArgs().DeleteAsync(default, "");
+    }
+
+    [TestMethod]
+    [DataRow(true)]
+    [DataRow(false)]
+    public async Task DroppedDirectory_WhenMkdirAndStatAreDenied_StillChecksBeforeWriting(bool exists)
+    {
+        using var rig = new Rig(20, resume: false);
+        string localDirectory = Path.GetDirectoryName(rig.LocalPath)!;
+        string dir = "/target/" + Path.GetFileName(localDirectory);
+        string target = dir + "/item.bin";
+        rig.Files.EnsureDirectoryAsync(Arg.Any<Guid>(), dir, Arg.Any<CancellationToken>())
+            .ThrowsAsync(new VelaSftpPermissionDeniedException("mkdir") { CreateDirectoryPath = dir });
+        rig.Files.TryCreateDeniedUploadDirectoryAsync(Arg.Any<Guid>(), dir, Arg.Any<CancellationToken>()).Returns(true);
+        rig.Files.ListDirectoryAsync(Arg.Any<Guid>(), dir, Arg.Any<CancellationToken>())
+            .ThrowsAsync(new VelaSftpPermissionDeniedException("list"));
+        rig.Files.ExistsAsync(Arg.Any<Guid>(), target, Arg.Any<CancellationToken>())
+            .ThrowsAsync(new VelaSftpPermissionDeniedException("stat") { AttributesPath = target });
+        rig.Files.TryCheckDeniedUploadTargetAsync(Arg.Any<Guid>(), target, Arg.Any<CancellationToken>()).Returns(exists);
+        rig.UploadError = path => new VelaSftpPermissionDeniedException("open") { OpenOrReadPath = path };
+        int prompts = 0;
+        rig.Browser.ConfirmRemoteOverwrite = _ => { prompts++; return Task.FromResult(FileConflictResolution.Skip); };
+        await rig.Browser.UploadLocalPathsAsync([localDirectory]);
+        Assert.IsNull(rig.Browser.ErrorMessage);
+        Assert.AreEqual(exists ? 1 : 0, prompts);
+        if (exists) Assert.IsEmpty(rig.Uploads);
+        else Assert.AreEqual((target, false), rig.SudoUploads.Single());
+    }
+
     [TestMethod]
     [DataRow(FileConflictResolution.Overwrite, 2, 2)]
     [DataRow(FileConflictResolution.OverwriteAll, 1, 2)]
@@ -192,6 +267,10 @@ public sealed class UploadConflictOrderingTests
         internal FileBrowserViewModel Browser { get; }
         internal string LocalPath { get; }
         internal List<(string Path, long Offset)> Uploads { get; } = [];
+        internal ISftpService Files { get; } = Substitute.For<ISftpService>();
+        internal Func<string, Exception>? UploadError { get; set; }
+        internal List<(string Path, bool Overwrite)> SudoUploads { get; } = [];
+        internal Func<Task<bool>> SudoResult { get; set; } = () => Task.FromResult(true);
         internal bool RejectResume { get; set; }
         internal bool FailNextUpload { get; set; }
         internal Action? FirstWrite { get; set; }
@@ -201,7 +280,14 @@ public sealed class UploadConflictOrderingTests
             Directory.CreateDirectory(_root);
             LocalPath = Path.Combine(_root, "item.bin");
             File.WriteAllBytes(LocalPath, new byte[100]);
-            var files = Substitute.For<ISftpService>();
+            var files = Files;
+            files.TryUploadDeniedFileAsync(Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<bool>(),
+                    Arg.Any<IProgress<TransferProgress>?>(), Arg.Any<CancellationToken>())
+                .Returns(call =>
+                {
+                    SudoUploads.Add((call.ArgAt<string>(2), call.ArgAt<bool>(3)));
+                    return SudoResult();
+                });
             var target = new RemoteFileInfo
             {
                 Name = "item.bin", FullPath = "/target/item.bin", Size = targetSize, IsDirectory = false,
@@ -219,6 +305,7 @@ public sealed class UploadConflictOrderingTests
                     long offset = call.ArgAt<long>(4);
                     Uploads.Add((call.ArgAt<string>(2), offset));
                     if (Uploads.Count == 1) FirstWrite?.Invoke();
+                    if (UploadError != null) return Task.FromException(UploadError(call.ArgAt<string>(2)));
                     if (FailNextUpload)
                     {
                         FailNextUpload = false;

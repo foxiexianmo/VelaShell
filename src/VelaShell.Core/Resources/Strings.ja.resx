@@ -10573,7 +10573,7 @@ Windows は exe のフルパスまたはコマンド名(例: notepad)、Linux �
     <value>すべてのコマンドを sudo で実行</value>
   </data>
   <data name="SetTerm_GlobalSudoHint" xml:space="preserve">
-    <value>対応する SSH コマンドに適用します。S を隠し、保存済みの sudo -i をスキップします。バックグラウンドでは非対話式 sudo を使い、拒否されると停止します。プラグインの昇格には承認が必要です。リモートコピーと Windows へのドラッグでは、通常ファイルの読み取りが SFTP で拒否された場合のみ sudo で読み取ります。</value>
+    <value>対応する SSH コマンドに適用します。S を隠し、保存済みの sudo -i をスキップします。バックグラウンドでは非対話式 sudo を使い、プラグインには承認が必要です。SFTP で拒否されると、ローカルからのアップロードではフォルダー作成と書き込み、リモートコピーと Windows へのドラッグでは通常ファイルの読み取りのみ昇格します。</value>
   </data>
   <data name="Sudo_LoginConflict" xml:space="preserve">
     <value>sudo -i を設定するには、端末設定で「すべてのコマンドを sudo で実行」をオフにしてください。</value>
@@ -10607,4 +10607,6 @@ Windows は exe のフルパスまたはコマンド名(例: notepad)、Linux �
   <data name="Transfer_AllTerminals" xml:space="preserve"><value>すべての端末</value></data>
   <data name="Sudo_ApprovalUnavailable" xml:space="preserve"><value>ホストがプラグインまたはセッションを確認できないため、sudo コマンドを承認できません。</value></data>
   <data name="Sudo_ApprovalDenied" xml:space="preserve"><value>このセッションの sudo コマンドは承認されませんでした。</value></data>
+  <data name="Sftp_SudoUploadConflict" xml:space="preserve"><value>アップロード先 {0} は既に存在するか変更されています。確認して再度アップロードしてください。</value></data>
+  <data name="Sftp_SudoUploadFailed" xml:space="preserve"><value>非対話式 sudo で {0} にアップロードできませんでした（終了コード {1}）。sudo 権限、保存先と空き容量を確認してください。</value></data>
 </root>

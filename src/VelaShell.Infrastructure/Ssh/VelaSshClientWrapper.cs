@@ -358,6 +358,54 @@ public sealed class VelaSshClientWrapper : ISshClientWrapper
         return result.ExitCode;
     }
 
+    /// <inheritdoc />
+    public async Task<int> UploadCommandBytesAsync(string commandText, Stream input, Action<ulong> onBytes,
+        CancellationToken cancellationToken)
+    {
+        var result = await RunStreamingAsync(commandText, includeStandardError: false, command =>
+            PumpUploadAsync(command.StandardOutput, async () =>
+            {
+                await SendUploadBytesAsync(input, command.StandardInput, onBytes, cancellationToken).ConfigureAwait(false);
+                await command.CompleteStandardInputAsync(cancellationToken).ConfigureAwait(false);
+            }, cancellationToken), cancellationToken).ConfigureAwait(false);
+        return result.ExitCode == 0 && result.Lines == 0 ? -1 : result.ExitCode;
+    }
+
+    // 只计算有效提交回执。sudo 可能在读 stdin 前就拒绝，先等脚本确认目标可用才开始发送。
+    internal static async Task<long> PumpUploadAsync(PipeReader output, Func<Task> send, CancellationToken cancellationToken)
+    {
+        bool started = false, committed = false;
+        await PumpLinesAsync(output, false, async (_, line) =>
+        {
+            if (!started && line == "vela-upload-ready")
+            {
+                started = true;
+                await send().ConfigureAwait(false);
+            }
+            else if (started && line == "vela-upload-done") committed = true;
+        }, cancellationToken).ConfigureAwait(false);
+        return committed ? 1 : 0;
+    }
+
+    internal static async Task SendUploadBytesAsync(Stream input, PipeWriter writer, Action<ulong> onBytes,
+        CancellationToken cancellationToken)
+    {
+        const int chunk = 64 * 1024;
+        ulong sent = 0;
+        while (true)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            int count = await input.ReadAsync(writer.GetMemory(chunk)[..chunk], cancellationToken).ConfigureAwait(false);
+            if (count == 0) return;
+            writer.Advance(count);
+            FlushResult flush = await writer.FlushAsync(cancellationToken).ConfigureAwait(false);
+            if (flush.IsCanceled) throw new OperationCanceledException(cancellationToken);
+            if (flush.IsCompleted) throw new EndOfStreamException();
+            sent += (ulong)count;
+            onBytes(sent);
+        }
+    }
+
     internal static async Task<long> PumpBytesAsync(PipeReader reader, Func<ReadOnlyMemory<byte>, ValueTask> onBytes,
         CancellationToken cancellationToken)
     {

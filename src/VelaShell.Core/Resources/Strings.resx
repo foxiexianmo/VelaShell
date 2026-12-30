@@ -10579,7 +10579,7 @@ Open About and check for an update?</value></data>
     <value>Run all commands with sudo</value>
   </data>
   <data name="SetTerm_GlobalSudoHint" xml:space="preserve">
-    <value>Applies to supported SSH commands. Hides S and skips saved sudo -i commands. Background commands require non-interactive sudo and stop on denial. Plugins need approval. For remote copies and Windows drag-out, sudo can only read regular files after SFTP denies reading.</value>
+    <value>For supported SSH commands. Hides S and skips saved sudo -i. Background commands require non-interactive sudo. Plugins need approval. On SFTP permission denial, local uploads can create folders and write files. Remote copies and Windows drag-out can only read regular files.</value>
   </data>
   <data name="Sudo_LoginConflict" xml:space="preserve">
     <value>To configure sudo -i, turn off “Run all commands with sudo” in Terminal settings.</value>
@@ -10613,4 +10613,6 @@ Open About and check for an update?</value></data>
   <data name="Transfer_AllTerminals" xml:space="preserve"><value>All terminals</value></data>
   <data name="Sudo_ApprovalUnavailable" xml:space="preserve"><value>The host cannot verify the plugin or session for sudo approval.</value></data>
   <data name="Sudo_ApprovalDenied" xml:space="preserve"><value>The sudo command was not approved for this session.</value></data>
+  <data name="Sftp_SudoUploadConflict" xml:space="preserve"><value>Upload target {0} already exists or changed. Check the target and upload again.</value></data>
+  <data name="Sftp_SudoUploadFailed" xml:space="preserve"><value>Could not upload to {0} with non-interactive sudo (exit {1}). Check sudo authorization, the target path and free space.</value></data>
 </root>

@@ -13,7 +13,7 @@ namespace VelaShell.Core.Sftp;
 /// 基于 SSH 会话的 SFTP 文件操作服务:按会话缓存并复用 SFTP 客户端,提供目录浏览、
 /// 上传/下载、删除、重命名、权限设置等远端文件系统操作。
 /// </summary>
-public class SftpService : ISftpService
+public partial class SftpService : ISftpService
 {
     private readonly ISshConnectionService _connectionService;
     private readonly Func<SshSession, ISftpClientWrapper>? _sftpClientFactory;

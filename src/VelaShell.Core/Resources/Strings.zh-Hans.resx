@@ -11058,7 +11058,7 @@ Windows 填 exe 完整路径或命令名(如 notepad);Linux 填命令名(如 ged
     <value>所有命令以 sudo 身份执行</value>
   </data>
   <data name="SetTerm_GlobalSudoHint" xml:space="preserve">
-    <value>适用于支持 sudo 的 SSH 命令。隐藏文件栏的 S，跳过已保存的 sudo -i。后台命令使用免交互 sudo，拒绝时停止。插件提权需确认。远端复制和 Windows 外拖仅在 SFTP 拒绝读取普通文件时尝试用 sudo 读取。</value>
+    <value>适用于支持 sudo 的 SSH 命令。隐藏文件栏的 S，跳过已保存的 sudo -i。后台使用免交互 sudo，插件提权需确认。SFTP 拒绝访问时，本地上传可提权建目录和写文件，远端复制和 Windows 外拖仅提权读取普通文件。</value>
   </data>
   <data name="Sudo_LoginConflict" xml:space="preserve">
     <value>要配置 sudo -i，请先在终端设置中关闭“所有命令以 sudo 身份执行”。</value>
@@ -11092,4 +11092,6 @@ Windows 填 exe 完整路径或命令名(如 notepad);Linux 填命令名(如 ged
   <data name="Transfer_AllTerminals" xml:space="preserve"><value>全部终端</value></data>
   <data name="Sudo_ApprovalUnavailable" xml:space="preserve"><value>宿主无法核实插件或会话，不能批准 sudo 命令。</value></data>
   <data name="Sudo_ApprovalDenied" xml:space="preserve"><value>本次会话的 sudo 命令未获批准。</value></data>
+  <data name="Sftp_SudoUploadConflict" xml:space="preserve"><value>上传目标 {0} 已存在或发生变化。请检查后重新上传。</value></data>
+  <data name="Sftp_SudoUploadFailed" xml:space="preserve"><value>免交互 sudo 上传到 {0} 失败（退出码 {1}）。请检查 sudo 授权、目标路径和可用空间。</value></data>
 </root>

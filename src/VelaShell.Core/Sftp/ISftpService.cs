@@ -72,6 +72,18 @@ public interface ISftpService : IAsyncDisposable
     /// <summary>将本地文件上传到给定远端路径,并报告传输进度。</summary>
     Task UploadFileAsync(Guid sessionId, string localPath, string remotePath, IProgress<TransferProgress>? progress = null, long resumeOffset = 0, CancellationToken cancellationToken = default);
 
+    /// <summary>仅文件管理器本地上传被远端拒绝时尝试。未授权覆盖时目标必须不存在。</summary>
+    Task<bool> TryUploadDeniedFileAsync(Guid sessionId, string localPath, string remotePath, bool overwrite,
+        IProgress<TransferProgress>? progress, CancellationToken cancellationToken) => Task.FromResult(false);
+
+    /// <summary>仅上传目录的属性查询或创建被拒时尝试。只创建最后一级。</summary>
+    Task<bool> TryCreateDeniedUploadDirectoryAsync(Guid sessionId, string remotePath, CancellationToken cancellationToken) =>
+        Task.FromResult(false);
+
+    /// <summary>上传前查询目标同名冲突时被拒，用同一 SSH 连接复核。无法执行时返回 null。</summary>
+    Task<bool?> TryCheckDeniedUploadTargetAsync(Guid sessionId, string remotePath, CancellationToken cancellationToken) =>
+        Task.FromResult<bool?>(null);
+
     /// <summary>
     /// 把一条<b>顺序读</b>的流写成远端文件(覆盖),并报告传输进度。流由调用方打开、调用方释放。
     /// <para>

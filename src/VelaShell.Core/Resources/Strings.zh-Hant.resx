@@ -11058,7 +11058,7 @@ Windows 填 exe 完整路徑或命令名稱(如 notepad);Linux 填命令名稱(�
     <value>所有命令以 sudo 身分執行</value>
   </data>
   <data name="SetTerm_GlobalSudoHint" xml:space="preserve">
-    <value>適用於支援 sudo 的 SSH 命令。隱藏檔案列的 S，略過已儲存的 sudo -i。背景命令使用非互動式 sudo，遭拒即停止。外掛程式提權需確認。遠端複製與 Windows 拖出僅在 SFTP 拒絕讀取一般檔案時嘗試以 sudo 讀取。</value>
+    <value>適用於支援 sudo 的 SSH 命令。隱藏檔案列的 S，略過已儲存的 sudo -i。背景使用非互動式 sudo，外掛程式提權需確認。SFTP 拒絕存取時，本機上傳可提權建立目錄和寫入檔案，遠端複製與 Windows 拖出僅提權讀取一般檔案。</value>
   </data>
   <data name="Sudo_LoginConflict" xml:space="preserve">
     <value>若要設定 sudo -i，請先在終端設定中關閉「所有命令以 sudo 身分執行」。</value>
@@ -11092,4 +11092,6 @@ Windows 填 exe 完整路徑或命令名稱(如 notepad);Linux 填命令名稱(�
   <data name="Transfer_AllTerminals" xml:space="preserve"><value>全部終端</value></data>
   <data name="Sudo_ApprovalUnavailable" xml:space="preserve"><value>主程式無法驗證外掛程式或工作階段，不能核准 sudo 命令。</value></data>
   <data name="Sudo_ApprovalDenied" xml:space="preserve"><value>此工作階段的 sudo 命令未獲核准。</value></data>
+  <data name="Sftp_SudoUploadConflict" xml:space="preserve"><value>上傳目標 {0} 已存在或已變更。請檢查後重新上傳。</value></data>
+  <data name="Sftp_SudoUploadFailed" xml:space="preserve"><value>非互動式 sudo 上傳至 {0} 失敗（結束碼 {1}）。請檢查 sudo 授權、目標路徑和可用空間。</value></data>
 </root>
