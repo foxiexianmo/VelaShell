@@ -20,11 +20,11 @@ namespace VelaShell.Views;
 
 /// <summary>
 /// SFTP「打开」的内置快速文本编辑器(AvaloniaEdit)。完整副本按原编码保存并回传，关窗后清理。
-/// 大文件只在内存中预览尾段，不绑定上传回调。
+/// 大文件默认在内存中预览尾段，显式加载并校验整份文件后才能编辑和回传。
 /// </summary>
 public partial class RemoteFileEditorView : Window
 {
-    private readonly string _localPath = string.Empty;
+    private string _localPath = string.Empty;
     private Func<Task>? _uploadAsync;
     private readonly SearchPanel? _searchPanel;
     private IDisposable? _directoryLease;
@@ -189,7 +189,6 @@ public partial class RemoteFileEditorView : Window
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException)
         {
             StatusText.Text = ex.Message;
-            ToolTip.SetTip(StatusText, ex.Message);
             SaveButton.IsEnabled = false;
             return;
         }
@@ -210,11 +209,12 @@ public partial class RemoteFileEditorView : Window
             : Strings.Format("Editor_LoadedStatus", length.ToString("N0"));
     }
 
-    private (string Text, EditorEncodingDetector.Result Encoding, long Size) ReadCompleteFile(string path)
+    private (string Text, EditorEncodingDetector.Result Encoding, long Size) ReadCompleteFile(string path, bool fullEdit = false)
     {
         using FileStream file = File.OpenRead(path);
         long size = file.Length;
-        if (size > RemoteFileTail.MaxBytes)
+        if (fullEdit) RemoteEditorSource.CheckCapacity(size);
+        else if (size > RemoteFileTail.MaxBytes)
         {
             throw new IOException(Strings.Format("Editor_TooLarge", (size / (1024.0 * 1024)).ToString("F1"),
                                                  (RemoteFileTail.MaxBytes / (1024.0 * 1024)).ToString("F0")));
@@ -222,6 +222,13 @@ public partial class RemoteFileEditorView : Window
         byte[] bytes = new byte[size];
         file.ReadExactly(bytes);
         var detected = EditorEncodingDetector.Detect(bytes, _sessionEncoding);
+        if (fullEdit)
+        {
+            var encoding = (Encoding)detected.Encoding.Clone();
+            encoding.DecoderFallback = DecoderFallback.ExceptionFallback;
+            encoding.EncoderFallback = EncoderFallback.ExceptionFallback;
+            detected = detected with { Encoding = encoding };
+        }
         string text = EditorEncodingDetector.Decode(bytes, detected);
         EditorEncodingDetector.EnsureText(text);
         return (text, detected, size);
@@ -234,7 +241,7 @@ public partial class RemoteFileEditorView : Window
     /// </summary>
     private void ApplySyntaxHighlighting()
     {
-        if (_preview) return;
+        if (_preview || _editingFull) return;
         try
         {
             string? path = string.IsNullOrEmpty(PathText.Text) ? Title : PathText.Text;
@@ -278,7 +285,7 @@ public partial class RemoteFileEditorView : Window
     /// <summary>发起一次保存并记住这个任务(关窗要等它)。</summary>
     private void BeginSave()
     {
-        if (!_loaded || _closed || _preview || Editor.IsReadOnly)
+        if (!_loaded || _closed || _preview || Editor.IsReadOnly || (_editingFull && !IsDirty))
         {
             return;
         }
@@ -293,7 +300,7 @@ public partial class RemoteFileEditorView : Window
 
     private async Task SaveAsync()
     {
-        if (_uploadAsync is null)
+        if (_uploadAsync is null && !_editingFull)
         {
             return;
         }
@@ -313,12 +320,22 @@ public partial class RemoteFileEditorView : Window
                 // 快照与它的修订号必须在同一刻取:上传成功后只确认这一号,
                 // 期间敲出来的新内容仍然算脏。
                 long snapshot = _revision;
-                string text = Editor.Text;
                 StatusText.Text = Strings.Get("Editor_Saving");
                 try
                 {
-                    await File.WriteAllTextAsync(_localPath, text, _encoding);
-                    await _uploadAsync();
+                    if (_editingFull)
+                    {
+                        if (!await SaveFullAsync())
+                        {
+                            StatusText.Text = Strings.Get("Editor_Unsaved");
+                            return;
+                        }
+                    }
+                    else
+                    {
+                        await File.WriteAllTextAsync(_localPath, Editor.Text, _encoding);
+                        await _uploadAsync!();
+                    }
                 }
                 catch (Exception ex)
                 {
@@ -331,7 +348,7 @@ public partial class RemoteFileEditorView : Window
                     // 存上的是快照那一份,而之后又改过 —— 状态栏必须照实说"还有未保存的"。
                     ? Strings.Get("Editor_Unsaved")
                     : Strings.Format("Editor_SavedStatus", DateTime.Now.ToString("HH:mm:ss"));
-            } while (_resaveRequested);
+            } while (_resaveRequested && (!_editingFull || IsDirty));
         }
         finally
         {
@@ -508,7 +525,11 @@ public partial class RemoteFileEditorView : Window
             // 读取路径已负责显示错误,这里仅确保最后清理。
         }
 
-        // 清理本地临时副本(整个独占子目录)。
+        ReleaseLocalCopy();
+    }
+
+    private void ReleaseLocalCopy()
+    {
         try
         {
             string? dir = Path.GetDirectoryName(_localPath);

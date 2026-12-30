@@ -126,13 +126,19 @@
       <Border Grid.Row="2" x:Name="PreviewBar" IsVisible="False" Padding="12,3"
               Background="{DynamicResource VelaBgSurface}"
               BorderBrush="{DynamicResource VelaBorderPrimary}" BorderThickness="0,0,0,1">
-        <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="6">
+        <Grid RowDefinitions="Auto,Auto" ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="6">
           <TextBlock x:Name="PreviewRange" VerticalAlignment="Center" TextWrapping="Wrap"
                      Foreground="{DynamicResource VelaInfo}" FontSize="{DynamicResource VelaFontSize11}" />
           <Button Grid.Column="1" x:Name="PreviewSizeButton" Classes="toolbar-btn" Click="PreviewSize_Click"
                   Content="{loc:Localize Editor_ExpandPreview}" />
           <Button Grid.Column="2" x:Name="PreviewRefreshButton" Classes="toolbar-btn" Click="PreviewRefresh_Click"
                   Content="{loc:Localize Refresh}" />
+          <Button Grid.Column="3" x:Name="FullEditButton" Classes="toolbar-btn" Click="FullEdit_Click"
+                  Content="{loc:Localize Editor_FullEdit}" ToolTip.Tip="{loc:Localize Editor_FullEditTip}"
+                  Foreground="{DynamicResource VelaAccent}" />
+          <TextBlock Grid.Row="1" Grid.ColumnSpan="4" x:Name="FullEditError" IsVisible="False"
+                     TextWrapping="Wrap" MaxLines="3" TextTrimming="CharacterEllipsis"
+                     Foreground="{DynamicResource VelaErrorText}" FontSize="{DynamicResource VelaFontSize11}" />
         </Grid>
       </Border>
       <!-- 编辑器 -->
@@ -156,6 +162,7 @@
         <Grid ColumnDefinitions="*,Auto,Auto">
           <StackPanel VerticalAlignment="Center">
             <TextBlock Name="StatusText"
+                       ToolTip.Tip="{Binding $self.Text}"
                        Foreground="{DynamicResource VelaTextMuted}"
                        FontFamily="{DynamicResource VelaUiMonoFont}"
                        FontSize="{DynamicResource VelaFontSize10}"
@@ -168,7 +175,7 @@
                        FontSize="{DynamicResource VelaFontSize10}"
                        VerticalAlignment="Center" />
           </StackPanel>
-          <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="12" Margin="8,0"
+          <StackPanel x:Name="RefreshControls" Grid.Column="1" Orientation="Horizontal" Spacing="12" Margin="8,0"
                       VerticalAlignment="Center">
             <CheckBox x:Name="AutoRefreshCheckBox" Content="{loc:Localize Editor_AutoRefresh}"
                       Theme="{StaticResource VelaCompactCheckBoxTheme}"

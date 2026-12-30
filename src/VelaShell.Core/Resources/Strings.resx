@@ -10600,4 +10600,13 @@ Open About and check for an update?</value></data>
   <data name="Editor_PreviewTip" xml:space="preserve"><value>Refresh the last 512 KiB. Expanding to 5 MiB pauses automatic refresh.</value></data>
   <data name="Editor_PreviewUnsupported" xml:space="preserve"><value>This server or protocol cannot read the file tail. Download the file to view it locally.</value></data>
   <data name="Editor_PreviewBinary" xml:space="preserve"><value>This appears to be a binary file. Download it to view it locally.</value></data>
+  <data name="Editor_FullEdit" xml:space="preserve"><value>Load full file and edit</value></data>
+  <data name="Editor_FullEditTip" xml:space="preserve"><value>Download the complete file for editing. Automatic refresh will be disabled.</value></data>
+  <data name="Editor_FullLoading" xml:space="preserve"><value>Loading full file · {0}%</value></data>
+  <data name="Editor_FullReady" xml:space="preserve"><value>Full file · {0} · {1} · Auto refresh off</value></data>
+  <data name="Editor_FullMemory" xml:space="preserve"><value>The file is too large for the available memory. Download it to edit locally.</value></data>
+  <data name="Editor_ChangedDuringLoad" xml:space="preserve"><value>The file changed or the download was incomplete. Try again when the file is stable.</value></data>
+  <data name="Editor_FullEncoding" xml:space="preserve"><value>The file cannot be decoded without data loss. Check the session encoding.</value></data>
+  <data name="Editor_FullConflict" xml:space="preserve"><value>The remote file has changed or its modification time is unknown. Saving will replace the entire remote file, including any new content. Overwrite it?</value></data>
+  <data name="Editor_ConfirmOverwrite" xml:space="preserve"><value>Confirm overwrite</value></data>
 </root>

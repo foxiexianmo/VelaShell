@@ -1,4 +1,5 @@
 using VelaShell.Core.Sftp;
+using VelaShell.Services;
 
 namespace VelaShell.ViewModels;
 
@@ -8,6 +9,7 @@ public sealed record BuiltInEditorRequest(
     CancellationToken SourceLifetime,
     Func<int, CancellationToken, Task<RemoteFileTail>> ReadTail)
 {
+    internal RemoteEditorSource? FullSource { get; init; }
     /// <summary>本地完整副本路径。</summary>
     public string? LocalPath { get; init; }
     /// <summary>将已保存的副本上传至原路径。</summary>

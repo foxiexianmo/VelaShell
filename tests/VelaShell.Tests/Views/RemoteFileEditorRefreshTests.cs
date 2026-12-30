@@ -14,6 +14,7 @@ using Avalonia.Threading;
 using Avalonia.VisualTree;
 using AvaloniaEdit;
 using AvaloniaEdit.Search;
+using NSubstitute;
 using VelaShell.Core.Localization;
 using VelaShell.Core.Resources;
 using VelaShell.Core.Sftp;
@@ -55,7 +56,11 @@ public sealed class RemoteFileEditorRefreshTests
                 limits.Add(limit);
                 byte[] bytes = Encoding.UTF8.GetBytes("partial\n" + lines + $"\nlatest {limits.Count}");
                 return Task.FromResult(new RemoteFileTail(9L << 30, "INFO"u8.ToArray(), bytes));
-            });
+            })
+        {
+            FullSource = new RemoteEditorSource(Substitute.For<ISftpService>(), Guid.NewGuid(), "/var/log/server.log",
+                _ => Task.CompletedTask, CancellationToken.None)
+        };
         try
         {
             view.RequestedThemeVariant = light ? ThemeVariant.Light : ThemeVariant.Dark;
@@ -99,7 +104,7 @@ public sealed class RemoteFileEditorRefreshTests
             Assert.IsTrue(auto.IsChecked);
             Assert.IsTrue(range.Text.Contains(Strings.Get("Editor_PreviewPaused"), StringComparison.Ordinal));
             await SettleAsync();
-            foreach (Control control in new Control[] { range, size, refresh })
+            foreach (Control control in new Control[] { range, size, refresh, view.FindControl<Button>("FullEditButton")! })
             {
                 var origin = control.TranslatePoint(default, view)!.Value;
                 Assert.IsTrue(control.Bounds.Width > 0 && origin.X >= 0 && origin.X + control.Bounds.Width <= view.Bounds.Width + 1);

@@ -930,7 +930,10 @@ public partial class FileBrowserView : UserControl
         }
         Encoding sessionEncoding = OwnerModel(owner) is { } main ? main.ActiveSessionEncoding : Encoding.UTF8;
         var editor = new RemoteFileEditorView(request.File.Name, request.File.FullPath, request.LocalPath,
-            request.Upload, sessionEncoding, request.Download, request.SourceLifetime, request.ReadTail);
+            request.Upload, sessionEncoding, request.Download, request.SourceLifetime, request.ReadTail)
+        {
+            FullSource = request.FullSource
+        };
         editor.Show(owner);
         return Task.CompletedTask;
     }

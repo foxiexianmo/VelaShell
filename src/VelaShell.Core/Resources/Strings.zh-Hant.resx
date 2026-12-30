@@ -11079,4 +11079,13 @@ Windows 填 exe 完整路徑或命令名稱(如 notepad);Linux 填命令名稱(�
   <data name="Editor_PreviewTip" xml:space="preserve"><value>重新整理末尾 512 KiB，展開至 5 MiB 時暫停自動重新整理。</value></data>
   <data name="Editor_PreviewUnsupported" xml:space="preserve"><value>目前的伺服器或通訊協定不支援按位置讀取，請下載到本機檢視。</value></data>
   <data name="Editor_PreviewBinary" xml:space="preserve"><value>檔案可能是二進位檔，請下載到本機檢視。</value></data>
+  <data name="Editor_FullEdit" xml:space="preserve"><value>完整載入並編輯</value></data>
+  <data name="Editor_FullEditTip" xml:space="preserve"><value>下載完整檔案後進入編輯模式，自動重新整理將關閉。</value></data>
+  <data name="Editor_FullLoading" xml:space="preserve"><value>正在載入完整檔案 · {0}%</value></data>
+  <data name="Editor_FullReady" xml:space="preserve"><value>完整編輯 · {0} · {1} · 自動重新整理已關閉</value></data>
+  <data name="Editor_FullMemory" xml:space="preserve"><value>目前可用記憶體不足以完整編輯此檔案，請下載至本機編輯。</value></data>
+  <data name="Editor_ChangedDuringLoad" xml:space="preserve"><value>檔案在載入時發生變化或下載不完整，請在檔案停止更新後重試。</value></data>
+  <data name="Editor_FullEncoding" xml:space="preserve"><value>無法完整解碼檔案，請檢查工作階段編碼。</value></data>
+  <data name="Editor_FullConflict" xml:space="preserve"><value>遠端檔案已變更或無法確認修改時間。儲存將覆蓋整個遠端檔案，包含新增的內容。確定覆蓋嗎？</value></data>
+  <data name="Editor_ConfirmOverwrite" xml:space="preserve"><value>確認覆寫遠端檔案</value></data>
 </root>

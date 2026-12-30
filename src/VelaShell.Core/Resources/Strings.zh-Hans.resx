@@ -11079,4 +11079,13 @@ Windows 填 exe 完整路径或命令名(如 notepad);Linux 填命令名(如 ged
   <data name="Editor_PreviewTip" xml:space="preserve"><value>刷新末尾 512 KiB，展开至 5 MiB 时暂停自动刷新。</value></data>
   <data name="Editor_PreviewUnsupported" xml:space="preserve"><value>当前服务器或协议不支持按位置读取，请下载到本地查看。</value></data>
   <data name="Editor_PreviewBinary" xml:space="preserve"><value>文件可能是二进制文件，请下载到本地查看。</value></data>
+  <data name="Editor_FullEdit" xml:space="preserve"><value>完整加载并编辑</value></data>
+  <data name="Editor_FullEditTip" xml:space="preserve"><value>下载完整文件后进入编辑模式，自动刷新将关闭。</value></data>
+  <data name="Editor_FullLoading" xml:space="preserve"><value>正在加载完整文件 · {0}%</value></data>
+  <data name="Editor_FullReady" xml:space="preserve"><value>完整编辑 · {0} · {1} · 自动刷新已关闭</value></data>
+  <data name="Editor_FullMemory" xml:space="preserve"><value>当前可用内存不足以完整编辑此文件，请下载到本地编辑。</value></data>
+  <data name="Editor_ChangedDuringLoad" xml:space="preserve"><value>文件在加载时发生变化或下载不完整，请在文件停止更新后重试。</value></data>
+  <data name="Editor_FullEncoding" xml:space="preserve"><value>无法无损解码完整文件，请检查会话编码。</value></data>
+  <data name="Editor_FullConflict" xml:space="preserve"><value>远端文件已变化或无法确认修改时间。保存将覆盖整个远端文件，包括新增的内容。确定覆盖吗？</value></data>
+  <data name="Editor_ConfirmOverwrite" xml:space="preserve"><value>确认覆盖远端文件</value></data>
 </root>

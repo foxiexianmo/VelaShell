@@ -2004,7 +2004,7 @@ public partial class FileBrowserViewModel : ReactiveObject
     }
 
     /// <summary>
-    /// 「打开」:按当前远端大小分流，预览窗口不取得临时目录或上传回调。
+    /// 「打开」按当前远端大小分流，尾段预览不创建副本，完整加载需从原路径重新读取。
     /// </summary>
     private async Task OpenItemAsync(RemoteFileInfoViewModel? file, CancellationToken ct = default)
     {
@@ -2024,14 +2024,20 @@ public partial class FileBrowserViewModel : ReactiveObject
                 return;
             }
             string path = file.FullPath;
+            var editorSource = new RemoteEditorSource(UploadDirectoryService, _sessionId, path,
+                local => UploadEditedFileAsync(local, path), _lifetime.Token,
+                () => TransferOptions.BandwidthLimitEnabled ? (long)TransferOptions.DownloadLimitMBps * 1024 * 1024 : 0);
             var source = new BuiltInEditorRequest(file, _lifetime.Token,
-                (limit, cancellation) => UploadDirectoryService.ReadTailAsync(_sessionId, path, limit, cancellation));
+                (limit, cancellation) => UploadDirectoryService.ReadTailAsync(_sessionId, path, limit, cancellation))
+            {
+                FullSource = editorSource
+            };
             try
             {
                 await CheckSizeAsync(token);
                 await BuiltInEditTempFiles.OpenOwnedAsync(tempDir, async () =>
                 {
-                    await DownloadAsync(localPath, token);
+                    await editorSource.DownloadSmallAsync(localPath, token);
                     token.ThrowIfCancellationRequested();
                     await open(source with
                     {
@@ -2060,26 +2066,7 @@ public partial class FileBrowserViewModel : ReactiveObject
             {
                 using LifetimeScope scope = LinkToLifetime(cancellation);
                 await CheckSizeAsync(scope.Token);
-                await DownloadAsync(destination, scope.Token);
-            }
-
-            async Task DownloadAsync(string destination, CancellationToken cancellation)
-            {
-                // stat 和实际读取之间日志仍可能增长。只多探测一个字节，超限的副本绝不交给编辑器。
-                await using Stream fileStream = await UploadDirectoryService.OpenReadAsync(_sessionId, path, cancellation).ConfigureAwait(false);
-                long bps = TransferOptions.BandwidthLimitEnabled ? (long)TransferOptions.DownloadLimitMBps * 1024 * 1024 : 0;
-                Stream input = bps > 0 ? new ThrottledStream(fileStream, bps) : fileStream;
-                await using var output = new FileStream(destination, FileMode.CreateNew, FileAccess.Write, FileShare.None, 4096, true);
-                byte[] buffer = new byte[64 * 1024];
-                int remaining = RemoteFileTail.MaxBytes;
-                while (true)
-                {
-                    int read = await input.ReadAsync(buffer.AsMemory(0, Math.Min(remaining + 1, buffer.Length)), cancellation).ConfigureAwait(false);
-                    if (read == 0) return;
-                    if (read > remaining) throw new EditorSizeLimitException();
-                    await output.WriteAsync(buffer.AsMemory(0, read), cancellation).ConfigureAwait(false);
-                    remaining -= read;
-                }
+                await editorSource.DownloadSmallAsync(destination, scope.Token);
             }
         }
         catch (OperationCanceledException) when (token.IsCancellationRequested) { }

@@ -13,7 +13,7 @@ public partial class RemoteFileEditorView
     private bool _preview;
     private bool _expanded;
 
-    // 切换是单向的。日志轮转或缩短后也不能把一个尾段当成可回传的完整副本。
+    // 轮转或缩短不自动解锁编辑。只有显式下载并校验完整副本后才允许回传。
     private void EnterPreview()
     {
         _preview = true;
@@ -34,13 +34,20 @@ public partial class RemoteFileEditorView
         bool available = !_closed && !_closingRequested && !_sourceLifetime.IsCancellationRequested;
         PreviewSizeButton.IsEnabled = available && _loaded && _refreshCancellation is null;
         PreviewRefreshButton.IsEnabled = available && _refreshCancellation is null;
-        AutoRefreshCheckBox.IsEnabled = available && _loaded && !_expanded;
-        RefreshIntervalInput.IsEnabled = !_expanded;
+        FullEditButton.IsVisible = FullSource is not null;
+        FullEditButton.IsEnabled = available && (_refreshCancellation is null || _loadingFull);
+        AutoRefreshCheckBox.IsEnabled = available && _loaded && !_expanded && !_loadingFull;
+        RefreshIntervalInput.IsEnabled = !_expanded && !_loadingFull;
+        KeepViewPositionCheckBox.IsEnabled = !_loadingFull;
     }
 
     private void PreviewSize_Click(object? sender, RoutedEventArgs e) => BeginPreviewRead(!_expanded);
 
-    private void PreviewRefresh_Click(object? sender, RoutedEventArgs e) => BeginPreviewRead(_expanded);
+    private void PreviewRefresh_Click(object? sender, RoutedEventArgs e)
+    {
+        FullEditError.IsVisible = false;
+        BeginPreviewRead(_expanded);
+    }
 
     private void BeginPreviewRead(bool expanded)
     {
@@ -73,7 +80,6 @@ public partial class RemoteFileEditorView
                 else
                 {
                     StatusText.Text = Strings.Format("Editor_RefreshFailed", ex.Message);
-                    ToolTip.SetTip(StatusText, StatusText.Text);
                 }
             }
         }
@@ -123,7 +129,6 @@ public partial class RemoteFileEditorView
             + (data.PartialLine ? Strings.Get("Editor_PartialLine") : string.Empty)
             + (expanded && AutoRefreshCheckBox.IsChecked == true ? Strings.Get("Editor_PreviewPaused") : string.Empty);
         StatusText.Text = Strings.Format("Editor_RefreshedStatus", DateTime.Now.ToString("HH:mm:ss"));
-        ToolTip.SetTip(StatusText, null);
     }
 
     private static string SizeText(long bytes) => bytes switch

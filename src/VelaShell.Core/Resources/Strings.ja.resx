@@ -10594,4 +10594,13 @@ Windows は exe のフルパスまたはコマンド名(例: notepad)、Linux �
   <data name="Editor_PreviewTip" xml:space="preserve"><value>末尾 512 KiB を更新します。5 MiB に広げると自動更新が一時停止します。</value></data>
   <data name="Editor_PreviewUnsupported" xml:space="preserve"><value>このサーバーまたはプロトコルでは末尾を読み取れません。ダウンロードして開いてください。</value></data>
   <data name="Editor_PreviewBinary" xml:space="preserve"><value>バイナリファイルの可能性があります。ダウンロードして開いてください。</value></data>
+  <data name="Editor_FullEdit" xml:space="preserve"><value>全体を読み込んで編集</value></data>
+  <data name="Editor_FullEditTip" xml:space="preserve"><value>ファイル全体をダウンロードして編集します。自動更新はオフになります。</value></data>
+  <data name="Editor_FullLoading" xml:space="preserve"><value>ファイル全体を読み込み中 · {0}%</value></data>
+  <data name="Editor_FullReady" xml:space="preserve"><value>全体を編集中 · {0} · {1} · 自動更新オフ</value></data>
+  <data name="Editor_FullMemory" xml:space="preserve"><value>メモリが不足しています。ダウンロードしてローカルで編集してください。</value></data>
+  <data name="Editor_ChangedDuringLoad" xml:space="preserve"><value>読み込み中にファイルが変更されたか、ダウンロードが不完全です。更新が止まってから再試行してください。</value></data>
+  <data name="Editor_FullEncoding" xml:space="preserve"><value>ファイル全体を正しく読み取れません。セッションの文字コードを確認してください。</value></data>
+  <data name="Editor_FullConflict" xml:space="preserve"><value>リモートファイルが変更されたか、更新時刻を確認できません。追加された内容も含め、ファイル全体を上書きしますか？</value></data>
+  <data name="Editor_ConfirmOverwrite" xml:space="preserve"><value>リモートファイルの上書き確認</value></data>
 </root>
