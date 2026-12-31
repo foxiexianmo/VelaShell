@@ -520,6 +520,66 @@ public sealed class UploadPickerCheckboxUiTests
     });
 
     [TestMethod]
+    [DataRow(true, 1.0)]
+    [DataRow(false, 1.5)]
+    [DataRow(true, 2.0)]
+    public Task MappingTree_UpdatesDuplicateLabelsInPlace_AndWrapsBeforeCurrentMarker(bool light, double scale) => RunAsync(async (_, _, root) =>
+    {
+        const string parent = "ProjectB-LongDirectoryNameForDeployment";
+        const string remote = "/srv/" + parent + "/lib";
+        string local = Path.Combine(root, "sub");
+        var context = new UploadPickerContext(Guid.NewGuid(), "/srv/ProjectA/lib", "deployment");
+        var store = new UploadPickerStateStore(new UploadMemoryStore());
+        await store.AddMappingAsync(context with { RemotePath = "/srv/CORFILE" }, local);
+        await store.AddMappingAsync(context, local);
+        using var browser = UnwatchedLocalFileSystem.NewPane();
+        var dialog = new LocalPathPickerDialog(browser, false, store, context)
+        {
+            Width = 800,
+            RequestedThemeVariant = light ? ThemeVariant.Light : ThemeVariant.Dark,
+        };
+        try
+        {
+            await dialog.Picker.InitializeAsync();
+            dialog.Show();
+            dialog.SetRenderScaling(scale);
+            Pump(dialog);
+            Button FindMapping(string path) => dialog.MappingList.GetVisualDescendants().OfType<Button>()
+                .Single(button => button.DataContext is UploadMappingItem item && item.RemotePath == path);
+            Button first = FindMapping(context.RemotePath);
+            AssertMappingRows(first, ["lib", "sub"]);
+
+            await dialog.Picker.AddMappingAsync(remote, local);
+            Pump(dialog);
+            Assert.AreSame(first, FindMapping(context.RemotePath));
+            AssertMappingRows(first, ["ProjectA/lib", "sub"]);
+            AssertMappingRows(FindMapping("/srv/CORFILE"), ["CORFILE", "sub"]);
+            Button current = FindMapping(remote);
+            AssertMappingRows(current, [parent + "/lib", "sub"]);
+            TextBlock[] labels = [.. current.GetVisualDescendants().OfType<TextBlock>()];
+            TextBlock name = labels.First(text => text.Classes.Contains("mapping-detail-row"));
+            TextBlock marker = labels.Single(text => text.Text == Strings.Get("Sftp_UploadMappingCurrent"));
+            Assert.IsTrue(marker.IsVisible);
+            Assert.IsGreaterThan(1, name.TextLayout.TextLines.Count);
+            Assert.IsTrue(name.TranslatePoint(new(name.Bounds.Width, 0), current)!.Value.X
+                <= marker.TranslatePoint(default, current)!.Value.X);
+            SaveFrame(dialog, $"mapping-duplicates-{light}-{scale:0.0}.png");
+            ToolTip.SetShowDelay(current, 0);
+            dialog.MouseMove(current.TranslatePoint(new Point(10, 10), dialog)!.Value);
+            Pump(dialog);
+            Assert.IsTrue(ToolTip.GetIsOpen(current));
+            AssertMappingRows((Control)ToolTip.GetTip(current)!, [remote, local], tip: true);
+            ToolTip.SetIsOpen(current, false);
+
+            await dialog.Picker.DeleteMappingAsync(dialog.Picker.ActiveMapping!);
+            Pump(dialog);
+            Assert.AreSame(first, FindMapping(context.RemotePath));
+            AssertMappingRows(first, ["lib", "sub"]);
+        }
+        finally { await dialog.Picker.PrepareCloseAsync(); dialog.Close(); Dispatcher.UIThread.RunJobs(); }
+    });
+
+    [TestMethod]
     [DataRow(false, 1.0, 1160)]
     [DataRow(false, 1.5, 800)]
     [DataRow(false, 2.0, 1160)]

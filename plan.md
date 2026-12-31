@@ -4648,3 +4648,9 @@ Issue #854 要 Windows 上的「CMD / PowerShell（管理员）」本地终端�
 
 - [版本记录](changelogs/release-notes-0.0.12-dev.md)汇总 0.0.11-dev 之后的大文件编辑、传输与权限改动。定向 Debug 验证后按本机 `build-release` 参数编译 win-x64 自包含版本，保留 NuGet 审计，本次进程为 NuGet 域名绕过失效代理。最终构建 0 警告、0 错误，日志见 `TestResults/sudo-upload/release3.log`。
 - 宿主、Core、Infrastructure、PluginHost、ElevatedPty 与 AI 插件产品版本均为 0.0.12-dev，文件版本为 0.0.12。确认包含 .NET 11 运行时，插件镜像 57 个文件与构建源逐个校验一致。本机编译关闭程序集签名，未发布 GitHub Release。
+
+## 上传映射中同名远端目录显示一级父目录（2026-12-31）
+
+- 上传选择窗口按当前连接的全部映射判断远端目录名是否重复，区分大小写，也计入折叠组和同一远端的多条本地绑定。重名时显示 `ProjectA/lib`、`ProjectB/lib`，父目录仍同名也只补一级。增删映射后原位刷新，名称唯一时恢复短名称。悬停、跳转和上传仍使用完整路径。
+- Windows .NET 11 Debug 测试工程构建 0 警告、0 错误。上传选择及界面定向测试 59 项通过，无失败、跳过或 [SKIP] 标记。核对 800px 窗口下浅色 100%、200% 和深色 150% 无头截图，长名称自动换行且未遮挡「上一次映射」。报告及截图见本机 `TestResults/upload-mapping-names/`。未做真实服务器验收、全量回归或 Release 构建。
+- 同步中英文手册和配套交互规格 `0ee3745`，两份规格的 64 个相对文件链接均可达。

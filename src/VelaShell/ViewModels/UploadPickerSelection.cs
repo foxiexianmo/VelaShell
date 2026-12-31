@@ -13,13 +13,36 @@ namespace VelaShell.ViewModels;
 /// <summary>按 Id 复用的映射条目,更新标记不重建或移动列表中的控件。</summary>
 internal sealed class UploadMappingItem(UploadDirectoryMapping mapping, bool isCurrent, UploadRemoteDirectory? directory = null) : ReactiveObject
 {
+    private bool _showRemoteParent;
+
     public UploadRemoteDirectory Directory { get; } = directory ?? new(mapping.RemotePath, false);
     public UploadDirectoryMapping Mapping { get; private set; } = mapping;
     public bool IsCurrent { get; private set => this.RaiseAndSetIfChanged(ref field, value); } = isCurrent;
     public string RemotePath => Mapping.RemotePath;
     public string LocalPath => Mapping.LocalPath;
-    public string RemoteName => RemotePath.TrimEnd('/') is { Length: > 0 } path ? path[(path.LastIndexOf('/') + 1)..] : "/";
+    public string RemoteName => RemoteDirectoryName(RemotePath, false);
+    public string RemoteDisplayName => RemoteDirectoryName(RemotePath, _showRemoteParent);
     public string LocalName => DirectoryName(LocalPath);
+
+    public void ShowRemoteParent(bool show)
+    {
+        if (_showRemoteParent == show) { return; }
+        _showRemoteParent = show;
+        this.RaisePropertyChanged(nameof(RemoteDisplayName));
+    }
+
+    private static string RemoteDirectoryName(string path, bool includeParent)
+    {
+        path = path.TrimEnd('/');
+        if (path.Length == 0) { return "/"; }
+        int slash = path.LastIndexOf('/');
+        if (includeParent)
+        {
+            if (slash <= 0) { return path; }
+            slash = path.LastIndexOf('/', slash - 1);
+        }
+        return path[(slash + 1)..];
+    }
 
     private static string DirectoryName(string path)
     {
@@ -40,6 +63,7 @@ internal sealed class UploadMappingItem(UploadDirectoryMapping mapping, bool isC
         {
             this.RaisePropertyChanged(nameof(RemotePath));
             this.RaisePropertyChanged(nameof(RemoteName));
+            this.RaisePropertyChanged(nameof(RemoteDisplayName));
         }
         if (local != LocalPath)
         {

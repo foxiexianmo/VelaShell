@@ -33,6 +33,13 @@ internal sealed class UploadMappingTree
 
     public void Update(IReadOnlyList<UploadMappingItem> items, HashSet<string> changedBranches)
     {
+        // 重名可能跨分支,折叠的分组也参与判断。只在映射增删时更新,不依赖当前可见行。
+        foreach (var group in items.GroupBy(item => item.RemoteName, StringComparer.Ordinal))
+        {
+            bool duplicate = group.Count() > 1;
+            foreach (UploadMappingItem item in group) { item.ShowRemoteParent(duplicate); }
+        }
+
         // 一级目录映射归到 /,且只吸收自身的后代。单独的 / 映射不改变其他分支。
         var roots = new Dictionary<string, Node>(StringComparer.Ordinal);
         var affected = new List<(UploadMappingItem Item, Node Root, string[] Parts)>();

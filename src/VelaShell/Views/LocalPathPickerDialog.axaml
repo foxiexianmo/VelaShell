@@ -323,7 +323,7 @@
                             <TextBlock Classes="mapping-detail-row" TextWrapping="Wrap" FontWeight="Normal"
                                        FontFamily="{DynamicResource VelaUiMonoFont}" FontSize="{DynamicResource VelaFontSize11}"
                                        Foreground="{DynamicResource VelaTextPrimary}">
-                              <Run Text="{loc:Localize Sftp_UploadRemoteName}" /><Run Text="{Binding RemoteName}" FontWeight="Bold" />
+                              <Run Text="{loc:Localize Sftp_UploadRemoteName}" /><Run Text="{Binding RemoteDisplayName}" FontWeight="Bold" />
                             </TextBlock>
                             <TextBlock Classes="mapping-detail-row" TextWrapping="Wrap" FontWeight="Normal"
                                        FontFamily="{DynamicResource VelaUiMonoFont}" FontSize="{DynamicResource VelaFontSize11}"

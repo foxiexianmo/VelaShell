@@ -29,6 +29,7 @@ public sealed class UploadPickerSelectionTests
     {
         var item = new UploadMappingItem(new UploadDirectoryMapping { RemotePath = remote, LocalPath = local }, false);
         Assert.AreEqual(remoteName, item.RemoteName);
+        Assert.AreEqual(remoteName, item.RemoteDisplayName);
         Assert.AreEqual(localName, item.LocalName);
     }
 
@@ -42,6 +43,7 @@ public sealed class UploadPickerSelectionTests
         Assert.AreEqual("new", item.RemoteName);
         Assert.AreEqual("new-local", item.LocalName);
         Assert.Contains(nameof(UploadMappingItem.RemoteName), changed);
+        Assert.Contains(nameof(UploadMappingItem.RemoteDisplayName), changed);
         Assert.Contains(nameof(UploadMappingItem.LocalName), changed);
         Assert.IsTrue(item.IsCurrent);
     }
@@ -698,6 +700,38 @@ public sealed class UploadPickerSelectionTests
     }
 
     [TestMethod]
+    public Task DuplicateRemoteNames_UseOneParentAcrossCollapsedGroupsWithinOneConnection() => _session.RunOnUiAsync(async () =>
+    {
+        using var tree = new Tree();
+        var store = new UploadPickerStateStore(new UploadMemoryStore());
+        var context = new UploadPickerContext(Guid.NewGuid(), "/opt/one/build/lib", "server");
+        await store.AddMappingAsync(context, tree.A);
+        await store.AddMappingAsync(context with { ProfileId = Guid.NewGuid(), RemotePath = "/other/lib" }, tree.B);
+        await store.AddMappingAsync(context with { RemotePath = "/opt/one/build/Lib" }, tree.B);
+        using var browser = UnwatchedLocalFileSystem.NewPane();
+        using var picker = new UploadPickerSelection(browser, store, context);
+        await picker.InitializeAsync();
+        var first = picker.Mappings[0];
+        Assert.AreEqual("lib", first.RemoteDisplayName);
+        var group = picker.Tree.Rows.OfType<UploadMappingGroup>().Single();
+        picker.Tree.Toggle(group);
+
+        await picker.AddMappingAsync("/home/two/build/lib/", tree.B);
+        var second = picker.ActiveMapping!;
+        Assert.IsFalse(group.Expanded);
+        Assert.AreEqual("build/lib", first.RemoteDisplayName);
+        Assert.AreEqual("build/lib", second.RemoteDisplayName);
+        Assert.AreEqual("Lib", picker.Mappings[1].RemoteDisplayName);
+        Assert.AreEqual("/home/two/build/lib", picker.TargetRemotePath);
+        await picker.AddMappingAsync("/lib", tree.B);
+        Assert.AreEqual("/lib", picker.ActiveMapping!.RemoteDisplayName);
+        await picker.DeleteMappingAsync(picker.ActiveMapping!);
+        await picker.DeleteMappingAsync(second);
+        Assert.AreSame(first, picker.Mappings[0]);
+        Assert.AreEqual("lib", first.RemoteDisplayName);
+    });
+
+    [TestMethod]
     [DataRow(false)]
     [DataRow(true)]
     public Task TreeRegroupsBySegment_InEitherOrder_PreservesIdentityAndSplitsOnDelete(bool reverse) => _session.RunOnUiAsync(async () =>
@@ -716,6 +750,7 @@ public sealed class UploadPickerSelectionTests
         UploadMappingGroup Group(string path) => picker.Tree.Rows.OfType<UploadMappingGroup>().Single(g => g.Path == path);
         var group = Group("/a/b/");
         Assert.AreSequenceEqual(["c", "d", "d"], group.Children.Select(m => m.RemoteName).ToArray());
+        Assert.AreSequenceEqual(["c", "c/d", "c/d"], group.Children.Select(m => m.RemoteDisplayName).ToArray());
         Assert.AreEqual(4, picker.Tree.Rows.OfType<UploadMappingGroup>().Count());
         Assert.HasCount(1, Group("/").Children);
         Assert.HasCount(1, Group("/a/bc/").Children);
