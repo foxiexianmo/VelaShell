@@ -5880,6 +5880,12 @@ Overwrite it?</value>
   <data name="Transfer_ClearCompleted" xml:space="preserve">
     <value>Clear finished</value>
   </data>
+  <data name="Transfer_ClearAll" xml:space="preserve">
+    <value>Clear all</value>
+  </data>
+  <data name="Transfer_ClearAllTip" xml:space="preserve">
+    <value>Clear completed, cancelled and failed transfers from this window, including hidden records. Unfinished transfers are unaffected.</value>
+  </data>
   <data name="Cmd_ProcessManager" xml:space="preserve">
     <value>Task Manager</value>
   </data>

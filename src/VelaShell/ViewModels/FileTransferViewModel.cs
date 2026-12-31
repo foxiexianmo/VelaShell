@@ -91,6 +91,7 @@ public partial class FileTransferViewModel : ReactiveObject, IDraggablePanel
     // 徽标随发现的文件数递增,让用户知道处理已经开始。
     private bool _isPreparing;
     private int _preparingCount;
+    private bool _clearingHistory;
 
     /// <summary>
     /// 构造视图模型并初始化各命令。
@@ -114,7 +115,8 @@ public partial class FileTransferViewModel : ReactiveObject, IDraggablePanel
         RestorePausedBatches();
         CancelTransferCommand = ReactiveCommand.Create<Guid>(CancelTransfer);
         RetryTransferCommand = ReactiveCommand.Create<Guid>(RetryTransfer);
-        ClearCompletedCommand = ReactiveCommand.Create(ClearCompleted);
+        ClearCompletedCommand = ReactiveCommand.Create(() => ClearHistory(includeFailed: false));
+        ClearAllRecordsCommand = ReactiveCommand.Create(() => ClearHistory(includeFailed: true));
         CancelAllCommand = ReactiveCommand.Create(CancelAll);
         HidePanelCommand = ReactiveCommand.Create(() => { IsPanelVisible = false; });
         // 不用 CreateFromTask:「继续」等的是整批传完(可能几个钟头),命令在执行期间会把其余各行的「继续」一并锁住。
@@ -407,6 +409,9 @@ public partial class FileTransferViewModel : ReactiveObject, IDraggablePanel
     /// <summary>清除列表中所有已完成或已取消的传输项。</summary>
     public ReactiveCommand<RxVoid, RxVoid> ClearCompletedCommand { get; }
 
+    /// <summary>清除本窗口全部传输记录，包括失败和被筛选隐藏的记录，保留未结束的任务。</summary>
+    public ReactiveCommand<RxVoid, RxVoid> ClearAllRecordsCommand { get; }
+
     /// <summary>
     /// 取消当前批次中所有剩余文件:中止正在传输的那个并跳过其余
     /// (规范 §9:取消剩余传输)。
@@ -542,9 +547,6 @@ public partial class FileTransferViewModel : ReactiveObject, IDraggablePanel
 
     private void OnTransfersChanged(object? sender, NotifyCollectionChangedEventArgs e)
     {
-        this.RaisePropertyChanged(nameof(ActiveCount));
-        this.RaisePropertyChanged(nameof(PendingCount));
-
         // 行状态变化(完成/失败)要刷新徽标计数,故对增删的项挂/摘状态监听。
         if (e.NewItems is not null)
         {
@@ -560,6 +562,10 @@ public partial class FileTransferViewModel : ReactiveObject, IDraggablePanel
                 item.PropertyChanged -= OnTransferItemChanged;
             }
         }
+        // 清除历史不影响活动计数。逐项解除监听，最后只重建一次分组。
+        if (_clearingHistory) return;
+        this.RaisePropertyChanged(nameof(ActiveCount));
+        this.RaisePropertyChanged(nameof(PendingCount));
         RefreshRows();
     }
 
@@ -776,13 +782,25 @@ public partial class FileTransferViewModel : ReactiveObject, IDraggablePanel
         }
     }
 
-    private void ClearCompleted()
+    private void ClearHistory(bool includeFailed)
     {
-        var completed = Transfers.Where(t =>
-            t.Status is TransferStatus.Completed or TransferStatus.Cancelled).ToList();
-        foreach (TransferItemViewModel item in completed)
+        _clearingHistory = true;
+        try
         {
-            Transfers.Remove(item);
+            for (int i = Transfers.Count - 1; i >= 0; i--)
+            {
+                var status = Transfers[i].Status;
+                if (status is TransferStatus.Completed or TransferStatus.Cancelled
+                    || (includeFailed && status == TransferStatus.Failed))
+                {
+                    Transfers.RemoveAt(i);
+                }
+            }
+        }
+        finally
+        {
+            _clearingHistory = false;
+            RefreshRows();
         }
     }
 }

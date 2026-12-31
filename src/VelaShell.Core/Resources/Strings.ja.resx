@@ -5724,6 +5724,12 @@ Windows は exe のフルパスまたはコマンド名(例: notepad)、Linux �
   <data name="Transfer_ClearCompleted" xml:space="preserve">
     <value>完了分をクリア</value>
   </data>
+  <data name="Transfer_ClearAll" xml:space="preserve">
+    <value>すべてクリア</value>
+  </data>
+  <data name="Transfer_ClearAllTip" xml:space="preserve">
+    <value>フィルターで非表示のものも含め、このウィンドウで完了、キャンセル、失敗した転送の記録をすべて消去します。未完了のタスクには影響しません。</value>
+  </data>
   <data name="SetAppear_BackgroundImage" xml:space="preserve">
     <value>背景画像</value>
   </data>

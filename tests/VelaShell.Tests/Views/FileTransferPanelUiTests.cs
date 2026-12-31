@@ -98,6 +98,73 @@ public sealed class FileTransferPanelUiTests
     });
 
     [TestMethod]
+    [DataRow(640, 1d)]
+    [DataRow(280, 1.5d)]
+    [DataRow(280, 2d)]
+    public void ClearAllButton_ClearsHistoryAcrossFiltersAndTerminals(int width, double scale) => OnUi(() =>
+    {
+        using var fixture = Fixture.Show(0);
+        fixture.Window.SetRenderScaling(scale);
+        fixture.Window.Width = width;
+        var panel = fixture.ViewModel;
+        using var cts = new CancellationTokenSource();
+        panel.BeginBatch(1, cts);
+        var current = new TransferOrigin(Guid.NewGuid(), "prod");
+        var other = new TransferOrigin(Guid.NewGuid(), "test");
+        void Add(TransferOrigin origin, TransferStatus status, string name) => panel.AddTransfer(new()
+        {
+            Id = Guid.NewGuid(), Type = TransferType.Download, Status = status,
+            RemotePath = "/srv/" + name, LocalPath = "/tmp/" + name
+        }, origin);
+        Add(current, TransferStatus.Failed, "error.log");
+        Add(current, TransferStatus.Failed, "hidden.txt");
+        Add(other, TransferStatus.Failed, "error.log");
+        Add(other, TransferStatus.Completed, "done.txt");
+        Add(other, TransferStatus.Cancelled, "cancelled.txt");
+        Add(other, TransferStatus.InProgress, "live.txt");
+        panel.ActiveTerminalId = current.Id;
+        panel.ScopeIndex = 1;
+        panel.SearchText = "error";
+        panel.OnlyFailed = true;
+        Dispatcher.UIThread.RunJobs();
+        fixture.Window.UpdateLayout();
+        Assert.HasCount(2, fixture.RealizedRows());
+
+        var finished = fixture.View.FindControl<Button>("ClearCompletedButton")!;
+        var clear = fixture.View.FindControl<Button>("ClearAllRecordsButton")!;
+        Assert.IsTrue(finished.IsEffectivelyVisible);
+        Assert.IsTrue(clear.IsEffectivelyVisible);
+        Assert.AreEqual(Strings.Get("Transfer_ClearAll"), ((TextBlock)clear.Content!).Text);
+        Assert.AreEqual(Strings.Get("Transfer_ClearAllTip"), ToolTip.GetTip(clear) as string);
+        Assert.IsGreaterThanOrEqualTo(20d, clear.Bounds.Height);
+        var previousEnd = finished.TranslatePoint(new(finished.Bounds.Width, 0), fixture.Window)!.Value;
+        var start = clear.TranslatePoint(default, fixture.Window)!.Value;
+        Assert.AreEqual(previousEnd.Y, start.Y, 1d);
+        Assert.IsGreaterThan(previousEnd.X, start.X);
+        Assert.IsLessThanOrEqualTo((double)width, clear.TranslatePoint(new(clear.Bounds.Width, 0), fixture.Window)!.Value.X);
+        fixture.SaveFrame($"transfer-clear-all-{width}-{scale * 100}");
+        var center = clear.TranslatePoint(new(clear.Bounds.Width / 2, clear.Bounds.Height / 2), fixture.Window)!.Value;
+        fixture.Window.MouseDown(center, MouseButton.Left);
+        fixture.Window.MouseUp(center, MouseButton.Left);
+        Dispatcher.UIThread.RunJobs();
+        fixture.Window.UpdateLayout();
+
+        Assert.IsEmpty(fixture.RealizedRows());
+        Assert.IsTrue(panel.NoMatches);
+        Assert.IsTrue(panel.IsPanelVisible);
+        Assert.IsFalse(cts.IsCancellationRequested);
+        Assert.AreEqual("error", panel.SearchText);
+        Assert.AreEqual(1, panel.ScopeIndex);
+        Assert.IsTrue(panel.OnlyFailed);
+        panel.SearchText = "";
+        panel.ScopeIndex = 0;
+        panel.OnlyFailed = false;
+        Assert.AreEqual("live.txt", panel.Transfers.Single().FileName);
+        Assert.HasCount(2, panel.VisibleRows);
+        Assert.AreEqual(other.Id, ((TransferGroupViewModel)panel.VisibleRows[0]).Id);
+    });
+
+    [TestMethod]
     public void NarrowPanelKeepsFileAndCancelInsideViewport() => OnUi(() =>
     {
         using var fixture = Fixture.Show(0);

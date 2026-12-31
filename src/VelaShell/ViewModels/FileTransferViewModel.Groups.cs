@@ -135,6 +135,12 @@ public partial class FileTransferViewModel
         foreach (Guid id in _groups.Keys.Where(id => !present.Contains(id)).ToArray()) _groups.Remove(id);
         NoMatches = rows.Count == 0 && Filtering;
 
+        if (rows.Count == 0)
+        {
+            if (VisibleRows.Count > 0) VisibleRows.Clear();
+            return;
+        }
+
         // 新任务通常只在一个组头后面插入一行，保留其余行控件和滚动位置。
         int first = 0, end = VisibleRows.Count, nextEnd = rows.Count;
         while (first < end && first < nextEnd && ReferenceEquals(VisibleRows[first], rows[first])) first++;

@@ -6016,6 +6016,12 @@ Windows 填 exe 完整路徑或命令名稱(如 notepad);Linux 填命令名稱(�
   <data name="Transfer_ClearCompleted" xml:space="preserve">
     <value>清除已結束</value>
   </data>
+  <data name="Transfer_ClearAll" xml:space="preserve">
+    <value>清除全部</value>
+  </data>
+  <data name="Transfer_ClearAllTip" xml:space="preserve">
+    <value>清除本視窗所有已完成、已取消和失敗的記錄，包括篩選時隱藏的記錄。未結束的工作不受影響。</value>
+  </data>
   <data name="Cmd_ProcessManager" xml:space="preserve">
     <value>工作管理員</value>
   </data>

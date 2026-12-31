@@ -108,21 +108,68 @@ public class FileTransferViewModelTests
     [TestCategory("FileTransfer")]
     public void ClearCompleted_RemovesCompletedItemsFromList()
     {
-        // Arrange
-        TransferTask active = CreateTask(status: TransferStatus.InProgress);
-        TransferTask completed1 = CreateTask(status: TransferStatus.Completed, remotePath: "/home/user/done1.txt");
-        TransferTask completed2 = CreateTask(status: TransferStatus.Completed, remotePath: "/home/user/done2.txt");
-        _vm.AddTransfer(active);
-        _vm.AddTransfer(completed1);
-        _vm.AddTransfer(completed2);
-        Assert.HasCount(3, _vm.Transfers);
+        _vm.AddTransfer(CreateTask(status: TransferStatus.InProgress));
+        _vm.AddTransfer(CreateTask(status: TransferStatus.Completed));
+        _vm.AddTransfer(CreateTask(status: TransferStatus.Cancelled));
+        _vm.AddTransfer(CreateTask(status: TransferStatus.Failed));
+        _vm.Transfers[0].RetryAsync = () => Task.CompletedTask;
 
-        // Act
         _vm.ClearCompletedCommand.Execute().Subscribe();
 
-        // Assert
-        Assert.HasCount(1, _vm.Transfers);
-        Assert.AreEqual("file.txt", _vm.Transfers[0].FileName);
+        Assert.HasCount(2, _vm.Transfers);
+        Assert.IsTrue(_vm.Transfers[0].CanRetry);
+        Assert.AreEqual(TransferStatus.InProgress, _vm.Transfers[1].Status);
+    }
+
+    [TestMethod]
+    [TestCategory("FileTransfer")]
+    public void ClearAllRecords_KeepsUnfinishedTasksAndBatchControls()
+    {
+        using var cts = new CancellationTokenSource();
+        _vm.BeginBatch(5, cts);
+        _vm.AddTransfer(CreateTask(status: TransferStatus.Queued));
+        _vm.AddTransfer(CreateTask(status: TransferStatus.Cancelled));
+        _vm.AddTransfer(CreateTask(status: TransferStatus.InProgress));
+        var running = _vm.Transfers[0];
+        running.CancelItem = cts.Cancel;
+        _vm.AddTransfer(CreateTask(status: TransferStatus.Completed));
+        _vm.AddTransfer(CreateTask(status: TransferStatus.Resuming));
+        _vm.AddTransfer(CreateTask(status: TransferStatus.Failed));
+        _vm.AddTransfer(CreateTask(status: TransferStatus.Paused));
+
+        _vm.ClearAllRecordsCommand.Execute().Subscribe();
+
+        Assert.AreSequenceEqual(
+            [TransferStatus.Paused, TransferStatus.Resuming, TransferStatus.InProgress, TransferStatus.Queued],
+            [.. _vm.Transfers.Select(t => t.Status)]);
+        Assert.HasCount(4, _vm.VisibleRows);
+        Assert.AreSame(running, _vm.FindTransfer(running.Id));
+        Assert.IsTrue(running.CanCancel);
+        Assert.IsFalse(cts.IsCancellationRequested);
+        Assert.IsTrue(_vm.IsBatchActive);
+        Assert.AreEqual(3, _vm.ActiveCount);
+        Assert.AreEqual(5, _vm.PendingCount);
+        Assert.IsFalse(_vm.IsPanelVisible);
+    }
+
+    [TestMethod]
+    [TestCategory("FileTransfer")]
+    public void ClearAllRecords_ClearsFailuresBeyondRowLimitAndCanRunAgain()
+    {
+        for (int i = 0; i < 120; i++)
+        {
+            _vm.AddTransfer(CreateTask(status: TransferStatus.Failed));
+        }
+        int retries = 0;
+        _vm.Transfers[0].RetryAsync = () => { retries++; return Task.CompletedTask; };
+
+        _vm.ClearAllRecordsCommand.Execute().Subscribe();
+        Assert.IsEmpty(_vm.Transfers);
+        Assert.IsEmpty(_vm.VisibleRows);
+        Assert.AreEqual(0, retries);
+        _vm.ClearAllRecordsCommand.Execute().Subscribe();
+        _vm.AddTransfer(CreateTask());
+        Assert.AreSame(_vm.Transfers.Single(), _vm.VisibleRows.Single());
     }
 
     [TestMethod]

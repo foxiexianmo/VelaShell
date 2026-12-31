@@ -50,6 +50,7 @@
                          FontSize="{DynamicResource VelaFontSize9}" FontWeight="Medium" />
             </Border>
           </StackPanel>
+          <WrapPanel ItemSpacing="6" LineSpacing="2" VerticalAlignment="Center">
             <!-- 取消正在运行的批次中剩余的文件(中止当前进行中的那一个)。 -->
             <Button Background="Transparent" MinHeight="20" Padding="4,0" BorderThickness="0"
                     VerticalContentAlignment="Center" Cursor="Hand"
@@ -62,15 +63,27 @@
                          FontSize="{DynamicResource VelaFontSize10}" FontWeight="Medium" />
             </Button>
             <!-- 清除已完成/已取消的历史行(进行中与失败行保留:失败行还带着"重试"入口)。 -->
-            <Button Background="Transparent" MinHeight="20" Padding="4,0" BorderThickness="0"
+            <Button Name="ClearCompletedButton" Background="Transparent" MinHeight="20" Padding="4,0" BorderThickness="0"
                     VerticalContentAlignment="Center" Cursor="Hand"
                     Command="{Binding ClearCompletedCommand}"
+                    AutomationProperties.Name="{loc:Localize Transfer_ClearCompleted}"
                     ToolTip.Tip="{loc:Localize Transfer_ClearCompleted}">
               <TextBlock Text="{loc:Localize Transfer_ClearCompleted}"
                          Foreground="{DynamicResource VelaTextTertiary}"
                          FontFamily="{DynamicResource VelaUiMonoFont}"
                          FontSize="{DynamicResource VelaFontSize10}" />
             </Button>
+            <Button Name="ClearAllRecordsButton" Background="Transparent" MinHeight="20" Padding="4,0" BorderThickness="0"
+                    VerticalContentAlignment="Center" Cursor="Hand"
+                    Command="{Binding ClearAllRecordsCommand}"
+                    AutomationProperties.Name="{loc:Localize Transfer_ClearAll}"
+                    ToolTip.Tip="{loc:Localize Transfer_ClearAllTip}">
+              <TextBlock Text="{loc:Localize Transfer_ClearAll}"
+                         Foreground="{DynamicResource VelaTextTertiary}"
+                         FontFamily="{DynamicResource VelaUiMonoFont}"
+                         FontSize="{DynamicResource VelaFontSize10}" />
+            </Button>
+          </WrapPanel>
         </layout:AdaptiveToolBar>
       </Border>
 
