@@ -11100,4 +11100,14 @@ Windows 填 exe 完整路径或命令名(如 notepad);Linux 填命令名(如 ged
   <data name="Sudo_ApprovalDenied" xml:space="preserve"><value>本次会话的 sudo 命令未获批准。</value></data>
   <data name="Sftp_SudoUploadConflict" xml:space="preserve"><value>上传目标 {0} 已存在或发生变化。请检查后重新上传。</value></data>
   <data name="Sftp_SudoUploadFailed" xml:space="preserve"><value>免交互 sudo 上传到 {0} 失败（退出码 {1}）。请检查 sudo 授权、目标路径和可用空间。</value></data>
+  <data name="Sc_CopyEntries" xml:space="preserve"><value>复制选中的文件和文件夹</value></data>
+  <data name="Sc_PasteEntries" xml:space="preserve"><value>粘贴到当前文件夹</value></data>
+  <data name="Sc_EditorZoom" xml:space="preserve"><value>缩放所有内置编辑器的字号</value></data>
+  <data name="FileCopy_Create" xml:space="preserve"><value>创建副本</value></data>
+  <data name="FileCopy_Replace" xml:space="preserve"><value>目标文件“{0}”已存在。要覆盖还是创建副本？</value></data>
+  <data name="FileCopy_Merge" xml:space="preserve"><value>目标文件夹“{0}”已存在。覆盖会合并文件夹，替换各级子目录中的同名文件，并保留目标中独有的内容。</value></data>
+  <data name="FileCopy_KeepOnly" xml:space="preserve"><value>无法覆盖“{0}”。要以其他名称创建副本吗？</value></data>
+  <data name="FileCopy_Disconnected" xml:space="preserve"><value>来源连接已关闭，请重新复制。</value></data>
+  <data name="FileCopy_Unsafe" xml:space="preserve"><value>无法安全复制到“{0}”，请检查文件类型和链接。</value></data>
+  <data name="FileCopy_Changed" xml:space="preserve"><value>目标“{0}”已变化，请检查后重新复制。</value></data>
 </root>

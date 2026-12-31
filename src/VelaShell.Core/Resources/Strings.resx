@@ -10621,4 +10621,14 @@ Open About and check for an update?</value></data>
   <data name="Sudo_ApprovalDenied" xml:space="preserve"><value>The sudo command was not approved for this session.</value></data>
   <data name="Sftp_SudoUploadConflict" xml:space="preserve"><value>Upload target {0} already exists or changed. Check the target and upload again.</value></data>
   <data name="Sftp_SudoUploadFailed" xml:space="preserve"><value>Could not upload to {0} with non-interactive sudo (exit {1}). Check sudo authorization, the target path and free space.</value></data>
+  <data name="Sc_CopyEntries" xml:space="preserve"><value>Copy selected files and folders</value></data>
+  <data name="Sc_PasteEntries" xml:space="preserve"><value>Paste into the current folder</value></data>
+  <data name="Sc_EditorZoom" xml:space="preserve"><value>Zoom all built-in editors</value></data>
+  <data name="FileCopy_Create" xml:space="preserve"><value>Create a copy</value></data>
+  <data name="FileCopy_Replace" xml:space="preserve"><value>A file already exists at “{0}”. Overwrite it or create a copy?</value></data>
+  <data name="FileCopy_Merge" xml:space="preserve"><value>The folder “{0}” already exists. Overwrite merges the folders and replaces matching files in all subfolders. Other files are kept.</value></data>
+  <data name="FileCopy_KeepOnly" xml:space="preserve"><value>“{0}” cannot be overwritten. Create a copy with a different name?</value></data>
+  <data name="FileCopy_Disconnected" xml:space="preserve"><value>The source connection is closed. Copy the items again.</value></data>
+  <data name="FileCopy_Unsafe" xml:space="preserve"><value>Cannot safely copy to “{0}”. Check the file types and links.</value></data>
+  <data name="FileCopy_Changed" xml:space="preserve"><value>The destination “{0}” changed. Check it and copy again.</value></data>
 </root>

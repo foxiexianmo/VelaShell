@@ -495,6 +495,7 @@
         <!-- 列表外面套一层 Panel,是为了在它上面叠一个框选矩形(见 MarqueeOverlay)。 -->
         <Panel Grid.Row="1">
         <ListBox x:Name="FileList"
+                 Focusable="True"
                  ItemsSource="{Binding Files}"
                  SelectedItems="{Binding SelectedFiles}"
                  SelectionMode="Multiple"

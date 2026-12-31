@@ -279,6 +279,7 @@ public static class ShortcutGestures
         ("Ctrl+Shift+C", "Copy"),
         ("Ctrl+Shift+V", "Cmd_Paste"),
         ("Ctrl+C", "Sc_SendInterrupt"),
+        ("Ctrl+V", "Sc_PasteEntries"),
         ("Ctrl+Shift+Up", "Sc_JumpPrevPrompt"),
         ("Ctrl+Shift+Down", "Sc_JumpNextPrompt"),
         ("Ctrl+Back", "Sc_DeleteWord"),

@@ -283,6 +283,7 @@ public sealed class DualSftpDocumentViewModel : ReactiveObject, ISftpDocumentCon
             GetDefaultEditorPath = getDefaultEditorPath,
             InitialRemotePath = profile.Ftp?.InitialRemotePath,
             AcceptsStreamedUploads = endpoint.AcceptsStreamedUploads,
+            CopyDirectoriesByEntry = profile.ConnectionType == ConnectionType.FTP,
             // FTP / FTPS 的数据连接是顺序的、通常还慢:作为中转源时走流管道,而不是先整份缓存到本地
             // (那等于把同一个文件完整下载一遍,一个字节都还没写到目标)。旧路径仍可经 RemoteRelay 的内部开关验证。
             UseStreamedRelay = IsStreamingRelayEnabled && profile.ConnectionType is ConnectionType.FTP,

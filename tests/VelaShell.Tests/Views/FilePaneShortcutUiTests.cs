@@ -37,6 +37,109 @@ public sealed class FilePaneShortcutUiTests
     // ---- 本地栏 ----
 
     [TestMethod]
+    public void LocalPane_CopyThenEnterAndPaste_CopiesTheFile()
+    {
+        RunWithLocalPane((window, _, list, vm, root) =>
+        {
+            SelectAndFocus(window, list, vm.Entries.Single(entry => entry.Name == "b.txt"));
+            Press(window, Key.C, RawInputModifiers.Control);
+            SelectAndFocus(window, list, vm.Entries.Single(entry => entry.Name == "sub"));
+            Press(window, Key.Enter);
+            PumpWhile(window, () => vm.IsDirectoryLoading || vm.CurrentPath == root);
+            Press(window, Key.V, RawInputModifiers.Control);
+            PumpWhile(window, () => !vm.Entries.Any(e => e.Name == "b.txt") && vm.ErrorMessage is null);
+            Assert.IsNull(vm.ErrorMessage);
+            Assert.AreEqual("x", File.ReadAllText(Path.Combine(root, "sub", "b.txt")));
+        });
+    }
+
+    [TestMethod]
+    public void RemotePane_CopyIntoEmptyRoot_AfterPathEntry()
+    {
+        RunWithRemotePane((window, list, vm, service, id) =>
+        {
+            service.ListDirectoryAsync(id, "/", Arg.Any<CancellationToken>()).Returns([]);
+            SelectAndFocus(window, list, vm.Files.Single(f => f.Name == "a.txt"));
+            Press(window, Key.C, RawInputModifiers.Control);
+            Press(window, Key.L, RawInputModifiers.Control);
+            var box = window.GetVisualDescendants().OfType<TextBox>().Single(b => b.Name == "PathEditBox");
+            Assert.IsTrue(box.IsFocused);
+            box.Text = "/";
+            Press(window, Key.Enter);
+            PumpWhile(window, () => vm.IsPathEditing || !list.IsKeyboardFocusWithin);
+            Assert.AreEqual("/", vm.CurrentPath);
+            Assert.AreEqual(0, list.ItemCount);
+            Assert.IsTrue(list.IsKeyboardFocusWithin);
+            Press(window, Key.V, RawInputModifiers.Control);
+            PumpWhile(window, () => vm.SuccessMessage is null && vm.ErrorMessage is null);
+            Assert.IsNotNull(vm.SuccessMessage);
+            var copy = service.ReceivedCalls().Single(c => c.GetMethodInfo().Name == nameof(ISftpService.CopyAsync));
+            Assert.AreEqual("/a.txt", copy.GetArguments()[2]);
+        });
+    }
+
+    [TestMethod]
+    public void RemotePane_DefaultIsDuplicate_EnterOpensNamePrompt_CancelMakesNoWrites()
+    {
+        RunWithRemotePane((window, list, vm, service, id) =>
+        {
+            SelectAndFocus(window, list, vm.Files.Single(f => f.Name == "a.txt"));
+            Press(window, Key.C, RawInputModifiers.Control);
+            vm.CurrentPath = "/target";
+            service.ExistsAsync(id, "/target/a.txt", Arg.Any<CancellationToken>()).Returns(true);
+            service.GetFileInfoAsync(id, "/target/a.txt", Arg.Any<CancellationToken>()).Returns(vm.SelectedFiles[0].Model);
+            Press(window, Key.V, RawInputModifiers.Control);
+            PumpWhile(window, () => !window.OwnedWindows.Any());
+            var dialog = window.OwnedWindows.OfType<MessageDialog>().Single();
+            var options = dialog.ButtonBar.Children.OfType<Button>().Where(b => b.IsVisible).ToList();
+            Assert.HasCount(3, options);
+            Assert.IsTrue(options[1].IsDefault && options[1].IsFocused);
+            dialog.KeyPress(Key.Enter, RawInputModifiers.None, PhysicalKey.Enter, null);
+            PumpWhile(window, () => !window.OwnedWindows.OfType<MessageDialog>().Any(d => d.InputBox.IsVisible));
+            var rename = window.OwnedWindows.OfType<MessageDialog>().Single();
+            Assert.AreEqual("a (1).txt", rename.InputBox.Text);
+            rename.KeyPress(Key.Escape, RawInputModifiers.None, PhysicalKey.Escape, null);
+            PumpWhile(window, () => rename.IsVisible);
+            Assert.IsFalse(rename.IsVisible);
+            Assert.IsFalse(service.ReceivedCalls().Any(c => c.GetMethodInfo().Name == nameof(ISftpService.CopyAsync)));
+        });
+    }
+
+    [TestMethod]
+    public void RemotePane_CopyThenPaste_ConfirmsBeforeRename_AndEscCancels()
+    {
+        RunWithRemotePane((window, list, vm, service, id) =>
+        {
+            SelectAndFocus(window, list, vm.Files.Single(f => f.Name == "a.txt"));
+            Press(window, Key.C, RawInputModifiers.Control);
+            Press(window, Key.V, RawInputModifiers.Control);
+            PumpWhile(window, () => !window.OwnedWindows.Any());
+            var dialog = window.OwnedWindows.OfType<MessageDialog>().Single();
+            var options = dialog.GetVisualDescendants().OfType<Button>().Where(b => b.IsEffectivelyVisible).ToList();
+            Assert.HasCount(2, options);
+            Assert.IsFalse(dialog.GetVisualDescendants().OfType<TextBox>().Any(b => b.IsEffectivelyVisible));
+            Assert.IsTrue(options.Single(b => b.IsDefault).IsFocused);
+            dialog.KeyPress(Key.Escape, RawInputModifiers.None, PhysicalKey.Escape, null);
+            PumpWhile(window, () => dialog.IsVisible);
+            Assert.IsFalse(dialog.IsVisible);
+            Assert.IsFalse(service.ReceivedCalls().Any(c => c.GetMethodInfo().Name == nameof(ISftpService.CopyAsync)));
+            window.Activate();
+            SelectAndFocus(window, list, vm.Files.Single(f => f.Name == "sub"));
+            Press(window, Key.Enter);
+            PumpWhile(window, () => vm.IsDirectoryLoading || vm.CurrentPath != "/home/user/sub" || !list.IsKeyboardFocusWithin);
+            Assert.AreEqual("/home/user/sub", vm.CurrentPath);
+            Assert.IsTrue(list.IsKeyboardFocusWithin, $"Active={window.IsActive}, focus={window.FocusManager?.GetFocusedElement()}");
+            Press(window, Key.V, RawInputModifiers.Control);
+            PumpWhile(window, () => vm.SuccessMessage is null && vm.ErrorMessage is null);
+            Assert.IsNull(vm.ErrorMessage);
+            Assert.IsNotNull(vm.SuccessMessage);
+            var copy = service.ReceivedCalls().Single(c => c.GetMethodInfo().Name == nameof(ISftpService.CopyAsync));
+            Assert.AreEqual("/home/user/a.txt", copy.GetArguments()[1]);
+            Assert.AreEqual("/home/user/sub/a.txt", copy.GetArguments()[2]);
+        });
+    }
+
+    [TestMethod]
     public void LocalPane_F5_RefreshesTheListing()
     {
         RunWithLocalPane((window, view, list, vm, root) =>

@@ -14,6 +14,9 @@ internal enum FilePaneKeyAction
     /// <summary>不归文件栏管,原样放行。</summary>
     None,
 
+    Copy,
+    Paste,
+
     /// <summary>刷新当前目录(F5)。</summary>
     Refresh,
 
@@ -93,6 +96,8 @@ internal static class FilePaneKeys
         }
         return (e.Key, e.KeyModifiers) switch
         {
+            (Key.C, KeyModifiers.Control) when list.IsKeyboardFocusWithin => FilePaneKeyAction.Copy,
+            (Key.V, KeyModifiers.Control) when list.IsKeyboardFocusWithin => FilePaneKeyAction.Paste,
             (Key.F5, KeyModifiers.None) => FilePaneKeyAction.Refresh,
             (Key.F2, KeyModifiers.None) when list.IsKeyboardFocusWithin => FilePaneKeyAction.Rename,
             (Key.Delete, KeyModifiers.None) when list.IsKeyboardFocusWithin => FilePaneKeyAction.Delete,

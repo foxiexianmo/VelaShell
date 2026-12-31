@@ -155,6 +155,7 @@
           <!-- 列表外面套一层 Panel,是为了在它上面叠一个框选矩形(见 MarqueeOverlay)。 -->
           <Panel>
           <ListBox x:Name="FileList" ItemsSource="{Binding Entries}" SelectedItems="{Binding SelectedEntries}"
+                   Focusable="True"
                    SelectionMode="Multiple" Background="Transparent" BorderThickness="0"
                    DoubleTapped="OnFileDoubleTapped">
             <ListBox.ContextMenu>

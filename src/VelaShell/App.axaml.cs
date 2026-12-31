@@ -196,6 +196,7 @@ public class App : Application
             .AddSingleton(sp => new WindowLayoutStore(sp.GetService<IAppDataStore>()))
             .AddSingleton(sp => new UploadPickerStateStore(sp.GetService<IAppDataStore>()))
             .AddSingleton(sp => new RemoteDirectoryPickerStateStore(sp.GetService<IAppDataStore>()))
+            .AddSingleton(sp => new EditorZoom(sp.GetService<IAppDataStore>()))
             .AddSingleton<QuickCommandsViewModel>()
             .AddSingleton<SettingsViewModel>()
             .AddSingleton<MainWindowViewModel>()

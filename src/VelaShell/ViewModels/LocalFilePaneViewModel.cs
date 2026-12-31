@@ -170,6 +170,8 @@ public sealed class LocalFilePaneViewModel : ReactiveObject, IDisposable
 
     /// <summary>由视图设置:提示输入一行文本(标题、初始值)→ 输入的文本或 null。</summary>
     public Func<string, string, Task<string?>>? PromptForText { get; set; }
+    internal Func<CopyConflict, Task<CopyChoice>>? ChooseCopyConflict { get; set; }
+    internal CancellationToken CopyLifetime => _lifetime.Token;
 
     /// <summary>由视图设置:用操作系统默认程序打开本地文件。</summary>
     public Func<string, Task>? OpenLocalFile { get; set; }
@@ -264,7 +266,7 @@ public sealed class LocalFilePaneViewModel : ReactiveObject, IDisposable
     public string? ErrorMessage
     {
         get;
-        private set => this.RaiseAndSetIfChanged(ref field, value);
+        internal set => this.RaiseAndSetIfChanged(ref field, value);
     }
 
     /// <summary>当前生效的排序列。</summary>

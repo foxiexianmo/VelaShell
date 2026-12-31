@@ -1055,6 +1055,11 @@ public class FileBrowserViewModelTests
         var file = CreateTestFiles()[index];
         _vm.PickRemoteDirectory = (_, _) => Task.FromResult<string?>("/home/user/./");
         string? prompted = null;
+        _vm.ChooseCopyConflict = conflict =>
+        {
+            Assert.IsFalse(move || conflict.CanOverwrite);
+            return Task.FromResult(CopyChoice.Duplicate);
+        };
         _vm.PromptForText = (_, initial) =>
         {
             prompted = initial;
@@ -1099,6 +1104,7 @@ public class FileBrowserViewModelTests
         bool remembered = false;
         _vm.RememberTransferDirectory = (_, _) => { remembered = true; return Task.CompletedTask; };
         int count = 0;
+        _vm.ChooseCopyConflict = _ => Task.FromResult(CopyChoice.Duplicate);
         _vm.PromptForText = (_, initial) => Task.FromResult(++count == 1 ? initial : null);
         var files = CreateTestFiles();
         _vm.SelectedFiles.Add(new(files[0]));
@@ -1157,12 +1163,15 @@ public class FileBrowserViewModelTests
     public async Task SameDirectory_InvalidOrOccupiedNameCannotOverwrite(string input)
     {
         _vm.PickRemoteDirectory = (_, _) => Task.FromResult<string?>("/home/user");
-        _vm.PromptForText = (_, _) => Task.FromResult<string?>(input);
+        _vm.ChooseCopyConflict = _ => Task.FromResult(CopyChoice.Duplicate);
+        int attempts = 0;
+        _vm.PromptForText = (_, _) => Task.FromResult<string?>(++attempts == 1 ? input : null);
         _sftpService.ListDirectoryAsync(_sessionId, "/home/user", Arg.Any<CancellationToken>()).Returns(CreateTestFiles());
         _sftpService.ExistsAsync(_sessionId, "/home/user/photo.jpg", Arg.Any<CancellationToken>()).Returns(true);
+        _sftpService.GetFileInfoAsync(_sessionId, "/home/user/photo.jpg", Arg.Any<CancellationToken>()).Returns(CreateTestFiles()[2]);
         await _vm.CopyToCommand.Execute(new(CreateTestFiles()[1])).FirstAsync();
         Assert.IsNull(_vm.SuccessMessage);
-        Assert.IsNotNull(_vm.ErrorMessage);
+        Assert.AreEqual(2, attempts);
         Assert.IsFalse(_sftpService.ReceivedCalls().Any(c => c.GetMethodInfo().Name == nameof(ISftpService.CopyAsync)));
     }
 

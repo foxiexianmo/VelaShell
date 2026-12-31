@@ -146,6 +146,7 @@ public partial class FileBrowserView : UserControl
             vm.PickSavePathForDownload = PickSavePathAsync;
             vm.PickFolderForDownload = PickDownloadFolderAsync;
             vm.PromptForText = PromptForTextAsync;
+            vm.ChooseCopyConflict = conflict => FileCopyDialog.ChooseAsync(this, vm, conflict);
             vm.PickRemoteDirectory = (initial, ct) => PickRemoteDirectoryAsync(vm, initial, ct);
             vm.PickMoveDirectory = (initial, ct) => PickRemoteDirectoryAsync(vm, initial, ct, move: true);
             vm.CopyToClipboard = CopyToClipboardAsync;
@@ -253,6 +254,13 @@ public partial class FileBrowserView : UserControl
         // F5 / F2 / Delete(资源管理器口径,见 FilePaneKeys)。删除进行中(遮罩挡着)不再接第二次。
         switch (FilePaneKeys.Classify(e, FileList))
         {
+            case FilePaneKeyAction.Copy:
+            case FilePaneKeyAction.Paste:
+                e.Handled = true;
+                if (vm.IsDirectoryLoading || vm.IsLoading || vm.SessionId == Guid.Empty || _rename.IsEditing) return;
+                if (e.Key == Key.C) FilePaneClipboard.Shared.Copy(vm);
+                else FireAndForget.Run(() => FilePaneClipboard.Shared.PasteAsync(vm));
+                return;
             case FilePaneKeyAction.Refresh:
                 vm.RefreshCommand.Execute().Subscribe(_ => { }, _ => { });
                 e.Handled = true;
@@ -305,7 +313,12 @@ public partial class FileBrowserView : UserControl
         switch (e.Key)
         {
             case Key.Enter:
-                vm.CommitPathEditCommand.Execute().Subscribe(_ => { }, _ => { });
+                vm.CommitPathEditCommand.Execute().Subscribe(_ => Dispatcher.UIThread.Post(() =>
+                {
+                    if (_viewModel == vm && !vm.IsPathEditing && TopLevel.GetTopLevel(this) is Window { IsActive: true } owner &&
+                        (owner.FocusManager?.GetFocusedElement() is null or Window || PathEditBox.IsFocused))
+                        FileList.FocusSelectedOrFirstRow();
+                }, DispatcherPriority.Loaded), _ => { });
                 e.Handled = true;
                 return;
             case Key.Escape:

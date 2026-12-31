@@ -10615,4 +10615,14 @@ Windows は exe のフルパスまたはコマンド名(例: notepad)、Linux �
   <data name="Sudo_ApprovalDenied" xml:space="preserve"><value>このセッションの sudo コマンドは承認されませんでした。</value></data>
   <data name="Sftp_SudoUploadConflict" xml:space="preserve"><value>アップロード先 {0} は既に存在するか変更されています。確認して再度アップロードしてください。</value></data>
   <data name="Sftp_SudoUploadFailed" xml:space="preserve"><value>非対話式 sudo で {0} にアップロードできませんでした（終了コード {1}）。sudo 権限、保存先と空き容量を確認してください。</value></data>
+  <data name="Sc_CopyEntries" xml:space="preserve"><value>選択したファイルとフォルダーをコピー</value></data>
+  <data name="Sc_PasteEntries" xml:space="preserve"><value>現在のフォルダーに貼り付け</value></data>
+  <data name="Sc_EditorZoom" xml:space="preserve"><value>すべての内蔵エディターの文字を拡大・縮小</value></data>
+  <data name="FileCopy_Create" xml:space="preserve"><value>コピーを作成</value></data>
+  <data name="FileCopy_Replace" xml:space="preserve"><value>「{0}」は既に存在します。上書きしますか、コピーを作成しますか？</value></data>
+  <data name="FileCopy_Merge" xml:space="preserve"><value>フォルダー「{0}」は既に存在します。上書きするとフォルダーが統合され、サブフォルダー内も含めて同名のファイルが置き換わります。他のファイルは保持されます。</value></data>
+  <data name="FileCopy_KeepOnly" xml:space="preserve"><value>「{0}」は上書きできません。別の名前でコピーを作成しますか？</value></data>
+  <data name="FileCopy_Disconnected" xml:space="preserve"><value>コピー元の接続が閉じられました。もう一度コピーしてください。</value></data>
+  <data name="FileCopy_Unsafe" xml:space="preserve"><value>「{0}」に安全にコピーできません。ファイルの種類とリンクを確認してください。</value></data>
+  <data name="FileCopy_Changed" xml:space="preserve"><value>コピー先「{0}」が変更されました。確認してからもう一度コピーしてください。</value></data>
 </root>

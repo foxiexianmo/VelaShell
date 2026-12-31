@@ -348,6 +348,8 @@ public static class ShortcutCatalog
                     Item("Sc_OpenEntry", [K("Sc_KeyDoubleClick")]),
                     Item("Sc_TypeToLocate", [K("Sc_KeyTypeName")]),
                     Item("Sc_EnterSelectedFolder", ["Enter"]),
+                    Item("Sc_CopyEntries", [Ctrl, "C"], "Sc_NoteListFocused"),
+                    Item("Sc_PasteEntries", [Ctrl, "V"], "Sc_NoteListFocused"),
                     // 资源管理器口径,与任务管理器的 F5 / Delete 一致;本地栏、远端栏都有(Views/FilePaneKeys)。
                     Item("Sc_RefreshDirectory", ["F5"], "Sc_NoteFilePaneFocused"),
                     Item("Sc_RenameSelected", ["F2"], "Sc_NoteListFocused"),
@@ -367,6 +369,7 @@ public static class ShortcutCatalog
             Group("Sc_GroupFileOperations",
                 [
                     Item("Sc_SaveInEditor", [Ctrl, "S"]),
+                    Item("Sc_EditorZoom", [Ctrl, K("Sc_KeyWheel")], "Sc_NoteEditorOnly"),
                     Item("Sc_CloseEditor", ["Esc"], "Sc_NoteEditorOnly"),
                 ]
             ),

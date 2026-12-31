@@ -2717,7 +2717,7 @@ public partial class FileBrowserViewModel : ReactiveObject
     /// 本栏能不能接收从 <see cref="DualPeer" /> 流式搬来的文件。插件协议没实现流式上传时为 false:
     /// 这一栏仍可作为源,但往它这边搬会被拒(拖放不接、按钮置灰)。
     /// </summary>
-    public bool AcceptsStreamedUploads { get; init; } = true;
+    public bool AcceptsStreamedUploads { get; set; } = true;
 
     /// <summary>本栏作为中转源时先完整下载并确认完成;仅内建 FTP 栏启用。</summary>
     internal bool UseStagedRelaySource { get; init; }
@@ -3065,7 +3065,7 @@ public partial class FileBrowserViewModel : ReactiveObject
                     TransferStatus status;
                     using (await AcquireTransferSlotAsync(maxConcurrent, cts.Token))
                     {
-                        status = await RunTransferAsync(item.Type, item.LocalPath, item.RemotePath, item.ResumeOffset, cts.Token, conflictDecision, item.Source, pausable: journal is not null, uploadWriteAuthorized: item.UploadWriteAuthorized, allowSudoOverwrite: item.AllowSudoOverwrite);
+                        status = await RunTransferAsync(item.Type, item.LocalPath, item.RemotePath, item.ResumeOffset, cts.Token, conflictDecision, item.Source, pausable: journal is not null, uploadWriteAuthorized: item.UploadWriteAuthorized, allowSudoOverwrite: item.AllowSudoOverwrite, validateCopy: item.ValidateCopy);
                     }
                     Account(position, status);
                     TransferSink?.NotifyBatchItemSettled(batchId);
@@ -3124,7 +3124,8 @@ public partial class FileBrowserViewModel : ReactiveObject
                                 item.Source,
                                 pausable: journal is not null,
                                 uploadWriteAuthorized: item.UploadWriteAuthorized,
-                                allowSudoOverwrite: item.AllowSudoOverwrite
+                                allowSudoOverwrite: item.AllowSudoOverwrite,
+                                validateCopy: item.ValidateCopy
                             );
                         }
                         Account(position, status);
@@ -3539,7 +3540,8 @@ public partial class FileBrowserViewModel : ReactiveObject
         RelaySource? source = null,
         bool pausable = false,
         bool uploadWriteAuthorized = false,
-        bool allowSudoOverwrite = false
+        bool allowSudoOverwrite = false,
+        Func<CancellationToken, Task>? validateCopy = null
     )
     {
         if (type == TransferType.Relay && source is null)
@@ -3559,12 +3561,6 @@ public partial class FileBrowserViewModel : ReactiveObject
         TransferStatus finalStatus = TransferStatus.Failed;
         TransferSink?.AddTransfer(task, TransferSource);
         TransferItemViewModel? item = TransferSink?.FindTransfer(task.Id);
-        if (item is not null && type is TransferType.Upload or TransferType.Download or TransferType.Relay)
-        {
-            // 失败后可从传输面板重试:闭包捕获本会话与路径(中转还有源端),重试时重新探测续传起点。
-            item.RetryAsync = () => RetryTransferAsync(new(type, localPath, remotePath, Source: source,
-                UploadWriteAuthorized: uploadWriteAuthorized, AllowSudoOverwrite: allowSudoOverwrite));
-        }
         // 这一项自己的取消源,链在批次的上面:「全部取消」照样停得下它,浮窗那一行的 × 只停它。
         // 下面凡是属于这一项的等待(传输本身、重试前的退避、续传探测、冲突改名)都吃它的令牌;
         // 改名重传另起一行、另有自己的取消源,所以那一句仍传批次的令牌。
@@ -3591,9 +3587,9 @@ public partial class FileBrowserViewModel : ReactiveObject
         // 目标"同名但内容对不上"时改名重传的落点(仅"重命名"策略):当前这一行按跳过收尾,
         // 改名后的整份重传在本方法收尾之后另起一行,免得一行的标题与它实际写的目标对不上。
         PlannedFileTransfer? renamedRetry = null;
-        // 中转的源端可能在规划之后被删掉/改名:那种失败发生在目标被碰之前,目标若是用户原有的同名文件,
-        // 它完好无损,绝不能按"半截文件"清掉。其余类型维持原先的判断。
+        // 中转在源已打开、开始写目标时才标记。显式粘贴还须确认传过字节，避免源在确认后消失时清掉原文件。
         bool targetTouched = type != TransferType.Relay;
+        bool CanCleanPartialTarget() => targetTouched && (validateCopy is null || progress.MovedBytes);
         // 失败自动重试(设置 → 文件传输):只管上传、下载与中转 —— 面板上本来就带「重试」的那几种。
         // 同会话复制是服务端那边的一次操作,没有半截可接,失败交给用户决定。
         int maxRetries = type is TransferType.Upload or TransferType.Download or TransferType.Relay
@@ -3607,6 +3603,14 @@ public partial class FileBrowserViewModel : ReactiveObject
         bool resumingOwnPartial = false;
         try
         {
+            // 获取并发名额后再核对，防止等待时新出现的文件被覆盖或被当作半截文件清理。
+            if (validateCopy is not null) await validateCopy(itemCt);
+            if (item is not null && type is TransferType.Upload or TransferType.Download or TransferType.Relay)
+            {
+                // 只有通过目标检查的传输才允许重试，避免绕过未获授权的冲突。
+                item.RetryAsync = () => RetryTransferAsync(new(type, localPath, remotePath, Source: source,
+                    UploadWriteAuthorized: uploadWriteAuthorized, AllowSudoOverwrite: allowSudoOverwrite));
+            }
             while (true)
             {
                 progress.BeginAttempt(offset);
@@ -3705,7 +3709,7 @@ public partial class FileBrowserViewModel : ReactiveObject
         {
             item?.Status = TransferStatus.Cancelled;
             finalStatus = TransferStatus.Cancelled;
-            if (targetTouched)
+            if (CanCleanPartialTarget())
             {
                 await CleanupPartialTargetAsync(type, localPath, remotePath);
             }
@@ -3714,7 +3718,7 @@ public partial class FileBrowserViewModel : ReactiveObject
         {
             item?.Status = TransferStatus.Cancelled;
             finalStatus = TransferStatus.Cancelled;
-            if (targetTouched)
+            if (CanCleanPartialTarget())
             {
                 await CleanupPartialTargetAsync(type, localPath, remotePath);
             }
@@ -3740,7 +3744,7 @@ public partial class FileBrowserViewModel : ReactiveObject
             ErrorMessage = retries > 0
                 ? Strings.Format("Transfer_FailedAfterRetries", retries, ex.Message)
                 : ex.Message;
-            if (targetTouched)
+            if (CanCleanPartialTarget())
             {
                 await CleanupPartialTargetAsync(type, localPath, remotePath);
             }
@@ -4304,29 +4308,18 @@ public partial class FileBrowserViewModel : ReactiveObject
     private void ReportBatchFailures(List<string> failures) =>
         ErrorMessage = failures.Count == 0 ? null : Strings.Format("BatchOpPartialFailure", failures.Count, failures[0]);
 
-    private Task MoveAsync(RemoteFileInfoViewModel? file, CancellationToken ct = default) =>
-        TransferEntriesAsync(SelectionOrRow(file), move: true, null, ct);
-
-    private Task CopyToAsync(RemoteFileInfoViewModel? file, CancellationToken ct = default) =>
-        TransferEntriesAsync(SelectionOrRow(file), move: false, null, ct);
-
-    internal Task CopyDroppedAsync(IReadOnlyList<RemoteFileInfoViewModel> entries, string destination) =>
-        TransferEntriesAsync(entries, move: false, destination, default);
-
-    private async Task TransferEntriesAsync(IReadOnlyList<RemoteFileInfoViewModel> entries, bool move,
-        string? dropDirectory, CancellationToken ct)
+    private async Task MoveAsync(RemoteFileInfoViewModel? file, CancellationToken ct = default)
     {
         SuccessMessage = null;
-        var pick = move ? PickMoveDirectory ?? PickRemoteDirectory : PickRemoteDirectory;
-        if (dropDirectory is null && pick is null) return;
-        var targets = entries.Where(item => !item.IsParentEntry).ToArray();
-        if (targets.Length == 0) return;
+        var pick = PickMoveDirectory ?? PickRemoteDirectory;
+        var targets = SelectionOrRow(file);
+        if (pick is null || targets.Count == 0) return;
         using LifetimeScope lifetime = LinkToLifetime(ct);
         ct = lifetime.Token;
         try
         {
             ct.ThrowIfCancellationRequested();
-            string? directory = dropDirectory ?? await pick!(CurrentPath, ct);
+            string? directory = await pick(CurrentPath, ct);
             ct.ThrowIfCancellationRequested();
             if (string.IsNullOrWhiteSpace(directory)) return;
             string destDir = RemoteDirectoryBookmark.NormalizeRemotePath(directory);
@@ -4390,56 +4383,21 @@ public partial class FileBrowserViewModel : ReactiveObject
             }
             ct.ThrowIfCancellationRequested();
             ErrorMessage = null;
-            // 手输路径可能缺几级。先找现有的父目录，再从上往下逐级建立。
-            if (dropDirectory is null)
+            await EnsurePickedDirectoryAsync(destDir, ct);
+            var failures = new List<string>();
+            foreach (var item in plan)
             {
-                var missing = new Stack<string>();
-                for (string path = destDir; path != "/"; path = RemotePath.Parent(path))
+                ct.ThrowIfCancellationRequested();
+                try { await UploadDirectoryService.RenameAsync(_sessionId, item.LocalPath, item.RemotePath, ct); }
+                catch (Exception ex) when (ex is not OperationCanceledException)
                 {
-                    if (await UploadDirectoryService.ExistsAsync(_sessionId, path, ct)) break;
-                    missing.Push(path);
+                    failures.Add($"{NameOf(item.LocalPath)}: {ex.Message}");
                 }
-                foreach (string path in missing)
-                    await UploadDirectoryService.EnsureDirectoryAsync(_sessionId, path, ct);
-                if (RememberTransferDirectory is { } remember)
-                    await remember(destDir, ct);
             }
-
-            if (move)
-            {
-                var failures = new List<string>();
-                foreach (var item in plan)
-                {
-                    ct.ThrowIfCancellationRequested();
-                    try { await UploadDirectoryService.RenameAsync(_sessionId, item.LocalPath, item.RemotePath, ct); }
-                    catch (Exception ex) when (ex is not OperationCanceledException)
-                    {
-                        failures.Add($"{NameOf(item.LocalPath)}: {ex.Message}");
-                    }
-                }
-                await RefreshAsync(ct);
-                if (failures.Count > 0) ReportBatchFailures(failures);
-            }
-            else
-            {
-                // 批次结束也可能包含失败或取消的条目。全部成功才显示成功提示。
-                if (plan.Count > 0) TransferSink?.ShowPanel();
-                int completed = 0;
-                bool finished = await RunTransferBatchAsync(plan, ct, onItemSettled: (_, status) =>
-                {
-                    if (status == TransferStatus.Completed) Interlocked.Increment(ref completed);
-                    return Task.CompletedTask;
-                });
-                if (!finished || completed != plan.Count)
-                {
-                    ErrorMessage ??= Strings.Get("Sftp_CopyIncomplete");
-                    return;
-                }
-                await RefreshAsync(ct);
-            }
+            await RefreshAsync(ct);
+            if (failures.Count > 0) ReportBatchFailures(failures);
             if (string.IsNullOrEmpty(ErrorMessage))
-                SuccessMessage = move ? Strings.Format("Sftp_MoveCompleted", plan.Count, destDir)
-                                      : Strings.Format("Sftp_CopyCompleted", plan.Count, destDir);
+                SuccessMessage = Strings.Format("Sftp_MoveCompleted", plan.Count, destDir);
         }
         catch (OperationCanceledException) { }
         catch (Exception ex) { ErrorMessage = ex.Message; }
@@ -4723,7 +4681,8 @@ public partial class FileBrowserViewModel : ReactiveObject
         RelaySource? Source = null,
         bool UploadWriteAuthorized = false,
         // 仅覆盖策略或明确同意覆盖可替换受保护文件。新建、自动编号、跨重启恢复不能凭空取得覆盖权。
-        bool AllowSudoOverwrite = false
+        bool AllowSudoOverwrite = false,
+        Func<CancellationToken, Task>? ValidateCopy = null
     );
 
     /// <summary>中转传输的源端:另一栏的文件服务、会话与显示名(日志与传输面板用)。</summary>

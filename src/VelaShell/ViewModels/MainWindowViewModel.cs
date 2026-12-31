@@ -5821,6 +5821,7 @@ public partial class MainWindowViewModel : ReactiveObject, Services.Plugins.ITer
             FileTransfer,
             QueryDefaultEditorPathAsync,
             UpdateProfileBookmarksAsync);
+        viewModel.RemoteFiles.AcceptsStreamedUploads = connection.AcceptsStreamedUploads;
         WireDocumentPanesToSettings(viewModel);
         // 协议专属的右键菜单项:声明式,按下右键那一帧就能画出来。
         if (descriptor is { Actions.Count: > 0 })

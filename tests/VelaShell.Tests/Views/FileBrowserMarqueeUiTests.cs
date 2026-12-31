@@ -364,6 +364,7 @@ public sealed class FileBrowserMarqueeUiTests
         RunWithBrowser(true, (window, list, vm) =>
         {
             var icon = window.GetVisualDescendants().OfType<Border>().Single(b => b.Name == "CopyDragIcon");
+            vm.ChooseCopyConflict = _ => Task.FromResult(CopyChoice.Duplicate);
             vm.PromptForText = (_, suggestion) => Task.FromResult<string?>(suggestion);
             var start = RowCenter(window, list, dragFolder ? 1 : 2);
             var end = ontoFolder ? RowCenter(window, list, 1)

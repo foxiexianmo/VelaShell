@@ -11100,4 +11100,14 @@ Windows 填 exe 完整路徑或命令名稱(如 notepad);Linux 填命令名稱(�
   <data name="Sudo_ApprovalDenied" xml:space="preserve"><value>此工作階段的 sudo 命令未獲核准。</value></data>
   <data name="Sftp_SudoUploadConflict" xml:space="preserve"><value>上傳目標 {0} 已存在或已變更。請檢查後重新上傳。</value></data>
   <data name="Sftp_SudoUploadFailed" xml:space="preserve"><value>非互動式 sudo 上傳至 {0} 失敗（結束碼 {1}）。請檢查 sudo 授權、目標路徑和可用空間。</value></data>
+  <data name="Sc_CopyEntries" xml:space="preserve"><value>複製選取的檔案和資料夾</value></data>
+  <data name="Sc_PasteEntries" xml:space="preserve"><value>貼上到目前的資料夾</value></data>
+  <data name="Sc_EditorZoom" xml:space="preserve"><value>縮放所有內建編輯器的字型大小</value></data>
+  <data name="FileCopy_Create" xml:space="preserve"><value>建立副本</value></data>
+  <data name="FileCopy_Replace" xml:space="preserve"><value>目標檔案「{0}」已存在。要覆寫還是建立副本？</value></data>
+  <data name="FileCopy_Merge" xml:space="preserve"><value>目標資料夾「{0}」已存在。覆寫會合併資料夾並取代各層子目錄中的同名檔案，保留其他內容。</value></data>
+  <data name="FileCopy_KeepOnly" xml:space="preserve"><value>無法覆寫「{0}」。要以其他名稱建立副本嗎？</value></data>
+  <data name="FileCopy_Disconnected" xml:space="preserve"><value>來源連線已關閉，請重新複製。</value></data>
+  <data name="FileCopy_Unsafe" xml:space="preserve"><value>無法安全複製到「{0}」，請檢查檔案類型和連結。</value></data>
+  <data name="FileCopy_Changed" xml:space="preserve"><value>目標「{0}」已變更，請檢查後重新複製。</value></data>
 </root>

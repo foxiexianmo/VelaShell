@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Text;
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Input;
@@ -84,7 +85,8 @@ public sealed class RemoteFileEditorFullEditTests
         Assert.IsNull(opened.Upload);
         Assert.IsNotNull(opened.FullSource);
         var window = new RemoteFileEditorView(opened.File.Name, PathOnServer, null, null, Encoding.UTF8,
-            sourceLifetime: opened.SourceLifetime, readTail: opened.ReadTail) { FullSource = opened.FullSource };
+            sourceLifetime: opened.SourceLifetime, readTail: opened.ReadTail)
+            { FullSource = opened.FullSource, Zoom = new EditorZoom(null) };
         try
         {
             window.Show();
@@ -118,7 +120,19 @@ public sealed class RemoteFileEditorFullEditTests
             await window.SaveForTestAsync();
             Assert.AreEqual(0, uploads);
             editor.Document.Replace(0, 4, "更新开头");
+            editor.Select(0, 4);
+            window.UpdateLayout();
+            var point = editor.TranslatePoint(new Point(110, 55), window)!.Value;
+            double size = editor.FontSize;
+            window.MouseWheel(point, new Vector(0, 1), RawInputModifiers.Control);
+            window.UpdateLayout();
+            Assert.AreEqual(size * 1.1, editor.FontSize, 0.01);
+            var numbers = editor.TextArea.LeftMargins.OfType<AvaloniaEdit.Editing.LineNumberMargin>().Single();
+            Assert.AreEqual(editor.FontSize, numbers.GetValue(TextBlock.FontSizeProperty), 0.01);
+            Assert.AreEqual("更新开头", editor.SelectedText);
+            Assert.IsTrue(editor.CanUndo);
             Assert.IsTrue(window.IsDirtyForTest);
+            Assert.AreEqual(0, uploads);
             window.KeyPress(Key.S, RawInputModifiers.Control, PhysicalKey.None, null);
             window.KeyRelease(Key.S, RawInputModifiers.Control, PhysicalKey.None, null);
             await UntilAsync(() => uploads == 1 && !window.IsDirtyForTest);

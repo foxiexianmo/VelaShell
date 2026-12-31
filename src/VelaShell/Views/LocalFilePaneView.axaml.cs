@@ -38,6 +38,7 @@ public partial class LocalFilePaneView : UserControl
             {
                 vm.ConfirmDelete = ConfirmAsync;
                 vm.PromptForText = PromptForTextAsync;
+                vm.ChooseCopyConflict = conflict => FileCopyDialog.ChooseAsync(this, vm, conflict);
                 vm.OpenLocalFile = OpenLocalFileAsync;
             }
         };
@@ -102,6 +103,13 @@ public partial class LocalFilePaneView : UserControl
         // F5 / F2 / Delete(资源管理器口径,见 FilePaneKeys)。走隧道:F2 / Delete 要赶在列表自己的键盘处理之前。
         switch (FilePaneKeys.Classify(e, FileList))
         {
+            case FilePaneKeyAction.Copy:
+            case FilePaneKeyAction.Paste:
+                e.Handled = true;
+                if (vm.IsDirectoryLoading || _rename.IsEditing) return;
+                if (e.Key == Key.C) FilePaneClipboard.Shared.Copy(vm);
+                else FireAndForget.Run(() => FilePaneClipboard.Shared.PasteAsync(vm));
+                return;
             case FilePaneKeyAction.Refresh:
                 vm.RefreshCommand.Execute().Subscribe(_ => { }, _ => { });
                 e.Handled = true;

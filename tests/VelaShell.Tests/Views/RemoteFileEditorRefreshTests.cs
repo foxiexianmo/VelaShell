@@ -37,6 +37,46 @@ public sealed class RemoteFileEditorRefreshTests
         _session = HeadlessUnitTestSession.GetOrStartForAssembly(typeof(RemoteFileEditorRefreshTests).Assembly);
 
     [TestMethod]
+    public Task CtrlWheel_ZoomsAllWindowsAndPersistsWithoutEditing() => _session.RunOnUiAsync(async () =>
+    {
+        var store = new UploadMemoryStore();
+        var zoom = new EditorZoom(store);
+        await using var first = await Fixture.OpenAsync(string.Join('\n', Enumerable.Range(1, 600)), zoom: zoom);
+        await using var second = await Fixture.OpenAsync("another view", zoom: zoom);
+        await SettleAsync();
+        first.Editor.Select(2, 6);
+        string selected = first.Editor.SelectedText;
+        double baseline = first.Editor.FontSize;
+        double title = first.View.FindControl<TextBlock>("TitleText")!.FontSize;
+        var point = first.Editor.TranslatePoint(new Point(90, 80), first.View)!.Value;
+        first.View.MouseWheel(point, new Vector(0, 1), RawInputModifiers.Control);
+        await SettleAsync();
+        Assert.AreEqual(110, zoom.Percent);
+        Assert.AreEqual(baseline * 1.1, first.Editor.FontSize, 0.01);
+        Assert.AreEqual(first.Editor.FontSize, second.Editor.FontSize);
+        Assert.AreEqual(title, first.View.FindControl<TextBlock>("TitleText")!.FontSize);
+        Assert.AreEqual(selected, first.Editor.SelectedText);
+        Assert.IsFalse(first.View.IsDirtyForTest);
+        first.View.MouseWheel(point, new Vector(0, -1));
+        await SettleAsync();
+        Assert.AreEqual(110, zoom.Percent);
+        Assert.IsTrue(first.Scroll.Offset.Y > 0);
+        first.View.MouseWheel(point, new Vector(0, -1), RawInputModifiers.Control);
+        Assert.AreEqual(100, zoom.Percent);
+        zoom.Adjust(100);
+        Assert.AreEqual(500, zoom.Percent);
+        zoom.Adjust(-100);
+        Assert.AreEqual(10, zoom.Percent);
+        zoom.Adjust(12);
+        await zoom.DisposeAsync();
+        var restored = new EditorZoom(store);
+        await using var third = await Fixture.OpenAsync("reopened", zoom: restored);
+        await SettleAsync();
+        Assert.AreEqual(130, restored.Percent);
+        Assert.AreEqual(baseline * 1.3, third.Editor.FontSize, 0.01);
+    });
+
+    [TestMethod]
     [DataRow("en", 1.0, false)]
     [DataRow("zh-Hans", 1.5, true)]
     [DataRow("zh-Hant", 1.25, false)]
@@ -80,6 +120,13 @@ public sealed class RemoteFileEditorRefreshTests
             Assert.AreEqual(editor.Document.TextLength, editor.CaretOffset);
             Assert.IsTrue(editor.IsReadOnly);
             Assert.IsNull(editor.SyntaxHighlighting);
+            double originalSize = editor.FontSize;
+            var zoomPoint = editor.TranslatePoint(new Point(128, 48), view)!.Value;
+            view.MouseWheel(zoomPoint, new Vector(0, 1), RawInputModifiers.Control);
+            await SettleAsync();
+            Assert.AreEqual(originalSize * 1.1, editor.FontSize, 0.01);
+            view.MouseWheel(zoomPoint, new Vector(0, -1), RawInputModifiers.Control);
+            Assert.AreEqual(originalSize, editor.FontSize, 0.01);
             Assert.IsFalse(view.FindControl<Button>("SaveButton")!.IsVisible);
             Assert.IsTrue(range.Text!.Contains("9 GiB", StringComparison.Ordinal));
             editor.Focus();
@@ -729,14 +776,14 @@ public sealed class RemoteFileEditorRefreshTests
         public ScrollViewer Scroll => Editor.GetVisualDescendants().OfType<ScrollViewer>().First();
 
         public static async Task<Fixture> OpenAsync(string content, Encoding? encoding = null,
-            Func<int, CancellationToken, Task<RemoteFileTail>>? readTail = null)
+            Func<int, CancellationToken, Task<RemoteFileTail>>? readTail = null, EditorZoom? zoom = null)
         {
             var f = new Fixture();
             Directory.CreateDirectory(f.DirectoryPath);
             await File.WriteAllTextAsync(f.LocalPath, content);
             f.View = new RemoteFileEditorView("config.conf", "/etc/config.conf", f.LocalPath,
                                             () => { f.UploadCount++; return f.UploadGate?.Task ?? Task.CompletedTask; },
-                                            encoding, f.Remote.RunAsync, f.Source.Token, readTail);
+                                            encoding, f.Remote.RunAsync, f.Source.Token, readTail) { Zoom = zoom ?? new EditorZoom(null) };
             f.View.Show();
             await UntilAsync(() => !f.Editor.IsReadOnly);
             f.View.UpdateLayout();

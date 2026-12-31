@@ -60,6 +60,37 @@ public class DualSftpDocumentViewModelTests
     }
 
     [TestMethod]
+    public async Task Clipboard_AcrossUnpairedPanes_OverridesSkipPolicyOnlyForPaste()
+    {
+        var (service, left, right) = PanePair(new() { ConflictPolicy = "skip", ResumeEnabled = true });
+        var file = Entry("/src/a.txt", 5);
+        Readable(service, Left, file);
+        service.ExistsAsync(Right, "/a.txt", Arg.Any<CancellationToken>()).Returns(true);
+        service.GetFileInfoAsync(Right, "/a.txt", Arg.Any<CancellationToken>()).Returns(Entry("/a.txt", 2));
+        int asked = 0;
+        right.ChooseCopyConflict = conflict =>
+        {
+            asked++;
+            Assert.IsTrue(conflict.CanOverwrite);
+            return Task.FromResult(CopyChoice.Overwrite);
+        };
+        var clipboard = new FilePaneClipboard();
+        left.SelectedFiles.Add(new(file));
+        clipboard.Copy(left);
+        left.SelectedFiles.Clear();
+        left.DualPeer = right.DualPeer = null;
+        await clipboard.PasteAsync(right);
+        Assert.IsNull(right.ErrorMessage);
+        Assert.AreEqual(1, asked);
+        await service.Received(1).UploadStreamAsync(Right, Arg.Any<Stream>(), "/a.txt", 5, Arg.Any<DateTime?>(),
+            Arg.Any<IProgress<TransferProgress>?>(), 0, Arg.Any<uint?>(), Arg.Any<CancellationToken>());
+        left.Detach();
+        await clipboard.PasteAsync(right);
+        Assert.IsNotNull(right.ErrorMessage);
+        Assert.AreEqual(1, asked);
+    }
+
+    [TestMethod]
     public async Task ReceiveFromPeer_StreamsFilesAndRecreatesFolders_OnThisSession()
     {
         (ISftpService sftp, _, FileBrowserViewModel right) = PanePair();

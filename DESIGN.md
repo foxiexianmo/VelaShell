@@ -209,6 +209,7 @@ Settings → Appearance → UI font size sets one value for all interface text. 
 A new configuration or a missing value defaults to 12. Preserve saved values when upgrading.
 Apply changes during preview, restore the previous value on Cancel and persist the selection on Save.
 Terminal session text has its own `TerminalFontSize` (default 14) and zoom.
+Built-in editors share a local zoom percentage relative to the UI font size. Ctrl+Wheel over the document scales text and line numbers from 10% to 500% in 10-point steps. The default is 100%. Preserve the other interface sizes.
 
 - Inherit the window font size or use `{DynamicResource VelaUiFontSize}` for controls that need an explicit binding.
   Measure and draw custom labels with the effective size. Use the same size in menus, tool windows, popups and plugins.
@@ -553,6 +554,7 @@ The existing SFTP file browser is the primary reusable component for the dual-pa
 - Outer `Border`: `VelaBgTerminal` background, top 1px `VelaBorderPrimary`
 - The header starts at 28px and keeps Edit and Copy beside the breadcrumb path. An SSH terminal adds Change directory and a play button for one executable regular file without an extension. Global sudo clears and hides the compact `S` checkbox. When available, it sits 10 logical pixels before play and retains sudo in its tooltip and accessible name. Long paths yield room to actions.
 - Remote list drags show a copy glyph and ask before copying to the current folder or the folder under the pointer. Check the visible list and owning window before offering a same-pane copy. Windows drops on a verified Explorer or desktop background offer Overwrite (Merge for folders), Keep both and Cancel. Keep both is the default. Esc cancels. Other external drops retain platform handling.
+- Remote Copy To, same-pane drops and file-list paste prompt on conflicts. Focus Create a copy by default. Only that choice opens the name input. Overwrite merges folders recursively and keeps destination-only files. Never overwrite the source itself. Cancel or Esc stops the batch before any writes.
 - File notices use a 1px semantic border on `VelaBgSurface`. Use `VelaSuccessText` only after a whole batch succeeds. Otherwise use `VelaErrorText`. Both derive from the current palette with a minimum text contrast of 4.5∶1.
 - Column header (26px, `VelaBgSurface`): resizable columns with splitter handles
 - File list (`ListBox`): 28px rows, multi-select, context menu
@@ -895,7 +897,7 @@ Bindings use `$parent[TypeName].((vm:XxxViewModel)DataContext).Property` syntax 
 - **Delete**: Delete selected files (with confirmation)
 - **F2**: Rename selected file
 - **Ctrl+A**: Select all files in focused pane
-- **Ctrl+C/V**: Copy/paste file paths
+- **Ctrl+C/V**: Copy selected files and folders, then paste into the focused local or remote list. Keep the app file clipboard separate from system text.
 - **Ctrl+Shift+F**: Toggle SFTP panel visibility (existing binding)
 - **Escape**: Close context menu or cancel operation
 

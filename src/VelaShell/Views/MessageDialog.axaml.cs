@@ -97,7 +97,8 @@ public partial class MessageDialog : Window
         IReadOnlyList<string> choices,
         int primaryIndex = 0,
         int cancelResult = -1,
-        MessageDialogKind kind = MessageDialogKind.Question)
+        MessageDialogKind kind = MessageDialogKind.Question,
+        bool focusPrimary = false)
     {
         var dialog = new MessageDialog();
         dialog.Configure(title, message, kind, Strings.OK, null, false);
@@ -119,6 +120,8 @@ public partial class MessageDialog : Window
             };
             button.Click += (_, _) => dialog.CloseDeferred(index);
             dialog.ButtonBar.Children.Add(button);
+            if (focusPrimary && index == primaryIndex)
+                dialog.Opened += (_, _) => button.Focus();
         }
         // 系统关闭窗口时没有按钮结果。整数默认值 0 可能恰好是“覆盖”。
         return await dialog.ShowDialog<int?>(owner) ?? cancelResult;

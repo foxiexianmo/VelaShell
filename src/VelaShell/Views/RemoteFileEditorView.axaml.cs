@@ -388,6 +388,7 @@ public partial class RemoteFileEditorView : Window
     {
         base.OnOpened(e);
         FitIntoWorkArea();
+        AttachZoom();
         if (_preview)
         {
             BeginPreviewRead(false);
@@ -503,6 +504,7 @@ public partial class RemoteFileEditorView : Window
     protected override void OnClosed(EventArgs e)
     {
         _closed = true;
+        DetachZoom();
         CancelRefresh();
         _sourceLifetimeRegistration.Dispose();
         // 先退订:主题服务活得比窗口久,悬着的委托会把已关闭的窗口一直吊在内存里。
