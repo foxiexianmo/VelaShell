@@ -285,6 +285,19 @@ public class ForegroundShellProbeTests
     }
 
     [TestMethod]
+    public async Task DetectAsync_GlobalSudoDoesNotRetryWithoutSudo()
+    {
+        var client = Substitute.For<ISshClientWrapper>();
+        client.RunCommandDetailedAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns(new RemoteCommandResult("", "sudo: a password is required", 1));
+        var result = await ForegroundShellProbe.DetectAsync(client, default, true);
+        Assert.IsNull(result);
+        await client.Received(1).RunCommandDetailedAsync(Arg.Any<string>(), Arg.Any<CancellationToken>());
+        await client.Received().RunCommandDetailedAsync(SudoCommand.Background(true, ForegroundShellProbe.Command),
+            Arg.Any<CancellationToken>());
+    }
+
+    [TestMethod]
     public async Task DetectAsync_ParsesCommandOutput()
     {
         ISshClientWrapper client = Substitute.For<ISshClientWrapper>();

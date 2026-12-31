@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using NSubstitute;
 using VelaShell.Core.Data;
 using VelaShell.Core.Models;
@@ -127,7 +128,7 @@ public sealed class MasterPasswordAutoLockTests
     }
 
     [TestMethod]
-    public void WindowsProbe_ReadsThisUnlockedSession()
+    public void WindowsProbe_MatchesTheCurrentSessionLockState()
     {
         if (!OperatingSystem.IsWindows())
         {
@@ -136,8 +137,30 @@ public sealed class MasterPasswordAutoLockTests
         }
         ISystemSessionLockProbe probe = SystemSessionLockProbes.ForCurrentPlatform();
 
+        // 后台跑回归时桌面可能已经锁定。用同一会话的登录界面独立核对 WTS，
+        // 不把其他登录用户的锁屏算进来。读到 SessionState 而非 SessionFlags 时，未锁屏仍会报错。
+        using var current = Process.GetCurrentProcess();
+        int sessionId = current.SessionId;
+        bool HasLogonUi()
+        {
+            Process[] processes = Process.GetProcessesByName("LogonUI");
+            try
+            {
+                return processes.Any(p => p.SessionId == sessionId);
+            }
+            finally
+            {
+                foreach (var process in processes) process.Dispose();
+            }
+        }
+
         Assert.IsTrue(probe.IsSupported, "WTSQuerySessionInformation(WTSSessionInfoEx) 读得到");
+        bool expected = HasLogonUi();
         Assert.IsTrue(probe.TryRead(out bool isLocked));
-        Assert.IsFalse(isLocked, "跑测试的这个会话没锁屏(读错了偏移会读到 SessionState = 0,当成锁着)");
+        if (expected != HasLogonUi())
+        {
+            Assert.Inconclusive("采样期间会话发生锁屏或解锁。");
+        }
+        Assert.AreEqual(expected, isLocked, "WTS 读出的锁定状态应与当前会话的登录界面一致。");
     }
 }

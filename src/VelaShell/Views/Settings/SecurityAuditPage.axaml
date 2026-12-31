@@ -7,7 +7,7 @@
              x:Class="VelaShell.Views.Settings.SecurityAuditPage"
              x:DataType="vm:SettingsViewModel">
 
-  <StackPanel Spacing="14">
+  <StackPanel Spacing="{DynamicResource VelaSectionGap}">
     <StackPanel Spacing="2">
       <TextBlock Classes="page-title" Text="{loc:Localize SetSecurity_Title}" />
       <TextBlock Classes="page-subtitle" Text="{loc:Localize SetSecurity_Subtitle}" />
@@ -261,7 +261,7 @@
       <ToggleSwitch Grid.Column="1" IsChecked="{Binding Security.AllowExternalLaunch}" VerticalAlignment="Center" />
     </Grid>
     <!-- 从属设置:允许外部拉起时才有意义(设置审计 §10)。 -->
-    <StackPanel Spacing="14" IsVisible="{Binding Security.AllowExternalLaunch}">
+    <StackPanel Spacing="{DynamicResource VelaSectionGap}" IsVisible="{Binding Security.AllowExternalLaunch}">
       <Grid ColumnDefinitions="*,Auto">
         <StackPanel Spacing="2">
           <TextBlock Classes="row-label" Text="{loc:Localize SetSecurity_ConfirmExternalLaunch}" />

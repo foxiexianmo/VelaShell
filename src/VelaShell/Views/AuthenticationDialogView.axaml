@@ -32,53 +32,19 @@
       <Setter Property="FontFamily" Value="{DynamicResource VelaUiMonoFont}" />
       <Setter Property="VerticalContentAlignment" Value="Center" />
     </Style>
-    <Style Selector="Button.dlg-outline">
-      <Setter Property="Background" Value="Transparent" />
-      <Setter Property="Foreground" Value="{DynamicResource VelaTextSecondary}" />
-      <Setter Property="BorderBrush" Value="{DynamicResource VelaBorderPrimary}" />
-      <Setter Property="BorderThickness" Value="1" />
-      <Setter Property="Height" Value="32" />
-      <Setter Property="Padding" Value="16,0" />
-      <Setter Property="CornerRadius" Value="4" />
-      <Setter Property="Cursor" Value="Hand" />
-      <Setter Property="FontSize" Value="{DynamicResource VelaFontSize11}" />
-      <Setter Property="FontWeight" Value="Medium" />
-    </Style>
-    <Style Selector="Button.dlg-primary">
-      <Setter Property="Background" Value="{DynamicResource VelaAccent}" />
-      <Setter Property="Foreground" Value="{DynamicResource VelaAccentForeground}" />
-      <Setter Property="Height" Value="32" />
-      <Setter Property="Padding" Value="20,0" />
-      <Setter Property="CornerRadius" Value="4" />
-      <Setter Property="Cursor" Value="Hand" />
-      <Setter Property="FontSize" Value="{DynamicResource VelaFontSize11}" />
-      <Setter Property="FontWeight" Value="Medium" />
-    </Style>
     <!-- 认证方式分段选择 -->
     <Style Selector="Button.seg-tab">
-      <Setter Property="Background" Value="Transparent" />
-      <Setter Property="Foreground" Value="{DynamicResource VelaTextSecondary}" />
-      <Setter Property="CornerRadius" Value="3" />
       <Setter Property="Height" Value="28" />
-      <Setter Property="HorizontalAlignment" Value="Stretch" />
-      <Setter Property="HorizontalContentAlignment" Value="Center" />
-      <Setter Property="FontSize" Value="{DynamicResource VelaFontSize11}" />
-      <Setter Property="Cursor" Value="Hand" />
-    </Style>
-    <Style Selector="Button.seg-tab.active">
-      <Setter Property="Background" Value="{DynamicResource VelaAccent}" />
-      <Setter Property="Foreground" Value="{DynamicResource VelaAccentForeground}" />
-      <Setter Property="FontWeight" Value="Medium" />
     </Style>
   </Window.Styles>
 
-  <Border Classes="window-card"
+  <Border Classes="window-card" ClipToBounds="True"
           Background="{DynamicResource VelaBgSurface}"
           BorderBrush="{DynamicResource VelaBorderSecondary}">
     <StackPanel>
 
       <!-- Header -->
-      <Border Classes="window-titlebar" Padding="20,0"
+      <Border Classes="window-titlebar" Padding="20,0,0,0"
               PointerPressed="Header_PointerPressed"
               Background="Transparent"
               BorderThickness="0,0,0,1"
@@ -92,12 +58,11 @@
                      Foreground="{DynamicResource VelaTextPrimary}"
                      FontSize="{DynamicResource VelaFontSize14}" FontWeight="SemiBold"
                      VerticalAlignment="Center" />
-          <Button Grid.Column="3" Width="24" Height="24"
-                  Background="Transparent" Padding="0" CornerRadius="3"
-                  Cursor="Hand" Command="{Binding CancelCommand}">
-            <PathIcon Width="14" Height="14"
-                      Data="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"
-                      Foreground="{DynamicResource VelaTextTertiary}" />
+          <Button Grid.Column="3" Classes="caption caption-close" VerticalAlignment="Top"
+                  Command="{Binding CancelCommand}" ToolTip.Tip="{loc:Localize Close}"
+                  AutomationProperties.Name="{loc:Localize Close}">
+            <pc:LucideIcon Width="12" Height="12" Data="{StaticResource Icon.x}"
+                           Foreground="{DynamicResource VelaTextSecondary}" />
           </Button>
         </Grid>
       </Border>
@@ -158,7 +123,7 @@
       </Border>
 
       <!-- Body -->
-      <StackPanel Margin="20,16" Spacing="14">
+      <StackPanel Margin="{DynamicResource VelaDialogBodyMargin}" Spacing="{DynamicResource VelaSectionGap}">
 
         <!-- 步骤指示器 -->
         <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
@@ -235,7 +200,7 @@
         </StackPanel>
 
         <!-- 第 2 步:认证方式 -->
-        <StackPanel IsVisible="{Binding IsStep2}" Spacing="14">
+        <StackPanel IsVisible="{Binding IsStep2}" Spacing="{DynamicResource VelaSectionGap}">
 
           <!-- 分段选择:密码 / 证书 / 密钥 / Tailscale SSH。FTP 与插件协议只有密码一种,整条不显示 -->
           <Border Background="{DynamicResource VelaBgInput}" CornerRadius="4" Padding="2" Height="32"
@@ -262,7 +227,7 @@
                      FontSize="{DynamicResource VelaFontSize11}" />
 
           <!-- 密码 -->
-          <StackPanel IsVisible="{Binding IsPasswordMethod}" Spacing="14">
+          <StackPanel IsVisible="{Binding IsPasswordMethod}" Spacing="{DynamicResource VelaSectionGap}">
             <StackPanel>
               <TextBlock Classes="field-label" Text="{loc:Localize Password}" />
               <Border Classes="input-affix" MinHeight="34">
@@ -317,7 +282,7 @@
 
           <!-- 密钥 / 证书。证书页不另起一套表单:它就是密钥页再加一个证书文件 —— 签名
                始终由私钥出,证书只是 CA 的背书。 -->
-          <StackPanel IsVisible="{Binding ShowsKeyFields}" Spacing="14">
+          <StackPanel IsVisible="{Binding ShowsKeyFields}" Spacing="{DynamicResource VelaSectionGap}">
             <!-- 证书排在私钥前面:选完证书能按 OpenSSH 的 key-cert.pub 约定把私钥自动补上。 -->
             <StackPanel IsVisible="{Binding IsCertificateMethod}">
               <TextBlock Classes="field-label" Text="{loc:Localize Profile_CertificateFile}" />
@@ -390,19 +355,16 @@
             </StackPanel>
           </Button>
 
-          <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8"
+          <StackPanel Grid.Column="2" Classes="dialog-actions" Orientation="Horizontal" Spacing="8"
                       VerticalAlignment="Center">
-            <!-- 第 1 步:取消 / 下一步 -->
-            <Button Classes="dlg-outline" Content="{loc:Localize Cancel}"
-                    IsVisible="{Binding IsStep1}"
-                    Command="{Binding CancelCommand}" />
+            <!-- 两步共用操作栏，取消只在第 1 步显示。 -->
             <Button Classes="dlg-primary"
                     IsVisible="{Binding IsStep1}"
                     Command="{Binding NextCommand}">
               <StackPanel Orientation="Horizontal" Spacing="6">
                 <PathIcon Width="12" Height="12"
                           Data="M4 11h12.17l-5.59-5.59L12 4l8 8-8 8-1.41-1.41L16.17 13H4v-2z"
-                          Foreground="{DynamicResource VelaAccentForeground}" />
+                          Foreground="{Binding $parent[Button].Foreground}" />
                 <TextBlock Text="{loc:Localize Auth_Next}" VerticalAlignment="Center" />
               </StackPanel>
             </Button>
@@ -413,10 +375,13 @@
               <StackPanel Orientation="Horizontal" Spacing="6">
                 <PathIcon Width="12" Height="12"
                           Data="M11 7 9.6 8.4l2.6 2.6H2v2h10.2l-2.6 2.6L11 17l5-5-5-5zm9 12h-8v2h8c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2h-8v2h8v14z"
-                          Foreground="{DynamicResource VelaAccentForeground}" />
+                          Foreground="{Binding $parent[Button].Foreground}" />
                 <TextBlock Text="{loc:Localize Auth_Login}" VerticalAlignment="Center" />
               </StackPanel>
             </Button>
+            <Button Classes="dlg-outline" Content="{loc:Localize Cancel}"
+                    IsVisible="{Binding IsStep1}"
+                    Command="{Binding CancelCommand}" />
           </StackPanel>
         </Grid>
       </Border>

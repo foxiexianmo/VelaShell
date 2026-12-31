@@ -27,12 +27,6 @@
       <Setter Property="FontWeight" Value="SemiBold" />
       <Setter Property="Margin" Value="0,14,0,6" />
     </Style>
-    <Style Selector="TextBlock.help-body">
-      <Setter Property="Foreground" Value="{DynamicResource VelaTextSecondary}" />
-      <Setter Property="FontSize" Value="{DynamicResource VelaFontSize11}" />
-      <Setter Property="LineHeight" Value="17" />
-      <Setter Property="TextWrapping" Value="Wrap" />
-    </Style>
     <Style Selector="SelectableTextBlock.syntax">
       <Setter Property="Foreground" Value="{DynamicResource VelaAccent}" />
       <Setter Property="FontFamily" Value="{DynamicResource VelaUiMonoFont}" />
@@ -62,17 +56,6 @@
       <Setter Property="FontSize" Value="{DynamicResource VelaFontSize11}" />
       <Setter Property="VerticalContentAlignment" Value="Center" />
     </Style>
-    <Style Selector="Button.dlg-outline">
-      <Setter Property="Background" Value="Transparent" />
-      <Setter Property="Foreground" Value="{DynamicResource VelaTextSecondary}" />
-      <Setter Property="BorderBrush" Value="{DynamicResource VelaBorderSecondary}" />
-      <Setter Property="BorderThickness" Value="1" />
-      <Setter Property="Height" Value="30" />
-      <Setter Property="Padding" Value="12,0" />
-      <Setter Property="CornerRadius" Value="4" />
-      <Setter Property="Cursor" Value="Hand" />
-      <Setter Property="FontSize" Value="{DynamicResource VelaFontSize11}" />
-    </Style>
   </Window.Styles>
 
   <Border x:Name="RootBorder" Classes="window-card"
@@ -82,7 +65,7 @@
     <Grid RowDefinitions="Auto,Auto,*,52">
 
       <!-- 标题栏(可拖动) -->
-      <Border Grid.Row="0" Classes="window-titlebar" Padding="20,0"
+      <Border Grid.Row="0" Classes="window-titlebar" Padding="20,0,0,0"
               Background="Transparent"
               PointerPressed="Header_PointerPressed"
               BorderBrush="{DynamicResource VelaBorderPrimary}"
@@ -97,13 +80,11 @@
                      FontSize="{DynamicResource VelaFontSize13}" FontWeight="SemiBold"
                      VerticalAlignment="Center"
                      TextTrimming="CharacterEllipsis" />
-          <Button Grid.Column="2" Width="24" Height="24"
-                  Background="Transparent" Padding="0" CornerRadius="3"
-                  Cursor="Hand" Click="Close_Click"
-                  VerticalAlignment="Center">
-            <pc:LucideIcon Width="13" Height="13"
-                           Data="{DynamicResource Icon.x}"
-                           Foreground="{DynamicResource VelaTextTertiary}" />
+          <Button Grid.Column="2" Classes="caption caption-close" VerticalAlignment="Top"
+                  Click="Close_Click" ToolTip.Tip="{loc:Localize Close}"
+                  AutomationProperties.Name="{loc:Localize Close}">
+            <pc:LucideIcon Width="12" Height="12" Data="{StaticResource Icon.x}"
+                           Foreground="{DynamicResource VelaTextSecondary}" />
           </Button>
         </Grid>
       </Border>

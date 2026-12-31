@@ -23,10 +23,8 @@ public sealed record BreadcrumbSegment(string Name, string Path);
 /// SFTP 文件浏览面板的视图模型:承载目录列举、导航、上传/下载、增删改与属性/权限
 /// 编辑等操作,并把传输进度反馈到右上角传输浮窗。每个已连接会话绑定一个实例。
 /// </summary>
-public class FileBrowserViewModel : ReactiveObject
+public partial class FileBrowserViewModel : ReactiveObject
 {
-    private const long MaxBuiltInEditSize = 5 * 1024 * 1024;
-
     // 各列的最小像素宽度。列宽钳制(本类)与视图侧的拖拽/双击自适应共用这一份下限,
     // 否则两边各写一套魔数,改一处就会错位(见 FileBrowserView.OnColumnSplitterPointerMoved)。
 
@@ -48,7 +46,7 @@ public class FileBrowserViewModel : ReactiveObject
     /// <summary>“类型”列的最小像素宽度。</summary>
     public const double MinTypeWidth = 80;
 
-    /// <summary>“修改时间”列(末列,吸收剩余宽度)的最小像素宽度。</summary>
+    /// <summary>“修改时间”列的最小像素宽度。</summary>
     public const double MinModifiedWidth = 110;
 
     /// <summary>列间拖拽条的宽度;所属列隐藏时随之塌缩为 0。</summary>
@@ -65,10 +63,10 @@ public class FileBrowserViewModel : ReactiveObject
     private readonly BatchObservableCollection<RemoteFileInfoViewModel> _files;
 
     private readonly Guid _sessionId;
-    private readonly ISftpService _sftpService;
-
     private string _currentPath;
     private long _navigationVersion;
+    private long _spaceVersion;
+    private RemoteSpaceInfo? _space;
 
     /// <summary>
     /// 当前这次目录列举的取消源。新的导航到来时取消上一次。
@@ -80,7 +78,7 @@ public class FileBrowserViewModel : ReactiveObject
     /// </remarks>
     private CancellationTokenSource? _navigationCts;
 
-    /// <summary>取消正在进行的删除;由删除浮层的取消按钮触发。</summary>
+    /// <summary>取消正在进行的删除或远端压缩 / 解压(两者共用一层忙碌遮罩);由遮罩上的取消按钮触发。</summary>
     private CancellationTokenSource? _deleteCts;
 
     /// <summary>在飞的初始加载(合流用,见 LoadInitialAsync)。</summary>
@@ -100,7 +98,7 @@ public class FileBrowserViewModel : ReactiveObject
     /// </summary>
     public FileBrowserViewModel(ISftpService? sftpService, Guid sessionId)
     {
-        _sftpService = sftpService!;
+        UploadDirectoryService = sftpService!;
         _sessionId = sessionId;
         SessionId = sessionId;
         _currentPath = "/";
@@ -108,6 +106,8 @@ public class FileBrowserViewModel : ReactiveObject
         _files = [];
         Files = _files;
         SelectedFiles = [];
+        SelectedFiles.CollectionChanged += (_, _) => UpdateRunSelection();
+        Files.CollectionChanged += (_, _) => UpdateRunSelection();
         NavigateToCommand = ReactiveCommand.CreateFromTask<string>(NavigateToAsync);
         BeginPathEditCommand = ReactiveCommand.Create(BeginPathEdit);
         CancelPathEditCommand = ReactiveCommand.Create(CancelPathEdit);
@@ -119,13 +119,24 @@ public class FileBrowserViewModel : ReactiveObject
         RefreshCommand = ReactiveCommand.CreateFromTask(RefreshAsync);
         LoadInitialCommand = ReactiveCommand.CreateFromTask(LoadInitialAsync);
         UploadCommand = ReactiveCommand.CreateFromTask(UploadAsync);
+        SyncDirectoryToTerminalCommand = ReactiveCommand.Create(() =>
+        {
+            SyncDirectoryToTerminal?.Invoke(CurrentPath);
+        });
+        RunSelectedFileCommand = ReactiveCommand.Create(() =>
+        {
+            if (_selectedProgram is { } file)
+            {
+                RunFileInTerminal?.Invoke(file, EffectiveSudo);
+            }
+        });
         NewFolderCommand = ReactiveCommand.CreateFromTask(NewFolderAsync);
         NewFileCommand = ReactiveCommand.CreateFromTask(NewFileAsync);
         NewSymbolicLinkCommand = ReactiveCommand.CreateFromTask<RemoteFileInfoViewModel?>(NewSymbolicLinkAsync);
         DownloadItemCommand = ReactiveCommand.CreateFromTask<RemoteFileInfoViewModel>(
             DownloadItemAsync
         );
-        RenameCommand = ReactiveCommand.CreateFromTask<RemoteFileInfoViewModel>(RenameAsync);
+        RenameCommand = ReactiveCommand.Create<RemoteFileInfoViewModel>(RequestRename);
         MoveCommand = ReactiveCommand.CreateFromTask<RemoteFileInfoViewModel>(MoveAsync);
         CopyToCommand = ReactiveCommand.CreateFromTask<RemoteFileInfoViewModel>(CopyToAsync);
         CopyPathCommand = ReactiveCommand.CreateFromTask<RemoteFileInfoViewModel>(CopyPathAsync);
@@ -150,6 +161,7 @@ public class FileBrowserViewModel : ReactiveObject
             root => CanSearchRemote && ShowRemoteSearch is { } show ? show(root) : Task.CompletedTask);
         OpenTerminalHereCommand = ReactiveCommand.CreateFromTask<string?>(
             directory => OpenTerminalAt is { } open ? open(directory ?? CurrentPath) : Task.CompletedTask);
+        InitializeArchiveCommands();
         ToggleVisibilityCommand = ReactiveCommand.Create(ToggleVisibility);
         ToggleHiddenFilesCommand = ReactiveCommand.Create(() =>
         {
@@ -170,6 +182,10 @@ public class FileBrowserViewModel : ReactiveObject
     /// </summary>
     public string ServerDisplayName { get; init; } = string.Empty;
 
+    // 任务所属终端在入列时确定。独立文件窗口没有终端标签，按实际会话区分两端。
+    internal TransferOrigin? TerminalOrigin { get; init; }
+    private TransferOrigin TransferSource => TerminalOrigin ?? new(SessionId, ServerDisplayName);
+
     /// <summary>该连接的稳定标识色(与标签页色条同色,见 ConnectionAccent)。</summary>
     public Avalonia.Media.IBrush? AccentBrush { get; init; }
 
@@ -185,7 +201,7 @@ public class FileBrowserViewModel : ReactiveObject
     /// </summary>
     public async Task RefreshSilentlyAsync()
     {
-        if (_sftpService is null || _sessionId == Guid.Empty)
+        if (UploadDirectoryService is null || _sessionId == Guid.Empty)
         {
             return;
         }
@@ -199,7 +215,7 @@ public class FileBrowserViewModel : ReactiveObject
                 .Where(file => !file.IsParentEntry)
                 .Select(file => file.FullPath)
                 .ToHashSet(StringComparer.Ordinal);
-            List<RemoteFileInfo> files = await _sftpService.ListDirectoryAsync(
+            List<RemoteFileInfo> files = await UploadDirectoryService.ListDirectoryAsync(
                 _sessionId,
                 path,
                 _lifetime.Token
@@ -217,6 +233,8 @@ public class FileBrowserViewModel : ReactiveObject
                 return;
             }
 
+            // 切回缓存的文件栏时，列表没变也可能有其他进程占用了磁盘。
+            _ = RefreshFreeSpaceAsync(path, navigationVersion);
             // 内容没变(切回标签的常见情形)就不动列表:整表 Clear+重建会让 ListBox
             // 全量重新虚拟化,恰好落在切换标签的瞬间,是可感知的顿挫来源。
             if (ListingUnchanged(files))
@@ -257,6 +275,7 @@ public class FileBrowserViewModel : ReactiveObject
                 || a.FullPath != b.FullPath
                 || a.Size != b.Size
                 || a.IsDirectory != b.IsDirectory
+                || a.IsExecutableFile != b.IsExecutableFile
                 || a.IsSymbolicLink != b.IsSymbolicLink
                 || a.LinkTarget != b.LinkTarget
                 || a.Permissions != b.Permissions
@@ -277,6 +296,13 @@ public class FileBrowserViewModel : ReactiveObject
     /// </summary>
     public void Detach()
     {
+        if (_sudoPreference is not null)
+        {
+            _sudoPreference.Changed -= ApplySudo;
+            _sudoPreference = null;
+        }
+        RunFileInTerminal = null;
+        SyncDirectoryToTerminal = null;
         try
         {
             _lifetime.Cancel();
@@ -286,6 +312,7 @@ public class FileBrowserViewModel : ReactiveObject
         {
             // 已拆除 —— 无需取消。
         }
+        SetFreeSpace(null);
         Detached?.Invoke(this, EventArgs.Empty);
     }
 
@@ -386,6 +413,112 @@ public class FileBrowserViewModel : ReactiveObject
 
     /// <summary>「在此处打开终端」;参数是目录(目录行的右键菜单传它自己),null = 当前目录(空白处右键)。</summary>
     public ReactiveCommand<string?, RxVoid> OpenTerminalHereCommand { get; }
+
+    /// <summary>由宿主绑定到本面板所属的 SSH 终端,将它切到指定目录;独立文件文档不绑定。</summary>
+    public Action<string>? SyncDirectoryToTerminal
+    {
+        get;
+        set
+        {
+            field = value;
+            this.RaisePropertyChanged(nameof(CanSyncDirectoryToTerminal));
+        }
+    }
+
+    /// <summary>本面板是否有关联的终端可接收当前目录。</summary>
+    public bool CanSyncDirectoryToTerminal => SyncDirectoryToTerminal is not null;
+
+    /// <summary>让关联终端进入当前浏览目录,不使用选中行或尚未提交的路径编辑内容。</summary>
+    public ReactiveCommand<RxVoid, RxVoid> SyncDirectoryToTerminalCommand { get; }
+
+    /// <summary>仅由所属 SSH 终端绑定，独立文件面板没有运行入口。</summary>
+    internal Action<RemoteFileInfoViewModel, bool>? RunFileInTerminal
+    {
+        get;
+        set
+        {
+            field = value;
+            UpdateRunSelection();
+        }
+    }
+
+    private RemoteFileInfoViewModel? _selectedProgram;
+
+    /// <summary>仅单选无后缀且带执行位的普通文件时显示运行。</summary>
+    public bool CanRunSelectedFile => _selectedProgram is not null;
+
+    private FileRunPreference? _sudoPreference;
+    private bool _globalSudo;
+    internal bool GlobalSudo
+    {
+        get => _globalSudo;
+        set
+        {
+            if (_globalSudo == value) return;
+            _globalSudo = value;
+            if (value)
+            {
+                _sudoChanged = true;
+                RunWithSudo = false;
+            }
+            this.RaisePropertyChanged(nameof(ShowRunSudo));
+        }
+    }
+
+    /// <summary>全局提权时保留运行按钮，隐藏局部开关。</summary>
+    public bool ShowRunSudo => CanRunSelectedFile && !GlobalSudo;
+    internal bool EffectiveSudo => GlobalSudo || RunWithSudo;
+    private bool _sudoChanged;
+    private bool _runWithSudo;
+
+    /// <summary>临时连接只在面板内记忆，已保存的连接在其各个终端间共享。</summary>
+    public bool RunWithSudo
+    {
+        get => _runWithSudo;
+        set
+        {
+            if ((GlobalSudo && value) || _runWithSudo == value) return;
+            _sudoChanged = true;
+            ApplySudo(value);
+            _sudoPreference?.Set(value);
+        }
+    }
+
+    private void ApplySudo(bool value) => this.RaiseAndSetIfChanged(ref _runWithSudo, value && !GlobalSudo, nameof(RunWithSudo));
+
+    internal void BindSudo(FileRunPreference preference)
+    {
+        // 查连接和读取状态期间用户可能已经操作过，不能用旧值覆盖。
+        if (_sudoChanged && preference.Enabled != _runWithSudo) preference.Set(_runWithSudo);
+        if (_lifetime.IsCancellationRequested) return;
+        _sudoPreference = preference;
+        preference.Changed += ApplySudo;
+        ApplySudo(preference.Enabled);
+    }
+
+    /// <summary>在所属终端进入文件所在目录并运行。</summary>
+    public ReactiveCommand<RxVoid, RxVoid> RunSelectedFileCommand { get; }
+
+    private void UpdateRunSelection()
+    {
+        // 列表的 Reset 可能先于选区更新。只接受仍在列表中的行，批量多选时不逐项刷新工具栏。
+        RemoteFileInfoViewModel? next =
+            RunFileInTerminal is not null && SelectedFiles is [{ Model.IsExecutableFile: true } file]
+            && !HasFileSuffix(file.Name) && Files.Contains(file) ? file : null;
+        if (ReferenceEquals(next, _selectedProgram))
+        {
+            return;
+        }
+        _selectedProgram = next;
+        this.RaisePropertyChanged(nameof(CanRunSelectedFile));
+        this.RaisePropertyChanged(nameof(ShowRunSudo));
+    }
+
+    private static bool HasFileSuffix(string name)
+    {
+        int dot = name.LastIndexOf('.');
+        return dot > name.LastIndexOf('/') + 1 && dot < name.Length - 1;
+    }
 
     /// <summary>
     /// 定位到一个远端条目之后触发(参数是已选中的那一行),视图据此把它滚进可见区。
@@ -604,7 +737,7 @@ public class FileBrowserViewModel : ReactiveObject
     private void BeginPathEdit()
     {
         // 未绑定会话的占位面板没有可导航的目标,别把用户丢进一个提交不了的输入框。
-        if (IsPathEditing || _sftpService is null || _sessionId == Guid.Empty)
+        if (IsPathEditing || UploadDirectoryService is null || _sessionId == Guid.Empty)
         {
             return;
         }
@@ -668,13 +801,13 @@ public class FileBrowserViewModel : ReactiveObject
 
     private async Task<string?> TryExpandOnServerAsync(string path)
     {
-        if (_sftpService is null || _sessionId == Guid.Empty)
+        if (UploadDirectoryService is null || _sessionId == Guid.Empty)
         {
             return null;
         }
         try
         {
-            return await _sftpService.ExpandPathAsync(_sessionId, path, _lifetime.Token);
+            return await UploadDirectoryService.ExpandPathAsync(_sessionId, path, _lifetime.Token);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
@@ -684,13 +817,13 @@ public class FileBrowserViewModel : ReactiveObject
 
     private async Task EnsureHomePathAsync()
     {
-        if (_homePath is not null || _sftpService is null || _sessionId == Guid.Empty)
+        if (_homePath is not null || UploadDirectoryService is null || _sessionId == Guid.Empty)
         {
             return;
         }
         try
         {
-            string working = await _sftpService.GetWorkingDirectoryAsync(_sessionId, _lifetime.Token);
+            string working = await UploadDirectoryService.GetWorkingDirectoryAsync(_sessionId, _lifetime.Token);
             if (!string.IsNullOrWhiteSpace(working))
             {
                 _homePath = working;
@@ -747,20 +880,36 @@ public class FileBrowserViewModel : ReactiveObject
     public string? ErrorMessage
     {
         get;
-        set => this.RaiseAndSetIfChanged(ref field, value);
+        set
+        {
+            SuccessMessage = null;
+            this.RaiseAndSetIfChanged(ref field, value);
+        }
     }
 
-    /// <summary>
-    /// 当前目录所在分区的剩余空间(「可用 12 GB / 共 50 GB」);查不到(服务端不支持 statvfs、FTP、插件协议)时为 null,表头不显示。
-    /// </summary>
-    public string? FreeSpaceText
+    /// <summary>仅在整批复制或移动成功后展示。</summary>
+    public string? SuccessMessage
     {
         get;
         private set => this.RaiseAndSetIfChanged(ref field, value);
     }
 
     /// <summary>
-    /// 由视图设置:上传前预检发现目标分区可能放不下时问用户(参数 = 提示消息) → true 表示仍要上传。没设时不拦。
+    /// 当前目录所在分区的容量。按当前语言格式化，未知时主状态栏隐藏此项。
+    /// </summary>
+    public string? FreeSpaceText => _space is { } space
+        ? Strings.Format("FileBrowser_FreeSpace", FormatBytes(space.AvailableBytes), FormatBytes(space.TotalBytes))
+        : null;
+
+    private void SetFreeSpace(RemoteSpaceInfo? space)
+    {
+        if (_space == space) return;
+        _space = space;
+        this.RaisePropertyChanged(nameof(FreeSpaceText));
+    }
+
+    /// <summary>
+    /// 自定义空间不足确认。未指定时使用本批次发起窗口的确认框。
     /// </summary>
     public Func<string, Task<bool>>? ConfirmLowSpace { get; set; }
 
@@ -1005,10 +1154,18 @@ public class FileBrowserViewModel : ReactiveObject
         }
     } = true;
 
-    /// <summary>
-    /// 是否显示“修改时间”列。末列吃 * 宽度,没有自己的宽度/拖拽条,
-    /// 隐藏它只是把表头与单元格藏起来,那段宽度留作空白。
-    /// </summary>
+    /// <summary>“修改时间”列的用户可调宽度。</summary>
+    public GridLength ModifiedColumnWidth
+    {
+        get;
+        set
+        {
+            this.RaiseAndSetIfChanged(ref field, ClampColumnWidth(value, MinModifiedWidth));
+            this.RaisePropertyChanged(nameof(ModifiedGridWidth));
+        }
+    } = new(160);
+
+    /// <summary>是否显示“修改时间”列及其拖动柄。</summary>
     public bool ShowModifiedColumn
     {
         get;
@@ -1019,6 +1176,7 @@ public class FileBrowserViewModel : ReactiveObject
                 return;
             }
             this.RaiseAndSetIfChanged(ref field, value);
+            RaiseColumnGeometryChanged(nameof(ModifiedGridWidth), nameof(ModifiedGridMinWidth), nameof(ModifiedSplitterWidth));
             ColumnVisibilityToggled?.Invoke("modified", value);
         }
     } = true;
@@ -1095,6 +1253,15 @@ public class FileBrowserViewModel : ReactiveObject
     /// <summary>“类型”列右侧拖拽条的宽度。</summary>
     public GridLength TypeSplitterWidth => ShowTypeColumn ? SplitterWidth : CollapsedWidth;
 
+    /// <summary>“修改时间”列的实际宽度。</summary>
+    public GridLength ModifiedGridWidth => ShowModifiedColumn ? ModifiedColumnWidth : CollapsedWidth;
+
+    /// <summary>隐藏时允许收缩到零。</summary>
+    public double ModifiedGridMinWidth => ShowModifiedColumn ? MinModifiedWidth : 0;
+
+    /// <summary>“修改时间”列拖动柄的实际宽度。</summary>
+    public GridLength ModifiedSplitterWidth => ShowModifiedColumn ? SplitterWidth : CollapsedWidth;
+
     /// <summary>加载遮罩是否应显示删除进度条。</summary>
     public bool IsDeleteProgressVisible
     {
@@ -1159,6 +1326,9 @@ public class FileBrowserViewModel : ReactiveObject
     /// <summary>在同目录内重命名选中的条目(提示输入新名称)。</summary>
     public ReactiveCommand<RemoteFileInfoViewModel, RxVoid> RenameCommand { get; }
 
+    /// <summary>请求文件栏在该条目的名称位置开始编辑。</summary>
+    public event Action<RemoteFileInfoViewModel>? RenameRequested;
+
     /// <summary>把选中条目移动到输入的目标路径。</summary>
     public ReactiveCommand<RemoteFileInfoViewModel, RxVoid> MoveCommand { get; }
 
@@ -1206,8 +1376,7 @@ public class FileBrowserViewModel : ReactiveObject
     public ReactiveCommand<RxVoid, RxVoid> CancelDeleteCommand { get; }
 
     /// <summary>
-    /// 重新打开传输浮窗,以便回顾历史/活动传输记录(上传按钮旁的工具栏按钮)。
-    /// 没有它浮窗自动隐藏后就再也回不到传输历史了。
+    /// 从文件栏打开传输工具，查看本次运行的历史和活动记录。
     /// </summary>
     public ReactiveCommand<RxVoid, RxVoid> ShowTransfersCommand { get; }
 
@@ -1268,7 +1437,14 @@ public class FileBrowserViewModel : ReactiveObject
     /// 两个入口),这正是上传以前被迫拆成两个菜单项的原因。
     /// </para>
     /// </summary>
-    public Func<Task<IReadOnlyList<string>>>? PickLocalPathsForUpload { get; set; }
+    public Func<string, Task<IReadOnlyList<string>>>? PickLocalPathsForUpload { get; set; }
+
+    /// <summary>映射上传选择器:返回勾选路径及用户选择的远端目标;取消返回 null。</summary>
+    public Func<string, Task<UploadSelectionResult?>>? PickUploadSelection { get; set; }
+
+    // 绑定窗口使用文档已有的串行目录服务,但不借用主面板的导航状态。
+    internal ISftpService UploadDirectoryService { get; }
+    internal CancellationToken UploadLifetime => _lifetime.Token;
 
     /// <summary>
     /// 由视图设置:询问下载保存位置(参数 = 建议的文件名)。选了已有的文件时,由对话框自己问「要替换吗」——
@@ -1284,6 +1460,12 @@ public class FileBrowserViewModel : ReactiveObject
     /// 用于新文件夹 / 新文件 / 重命名 / 移动。
     /// </summary>
     public Func<string, string, Task<string?>>? PromptForText { get; set; }
+
+    /// <summary>由视图设置:在当前连接中选择复制目标目录;参数是当前目录与面板生命周期。</summary>
+    public Func<string, CancellationToken, Task<string?>>? PickRemoteDirectory { get; set; }
+    /// <summary>移动目标目录选择器，与复制共享浏览位置。</summary>
+    public Func<string, CancellationToken, Task<string?>>? PickMoveDirectory { get; set; }
+    internal Func<string, CancellationToken, Task>? RememberTransferDirectory { get; set; }
 
     /// <summary>由视图设置:将文本写入系统剪贴板(复制路径 / 复制名称)。</summary>
     public Func<string, Task>? CopyToClipboard { get; set; }
@@ -1379,15 +1561,9 @@ public class FileBrowserViewModel : ReactiveObject
 
     /// <summary>
     /// 由视图设置:打开内置 AvaloniaEdit 编辑器窗口。
-    /// (文件, 本地临时路径, 上传回调) —— 编辑器在每次保存后调用此回调。
+    /// 预览没有本地副本和上传回调。
     /// </summary>
-    public Func<
-        RemoteFileInfoViewModel,
-        string,
-        Func<Task>,
-        Task
-    >? OpenInBuiltInEditor
-    { get; set; }
+    public Func<BuiltInEditorRequest, Task>? OpenInBuiltInEditor { get; set; }
 
     /// <summary>Set by the host: resolves the configured default editor (设置 → 文件传输)。</summary>
     public Func<Task<string?>>? GetDefaultEditorPath { get; set; }
@@ -1395,27 +1571,35 @@ public class FileBrowserViewModel : ReactiveObject
     /// <summary>Set by the view: 未配置默认编辑器时的弹窗引导(含"打开设置"直达)。</summary>
     public Func<Task>? PromptConfigureEditor { get; set; }
 
-    /// <summary>此处发起的上传/下载所驱动的浮动传输提示窗(设计 §9)。</summary>
+    /// <summary>此处发起的上传和下载所用的传输工具窗口(设计 §9)。</summary>
     public FileTransferViewModel? TransferSink { get; set; }
 
     /// <summary>设置 → 文件传输 的选项快照(宿主在绑定与设置保存时刷新)。</summary>
     public TransferOptions TransferOptions { get; set; } = new();
 
     /// <summary>
-    /// Set by the view: 下载遇到本地同名文件且策略为“询问”时的覆盖确认
+    /// 自定义下载遇到本地同名文件且策略为“询问”时的覆盖确认
     /// (arg = 本地路径;返回覆盖/跳过/全部覆盖/全部跳过,见 <see cref="FileConflictResolution" />)。
     /// </summary>
     public Func<string, Task<FileConflictResolution>>? ConfirmOverwrite { get; set; }
 
     /// <summary>
-    /// Set by the view: 上传遇到远端同名文件且策略为“询问”时的覆盖确认
+    /// 自定义上传遇到远端同名文件且策略为“询问”时的覆盖确认
     /// (arg = 远端路径;返回覆盖/跳过/全部覆盖/全部跳过,见 <see cref="FileConflictResolution" />)。
     /// </summary>
     public Func<string, Task<FileConflictResolution>>? ConfirmRemoteOverwrite { get; set; }
 
+    // 同组切换会把文件视图移出可视树。按批次保存确认入口，不让并发传输共享或替换宿主。
+    internal sealed record TransferPrompts(
+        Action Validate,
+        Func<string, Task<bool>> LowSpace,
+        Func<string, Task<FileConflictResolution>> LocalOverwrite,
+        Func<string, Task<FileConflictResolution>> RemoteOverwrite);
+
+    internal Func<TransferPrompts>? CaptureTransferPrompts { get; set; }
+
     /// <summary>
     /// 按列键取该列当前的用户可调宽度(视图侧的拖拽与双击自适应用)。
-    /// 末列“修改时间”吃 * 宽度、不可调,故不在此列。
     /// </summary>
     public GridLength GetColumnWidth(string columnKey) =>
         columnKey switch
@@ -1425,6 +1609,7 @@ public class FileBrowserViewModel : ReactiveObject
             "owner" => OwnerColumnWidth,
             "group" => GroupColumnWidth,
             "type" => TypeColumnWidth,
+            "modified" => ModifiedColumnWidth,
             _ => NameColumnWidth,
         };
 
@@ -1447,6 +1632,9 @@ public class FileBrowserViewModel : ReactiveObject
                 break;
             case "type":
                 TypeColumnWidth = new(pixels);
+                break;
+            case "modified":
+                ModifiedColumnWidth = new(pixels);
                 break;
             default:
                 NameColumnWidth = new(pixels);
@@ -1509,10 +1697,13 @@ public class FileBrowserViewModel : ReactiveObject
     public Task NavigateToAsync(string path, CancellationToken ct = default) =>
         NavigateCoreAsync(path, recordHistory: true, ct);
 
+    internal Task<bool> NavigateForUploadMappingAsync(string path, CancellationToken ct) =>
+        NavigateCoreAsync(path, recordHistory: true, ct);
+
     /// <param name="path">目标目录。</param>
     /// <param name="recordHistory">进了别的目录时要不要把原目录记进后退历史;后退 / 前进自己挪历史,传 false。</param>
     /// <param name="ct">取消令牌。</param>
-    private async Task NavigateCoreAsync(string path, bool recordHistory, CancellationToken ct)
+    private async Task<bool> NavigateCoreAsync(string path, bool recordHistory, CancellationToken ct)
     {
         using LifetimeScope lifetime = LinkToLifetime(ct);
         long navigationVersion = Interlocked.Increment(ref _navigationVersion);
@@ -1539,23 +1730,25 @@ public class FileBrowserViewModel : ReactiveObject
                 .Where(file => !file.IsParentEntry)
                 .Select(file => file.FullPath)
                 .ToHashSet(StringComparer.Ordinal);
-            List<RemoteFileInfo> files = await _sftpService.ListDirectoryAsync(
+            List<RemoteFileInfo> files = await UploadDirectoryService.ListDirectoryAsync(
                 _sessionId,
                 path,
                 ct
             );
+            ct.ThrowIfCancellationRequested();
             if (navigationVersion != Volatile.Read(ref _navigationVersion))
             {
-                return;
+                return false;
             }
-            _ = RefreshFreeSpaceAsync(path, navigationVersion);
             bool pathChanged = !string.Equals(CurrentPath, path, StringComparison.Ordinal);
+            if (pathChanged) SetFreeSpace(null);
+            _ = RefreshFreeSpaceAsync(path, navigationVersion);
             bool visibleRowsInitialized =
                 path == "/" || _files.FirstOrDefault()?.IsParentEntry == true;
             if (!pathChanged && visibleRowsInitialized && ListingUnchanged(files))
             {
                 HasLoaded = true;
-                return;
+                return true;
             }
             _allFiles.Clear();
             _allFiles.AddRange(files.Select(f => new RemoteFileInfoViewModel(f)));
@@ -1581,6 +1774,7 @@ public class FileBrowserViewModel : ReactiveObject
             {
                 DirectoryChanged?.Invoke(this, EventArgs.Empty);
             }
+            return true;
         }
         catch (OperationCanceledException)
         {
@@ -1603,6 +1797,7 @@ public class FileBrowserViewModel : ReactiveObject
             Interlocked.CompareExchange(ref _navigationCts, null, navigation);
             navigation.Dispose();
         }
+        return false;
     }
 
     /// <summary>
@@ -1636,7 +1831,7 @@ public class FileBrowserViewModel : ReactiveObject
         }
         try
         {
-            string working = await _sftpService.GetWorkingDirectoryAsync(_sessionId, ct);
+            string working = await UploadDirectoryService.GetWorkingDirectoryAsync(_sessionId, ct);
             if (!string.IsNullOrWhiteSpace(working))
             {
                 candidates.Add(working);
@@ -1761,22 +1956,17 @@ public class FileBrowserViewModel : ReactiveObject
     }
 
     /// <summary>
-    /// 编辑保存的回传统一走右上角传输浮窗(设计 9Ralg):新增一行上传任务、
-    /// 流式进度、完成/失败落状态,随后浮窗按既有规则自动淡出。失败会向上抛,调用方
-    /// (编辑器状态栏 / 外部编辑会话)据此提示。必须在 UI 线程调用。
-    /// </summary>
-    /// <summary>
     /// 从消息中心重传外部编辑草稿时用这个面板的连接(见 <see cref="RemoteEditDraftReuploader" />):查远端走它的会话,
     /// 上传与外部编辑的自动回传同一条路、进传输浮窗。面板没绑会话时为 null。
     /// </summary>
     internal IRemoteEditDraftTarget? EditDraftTarget =>
-        _sftpService is null || _sessionId == Guid.Empty
+        UploadDirectoryService is null || _sessionId == Guid.Empty
             ? null
-            : new RemoteFileServiceDraftTarget(_sftpService, _sessionId, UploadEditedFileAsync);
+            : new RemoteFileServiceDraftTarget(UploadDirectoryService, _sessionId, UploadEditedFileAsync);
 
     private async Task UploadEditedFileAsync(string localPath, string remotePath)
     {
-        if (_sftpService is null)
+        if (UploadDirectoryService is null)
         {
             throw new InvalidOperationException(Strings.Get("Msg_SftpUnavailable"));
         }
@@ -1790,7 +1980,8 @@ public class FileBrowserViewModel : ReactiveObject
             // (FTP 单连接对端上,这一份保存也可能排在别人后面)。
             Status = TransferStatus.Queued,
         };
-        TransferSink?.AddTransfer(task);
+        TransferSink?.ShowPanel();
+        TransferSink?.AddTransfer(task, TransferSource);
         TransferItemViewModel? item = TransferSink?.FindTransfer(task.Id);
         var progress = new Progress<TransferProgress>(p =>
         {
@@ -1802,7 +1993,7 @@ public class FileBrowserViewModel : ReactiveObject
         });
         try
         {
-            await _sftpService.UploadFileAsync(_sessionId, localPath, remotePath, progress);
+            await UploadDirectoryService.UploadFileAsync(_sessionId, localPath, remotePath, progress);
             item?.Status = TransferStatus.Completed;
         }
         catch
@@ -1817,42 +2008,72 @@ public class FileBrowserViewModel : ReactiveObject
     }
 
     /// <summary>
-    /// 「打开」:文件下载到独占临时目录后,交给视图打开内置编辑器;
-    /// 编辑器保存时通过回调把临时副本上传回原远程路径。
+    /// 「打开」按当前远端大小分流，尾段预览不创建副本，完整加载需从原路径重新读取。
     /// </summary>
     private async Task OpenItemAsync(RemoteFileInfoViewModel? file, CancellationToken ct = default)
     {
-        if (OpenInBuiltInEditor is null || file is null || !file.IsRegularFile)
+        if (OpenInBuiltInEditor is not { } open || file is null || !file.IsRegularFile)
         {
             return;
         }
-        if (file.SizeBytes > MaxBuiltInEditSize)
-        {
-            ErrorMessage = Strings.Get("Msg_FileTooLargeForBuiltInEditor");
-            return;
-        }
+        using LifetimeScope lifetime = LinkToLifetime(ct);
+        CancellationToken token = lifetime.Token;
         try
         {
             ErrorMessage = null;
-            // 编辑器关窗时删掉整个子目录;崩溃留下的由启动时的 BuiltInEditTempFiles.SweepStale 兜底。
             string tempDir = BuiltInEditTempFiles.NewDirectory();
             if (!LocalPathSafety.TryResolveDestination(tempDir, file.Name, out string localPath))
             {
                 ErrorMessage = Strings.Get("KeySvc_InvalidName");
                 return;
             }
-            await BuiltInEditTempFiles.OpenOwnedAsync(tempDir, async () =>
+            string path = file.FullPath;
+            var editorSource = new RemoteEditorSource(UploadDirectoryService, _sessionId, path,
+                local => UploadEditedFileAsync(local, path), _lifetime.Token,
+                () => TransferOptions.BandwidthLimitEnabled ? (long)TransferOptions.DownloadLimitMBps * 1024 * 1024 : 0);
+            var source = new BuiltInEditorRequest(file, _lifetime.Token,
+                (limit, cancellation) => UploadDirectoryService.ReadTailAsync(_sessionId, path, limit, cancellation))
             {
-                await _sftpService.DownloadFileAsync(_sessionId, file.FullPath, localPath, null, cancellationToken: ct);
-                ct.ThrowIfCancellationRequested();
-                string remotePath = file.FullPath;
-                await OpenInBuiltInEditor(
-                    file,
-                    localPath,
-                    () => UploadEditedFileAsync(localPath, remotePath)
-                );
-            });
+                FullSource = editorSource
+            };
+            try
+            {
+                await CheckSizeAsync(token);
+                await BuiltInEditTempFiles.OpenOwnedAsync(tempDir, async () =>
+                {
+                    await editorSource.DownloadSmallAsync(localPath, token);
+                    token.ThrowIfCancellationRequested();
+                    await open(source with
+                    {
+                        LocalPath = localPath,
+                        Upload = () => UploadEditedFileAsync(localPath, path),
+                        Download = RefreshAsync
+                    });
+                });
+            }
+            catch (EditorSizeLimitException)
+            {
+                token.ThrowIfCancellationRequested();
+                await open(source);
+            }
+
+            async Task CheckSizeAsync(CancellationToken cancellation)
+            {
+                cancellation.ThrowIfCancellationRequested();
+                RemoteFileInfo info = await UploadDirectoryService.GetFileInfoAsync(_sessionId, path, cancellation);
+                cancellation.ThrowIfCancellationRequested();
+                if (info.IsDirectory) throw new FileNotFoundException(path);
+                if (info.Size > RemoteFileTail.MaxBytes) throw new EditorSizeLimitException();
+            }
+
+            async Task RefreshAsync(string destination, CancellationToken cancellation)
+            {
+                using LifetimeScope scope = LinkToLifetime(cancellation);
+                await CheckSizeAsync(scope.Token);
+                await editorSource.DownloadSmallAsync(destination, scope.Token);
+            }
         }
+        catch (OperationCanceledException) when (token.IsCancellationRequested) { }
         catch (Exception ex)
         {
             ErrorMessage = ex.Message;
@@ -1916,7 +2137,7 @@ public class FileBrowserViewModel : ReactiveObject
             await RemoteEditSessionManager.OpenAsync(
                 new()
                 {
-                    SftpService = _sftpService,
+                    SftpService = UploadDirectoryService,
                     SessionId = _sessionId,
                     RemotePath = remotePath,
                     FileName = file.Name,
@@ -1932,7 +2153,10 @@ public class FileBrowserViewModel : ReactiveObject
                     // 下载与回传都经传输浮窗(进度、限速、可取消)。
                     // 下载由本方法(UI 线程)直接驱动;回传来自 watcher 线程,要切回 UI 线程。
                     DownloadAsync = (local, token) =>
-                        RunTransferBatchAsync([new(TransferType.Download, local, remotePath)], token),
+                    {
+                        TransferSink?.ShowPanel();
+                        return RunTransferBatchAsync([new(TransferType.Download, local, remotePath)], token);
+                    },
                     UploadAsync = (local, remote) =>
                         Dispatcher.UIThread.InvokeAsync(() => UploadEditedFileAsync(local, remote)),
                 },
@@ -2034,27 +2258,27 @@ public class FileBrowserViewModel : ReactiveObject
     private async Task RefreshAsync(CancellationToken ct = default) =>
         await NavigateToAsync(CurrentPath, ct);
 
-    /// <summary>刷新表头的剩余空间。查不到、出错都只是不显示 —— 它是附带的信息,不该变成一条错误。</summary>
+    /// <summary>刷新状态栏的磁盘容量。查不到或出错时隐藏，不影响目录浏览。</summary>
     private async Task RefreshFreeSpaceAsync(string path, long navigationVersion)
     {
+        long request = Interlocked.Increment(ref _spaceVersion);
         RemoteSpaceInfo? space;
         try
         {
-            space = await _sftpService.GetSpaceAsync(_sessionId, path);
+            space = await UploadDirectoryService.GetSpaceAsync(_sessionId, path, _lifetime.Token);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
             space = null;
         }
 
-        // 这期间又跳到了别的目录:那一次会自己刷新,这一份过时了。
-        if (navigationVersion != Volatile.Read(ref _navigationVersion))
+        // 静默刷新共享导航版本，另用请求序号挡住同一目录的迟到结果。
+        if (_lifetime.IsCancellationRequested || navigationVersion != Volatile.Read(ref _navigationVersion)
+            || request != Volatile.Read(ref _spaceVersion))
         {
             return;
         }
-        FreeSpaceText = space is null
-            ? null
-            : Strings.Format("FileBrowser_FreeSpace", FormatBytes(space.AvailableBytes), FormatBytes(space.TotalBytes));
+        SetFreeSpace(space);
     }
 
     private static string FormatBytes(ulong bytes) => RemoteFileInfoViewModel.FormatSize((long)Math.Min(bytes, long.MaxValue));
@@ -2063,9 +2287,10 @@ public class FileBrowserViewModel : ReactiveObject
     /// 上传前预检:这批文件放得下吗(SFTP 的 statvfs)。可能放不下时问一句,用户说不传就不传 ——
     /// 传到一半磁盘满,远端会留下半个文件。查不到用量(服务端不支持、FTP)时不拦。
     /// </summary>
-    private async Task<bool> ConfirmEnoughSpaceAsync(IReadOnlyList<PlannedFileTransfer> plan, CancellationToken ct)
+    private async Task<bool> ConfirmEnoughSpaceAsync(IReadOnlyList<PlannedFileTransfer> plan, string destination,
+        Func<string, Task<bool>>? confirm, CancellationToken ct)
     {
-        if (ConfirmLowSpace is null || plan.Count == 0)
+        if (confirm is null || plan.Count == 0)
         {
             return true;
         }
@@ -2090,7 +2315,7 @@ public class FileBrowserViewModel : ReactiveObject
         RemoteSpaceInfo? space;
         try
         {
-            space = await _sftpService.GetSpaceAsync(_sessionId, CurrentPath, ct);
+            space = await UploadDirectoryService.GetSpaceAsync(_sessionId, destination, ct);
         }
         catch (Exception ex) when (ex is not OperationCanceledException and not OutOfMemoryException)
         {
@@ -2101,7 +2326,7 @@ public class FileBrowserViewModel : ReactiveObject
         {
             return true;
         }
-        return await ConfirmLowSpace(
+        return await confirm(
             Strings.Format("FileBrowser_LowSpaceMessage", FormatBytes(space.AvailableBytes), FormatBytes((ulong)needed)));
     }
 
@@ -2112,43 +2337,65 @@ public class FileBrowserViewModel : ReactiveObject
     /// </summary>
     private async Task UploadAsync(CancellationToken ct = default)
     {
+        if (PickUploadSelection is { } select)
+        {
+            UploadSelectionResult? selection = await select(CurrentPath);
+            if (selection is not null)
+            {
+                await UploadLocalPathsToAsync(selection.LocalPaths, selection.RemotePath, ct);
+            }
+            return;
+        }
         if (PickLocalPathsForUpload is null)
         {
             return;
         }
-        IReadOnlyList<string> picked = await PickLocalPathsForUpload();
-        await UploadLocalPathsAsync(picked, ct);
+        string destination = CurrentPath;
+        IReadOnlyList<string> picked = await PickLocalPathsForUpload(destination);
+        await UploadLocalPathsToAsync(picked, destination, ct);
     }
 
     /// <summary>
     /// 上传任意混合的本地文件和文件夹到当前目录,对文件夹做递归
     /// (创建对应的远程目录)。供上传菜单项与拖放共用,因此多选和拖放文件夹都汇聚到这里。
     /// </summary>
-    public async Task UploadLocalPathsAsync(
+    public Task UploadLocalPathsAsync(
         IReadOnlyList<string> localPaths,
         CancellationToken ct = default
-    )
+    ) => UploadLocalPathsToAsync(localPaths, CurrentPath, ct);
+
+    private async Task UploadLocalPathsToAsync(IReadOnlyList<string> localPaths, string destination, CancellationToken ct)
     {
         IReadOnlyList<string> roots = NormalizeUploadRoots(localPaths);
         if (roots.Count == 0)
         {
             return;
         }
+        FileTransferViewModel? preparing = null;
         try
         {
             ErrorMessage = null;
-            // 扫描大文件夹可能耗时:先让传输面板进入"准备中",徽标随发现的文件数递增。
-            TransferSink?.BeginPreparing();
+            using var planning = LinkToLifetime(ct);
+            planning.Token.ThrowIfCancellationRequested();
+            TransferPrompts? prompts = CaptureTransferPrompts?.Invoke();
+            prompts?.Validate();
+            preparing = TransferSink;
+            preparing?.BeginPreparing();
+            // 让同组标签切换和首帧布局先完成，再递归扫描本地文件。
+            if (prompts is not null && preparing is not null)
+                await Dispatcher.Yield(DispatcherPriority.Background);
+            prompts?.Validate();
             var plan = new List<PlannedFileTransfer>();
             foreach (string path in roots)
             {
-                await BuildUploadPlanAsync(path, CurrentPath, plan, ct);
+                await BuildUploadPlanAsync(path, destination, plan, planning.Token);
             }
-            if (!await ConfirmEnoughSpaceAsync(plan, ct))
+            if (!await ConfirmEnoughSpaceAsync(plan, destination, ConfirmLowSpace ?? prompts?.LowSpace, planning.Token))
             {
                 return;
             }
-            await RunTransferBatchAsync(plan, ct);
+            planning.Token.ThrowIfCancellationRequested();
+            await RunTransferBatchAsync(plan, ct, prompts: prompts);
         }
         catch (OperationCanceledException)
         {
@@ -2161,9 +2408,12 @@ public class FileBrowserViewModel : ReactiveObject
         finally
         {
             // BeginBatch 正常接管后这是空操作;计划为空/出错/取消时确保退出准备态。
-            TransferSink?.EndPreparing();
+            preparing?.EndPreparing();
         }
+        if (_lifetime.IsCancellationRequested) return;
+        string? uploadError = ErrorMessage;
         await RefreshAsync(ct);
+        if (uploadError is not null) ErrorMessage = uploadError;
     }
 
     /// <summary>
@@ -2228,13 +2478,22 @@ public class FileBrowserViewModel : ReactiveObject
         CancellationToken ct
     )
     {
+        ct.ThrowIfCancellationRequested();
         if (Directory.Exists(localPath))
         {
             string name = Path.GetFileName(
                 localPath.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)
             );
             string remoteSub = RemotePath.Combine(remoteDir, name);
-            await _sftpService.EnsureDirectoryAsync(_sessionId, remoteSub, ct);
+            try
+            {
+                await UploadDirectoryService.EnsureDirectoryAsync(_sessionId, remoteSub, ct);
+            }
+            catch (VelaSftpPermissionDeniedException denied) when (
+                denied.CreateDirectoryPath == remoteSub || denied.AttributesPath == remoteSub)
+            {
+                if (!await UploadDirectoryService.TryCreateDeniedUploadDirectoryAsync(_sessionId, remoteSub, ct)) throw;
+            }
             foreach (string child in Directory.EnumerateFileSystemEntries(localPath))
             {
                 await BuildUploadPlanAsync(child, remoteSub, plan, ct);
@@ -2272,10 +2531,11 @@ public class FileBrowserViewModel : ReactiveObject
             {
                 ErrorMessage = null;
                 // 远端目录树的枚举同样可能耗时:面板先进入"准备中"给出扫描反馈。
+                TransferPrompts? prompts = CaptureTransferPrompts?.Invoke();
                 TransferSink?.BeginPreparing();
                 var plan = new List<PlannedFileTransfer>();
                 await BuildDownloadPlanAsync(file.FullPath, file.Name, true, localDir, plan, ct);
-                await RunTransferBatchAsync(plan, ct);
+                await RunTransferBatchAsync(plan, ct, prompts: prompts);
             }
             catch (OperationCanceledException)
             {
@@ -2306,6 +2566,7 @@ public class FileBrowserViewModel : ReactiveObject
         // 其余照常:进浮窗、占全窗口名额、可取消、记进传输队列(断线停下之后「继续」从这次的半截接着传)。
         PlannedFileTransfer[] single = [new(TransferType.Download, localPath, file.FullPath)];
         ErrorMessage = null;
+        TransferSink?.ShowPanel();
         await ExecuteResolvedBatchAsync(single, new BatchConflictDecision { OverwriteAll = true }, settled: null, ct, persist: true);
     }
 
@@ -2330,7 +2591,7 @@ public class FileBrowserViewModel : ReactiveObject
                 throw new InvalidOperationException(Strings.Get("KeySvc_InvalidName"));
             }
             Directory.CreateDirectory(localSub);
-            List<RemoteFileInfo> children = await _sftpService.ListDirectoryAsync(
+            List<RemoteFileInfo> children = await UploadDirectoryService.ListDirectoryAsync(
                 _sessionId,
                 remotePath,
                 ct
@@ -2376,41 +2637,68 @@ public class FileBrowserViewModel : ReactiveObject
     {
         ArgumentNullException.ThrowIfNull(entries);
         ArgumentException.ThrowIfNullOrWhiteSpace(localDirectory);
-        if (entries.Count == 0)
-        {
-            return;
-        }
-        var targets = entries.Where(f => !f.IsParentEntry).ToList();
+        await DownloadEntriesAsync(
+            [.. entries.Where(f => !f.IsParentEntry).Select(f => (f, f.Name))], localDirectory, persist: true, ct);
+    }
+
+    /// <summary>
+    /// 把远端条目下载进本机目录,各自用给定的本地名字(目录递归)。「下载到…」、拖进本地栏、
+    /// 拖到系统文件管理器后目标给出落点(macOS 文件承诺、X11 XdndDirectSave)与 Linux 拖出前的暂存都走这里,
+    /// 所以冲突策略、进度浮窗、并发上限、限速、重试与续传处处一致。
+    /// </summary>
+    /// <param name="targets">要下载的条目与它在本机的名字。</param>
+    /// <param name="localDirectory">落点目录。</param>
+    /// <param name="persist">记进传输队列;暂存用的临时下载传 false(重启后没人要那份临时副本)。</param>
+    /// <param name="ct">取消令牌。</param>
+    /// <returns>每个文件都下载完成时为 true;取消、出错(原因在 <see cref="ErrorMessage" />)、有文件失败或因冲突被跳过时为 false。</returns>
+    internal async Task<bool> DownloadEntriesAsync(
+        IReadOnlyList<(RemoteFileInfoViewModel Entry, string LocalName)> targets,
+        string localDirectory,
+        bool persist,
+        CancellationToken ct = default)
+    {
         if (targets.Count == 0)
         {
-            return;
+            return true;
         }
         string localDir = Path.GetFullPath(localDirectory);
         try
         {
             ErrorMessage = null;
+            TransferPrompts? prompts = CaptureTransferPrompts?.Invoke();
             TransferSink?.BeginPreparing();
             var plan = new List<PlannedFileTransfer>();
-            foreach (RemoteFileInfoViewModel item in targets)
+            foreach ((RemoteFileInfoViewModel item, string name) in targets)
             {
                 await BuildDownloadPlanAsync(
                     item.FullPath,
-                    item.Name,
+                    name,
                     item.IsDirectory,
                     localDir,
                     plan,
                     ct
                 );
             }
-            await RunTransferBatchAsync(plan, ct);
+            int delivered = 0;
+            bool completed = await RunTransferBatchAsync(plan, ct, prompts: prompts, persist: persist, onItemSettled: (_, status) =>
+            {
+                if (status == TransferStatus.Completed)
+                {
+                    Interlocked.Increment(ref delivered);
+                }
+                return Task.CompletedTask;
+            });
+            return completed && Volatile.Read(ref delivered) == plan.Count;
         }
         catch (OperationCanceledException)
         {
             // 用户取消了批量下载;不算错误。
+            return false;
         }
         catch (Exception ex)
         {
             ErrorMessage = ex.Message;
+            return false;
         }
         finally
         {
@@ -2429,7 +2717,7 @@ public class FileBrowserViewModel : ReactiveObject
     /// 本栏能不能接收从 <see cref="DualPeer" /> 流式搬来的文件。插件协议没实现流式上传时为 false:
     /// 这一栏仍可作为源,但往它这边搬会被拒(拖放不接、按钮置灰)。
     /// </summary>
-    public bool AcceptsStreamedUploads { get; init; } = true;
+    public bool AcceptsStreamedUploads { get; set; } = true;
 
     /// <summary>本栏作为中转源时先完整下载并确认完成;仅内建 FTP 栏启用。</summary>
     internal bool UseStagedRelaySource { get; init; }
@@ -2463,18 +2751,19 @@ public class FileBrowserViewModel : ReactiveObject
         {
             return;
         }
-        var source = new RelaySource(peer._sftpService, peer._sessionId, peer.ServerDisplayName, peer.UseStagedRelaySource, peer.UseStreamedRelay);
+        var source = new RelaySource(peer.UploadDirectoryService, peer._sessionId, peer.ServerDisplayName, peer.UseStagedRelaySource, peer.UseStreamedRelay);
         string destination = CurrentPath;
         try
         {
             ErrorMessage = null;
+            TransferPrompts? prompts = CaptureTransferPrompts?.Invoke();
             TransferSink?.BeginPreparing();
             var plan = new List<PlannedFileTransfer>();
             foreach (RemoteFileInfoViewModel item in targets)
             {
                 await BuildRelayPlanAsync(source, item.FullPath, item.Name, item.IsDirectory, destination, plan, ct);
             }
-            await RunTransferBatchAsync(plan, ct);
+            await RunTransferBatchAsync(plan, ct, prompts: prompts);
         }
         catch (OperationCanceledException)
         {
@@ -2513,7 +2802,7 @@ public class FileBrowserViewModel : ReactiveObject
             TransferSink?.UpdatePreparingCount(plan.Count);
             return;
         }
-        await _sftpService.EnsureDirectoryAsync(_sessionId, destination, ct);
+        await UploadDirectoryService.EnsureDirectoryAsync(_sessionId, destination, ct);
         List<RemoteFileInfo> children = await source.Service.ListDirectoryAsync(source.SessionId, sourcePath, ct);
         foreach (RemoteFileInfo child in children)
         {
@@ -2564,6 +2853,9 @@ public class FileBrowserViewModel : ReactiveObject
 
     /// <param name="plan">规划好的传输。</param>
     /// <param name="ct">取消令牌。</param>
+    /// <param name="persist">记进传输队列(断线、退出后可以接着传);暂存给系统拖放的临时下载不记。</param>
+    /// <param name="onItemSettled">每一项结束时的回调(含失败、取消);调用方据此判断是不是每个文件都到了。</param>
+    /// <param name="prompts">切换工具标签前从发起文件栏取得的本批确认入口。</param>
     /// <param name="resumes">
     /// 接着传的是传输队列里停下的哪一批(见 <see cref="ResumeQueuedTransfersAsync" />);新发起的为 <see cref="Guid.Empty" />。
     /// 接着传时<b>不再走同名冲突策略</b>:这些项在最初规划时已经过了那一关(覆盖、改名后的目标、或本来就不冲突),
@@ -2573,7 +2865,10 @@ public class FileBrowserViewModel : ReactiveObject
     private async Task<bool> RunTransferBatchAsync(
         IReadOnlyList<PlannedFileTransfer> plan,
         CancellationToken ct,
-        Guid resumes = default
+        Guid resumes = default,
+        bool persist = true,
+        Func<PlannedFileTransfer, TransferStatus, Task>? onItemSettled = null,
+        TransferPrompts? prompts = null
     )
     {
         if (plan.Count == 0)
@@ -2597,23 +2892,35 @@ public class FileBrowserViewModel : ReactiveObject
         var resolved = new List<PlannedFileTransfer>(plan.Count);
         // 本批次“全部覆盖/全部跳过”的粘性决定:一旦用户在某个冲突上选了“全部…”,
         // 其余冲突不再逐个弹窗(拖入上千文件时的关键)。null = 尚未决定,仍逐个询问。
-        var conflictDecision = new BatchConflictDecision { OverwriteAll = resumes != Guid.Empty ? true : null };
+        var conflictDecision = new BatchConflictDecision { OverwriteAll = resumes != Guid.Empty ? true : null, Prompts = prompts };
         foreach (PlannedFileTransfer item in plan)
         {
+            // 新上传先取得对目标的写入决定。目标较小只说明可能续传,不能替代覆盖确认。
+            if (item.Type == TransferType.Upload && resumes == Guid.Empty)
+            {
+                PlannedFileTransfer? accepted = await ResolveRemoteConflictAsync(item, remoteNames, conflictDecision, ct);
+                if (accepted is null) continue;
+                accepted = accepted with { UploadWriteAuthorized = true };
+                PlannedFileTransfer? continuation = accepted.RemotePath == item.RemotePath
+                    ? await TryResumeAsync(accepted, remoteNames, ct) : null;
+                resolved.Add(continuation ?? accepted);
+                continue;
+            }
+
             // 先做断点续传检查:若续传已启用且存在部分文件,从该偏移处续传。
             // 传入 remoteNames:续传探测必须复用同一份预列举名单,否则每个文件都要多打一次
             // 远端(拖入大文件夹 = 上千次无谓往返;链路/通道有问题时还会逐文件抛一次异常刷屏)。
             PlannedFileTransfer? resumed = await TryResumeAsync(item, remoteNames, ct);
             if (resumed is not null)
             {
-                resolved.Add(resumed);
+                resolved.Add(resumed with { UploadWriteAuthorized = item.Type == TransferType.Upload });
                 continue;
             }
 
             // 接着传一批停下的传输:冲突在最初规划时已经定过了(见 resumes 参数的说明)。
             if (resumes != Guid.Empty)
             {
-                resolved.Add(item);
+                resolved.Add(item with { UploadWriteAuthorized = item.Type == TransferType.Upload });
                 continue;
             }
 
@@ -2627,7 +2934,14 @@ public class FileBrowserViewModel : ReactiveObject
                 resolved.Add(settled);
             }
         }
-        return await ExecuteResolvedBatchAsync(resolved, conflictDecision, settled: null, ct, persist: true, replaces: resumes);
+        // 确认框等待期间来源可能切换或断开。进入队列后仍由原来的断线暂停逻辑接管。
+        if (resumes == Guid.Empty && resolved.Exists(static item => item.Type == TransferType.Upload))
+        {
+            ct.ThrowIfCancellationRequested();
+            _lifetime.Token.ThrowIfCancellationRequested();
+            prompts?.Validate();
+        }
+        return await ExecuteResolvedBatchAsync(resolved, conflictDecision, onItemSettled, ct, persist: persist, replaces: resumes);
     }
 
     /// <summary>
@@ -2751,7 +3065,7 @@ public class FileBrowserViewModel : ReactiveObject
                     TransferStatus status;
                     using (await AcquireTransferSlotAsync(maxConcurrent, cts.Token))
                     {
-                        status = await RunTransferAsync(item.Type, item.LocalPath, item.RemotePath, item.ResumeOffset, cts.Token, conflictDecision, item.Source, pausable: journal is not null);
+                        status = await RunTransferAsync(item.Type, item.LocalPath, item.RemotePath, item.ResumeOffset, cts.Token, conflictDecision, item.Source, pausable: journal is not null, uploadWriteAuthorized: item.UploadWriteAuthorized, allowSudoOverwrite: item.AllowSudoOverwrite, validateCopy: item.ValidateCopy);
                     }
                     Account(position, status);
                     TransferSink?.NotifyBatchItemSettled(batchId);
@@ -2808,7 +3122,10 @@ public class FileBrowserViewModel : ReactiveObject
                                 cts.Token,
                                 conflictDecision,
                                 item.Source,
-                                pausable: journal is not null
+                                pausable: journal is not null,
+                                uploadWriteAuthorized: item.UploadWriteAuthorized,
+                                allowSudoOverwrite: item.AllowSudoOverwrite,
+                                validateCopy: item.ValidateCopy
                             );
                         }
                         Account(position, status);
@@ -2840,13 +3157,11 @@ public class FileBrowserViewModel : ReactiveObject
                 TransferSink?.ShowPausedBatch(queueId, PausedBatchReason.Interrupted);
             }
 
-            // 传输完成后显示通知(设置 → 文件传输):提示音 + 临时展开传输面板。
-            // 用 ShowPanelTransient 而非 ShowPanel:后者会钉住面板、杀掉自动隐藏倒计时,
-            // 导致完成后面板常驻只能手动关闭。
+            // 提示音和消息独立于工具窗口，不抢回标签，也不重新打开手动关闭的窗口。
             if (completed && TransferOptions.NotifyOnComplete)
             {
                 SystemSound.Alert();
-                TransferSink?.ShowPanelTransient();
+                TransferSink?.NotifyCompletion?.Invoke();
             }
         }
 
@@ -2902,7 +3217,7 @@ public class FileBrowserViewModel : ReactiveObject
                 {
                     return null;
                 }
-                RemoteFileInfo remoteInfo = await _sftpService.GetFileInfoAsync(
+                RemoteFileInfo remoteInfo = await UploadDirectoryService.GetFileInfoAsync(
                     _sessionId,
                     item.RemotePath,
                     ct
@@ -2956,7 +3271,7 @@ public class FileBrowserViewModel : ReactiveObject
             {
                 return -1;
             }
-            RemoteFileInfo info = await _sftpService.GetFileInfoAsync(_sessionId, remotePath, ct);
+            RemoteFileInfo info = await UploadDirectoryService.GetFileInfoAsync(_sessionId, remotePath, ct);
             return info.Size;
         }
         catch (OperationCanceledException)
@@ -2984,13 +3299,15 @@ public class FileBrowserViewModel : ReactiveObject
             "skip" => null,
             "rename" => item with { LocalPath = NextAvailableLocalName(item.LocalPath) },
             // ask
-            _ => await AskConflictAsync(item, item.LocalPath, ConfirmOverwrite, decision),
+            _ => await AskConflictAsync(item, item.LocalPath, ConfirmOverwrite ?? decision.Prompts?.LocalOverwrite, decision),
         };
     }
 
     /// <summary>本批次“全部覆盖/全部跳过”的粘性决定(见 <see cref="FileConflictResolution" />)。</summary>
     internal sealed class BatchConflictDecision
     {
+        internal TransferPrompts? Prompts { get; init; }
+
         /// <summary>true = 全部覆盖,false = 全部跳过,null = 尚未决定(仍逐个询问)。</summary>
         public bool? OverwriteAll { get; set; }
     }
@@ -3068,7 +3385,7 @@ public class FileBrowserViewModel : ReactiveObject
         {
             try
             {
-                List<RemoteFileInfo> entries = await _sftpService.ListDirectoryAsync(
+                List<RemoteFileInfo> entries = await UploadDirectoryService.ListDirectoryAsync(
                     _sessionId,
                     dir,
                     ct
@@ -3094,14 +3411,24 @@ public class FileBrowserViewModel : ReactiveObject
     private async Task<bool> RemoteExistsAsync(
         string remotePath,
         Dictionary<string, HashSet<string>> remoteNames,
-        CancellationToken ct
+        CancellationToken ct,
+        bool localUpload = false
     )
     {
         if (remoteNames.TryGetValue(RemotePath.Parent(remotePath), out HashSet<string>? names))
         {
             return names.Contains(NameOf(remotePath));
         }
-        return await _sftpService.ExistsAsync(_sessionId, remotePath, ct);
+        try
+        {
+            return await UploadDirectoryService.ExistsAsync(_sessionId, remotePath, ct);
+        }
+        catch (VelaSftpPermissionDeniedException denied) when (localUpload && denied.AttributesPath == remotePath)
+        {
+            bool? exists = await UploadDirectoryService.TryCheckDeniedUploadTargetAsync(_sessionId, remotePath, ct);
+            if (exists is null) throw;
+            return exists.Value;
+        }
     }
 
     private static string NameOf(string remotePath) =>
@@ -3125,11 +3452,11 @@ public class FileBrowserViewModel : ReactiveObject
         CancellationToken ct
     )
     {
-        if (!WritesRemote(item.Type) || TransferOptions.ConflictPolicy == "overwrite")
-        {
-            return item;
-        }
-        if (!await RemoteExistsAsync(item.RemotePath, remoteNames, ct))
+        if (!WritesRemote(item.Type)) return item;
+        bool localUpload = item.Type == TransferType.Upload;
+        if (TransferOptions.ConflictPolicy == "overwrite")
+            return item with { AllowSudoOverwrite = localUpload };
+        if (!await RemoteExistsAsync(item.RemotePath, remoteNames, ct, localUpload))
         {
             return item;
         }
@@ -3141,14 +3468,16 @@ public class FileBrowserViewModel : ReactiveObject
                 RemotePath = await NextAvailableRemoteNameAsync(
                                     item.RemotePath,
                                     remoteNames,
-                                    ct
+                                    ct,
+                                    localUpload
                                 ),
             },
             // ask
             _ => await AskConflictAsync(
-                                item,
+                                item with { AllowSudoOverwrite = localUpload },
                                 item.RemotePath,
-                                ConfirmRemoteOverwrite,
+                                ConfirmRemoteOverwrite ?? decision.Prompts?.RemoteOverwrite ?? (item.Type == TransferType.Upload
+                                    ? throw new InvalidOperationException(Strings.Get("Sftp_ConfirmUnavailable")) : null),
                                 decision
                             ),
         };
@@ -3161,14 +3490,15 @@ public class FileBrowserViewModel : ReactiveObject
     private async Task<string> NextAvailableRemoteNameAsync(
         string remotePath,
         Dictionary<string, HashSet<string>> remoteNames,
-        CancellationToken ct
+        CancellationToken ct,
+        bool localUpload = false
     )
     {
         string dir = RemotePath.Parent(remotePath);
         foreach (string name in UniqueNames.Candidates(NameOf(remotePath)))
         {
             string candidate = RemotePath.Combine(dir, name);
-            if (!await RemoteExistsAsync(candidate, remoteNames, ct))
+            if (!await RemoteExistsAsync(candidate, remoteNames, ct, localUpload))
             {
                 if (remoteNames.TryGetValue(dir, out HashSet<string>? names))
                 {
@@ -3208,7 +3538,10 @@ public class FileBrowserViewModel : ReactiveObject
         CancellationToken ct,
         BatchConflictDecision? conflictDecision = null,
         RelaySource? source = null,
-        bool pausable = false
+        bool pausable = false,
+        bool uploadWriteAuthorized = false,
+        bool allowSudoOverwrite = false,
+        Func<CancellationToken, Task>? validateCopy = null
     )
     {
         if (type == TransferType.Relay && source is null)
@@ -3226,13 +3559,8 @@ public class FileBrowserViewModel : ReactiveObject
             Status = TransferStatus.Queued,
         };
         TransferStatus finalStatus = TransferStatus.Failed;
-        TransferSink?.AddTransfer(task);
+        TransferSink?.AddTransfer(task, TransferSource);
         TransferItemViewModel? item = TransferSink?.FindTransfer(task.Id);
-        if (item is not null && type is TransferType.Upload or TransferType.Download or TransferType.Relay)
-        {
-            // 失败后可从传输面板重试:闭包捕获本会话与路径(中转还有源端),重试时重新探测续传起点。
-            item.RetryAsync = () => RetryTransferAsync(new(type, localPath, remotePath, Source: source));
-        }
         // 这一项自己的取消源,链在批次的上面:「全部取消」照样停得下它,浮窗那一行的 × 只停它。
         // 下面凡是属于这一项的等待(传输本身、重试前的退避、续传探测、冲突改名)都吃它的令牌;
         // 改名重传另起一行、另有自己的取消源,所以那一句仍传批次的令牌。
@@ -3259,9 +3587,9 @@ public class FileBrowserViewModel : ReactiveObject
         // 目标"同名但内容对不上"时改名重传的落点(仅"重命名"策略):当前这一行按跳过收尾,
         // 改名后的整份重传在本方法收尾之后另起一行,免得一行的标题与它实际写的目标对不上。
         PlannedFileTransfer? renamedRetry = null;
-        // 中转的源端可能在规划之后被删掉/改名:那种失败发生在目标被碰之前,目标若是用户原有的同名文件,
-        // 它完好无损,绝不能按"半截文件"清掉。其余类型维持原先的判断。
+        // 中转在源已打开、开始写目标时才标记。显式粘贴还须确认传过字节，避免源在确认后消失时清掉原文件。
         bool targetTouched = type != TransferType.Relay;
+        bool CanCleanPartialTarget() => targetTouched && (validateCopy is null || progress.MovedBytes);
         // 失败自动重试(设置 → 文件传输):只管上传、下载与中转 —— 面板上本来就带「重试」的那几种。
         // 同会话复制是服务端那边的一次操作,没有半截可接,失败交给用户决定。
         int maxRetries = type is TransferType.Upload or TransferType.Download or TransferType.Relay
@@ -3275,6 +3603,14 @@ public class FileBrowserViewModel : ReactiveObject
         bool resumingOwnPartial = false;
         try
         {
+            // 获取并发名额后再核对，防止等待时新出现的文件被覆盖或被当作半截文件清理。
+            if (validateCopy is not null) await validateCopy(itemCt);
+            if (item is not null && type is TransferType.Upload or TransferType.Download or TransferType.Relay)
+            {
+                // 只有通过目标检查的传输才允许重试，避免绕过未获授权的冲突。
+                item.RetryAsync = () => RetryTransferAsync(new(type, localPath, remotePath, Source: source,
+                    UploadWriteAuthorized: uploadWriteAuthorized, AllowSudoOverwrite: allowSudoOverwrite));
+            }
             while (true)
             {
                 progress.BeginAttempt(offset);
@@ -3303,7 +3639,9 @@ public class FileBrowserViewModel : ReactiveObject
                 // when 条件保证最多重来一次:改判后的整份重传 offset 为 0,不会再走到这里。
                 catch (VelaSftpResumeMismatchException) when (offset > 0)
                 {
-                    ChangedTargetAction action = await ResolveChangedTargetAsync(
+                    ChangedTargetAction action = type == TransferType.Upload && uploadWriteAuthorized
+                        ? new(true)
+                        : await ResolveChangedTargetAsync(
                         type,
                         localPath,
                         remotePath,
@@ -3371,7 +3709,7 @@ public class FileBrowserViewModel : ReactiveObject
         {
             item?.Status = TransferStatus.Cancelled;
             finalStatus = TransferStatus.Cancelled;
-            if (targetTouched)
+            if (CanCleanPartialTarget())
             {
                 await CleanupPartialTargetAsync(type, localPath, remotePath);
             }
@@ -3380,7 +3718,7 @@ public class FileBrowserViewModel : ReactiveObject
         {
             item?.Status = TransferStatus.Cancelled;
             finalStatus = TransferStatus.Cancelled;
-            if (targetTouched)
+            if (CanCleanPartialTarget())
             {
                 await CleanupPartialTargetAsync(type, localPath, remotePath);
             }
@@ -3406,7 +3744,7 @@ public class FileBrowserViewModel : ReactiveObject
             ErrorMessage = retries > 0
                 ? Strings.Format("Transfer_FailedAfterRetries", retries, ex.Message)
                 : ex.Message;
-            if (targetTouched)
+            if (CanCleanPartialTarget())
             {
                 await CleanupPartialTargetAsync(type, localPath, remotePath);
             }
@@ -3453,16 +3791,39 @@ public class FileBrowserViewModel : ReactiveObject
 
         Task TransferOnceAsync(long startAt) => type switch
         {
-            TransferType.Upload =>
-                _sftpService.UploadFileAsync(_sessionId, localPath, remotePath, progress, startAt, itemCt),
+            TransferType.Upload => UploadOnceAsync(startAt),
             // Copy:LocalPath = 远端源路径,RemotePath = 远端目标路径。
             TransferType.Copy =>
-                _sftpService.CopyAsync(_sessionId, localPath, remotePath, progress, itemCt),
+                UploadDirectoryService.CopyAsync(_sessionId, localPath, remotePath, progress, itemCt),
             // Relay:LocalPath = 另一栏会话上的源路径,RemotePath = 本会话上的目标路径。
             TransferType.Relay => TransferRelayAsync(startAt),
             _ =>
-                _sftpService.DownloadFileAsync(_sessionId, remotePath, localPath, progress, startAt, itemCt),
+                UploadDirectoryService.DownloadFileAsync(_sessionId, remotePath, localPath, progress, startAt, itemCt),
         };
+
+        async Task UploadOnceAsync(long startAt)
+        {
+            try
+            {
+                targetTouched = true;
+                await UploadDirectoryService.UploadFileAsync(_sessionId, localPath, remotePath, progress, startAt, itemCt);
+            }
+            catch (UnauthorizedAccessException)
+            {
+                // 本地源文件无法打开时，远端同名文件不属于本次上传。
+                targetTouched = false;
+                throw;
+            }
+            catch (VelaSftpPermissionDeniedException denied)
+            {
+                // OPEN / 续传检查被拒，或拒绝来源不明时，不能把原目标当成本次上传的半截文件删掉。
+                targetTouched = VelaSftpUploadFailureDetails.Get(denied) is not null;
+                if (!uploadWriteAuthorized || targetTouched ||
+                    (denied.OpenOrReadPath != remotePath && denied.AttributesPath != remotePath)) throw;
+                if (!await UploadDirectoryService.TryUploadDeniedFileAsync(
+                        _sessionId, localPath, remotePath, allowSudoOverwrite, progress, itemCt)) throw;
+            }
+        }
 
         async Task TransferRelayAsync(long startAt)
         {
@@ -3472,7 +3833,7 @@ public class FileBrowserViewModel : ReactiveObject
                 // 目标支持安全提交时，先把有界内存流直接写到目标同目录的临时文件，
                 // 源确认完成后再原子发布；这样大文件不需要在本机落一份完整缓存。
                 if (stagedSource is null && startAt == 0 && await RemoteRelay.TryCopyFileWithRemoteCommitAsync(
-                        source.Service, source.SessionId, localPath, _sftpService, _sessionId, remotePath,
+                        source.Service, source.SessionId, localPath, UploadDirectoryService, _sessionId, remotePath,
                         progress, () => remoteCommitRelay = true, cancellationToken: itemCt))
                 {
                     return;
@@ -3491,13 +3852,13 @@ public class FileBrowserViewModel : ReactiveObject
                         item?.IsPreparingSource = false;
                     }
                 }
-                await stagedSource.UploadAsync(_sftpService, _sessionId, remotePath,
+                await stagedSource.UploadAsync(UploadDirectoryService, _sessionId, remotePath,
                     progress, () => targetTouched = true, startAt, itemCt);
                 return;
             }
 
             await RemoteRelay.CopyFileAsync(
-                source.Service, source.SessionId, localPath, _sftpService, _sessionId, remotePath,
+                source.Service, source.SessionId, localPath, UploadDirectoryService, _sessionId, remotePath,
                 progress, () => targetTouched = true, startAt, cancellationToken: itemCt);
         }
     }
@@ -3632,10 +3993,12 @@ public class FileBrowserViewModel : ReactiveObject
     )
     {
         bool download = type == TransferType.Download;
+        var prompts = decision?.Prompts ?? CaptureTransferPrompts?.Invoke();
         ChangedTargetChoice choice = await DecideChangedTargetAsync(
             TransferOptions.ConflictPolicy,
             download ? localPath : remotePath,
-            download ? ConfirmOverwrite : ConfirmRemoteOverwrite,
+            download ? ConfirmOverwrite ?? prompts?.LocalOverwrite
+                     : ConfirmRemoteOverwrite ?? prompts?.RemoteOverwrite,
             decision ?? new()
         );
         return choice switch
@@ -3690,7 +4053,9 @@ public class FileBrowserViewModel : ReactiveObject
             using (await AcquireTransferSlotAsync(
                        Math.Clamp(TransferOptions.MaxConcurrentTransfers, 1, 16), cts.Token))
             {
-                await RunTransferAsync(resolved.Type, resolved.LocalPath, resolved.RemotePath, resolved.ResumeOffset, cts.Token, source: resolved.Source);
+                await RunTransferAsync(resolved.Type, resolved.LocalPath, resolved.RemotePath, resolved.ResumeOffset, cts.Token,
+                    source: resolved.Source, uploadWriteAuthorized: resolved.UploadWriteAuthorized,
+                    allowSudoOverwrite: resolved.AllowSudoOverwrite);
             }
             TransferSink?.NotifyBatchItemSettled(batchId);
         }
@@ -3726,7 +4091,7 @@ public class FileBrowserViewModel : ReactiveObject
         {
             try
             {
-                await _sftpService.DeleteAsync(_sessionId, remotePath);
+                await UploadDirectoryService.DeleteAsync(_sessionId, remotePath);
             }
             catch
             {
@@ -3783,7 +4148,7 @@ public class FileBrowserViewModel : ReactiveObject
         try
         {
             ErrorMessage = null;
-            await _sftpService.CreateDirectoryAsync(
+            await UploadDirectoryService.CreateDirectoryAsync(
                 _sessionId,
                 RemotePath.Combine(CurrentPath, trimmedName),
                 ct
@@ -3816,7 +4181,7 @@ public class FileBrowserViewModel : ReactiveObject
         try
         {
             ErrorMessage = null;
-            await _sftpService.CreateFileAsync(
+            await UploadDirectoryService.CreateFileAsync(
                 _sessionId,
                 RemotePath.Combine(CurrentPath, trimmedName),
                 ct
@@ -3863,7 +4228,7 @@ public class FileBrowserViewModel : ReactiveObject
         try
         {
             ErrorMessage = null;
-            await _sftpService.CreateSymbolicLinkAsync(
+            await UploadDirectoryService.CreateSymbolicLinkAsync(
                 _sessionId,
                 RemotePath.Combine(CurrentPath, trimmedName),
                 trimmedTarget,
@@ -3877,33 +4242,49 @@ public class FileBrowserViewModel : ReactiveObject
         }
     }
 
-    private async Task RenameAsync(RemoteFileInfoViewModel? file, CancellationToken ct = default)
+    private void RequestRename(RemoteFileInfoViewModel? file)
     {
-        if (PromptForText is null || file is null || file.IsParentEntry)
-        {
-            return;
-        }
-        string? newName = await PromptForText(Strings.Rename, file.Name);
-        if (string.IsNullOrWhiteSpace(newName) || newName.Trim() == file.Name)
-        {
-            return;
-        }
+        if (file is { IsParentEntry: false } && !IsLoading && SelectedFiles.Count <= 1)
+            RenameRequested?.Invoke(file);
+    }
+
+    /// <summary>提交原位编辑的名称;失败保留错误,由视图保留草稿。</summary>
+    internal async Task<bool> CommitRenameAsync(RemoteFileInfoViewModel file, string newName, CancellationToken ct = default)
+    {
+        if (file.IsParentEntry) return false;
         string trimmedName = newName.Trim();
+        if (trimmedName == file.Name) return true;
         if (!LocalPathSafety.IsSafeLeafName(trimmedName))
         {
             ErrorMessage = Strings.Get("KeySvc_InvalidName");
-            return;
+            return false;
         }
+        using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(_lifetime.Token, ct);
+        string directoryAtStart = CurrentPath;
         try
         {
             ErrorMessage = null;
             string target = RemotePath.Combine(RemotePath.Parent(file.FullPath), trimmedName);
-            await _sftpService.RenameAsync(_sessionId, file.FullPath, target, ct);
-            await RefreshAsync(ct);
+            await UploadDirectoryService.RenameAsync(_sessionId, file.FullPath, target, cancellation.Token);
+            if (!cancellation.IsCancellationRequested && CurrentPath == directoryAtStart)
+            {
+                await RefreshAsync(cancellation.Token);
+                if (Files.FirstOrDefault(item => item.FullPath == target) is { } renamed)
+                {
+                    SelectedFiles.Clear();
+                    SelectedFiles.Add(renamed);
+                }
+            }
+            return true;
+        }
+        catch (OperationCanceledException) when (cancellation.IsCancellationRequested)
+        {
+            return false;
         }
         catch (Exception ex)
         {
             ErrorMessage = ex.Message;
+            return false;
         }
     }
 
@@ -3924,142 +4305,102 @@ public class FileBrowserViewModel : ReactiveObject
         return targets;
     }
 
+    private void ReportBatchFailures(List<string> failures) =>
+        ErrorMessage = failures.Count == 0 ? null : Strings.Format("BatchOpPartialFailure", failures.Count, failures[0]);
+
     private async Task MoveAsync(RemoteFileInfoViewModel? file, CancellationToken ct = default)
     {
-        if (PromptForText is null)
-        {
-            return;
-        }
-        List<RemoteFileInfoViewModel> targets = SelectionOrRow(file);
-        if (targets.Count == 0)
-        {
-            return;
-        }
-
-        // 单个:仍按"完整目标路径"提示 —— 顺手改个名是这个入口的老用法,不该因为支持批量就丢掉。
-        if (targets.Count == 1)
-        {
-            RemoteFileInfoViewModel only = targets[0];
-            string? destination = await PromptForText(Strings.MoveToPrompt, only.FullPath);
-            if (string.IsNullOrWhiteSpace(destination) || destination.Trim() == only.FullPath)
-            {
-                return;
-            }
-            try
-            {
-                ErrorMessage = null;
-                await _sftpService.RenameAsync(_sessionId, only.FullPath, destination.Trim(), ct);
-                await RefreshAsync(ct);
-            }
-            catch (Exception ex)
-            {
-                ErrorMessage = ex.Message;
-            }
-            return;
-        }
-
-        // 多个:只问一次目标目录,各自按原名落进去(逐个问完整路径没法用)。
-        string? directory = await PromptForText(Strings.Get("MoveSelectedToPrompt"), CurrentPath);
-        if (string.IsNullOrWhiteSpace(directory))
-        {
-            return;
-        }
-        string destDir = directory.Trim();
-        ErrorMessage = null;
-        var failures = new List<string>();
-        foreach (RemoteFileInfoViewModel item in targets)
-        {
-            string dest = RemotePath.Combine(destDir, item.Name);
-            if (dest == item.FullPath)
-            {
-                continue;
-            }
-            try
-            {
-                await _sftpService.RenameAsync(_sessionId, item.FullPath, dest, ct);
-            }
-            catch (Exception ex)
-            {
-                // 一条失败不该把剩下的也拦住:批量操作半途而废比"跑完再报告"更难收拾。
-                failures.Add($"{item.Name}: {ex.Message}");
-            }
-        }
-        // 先刷新再报告:RefreshAsync 会把 ErrorMessage 清掉,反过来写就等于什么都没报。
-        await RefreshAsync(ct);
-        ReportBatchFailures(failures);
-    }
-
-    /// <summary>把批量操作里失败的那几条汇总到错误条上(全成功则清空)。</summary>
-    private void ReportBatchFailures(List<string> failures) =>
-        ErrorMessage = failures.Count == 0
-            ? null
-            : Strings.Format("BatchOpPartialFailure", failures.Count, failures[0]);
-
-    private async Task CopyToAsync(RemoteFileInfoViewModel? file, CancellationToken ct = default)
-    {
-        if (PromptForText is null)
-        {
-            return;
-        }
-        List<RemoteFileInfoViewModel> targets = SelectionOrRow(file);
-        if (targets.Count == 0)
-        {
-            return;
-        }
-
-        List<PlannedFileTransfer> plan;
-        if (targets.Count == 1)
-        {
-            // 单个:提示完整目标路径(预填同目录同名,方便就地复制一份)。
-            RemoteFileInfoViewModel only = targets[0];
-            string suggested = RemotePath.Combine(RemotePath.Parent(only.FullPath), only.Name);
-            string? destination = await PromptForText(Strings.SftpCopyToPrompt, suggested);
-            if (string.IsNullOrWhiteSpace(destination) || destination.Trim() == only.FullPath)
-            {
-                return;
-            }
-            plan = [new(TransferType.Copy, only.FullPath, destination.Trim())];
-        }
-        else
-        {
-            // 多个:只问一次目标目录,各自按原名落进去。
-            string? directory = await PromptForText(Strings.Get("CopySelectedToPrompt"), CurrentPath);
-            if (string.IsNullOrWhiteSpace(directory))
-            {
-                return;
-            }
-            string destDir = directory.Trim();
-            plan =
-            [
-                .. targets
-                    .Select(item => new PlannedFileTransfer(TransferType.Copy, item.FullPath, RemotePath.Combine(destDir, item.Name)))
-                    .Where(item => item.RemotePath != item.LocalPath),
-            ];
-            if (plan.Count == 0)
-            {
-                return;
-            }
-        }
-
+        SuccessMessage = null;
+        var pick = PickMoveDirectory ?? PickRemoteDirectory;
+        var targets = SelectionOrRow(file);
+        if (pick is null || targets.Count == 0) return;
+        using LifetimeScope lifetime = LinkToLifetime(ct);
+        ct = lifetime.Token;
         try
         {
-            ErrorMessage = null;
-
-            // 走统一的传输管线:进度、取消、失败状态与浮窗生命周期都是现成的。
-            bool ok = await RunTransferBatchAsync(plan, ct);
-            if (ok)
+            ct.ThrowIfCancellationRequested();
+            string? directory = await pick(CurrentPath, ct);
+            ct.ThrowIfCancellationRequested();
+            if (string.IsNullOrWhiteSpace(directory)) return;
+            string destDir = RemoteDirectoryBookmark.NormalizeRemotePath(directory);
+            foreach (var item in targets.Where(item => item.IsDirectory))
             {
-                await RefreshAsync(ct);
+                string source = RemoteDirectoryBookmark.NormalizeRemotePath(item.FullPath);
+                if (destDir == source || destDir.StartsWith(source.TrimEnd('/') + "/", StringComparison.Ordinal))
+                {
+                    ErrorMessage = Strings.Get("Sftp_CopyDirectoryInsideSource");
+                    return;
+                }
             }
+
+            // 先问完所有新名字再写入。即使取消最后一项，前面的文件也不会被移动。
+            var plan = new List<PlannedFileTransfer>();
+            var reserved = new HashSet<string>(StringComparer.Ordinal);
+            HashSet<string>? existingNames = null;
+            foreach (var item in targets)
+            {
+                string name = item.Name;
+                string path = RemotePath.Combine(destDir, name);
+                bool same = RemoteDirectoryBookmark.NormalizeRemotePath(item.FullPath) == path;
+                if (same || reserved.Contains(name) || await UploadDirectoryService.ExistsAsync(_sessionId, path, ct))
+                {
+                    if (PromptForText is not { } prompt)
+                    {
+                        ErrorMessage = Strings.Get("Sftp_CopyDirectorySameSource");
+                        return;
+                    }
+                    var candidates = item.IsDirectory
+                        ? Enumerable.Range(1, UniqueNames.MaxAttempts).Select(i => $"{item.Name} ({i})")
+                        : UniqueNames.Candidates(name);
+                    // 目录中的重名副本可能很多。一次列举推荐名称，最终写入前再单独检查用户输入。
+                    if (existingNames is null)
+                    {
+                        var listing = await UploadDirectoryService.ListDirectoryAsync(_sessionId, destDir, ct);
+                        existingNames = new HashSet<string>(listing.Select(entry => entry.Name), StringComparer.Ordinal);
+                    }
+                    string? suggestion = candidates.FirstOrDefault(candidate =>
+                        !reserved.Contains(candidate) && !existingNames.Contains(candidate));
+                    if (suggestion is null) throw new IOException(Strings.Get("Sftp_NoCopyName"));
+                    string? renamed = await prompt(Strings.Format("Sftp_TargetRename", item.Name), suggestion);
+                    ct.ThrowIfCancellationRequested();
+                    if (string.IsNullOrWhiteSpace(renamed)) return;
+                    name = renamed.Trim();
+                    if (name is "." or ".." || name.IndexOfAny(['/', '\\', '\0']) >= 0)
+                    {
+                        ErrorMessage = Strings.Get("Sftp_InvalidTargetName");
+                        return;
+                    }
+                    path = RemotePath.Combine(destDir, name);
+                    if (reserved.Contains(name) || path == RemoteDirectoryBookmark.NormalizeRemotePath(item.FullPath)
+                        || await UploadDirectoryService.ExistsAsync(_sessionId, path, ct))
+                    {
+                        ErrorMessage = Strings.Get("Sftp_CopyDirectorySameSource");
+                        return;
+                    }
+                }
+                reserved.Add(name);
+                plan.Add(new(TransferType.Copy, item.FullPath, path));
+            }
+            ct.ThrowIfCancellationRequested();
+            ErrorMessage = null;
+            await EnsurePickedDirectoryAsync(destDir, ct);
+            var failures = new List<string>();
+            foreach (var item in plan)
+            {
+                ct.ThrowIfCancellationRequested();
+                try { await UploadDirectoryService.RenameAsync(_sessionId, item.LocalPath, item.RemotePath, ct); }
+                catch (Exception ex) when (ex is not OperationCanceledException)
+                {
+                    failures.Add($"{NameOf(item.LocalPath)}: {ex.Message}");
+                }
+            }
+            await RefreshAsync(ct);
+            if (failures.Count > 0) ReportBatchFailures(failures);
+            if (string.IsNullOrEmpty(ErrorMessage))
+                SuccessMessage = Strings.Format("Sftp_MoveCompleted", plan.Count, destDir);
         }
-        catch (OperationCanceledException)
-        {
-            // User cancelled.
-        }
-        catch (Exception ex)
-        {
-            ErrorMessage = ex.Message;
-        }
+        catch (OperationCanceledException) { }
+        catch (Exception ex) { ErrorMessage = ex.Message; }
     }
 
     private async Task CopyPathAsync(RemoteFileInfoViewModel? file, CancellationToken ct = default)
@@ -4128,7 +4469,7 @@ public class FileBrowserViewModel : ReactiveObject
         RemoteOwnerChoices? ownerChoices = null;
         try
         {
-            ownerChoices = await _sftpService.GetOwnerChoicesAsync(_sessionId, ct);
+            ownerChoices = await UploadDirectoryService.GetOwnerChoicesAsync(_sessionId, ct);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
@@ -4151,12 +4492,12 @@ public class FileBrowserViewModel : ReactiveObject
             // 放在前面,它被拒时什么都还没改。
             if (change.Owner is not null || change.Group is not null)
             {
-                await _sftpService.SetOwnerAsync(_sessionId, file.FullPath, change.Owner, change.Group, ct);
+                await UploadDirectoryService.SetOwnerAsync(_sessionId, file.FullPath, change.Owner, change.Group, ct);
                 applied = true;
             }
             if (change.Mode is { } mode)
             {
-                await _sftpService.SetPermissionsAsync(_sessionId, file.FullPath, mode, ct);
+                await UploadDirectoryService.SetPermissionsAsync(_sessionId, file.FullPath, mode, ct);
                 applied = true;
             }
         }
@@ -4267,7 +4608,7 @@ public class FileBrowserViewModel : ReactiveObject
                         BusyText = Strings.Deleting;
                     }
                 });
-                await _sftpService.DeleteAsync(
+                await UploadDirectoryService.DeleteAsync(
                     _sessionId,
                     targets[i].FullPath,
                     progress,
@@ -4316,6 +4657,7 @@ public class FileBrowserViewModel : ReactiveObject
     {
         ArgumentNullException.ThrowIfNull(requests);
         PlannedFileTransfer[] plan = [.. requests.Select(r => new PlannedFileTransfer(r.Type, r.LocalPath, r.RemotePath))];
+        if (plan.Length > 0) TransferSink?.ShowPanel();
         return ExecuteResolvedBatchAsync(
             plan,
             new BatchConflictDecision { OverwriteAll = true },
@@ -4336,7 +4678,11 @@ public class FileBrowserViewModel : ReactiveObject
         string LocalPath,
         string RemotePath,
         long ResumeOffset = 0,
-        RelaySource? Source = null
+        RelaySource? Source = null,
+        bool UploadWriteAuthorized = false,
+        // 仅覆盖策略或明确同意覆盖可替换受保护文件。新建、自动编号、跨重启恢复不能凭空取得覆盖权。
+        bool AllowSudoOverwrite = false,
+        Func<CancellationToken, Task>? ValidateCopy = null
     );
 
     /// <summary>中转传输的源端:另一栏的文件服务、会话与显示名(日志与传输面板用)。</summary>

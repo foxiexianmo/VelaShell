@@ -13,31 +13,13 @@
         CanResize="True"
         WindowStartupLocation="CenterOwner">
 
-  <!-- SFTP「打开」的内置快速文本编辑器(AvaloniaEdit):远程文件已下载到本地临时副本,
-       Ctrl+S / 保存按钮写盘并上传回服务器。外壳沿用标准弹窗规格。 -->
+  <!-- 完整副本可保存并上传回服务器，尾段预览只读。外壳沿用标准弹窗规格。 -->
 
   <Window.Styles>
     <!-- 网址/邮箱链接:AvaloniaEdit 缺省是纯蓝(#0000FF),压在暗色底上几乎读不出来。
          改用信息色令牌 —— 随主题切换实时变化(Dracula 青 / Alucard 深青蓝 / 其余主题各自的 Info)。 -->
     <Style Selector="aer|TextView">
       <Setter Property="LinkTextForegroundBrush" Value="{DynamicResource VelaInfo}" />
-    </Style>
-    <!-- 窗口控制键:27×27、无圆角,规格同主窗口(与回放中心、资源监视同一套本地样式)。 -->
-    <Style Selector="Button.caption">
-      <Setter Property="Background" Value="Transparent" />
-      <Setter Property="BorderThickness" Value="0" />
-      <Setter Property="CornerRadius" Value="0" />
-      <Setter Property="Width" Value="27" />
-      <Setter Property="Height" Value="27" />
-      <Setter Property="Padding" Value="0" />
-      <Setter Property="HorizontalContentAlignment" Value="Center" />
-      <Setter Property="VerticalContentAlignment" Value="Center" />
-    </Style>
-    <Style Selector="Button.caption:pointerover /template/ ContentPresenter">
-      <Setter Property="Background" Value="{DynamicResource VelaBgHover}" />
-    </Style>
-    <Style Selector="Button.caption-close:pointerover /template/ ContentPresenter">
-      <Setter Property="Background" Value="{DynamicResource VelaDangerHover}" />
     </Style>
     <!-- 有未保存的改动时保存图标转强调色:原先是一颗常亮的强调色按钮,收进标题栏成了灰色图标之后,
          「该存了」这件事要靠它自己亮起来说(代码后置按修订号挂 / 摘 dirty 类)。 -->
@@ -47,13 +29,23 @@
     <Style Selector="Button#SaveButton.dirty pc|LucideIcon">
       <Setter Property="Foreground" Value="{DynamicResource VelaAccent}" />
     </Style>
+    <Style Selector="ToggleButton#WordWrapToggle pc|LucideIcon">
+      <Setter Property="Foreground" Value="{DynamicResource VelaTextMuted}" />
+    </Style>
+    <Style Selector="ToggleButton#WordWrapToggle:checked pc|LucideIcon">
+      <Setter Property="Foreground" Value="{DynamicResource VelaAccent}" />
+    </Style>
+    <!-- 只压缩状态栏数字框的模板部件，避免 Fluent 的内层最小高度裁掉边框。 -->
+    <Style Selector="NumericUpDown#RefreshIntervalInput /template/ ButtonSpinner, NumericUpDown#RefreshIntervalInput /template/ TextBox">
+      <Setter Property="MinHeight" Value="0" />
+    </Style>
   </Window.Styles>
 
   <Border Classes="window-card"
           Background="{DynamicResource VelaBgSurface}"
           BorderBrush="{DynamicResource VelaBorderSecondary}"
           ClipToBounds="True">
-    <Grid RowDefinitions="Auto,Auto,*,32">
+    <Grid RowDefinitions="Auto,Auto,Auto,*,Auto">
 
       <!-- 标题栏(28,与全部窗口一致;可拖动,双击空白处最大化/还原):文件名 | 保存 | 最大化/关闭。
            保存与主窗口的全局功能图标同一个主题(VelaTitleActionButtonTheme),原先在路径行右边。 -->
@@ -78,6 +70,15 @@
                      TextTrimming="CharacterEllipsis" />
           <StackPanel x:Name="TitleActions" Grid.Column="2" Orientation="Horizontal" Spacing="4"
                       VerticalAlignment="Center" Margin="12,0,10,0">
+            <ToggleButton x:Name="WordWrapToggle" Theme="{StaticResource VelaTitleActionButtonTheme}"
+                          Click="WordWrap_Click"
+                          AutomationProperties.Name="{loc:Localize Editor_WordWrap}">
+              <ToolTip.Tip>
+                <TextBlock Text="{loc:Localize Editor_WordWrap}" />
+              </ToolTip.Tip>
+              <pc:LucideIcon Width="12" Height="12"
+                             Data="{DynamicResource Icon.arrow-right-left}" />
+            </ToggleButton>
             <Button x:Name="SaveButton" Theme="{StaticResource VelaTitleActionButtonTheme}"
                     Click="Save_Click"
                     AutomationProperties.Name="{loc:Localize Save}">
@@ -122,8 +123,26 @@
                    TextTrimming="CharacterEllipsis" />
       </Border>
 
+      <Border Grid.Row="2" x:Name="PreviewBar" IsVisible="False" Padding="12,3"
+              Background="{DynamicResource VelaBgSurface}"
+              BorderBrush="{DynamicResource VelaBorderPrimary}" BorderThickness="0,0,0,1">
+        <Grid RowDefinitions="Auto,Auto" ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="6">
+          <TextBlock x:Name="PreviewRange" VerticalAlignment="Center" TextWrapping="Wrap"
+                     Foreground="{DynamicResource VelaInfo}" FontSize="{DynamicResource VelaFontSize11}" />
+          <Button Grid.Column="1" x:Name="PreviewSizeButton" Classes="toolbar-btn" Click="PreviewSize_Click"
+                  Content="{loc:Localize Editor_ExpandPreview}" />
+          <Button Grid.Column="2" x:Name="PreviewRefreshButton" Classes="toolbar-btn" Click="PreviewRefresh_Click"
+                  Content="{loc:Localize Refresh}" />
+          <Button Grid.Column="3" x:Name="FullEditButton" Classes="toolbar-btn" Click="FullEdit_Click"
+                  Content="{loc:Localize Editor_FullEdit}" ToolTip.Tip="{loc:Localize Editor_FullEditTip}"
+                  Foreground="{DynamicResource VelaAccent}" />
+          <TextBlock Grid.Row="1" Grid.ColumnSpan="4" x:Name="FullEditError" IsVisible="False"
+                     TextWrapping="Wrap" MaxLines="3" TextTrimming="CharacterEllipsis"
+                     Foreground="{DynamicResource VelaErrorText}" FontSize="{DynamicResource VelaFontSize11}" />
+        </Grid>
+      </Border>
       <!-- 编辑器 -->
-      <Border Grid.Row="2" Background="{DynamicResource VelaBgSftpPanel}">
+      <Border Grid.Row="3" Background="{DynamicResource VelaBgSftpPanel}">
         <ae:TextEditor Name="Editor"
                        FontFamily="{DynamicResource VelaUiMonoFont}"
                        FontSize="{DynamicResource VelaFontSize13}"
@@ -137,18 +156,54 @@
       </Border>
 
       <!-- 状态栏 + 右下角缩放角 -->
-      <Border Grid.Row="3" Padding="20,0,6,0"
+      <Border Grid.Row="4" MinHeight="32" Padding="20,2,6,2"
               BorderBrush="{DynamicResource VelaBorderPrimary}"
               BorderThickness="0,1,0,0">
-        <Grid ColumnDefinitions="*,Auto">
-          <TextBlock Name="StatusText"
-                     Foreground="{DynamicResource VelaTextMuted}"
-                     FontFamily="{DynamicResource VelaUiMonoFont}"
-                     FontSize="{DynamicResource VelaFontSize10}"
-                     VerticalAlignment="Center"
-                     TextTrimming="CharacterEllipsis" />
+        <Grid ColumnDefinitions="*,Auto,Auto">
+          <StackPanel VerticalAlignment="Center">
+            <TextBlock Name="StatusText"
+                       ToolTip.Tip="{Binding $self.Text}"
+                       Foreground="{DynamicResource VelaTextMuted}"
+                       FontFamily="{DynamicResource VelaUiMonoFont}"
+                       FontSize="{DynamicResource VelaFontSize10}"
+                       VerticalAlignment="Center"
+                       TextTrimming="CharacterEllipsis" />
+            <TextBlock Name="CaretStatusText"
+                       TextTrimming="CharacterEllipsis"
+                       Foreground="{DynamicResource VelaTextMuted}"
+                       FontFamily="{DynamicResource VelaUiMonoFont}"
+                       FontSize="{DynamicResource VelaFontSize10}"
+                       VerticalAlignment="Center" />
+          </StackPanel>
+          <StackPanel x:Name="RefreshControls" Grid.Column="1" Orientation="Horizontal" Spacing="12" Margin="8,0"
+                      VerticalAlignment="Center">
+            <CheckBox x:Name="AutoRefreshCheckBox" Content="{loc:Localize Editor_AutoRefresh}"
+                      Theme="{StaticResource VelaCompactCheckBoxTheme}"
+                      IsEnabled="False" MinHeight="0" Height="{DynamicResource VelaUiCompactHeight}" VerticalAlignment="Center"
+                      FontSize="{DynamicResource VelaFontSize11}"
+                      Foreground="{DynamicResource VelaTextSecondary}"
+                      ToolTip.Tip="{loc:Localize Editor_AutoRefreshTip}"
+                      AutomationProperties.Name="{loc:Localize Editor_AutoRefresh}" />
+            <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+              <NumericUpDown x:Name="RefreshIntervalInput" Value="1000" Minimum="100" Maximum="2147483647"
+                             Increment="100" FormatString="0" ShowButtonSpinner="False" Width="76" Height="{DynamicResource VelaUiCompactHeight}" MinHeight="0"
+                             Padding="4,0" VerticalContentAlignment="Center" FontSize="{DynamicResource VelaFontSize11}"
+                             ToolTip.Tip="{loc:Localize Editor_RefreshInterval}"
+                             AutomationProperties.Name="{loc:Localize Editor_RefreshInterval}" />
+              <TextBlock x:Name="RefreshIntervalUnit" Text="{loc:Localize Editor_RefreshMilliseconds}" VerticalAlignment="Center"
+                         FontSize="{DynamicResource VelaFontSize11}"
+                         Foreground="{DynamicResource VelaTextMuted}" />
+            </StackPanel>
+            <CheckBox x:Name="KeepViewPositionCheckBox" Content="{loc:Localize Editor_KeepViewPosition}"
+                      Theme="{StaticResource VelaCompactCheckBoxTheme}"
+                      MinHeight="0" Height="{DynamicResource VelaUiCompactHeight}" VerticalAlignment="Center"
+                      FontSize="{DynamicResource VelaFontSize11}"
+                      Foreground="{DynamicResource VelaTextSecondary}"
+                      ToolTip.Tip="{loc:Localize Editor_KeepViewPositionTip}"
+                      AutomationProperties.Name="{loc:Localize Editor_KeepViewPosition}" />
+          </StackPanel>
           <!-- 右下角缩放手柄;系统自带边缘缩放时(macOS、Wayland)与最大化时由 WindowChrome 隐去。 -->
-          <Border x:Name="ResizeGrip" Grid.Column="1" Width="18" Height="18"
+          <Border x:Name="ResizeGrip" Grid.Column="2" Width="18" Height="18"
                   Background="Transparent"
                   Cursor="BottomRightCorner"
                   PointerPressed="ResizeGrip_PointerPressed">

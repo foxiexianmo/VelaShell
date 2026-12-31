@@ -1,4 +1,7 @@
+using VelaShell.Core.Data;
+using VelaShell.Core.Resources;
 using VelaShell.Core.Ssh;
+using VelaShell.Infrastructure.Ssh;
 using VelaShell.PluginSdk;
 using VelaShell.PluginSdk.RemoteExec;
 
@@ -13,7 +16,7 @@ namespace VelaShell.Infrastructure.Plugins.Capabilities;
 /// </para>
 /// </summary>
 internal sealed class RemoteExecCapability(ISshConnectionService connections, string sourcePluginId = "", ISudoPrompt? sudoPrompt = null,
-    CancellationToken shutdown = default) : IRemoteExecApi
+    CancellationToken shutdown = default, ISettingsService? settings = null) : IRemoteExecApi
 {
     private static readonly TimeSpan MaxTimeout = TimeSpan.FromMinutes(10);
 
@@ -32,7 +35,8 @@ internal sealed class RemoteExecCapability(ISshConnectionService connections, st
         cts.CancelAfter(timeout);
         try
         {
-            RemoteCommandResult result = await client.RunCommandDetailedAsync(command, cts.Token).ConfigureAwait(false);
+            string prepared = await PrepareAsync(sessionId, client, command, cts.Token).ConfigureAwait(false);
+            RemoteCommandResult result = await client.RunCommandDetailedAsync(prepared, cts.Token).ConfigureAwait(false);
             return new(result.StandardOutput)
             {
                 Error = result.StandardError,
@@ -67,8 +71,9 @@ internal sealed class RemoteExecCapability(ISshConnectionService connections, st
         }
         try
         {
+            string prepared = await PrepareAsync(sessionId, client, command, cts.Token).ConfigureAwait(false);
             RemoteCommandStreamResult result = await client.StreamCommandAsync(
-                command,
+                prepared,
                 includeStandardError,
                 (isError, line) => Deliver(output, new(isError ? ExecStream.StandardError : ExecStream.StandardOutput, line), cts.Token),
                 cts.Token).ConfigureAwait(false);
@@ -82,6 +87,27 @@ internal sealed class RemoteExecCapability(ISshConnectionService connections, st
         {
             Interlocked.Decrement(ref _activeStreams);
         }
+    }
+
+    // 普通 exec 保持独立 stdout/stderr，不借 PTY 传输。全局提权同样必须逐次取得宿主批准。
+    private async Task<string> PrepareAsync(string sessionId, ISshClientWrapper client, string command, CancellationToken token)
+    {
+        if (!await SudoCommand.IsEnabledAsync(settings).ConfigureAwait(false)) return command;
+        Guid id = Guid.Parse(sessionId);
+        if (sudoPrompt is null || string.IsNullOrWhiteSpace(sourcePluginId) || command.Contains('\0')
+            || connections.GetSession(id)?.ConnectionInfo is not { } info || string.IsNullOrWhiteSpace(info.Host))
+            throw new NotSupportedException(Strings.Get("Sudo_ApprovalUnavailable"));
+        var context = new SudoExecutionContext(sourcePluginId, $"{info.Username}@{info.Host}:{info.Port}");
+        bool approved = await sudoPrompt.ConfirmAsync(context, command, token).ConfigureAwait(false);
+        token.ThrowIfCancellationRequested();
+        if (!approved || !await SudoCommand.IsEnabledAsync(settings).ConfigureAwait(false) ||
+            !ReferenceEquals(client, Resolve(sessionId)))
+            throw new UnauthorizedAccessException(Strings.Get("Sudo_ApprovalDenied"));
+
+        // 将批准过的脚本作为单个参数传给 sh，在不同登录 shell 下均不展开其中的用户数据。
+        string encoded = SudoCommandExecutor.EncodeForPrintf(command);
+        return SudoCommand.Background(true,
+            "/bin/sh -c 'script=$(printf %b \"$1.\"); exec /bin/sh -c \"${script%.}\"' vela-plugin '" + encoded + "'");
     }
 
     public async Task<SudoExecResult> StreamSudoAsync(string sessionId, string command, SudoExecOptions? options,

@@ -8,9 +8,9 @@ using VelaShell.ViewModels;
 namespace VelaShell.Views;
 
 /// <summary>
-/// 本地路径栏:面包屑与手动输入路径的输入框。上传选择框与 SFTP / FTP 文档的本地栏共用。
+/// SFTP / FTP 文档本地栏的面包屑与路径输入框。
 /// <para>
-/// <c>Ctrl+L</c> 不在这里接:它的作用范围是整个宿主(选择框是整个窗口,文档是本地栏),由宿主在自己身上以隧道登记,
+/// <c>Ctrl+L</c> 作用于整个本地栏,由宿主在自己身上以隧道登记,
 /// 调视图模型的 <see cref="LocalFilePaneViewModel.BeginPathEdit" />。
 /// </para>
 /// </summary>

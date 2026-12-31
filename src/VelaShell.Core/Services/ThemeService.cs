@@ -36,7 +36,7 @@ public class ThemeService(string initialTheme = "dark", string? initialAccent = 
     public event Action? EffectiveThemeChanged;
 
     /// <inheritdoc />
-    public void NotifySystemVariantChanged() => EffectiveThemeChanged?.Invoke();
+    public void NotifyResourcesChanged() => EffectiveThemeChanged?.Invoke();
 
     /// <summary>
     /// 根据给定十六进制字符串设置强调色(经过校验与规范化),

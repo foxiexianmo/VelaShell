@@ -1,8 +1,8 @@
 using Avalonia;
-using Avalonia.Automation;
+using Avalonia.VisualTree;
 using Avalonia.Controls;
 using Avalonia.Headless;
-using Avalonia.Input;
+using Avalonia.Interactivity;
 using Avalonia.Threading;
 using VelaShell.Core.Localization;
 using VelaShell.Localization;
@@ -27,37 +27,24 @@ public sealed class AiAssistantTitleBarUiTests
     }
 
     [TestMethod]
-    public Task ClickingTheAiButton_RunsTheChatCommand_WithoutMaximizing() =>
+    public Task ClickingTheAiMenuItem_RunsTheChatCommand_WithoutMaximizing() =>
         _session.RunOnUiAsync(() =>
         {
             var commands = new CommandRegistry();
             int opened = 0;
             commands.Register(new CommandDescriptor("velashell.ai.chat", "AI", "AI", () => opened++));
-            var titleBar = new TitleBarView { DataContext = new MainWindowViewModel(commandRegistry: commands) };
-            var window = new Window { Width = 1200, Height = 200, Content = titleBar };
+            var window = new MainWindow { DataContext = new MainWindowViewModel(commandRegistry: commands) };
             window.Show();
             try
             {
                 Dispatcher.UIThread.RunJobs();
-                window.UpdateLayout();
-                Button button = titleBar.GetControl<Button>("AiAssistantButton");
-                Assert.AreSame(titleBar.FindResource("VelaTitleActionButtonTheme"), button.Theme);
-                Assert.IsFalse(string.IsNullOrWhiteSpace(AutomationProperties.GetName(button)));
-                Assert.IsNotNull(ToolTip.GetTip(button));
-                Point point = button.TranslatePoint(new Point(button.Bounds.Width / 2, button.Bounds.Height / 2), window)!.Value;
-                for (int i = 0; i < 2; i++)
-                {
-                    window.MouseDown(point, MouseButton.Left);
-                    window.MouseUp(point, MouseButton.Left);
-                }
-                Dispatcher.UIThread.RunJobs();
-
-                Assert.AreEqual(2, opened);
+                var menu = window.GetVisualDescendants().OfType<Menu>().Single();
+                var item = menu.Items.OfType<MenuItem>().SelectMany(m => m.Items.OfType<MenuItem>())
+                    .Single(i => Equals(i.Header, "AI"));
+                item.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+                Assert.AreEqual(1, opened);
                 Assert.AreEqual(WindowState.Normal, window.WindowState);
             }
-            finally
-            {
-                window.Close();
-            }
+            finally { window.ForceClose(); }
         });
 }

@@ -4,6 +4,7 @@ using Avalonia.Headless;
 using Avalonia.Input;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
+using VelaShell.Controls;
 using VelaShell.Core.Localization;
 using VelaShell.Localization;
 using VelaShell.Tests.TestSupport;
@@ -32,6 +33,48 @@ public sealed class LocalPathPickerIconViewUiTests
     {
         _session = HeadlessUnitTestSession.GetOrStartForAssembly(typeof(LocalPathPickerIconViewUiTests).Assembly);
         LocalizedStrings.Instance.Attach(new LocalizationService());
+    }
+
+    [TestMethod]
+    public void CloseButtonTouchesCornerWithoutCoveringViewSwitch()
+    {
+        RunWithPicker((dialog, _, _, _) =>
+        {
+            Button close = dialog.TitleBar.GetVisualDescendants().OfType<Button>()
+                .Single(button => button.Classes.Contains("caption-close"));
+            var switchEnd = dialog.IconViewButton.TranslatePoint(new Point(dialog.IconViewButton.Bounds.Width, 0), close)!.Value;
+            Assert.IsLessThanOrEqualTo(-8d, switchEnd.X);
+            DialogTitleBarAssert.CloseHoverStaysInsideTheRoundedCorner(dialog);
+            ClickCenter(dialog, close);
+            Dispatcher.UIThread.RunJobs();
+            Assert.IsFalse(dialog.IsVisible);
+        });
+    }
+
+    [TestMethod]
+    public void ResizedColumnsStayInListModeAndReturnAfterIconView()
+    {
+        RunWithPicker((dialog, list, _, _) =>
+        {
+            var grip = dialog.ColumnHeader.GetVisualDescendants().OfType<ColumnGrip>().First();
+            var table = grip.FindAncestorOfType<ColumnTable>()!;
+            var header = grip.FindAncestorOfType<ColumnGrid>()!;
+            double before = header.ColumnDefinitions[1].ActualWidth;
+            Point start = grip.TranslatePoint(new Point(3, grip.Bounds.Height / 2), dialog)!.Value;
+            Drag(dialog, start, start + new Point(105, 0));
+            Pump(dialog);
+            Assert.IsGreaterThan(table.Viewport.Width, table.Extent.Width);
+            Assert.AreEqual(before + 105, header.ColumnDefinitions[1].ActualWidth, 1);
+            table.Offset = new Vector(75, 0);
+            Pump(dialog);
+            ClickCenter(dialog, dialog.IconViewButton);
+            Assert.AreEqual(0d, table.Offset.X);
+            Assert.AreEqual(table.Viewport.Width, table.Extent.Width, 1);
+            Assert.IsGreaterThan(1, Panel(list).Columns);
+            ClickCenter(dialog, dialog.ListViewButton);
+            var row = list.GetVisualDescendants().OfType<ColumnGrid>().First();
+            Assert.AreEqual(before + 105, row.ColumnDefinitions[1].ActualWidth, 1);
+        });
     }
 
     [TestMethod]

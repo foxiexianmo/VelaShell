@@ -46,6 +46,12 @@ public sealed class TransferQueueTests
         Assert.IsTrue(paused.CanResume);
         Assert.AreEqual(TransferStatus.Completed, rig.Sink.Transfers.Single().Status, "只剩 a 那一行;b 由暂停的批次代表");
         Assert.IsTrue(rig.Sink.IsPanelVisible);
+
+        rig.Sink.ClearAllRecordsCommand.Execute().Subscribe();
+        Assert.IsEmpty(rig.Sink.Transfers);
+        Assert.AreSame(paused, rig.Sink.PausedBatches.Single());
+        Assert.IsTrue(paused.CanResume);
+        Assert.HasCount(2, rig.Sink.Journal.Snapshot(paused.BatchId)!.Items);
     });
 
     /// <summary>临时失败把重试次数用完,同样整批停下(链路多半是坏了),而不是一个接一个地失败。</summary>

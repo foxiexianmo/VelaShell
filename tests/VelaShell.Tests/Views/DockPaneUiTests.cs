@@ -10,6 +10,8 @@ using VelaShell.Controls;
 using VelaShell.Docking;
 using VelaShell.Docking.Controls;
 using VelaShell.Docking.Model;
+using VelaShell.Views;
+using Avalonia.Input.Raw;
 
 namespace VelaShell.Tests.Views;
 
@@ -238,6 +240,50 @@ public sealed class DockPaneUiTests
             Assert.AreSequenceEqual([keep], workspace.PrimaryGroup.Documents.ToArray());
 
             window.Close();
+            return true;
+        }, CancellationToken.None).GetAwaiter().GetResult();
+    }
+
+    [TestMethod]
+    [DataRow("terminal")]
+    [DataRow("local-remote")]
+    [DataRow("remote-remote")]
+    public void Splitter_HoverDragAndLeaveChangeTheRenderedBar(string kind)
+    {
+        _session.Dispatch(() =>
+        {
+            Window window = kind == "terminal" ? SplitScene().Window : new Window
+            {
+                Width = 1000, Height = 520,
+                Content = kind == "local-remote" ? new SftpDocumentView() : new DualSftpDocumentView()
+            };
+            try
+            {
+                if (!window.IsVisible) window.Show();
+                Pump(window);
+                var splitter = window.GetVisualDescendants().OfType<GridSplitter>().Single();
+                Point Middle() => splitter.TranslatePoint(new Point(splitter.Bounds.Width / 2, splitter.Bounds.Height / 2), window)!.Value;
+                (byte, byte, byte, byte) Pixel()
+                {
+                    Pump(window);
+                    using var frame = window.CaptureRenderedFrame()!;
+                    return DialogTitleBarAssert.Pixel(frame, Middle());
+                }
+                var idle = Pixel();
+                var start = Middle();
+                window.MouseMove(start);
+                var hover = Pixel();
+                window.MouseDown(start, MouseButton.Left);
+                window.MouseMove(start + new Point(24, 0), RawInputModifiers.LeftMouseButton);
+                var drag = Pixel();
+                window.MouseUp(start + new Point(24, 0), MouseButton.Left);
+                window.MouseMove(new Point(12, 12));
+                Assert.AreNotEqual(idle, hover);
+                Assert.AreNotEqual(hover, drag);
+                Assert.AreNotEqual(start, Middle());
+                Assert.AreEqual(idle, Pixel());
+            }
+            finally { window.Close(); }
             return true;
         }, CancellationToken.None).GetAwaiter().GetResult();
     }

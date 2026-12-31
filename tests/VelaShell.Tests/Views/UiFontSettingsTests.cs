@@ -5,6 +5,8 @@ using Avalonia.Media;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using NSubstitute;
+using VelaShell.Controls;
+using VelaShell.Controls.Controls;
 using VelaShell.Core.Data;
 using VelaShell.Core.Models;
 using VelaShell.Core.Services;
@@ -33,73 +35,69 @@ public class UiFontSettingsTests
     public static void Init(TestContext _) =>
         _session = HeadlessUnitTestSession.GetOrStartForAssembly(typeof(UiFontSettingsTests).Assembly);
 
-    /// <summary>设计基准字号:令牌名里的数字就是这个基准下的磅值。</summary>
-    private const double BaseUiFontSize = 13;
-
     [TestCleanup]
     public void RestoreDefaults() => OnUi(() => ApplyAppearance(new AppearanceOptions()));
 
     [TestMethod]
-    public void DefaultUiFontSize_LeavesLadderAtDesignValues()
+    public void MissingUiSizeDefaultsToTwelveAndSavedSizesSurviveNormalization()
     {
-        OnUi(() =>
+        foreach (int? saved in (int?[])[null, 9, 12, 13, 14, 18, 24])
         {
-            ApplyAppearance(new AppearanceOptions());
-
-            // 默认基准 13 时整套阶梯必须逐值等于设计值,否则这次改动就是一次全局改版。
-            foreach (double design in (double[])[8, 9, 10, 11, 12, 13, 14, 15, 16, 18, 20])
-            {
-                Assert.AreEqual(design, Token($"VelaFontSize{design:0}"), $"VelaFontSize{design:0}");
-            }
-            Assert.AreEqual(13d, Token("VelaUiFontSize"));
-        });
+            string json = saved is null ? "{}" :
+                System.Text.Json.JsonSerializer.Serialize(new { Appearance = new { UiFontSize = saved } });
+            var settings = System.Text.Json.JsonSerializer.Deserialize<AppSettings>(json)!;
+            settings.Normalize();
+            Assert.AreEqual(saved ?? 12, settings.Appearance.UiFontSize);
+            Assert.AreEqual(14, settings.TerminalFontSize);
+        }
     }
 
     [TestMethod]
-    public void LargerUiFontSize_ScalesWholeLadderProportionally()
+    public void EveryUiSizeTokenMatchesTheSetting()
     {
         OnUi(() =>
         {
-            ApplyAppearance(new AppearanceOptions { UiFontSize = 20 });
-
-            Assert.AreEqual(20d, Token("VelaUiFontSize"));
-            // 20/13 ≈ 1.54:每一级都跟着放大,且保持严格递增(层级不走形)。
-            Assert.AreEqual(Math.Round(10 * 20 / BaseUiFontSize), Token("VelaFontSize10"));
-            Assert.AreEqual(Math.Round(11 * 20 / BaseUiFontSize), Token("VelaFontSize11"));
-            Assert.IsGreaterThan(Token("VelaFontSize10"), Token("VelaFontSize11"));
-            Assert.IsGreaterThan(Token("VelaFontSize12"), Token("VelaFontSize13"));
-            // Fluent 内置控件(按钮/输入框/下拉)也得一起缩放,否则控件里的字与周围字对不上。
-            Assert.AreEqual(20d, Token("ControlContentThemeFontSize"));
-        });
-    }
-
-    [TestMethod]
-    public void SmallestUiFontSize_KeepsEverySizeLegible()
-    {
-        OnUi(() =>
-        {
-            ApplyAppearance(new AppearanceOptions { UiFontSize = 9 });
-
-            foreach (double design in (double[])[8, 9, 10, 11, 12, 13, 14, 15, 16, 18, 20])
+            foreach (int size in (int[])[9, 12, 14, 18, 24, 12])
             {
-                Assert.IsGreaterThanOrEqualTo(6d, Token($"VelaFontSize{design:0}"), $"VelaFontSize{design:0}");
+                ApplyAppearance(new AppearanceOptions { UiFontSize = size });
+                Assert.AreEqual((double)size, Token("VelaUiFontSize"));
+                Assert.AreEqual((double)size, Token("ControlContentThemeFontSize"));
+                Assert.AreEqual((double)size, Token("VelaFontSizeDesc"));
+                foreach (int legacy in (int[])[8, 9, 10, 11, 12, 13, 14, 15, 16, 18, 20])
+                {
+                    Assert.AreEqual((double)size, Token($"VelaFontSize{legacy}"));
+                }
+                Assert.IsGreaterThan((double)size, Token("VelaUiLineHeight"));
             }
         });
     }
 
-    /// <summary>说明文字相对基准字号的比例(与 MainWindow.DescFontSizeRatio 同源)。</summary>
-    private const double DescRatio = 0.85;
-
     [TestMethod]
-    public void DescriptionSize_StaysAtFixedShareOfBase()
+    public void CustomChartLabelsInheritTheUiSizeWhileOpen()
     {
         OnUi(() =>
         {
-            ApplyAppearance(new AppearanceOptions());
-            Assert.AreEqual(Math.Round(DescRatio * 13), Token("VelaFontSizeDesc"));
-
-            ApplyAppearance(new AppearanceOptions { UiFontSize = 20 });
-            Assert.AreEqual(Math.Round(DescRatio * 20), Token("VelaFontSizeDesc"));
+            var heat = new UsageHeatGrid { Values = [33, 67, 100], Height = 150 };
+            var map = new TraceWorldMap { Height = 180 };
+            var window = new Window
+            {
+                Width = 560, Height = 360,
+                Content = new StackPanel { Children = { heat, map } }
+            };
+            try
+            {
+                window.Show();
+                foreach (int size in (int[])[12, 24, 9])
+                {
+                    ApplyAppearance(new AppearanceOptions { UiFontSize = size });
+                    window.UpdateLayout();
+                    using var frame = window.CaptureRenderedFrame();
+                    Assert.IsNotNull(frame);
+                    Assert.AreEqual((double)size, heat.GetValue(TextBlock.FontSizeProperty));
+                    Assert.AreEqual((double)size, map.GetValue(TextBlock.FontSizeProperty));
+                }
+            }
+            finally { window.Close(); }
         });
     }
 
@@ -139,7 +137,7 @@ public class UiFontSettingsTests
     }
 
     /// <summary>
-    /// 真实设置窗口里的真实文本:标签跟着界面字号缩放,说明文字跟着走固定比例。
+    /// 真实设置窗口里的真实文本:标签和说明应使用相同的界面字号。
     /// 这条是本组测试的重心 —— 令牌对了但 axaml 写死字号的话,只有它会红。
     /// </summary>
     [TestMethod]
@@ -152,17 +150,14 @@ public class UiFontSettingsTests
             Dispatcher.UIThread.RunJobs();
             try
             {
-                ApplyAppearance(new AppearanceOptions());
-                Dispatcher.UIThread.RunJobs();
-                double labelAtDefault = FirstTextSize(window, "row-label");
-                double descAtDefault = FirstTextSize(window, "row-desc");
-
-                ApplyAppearance(new AppearanceOptions { UiFontSize = 20 });
-                Dispatcher.UIThread.RunJobs();
-
-                Assert.IsGreaterThan(labelAtDefault, FirstTextSize(window, "row-label"), "设置项标签没跟随界面字号");
-                Assert.IsGreaterThan(descAtDefault, FirstTextSize(window, "row-desc"), "设置项说明没跟随界面字号");
-                Assert.AreEqual(Math.Round(DescRatio * 20), FirstTextSize(window, "row-desc"));
+                foreach (int size in (int[])[12, 9, 14, 18, 24, 12])
+                {
+                    ApplyAppearance(new AppearanceOptions { UiFontSize = size });
+                    window.UpdateLayout();
+                    Assert.AreEqual((double)size, FirstTextSize(window, "row-label"));
+                    Assert.AreEqual((double)size, FirstTextSize(window, "row-desc"));
+                    AssertUniformText(window, size);
+                }
             }
             finally
             {
@@ -185,6 +180,7 @@ public class UiFontSettingsTests
             Dispatcher.UIThread.RunJobs();
             try
             {
+                ((SettingsViewModel)window.DataContext!).SelectedSectionIndex = (int)SettingsSectionKey.Appearance;
                 ApplyAppearance(new AppearanceOptions { UiFontSize = 24 });
                 Dispatcher.UIThread.RunJobs();
                 window.UpdateLayout();
@@ -197,8 +193,12 @@ public class UiFontSettingsTests
                 ];
                 Assert.IsNotEmpty(descriptions);
 
-                // 定宽的行首标注(ANSI 色板的"普通/明亮")是有意关掉换行的,余下的都得能折行。
-                foreach (TextBlock desc in descriptions.Where(t => double.IsNaN(t.Width)))
+                // 两行色板共用一个按文字宽度排版的行首列，其他说明允许折行。
+                AssertUniformText(window, 24);
+                var labels = descriptions.Where(t => t.Classes.Contains("ansi-label")).ToArray();
+                Assert.HasCount(2, labels);
+                Assert.AreEqual(labels[0].Bounds.Width, labels[1].Bounds.Width);
+                foreach (TextBlock desc in descriptions.Except(labels))
                 {
                     Assert.AreEqual(TextWrapping.Wrap, desc.TextWrapping, $"说明「{desc.Text}」不会换行");
                 }
@@ -237,6 +237,17 @@ public class UiFontSettingsTests
                 window.Close();
             }
         });
+    }
+
+    internal static void AssertUniformText(Window window, int size)
+    {
+        var labels = window.GetVisualDescendants().OfType<TextBlock>()
+            .Where(t => t.IsEffectivelyVisible && t.Bounds.Width > 0 && !string.IsNullOrWhiteSpace(t.Text))
+            .ToArray();
+        Assert.IsNotEmpty(labels);
+        string[] wrong = labels.Where(t => t.FontSize != size)
+            .Select(t => $"{t.Text}: {t.FontSize} ({t.Parent?.GetType().Name})").Distinct().Take(15).ToArray();
+        Assert.IsEmpty(wrong, $"UI size {size} — {string.Join(", ", wrong)}");
     }
 
     private static SettingsViewModel NewSettingsViewModel()

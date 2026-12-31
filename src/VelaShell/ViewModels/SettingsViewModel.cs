@@ -1,15 +1,16 @@
 using System.Collections.ObjectModel;
 using System.ComponentModel;
-using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Text.Json;
+using Microsoft.Extensions.Logging;
 using ReactiveUI;
 using ReactiveUI.Primitives;
 using VelaShell.Core.Data;
 using VelaShell.Core.Import;
 using VelaShell.Core.Localization;
+using VelaShell.Core.Logging;
 using VelaShell.Core.Models;
 using VelaShell.Core.Resources;
 using VelaShell.Core.Services;
@@ -18,6 +19,7 @@ using VelaShell.Core.Sync;
 using VelaShell.Core.XServer;
 using VelaShell.Infrastructure.Diagnostics;
 using VelaShell.Infrastructure.Persistence;
+using VelaShell.Infrastructure.Pty;
 using VelaShell.Infrastructure.Ssh;
 using VelaShell.Presentation.Services;
 using VelaShell.Presentation.ViewModels;
@@ -129,6 +131,9 @@ public sealed record DependencyInfo(string Name, string License, string Url, str
 /// <summary>设置窗口的视图模型:承载全部偏好项的绑定、分组页导航、外观即时预览与加载/保存流程。</summary>
 public partial class SettingsViewModel : ReactiveObject
 {
+    private static readonly ILogger SettingsViewModelLog = AppLog.For("SettingsViewModel");
+    private static readonly ILogger VelaShellLog = AppLog.For("VelaShell");
+
     private readonly IHostKeyService? _hostKeyService;
     private readonly ILocalizationService? _localizationService;
     private readonly ISettingsPreviewService? _previewService;
@@ -764,9 +769,6 @@ public partial class SettingsViewModel : ReactiveObject
     /// <summary>标签栏位置下拉可选值。</summary>
     public string[] AvailableTabBarPositions { get; } = ["top", "bottom"];
 
-    /// <summary>侧栏位置下拉可选值。</summary>
-    public string[] AvailableSidebarPositions { get; } = ["left", "right"];
-
     /// <summary>启动窗口状态下拉可选值。</summary>
     public string[] AvailableWindowStates { get; } = ["remember", "maximized", "default"];
 
@@ -840,7 +842,7 @@ public partial class SettingsViewModel : ReactiveObject
     /// </summary>
     public ContributorViewModel[] Contributors { get; } =
         [
-            new("joesdu"), new("tsaiggo"), new("pengqian089"), new("Cyaim"), new("Aecric"), new("LGinC"), new("smallpeanutbaby")
+            new("joesdu"), new("tsaiggo"), new("pengqian089"), new("Cyaim"), new("Aecric"), new("LGinC"), new("smallpeanutbaby"), new("foxiexianmo")
         ];
 
     /// <summary>开源依赖(真实技术栈)。</summary>
@@ -851,6 +853,12 @@ public partial class SettingsViewModel : ReactiveObject
             "MIT",
             "https://github.com/AvaloniaUI/Avalonia",
             "https://github.com/AvaloniaUI/Avalonia/blob/main/licence.md"
+        ),
+        new(
+            "Dock.Avalonia",
+            "MIT",
+            "https://github.com/wieslawsoltes/Dock",
+            "https://licenses.nuget.org/MIT"
         ),
         new(
             SshBackend.Name,
@@ -917,7 +925,7 @@ public partial class SettingsViewModel : ReactiveObject
     /// <summary>修复更新状态命令:清掉卡住的更新残留,让检查更新能重新走通。</summary>
     public ReactiveCommand<RxVoid, RxVoid> RepairUpdateCommand { get; }
 
-    /// <summary>打开日志目录命令(关于页):发布版的 Trace 与崩溃记录都落在那里。</summary>
+    /// <summary>打开日志目录命令(关于页):发布版的诊断日志与崩溃记录都落在那里。</summary>
     public ReactiveCommand<RxVoid, RxVoid> OpenLogsDirectoryCommand { get; }
 
     /// <summary>关于页「导出诊断包」的结果;空串时不显示。</summary>
@@ -1085,7 +1093,7 @@ public partial class SettingsViewModel : ReactiveObject
                 }
                 catch (Exception ex)
                 {
-                    Trace.WriteLine($"[VelaShell] Could not open update release page: {ex.Message}");
+                    VelaShellLog.LogWarning("Could not open update release page: {Error}", ex.Message);
                 }
                 return;
             }
@@ -1250,7 +1258,7 @@ public partial class SettingsViewModel : ReactiveObject
         }
         catch (Exception ex)
         {
-            Trace.WriteLine($"[VelaShell] Update download failed: {ex.Message}");
+            VelaShellLog.LogWarning("Update download failed: {Error}", ex.Message);
             UpdateStatus = failureStatus();
             return;
         }
@@ -1829,6 +1837,61 @@ public partial class SettingsViewModel : ReactiveObject
         }
     }
 
+    /// <summary>
+    /// 「设置 → 终端 → 本地终端」的默认 Shell 下拉:首项「自动」(空 Id),其后是本机探测到的 shell。
+    /// 非 Windows 只有「自动」一项,整节由 <see cref="HasLocalShells" /> 隐藏。
+    /// </summary>
+    public IReadOnlyList<LocalShellChoice> AvailableLocalShells { get; } =
+    [
+        new(string.Empty, Strings.Get("SetTerm_DefaultLocalShellAuto")),
+        .. LocalShellCatalog.DetectShells().Select(s => new LocalShellChoice(s.Id, s.Name)),
+    ];
+
+    /// <summary>本机探测到至少一种本地 shell(即 Windows)时才显示「本地终端」分节。</summary>
+    public bool HasLocalShells => AvailableLocalShells.Count > 1;
+
+    /// <summary>本机装有 WSL 时才显示「WSL 启动目录」。</summary>
+    public bool HasWsl => AvailableLocalShells.Any(c => c.Id == "wsl");
+
+    /// <summary>
+    /// 本机能以管理员身份打开本地终端时才显示那个开关(#854):策略禁用、VelaShell 本身已是管理员、
+    /// 宿主缺失、或者没有可信位置里的 PowerShell / CMD 时,开关没有意义,整行不出现。
+    /// </summary>
+    public bool HasElevatedLocalShells { get; } =
+        OperatingSystem.IsWindows()
+        && ElevatedShellSupport.GetAvailability() == ElevatedShellAvailability.Available
+        && LocalShellCatalog.ElevatedVariants(LocalShellCatalog.DetectShells()).Count > 0;
+
+    /// <summary>默认本地 Shell 下拉选中项与 <see cref="TerminalBehaviorOptions.DefaultLocalShellId" /> 之间的映射。</summary>
+    /// <remarks>配置里的 Id 本机没装(比如从别的机器同步来)时显示为「自动」,但不改写配置,换回那台机器仍然生效。</remarks>
+    public LocalShellChoice? SelectedLocalShell
+    {
+        get =>
+            AvailableLocalShells.FirstOrDefault(c =>
+                string.Equals(c.Id, TerminalBehavior.DefaultLocalShellId, StringComparison.OrdinalIgnoreCase))
+            ?? AvailableLocalShells[0];
+        set
+        {
+            if (value is null || ReferenceEquals(value, SelectedLocalShell))
+            {
+                return;
+            }
+            TerminalBehavior.DefaultLocalShellId = value.Id;
+            this.RaisePropertyChanged();
+        }
+    }
+
+    /// <summary>标签栏「+」动作下拉(0 = 新建连接,1 = 打开默认本地终端)与 <see cref="TerminalBehaviorOptions.TabPlusAction" /> 的映射。</summary>
+    public int TabPlusActionIndex
+    {
+        get => TerminalBehavior.TabPlusAction == TabPlusActions.LocalShell ? 1 : 0;
+        set
+        {
+            TerminalBehavior.TabPlusAction = value == 1 ? TabPlusActions.LocalShell : TabPlusActions.Connection;
+            this.RaisePropertyChanged();
+        }
+    }
+
     /// <summary>冲突策略下拉选中项与 <see cref="TransferOptions.ConflictPolicy" /> 之间的索引映射。</summary>
     public int ConflictPolicyIndex
     {
@@ -1914,17 +1977,6 @@ public partial class SettingsViewModel : ReactiveObject
         }
     }
 
-    /// <summary>侧栏位置下拉选中项与 <see cref="AppearanceOptions.SidebarPosition" /> 之间的索引映射。</summary>
-    public int SidebarPositionIndex
-    {
-        get => Appearance.SidebarPosition == "right" ? 1 : 0;
-        set
-        {
-            Appearance.SidebarPosition = value == 1 ? "right" : "left";
-            this.RaisePropertyChanged();
-        }
-    }
-
     /// <summary>启动窗口状态下拉选中项与 <see cref="AppearanceOptions.StartupWindowState" /> 之间的索引映射。</summary>
     public int WindowStateIndex
     {
@@ -1978,6 +2030,9 @@ public partial class SettingsViewModel : ReactiveObject
 
     /// <summary>文件夹选择器直接改写 Transfer POCO 后,通知绑定刷新。</summary>
     public void RaisePropertyChangedForTransfer() => this.RaisePropertyChanged(nameof(Transfer));
+
+    /// <summary>文件夹选择器直接改写 TerminalBehavior POCO 后,通知绑定刷新。</summary>
+    public void RaisePropertyChangedForTerminalBehavior() => this.RaisePropertyChanged(nameof(TerminalBehavior));
 
     /// <summary>常规页“清除历史记录”:清空 SonnetDB 连接历史。</summary>
     private async Task ClearHistoryAsync()
@@ -2148,7 +2203,10 @@ public partial class SettingsViewModel : ReactiveObject
         TerminalEncoding = settings.TerminalEncoding;
         General = settings.General;
         Appearance = settings.Appearance;
+        TerminalBehavior.PropertyChanged -= OnSudoSettingsChanged;
         TerminalBehavior = settings.TerminalBehavior;
+        TerminalBehavior.PropertyChanged += OnSudoSettingsChanged;
+        this.RaisePropertyChanged(nameof(LoginConflict));
         OutputRules.Load(settings.TerminalBehavior.OutputRules);
         Transfer = settings.Transfer;
         Security = settings.Security;
@@ -2171,10 +2229,11 @@ public partial class SettingsViewModel : ReactiveObject
         this.RaisePropertyChanged(nameof(UpdateChannelIndex));
         this.RaisePropertyChanged(nameof(CursorStyleIndex));
         this.RaisePropertyChanged(nameof(BellModeIndex));
+        this.RaisePropertyChanged(nameof(SelectedLocalShell));
+        this.RaisePropertyChanged(nameof(TabPlusActionIndex));
         this.RaisePropertyChanged(nameof(ConflictPolicyIndex));
         this.RaisePropertyChanged(nameof(DoubleClickActionIndex));
         this.RaisePropertyChanged(nameof(TabBarPositionIndex));
-        this.RaisePropertyChanged(nameof(SidebarPositionIndex));
         this.RaisePropertyChanged(nameof(WindowStateIndex));
         this.RaisePropertyChanged(nameof(SplashStyleIndex));
         this.RaisePropertyChanged(nameof(ShowSplashPreview));
@@ -2361,7 +2420,7 @@ public partial class SettingsViewModel : ReactiveObject
             // 基线里的强调色解析不了(手改过配置文件、或是更早版本写进去的格式)。
             // 回滚预览时不该因此炸掉:保持当前强调色即可,但要留痕 ——
             // 否则用户会看到"取消设置之后强调色没回去"而完全无从查起。
-            Trace.WriteLine($"[SettingsViewModel] 回滚强调色失败,保持当前值:{ex.Message}");
+            SettingsViewModelLog.LogWarning("回滚强调色失败,保持当前值:{Error}", ex.Message);
         }
         _previewService?.Preview(_baseline);
     }
@@ -2396,8 +2455,18 @@ public partial class SettingsViewModel : ReactiveObject
         target.Shortcuts = Shortcuts;
     }
 
+    /// <summary>保留以前保存的启动命令。全局提权期间不执行登录 shell 命令。</summary>
+    public bool LoginConflict => TerminalBehavior.RunCommandsWithSudo && SudoCommand.RequestsLogin(TerminalBehavior.StartupCommand);
+
+    private void OnSudoSettingsChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName is nameof(TerminalBehavior.RunCommandsWithSudo) or nameof(TerminalBehavior.StartupCommand))
+            this.RaisePropertyChanged(nameof(LoginConflict));
+    }
+
     private async Task SaveAsync()
     {
+        if (LoginConflict && TerminalBehavior.StartupCommand != _baseline.TerminalBehavior.StartupCommand) return;
         WriteViewModelTo(_loaded);
         // 语言先于落盘切换:落盘触发的 SettingsSaved 会把设置重新下发到已打开的终端,
         // 其中行号栏右键菜单等文案是下发时现取的 —— 晚一步换语言,它们就停在旧语言。

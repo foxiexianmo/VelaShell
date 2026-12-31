@@ -368,7 +368,7 @@ public sealed class TraceRouteViewModel : ReactiveObject, IDisposable
 
     private void Start()
     {
-        if (_service is null)
+        if (_disposed || _service is null)
         {
             return;
         }

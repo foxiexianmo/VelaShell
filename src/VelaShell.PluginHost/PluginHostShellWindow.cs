@@ -15,7 +15,7 @@ using VelaShell.PluginSdk.Ui;
 namespace VelaShell.PluginHost;
 
 /// <summary>
-/// 隔离插件独立窗口的自绘卡片壳(与主程序资源监视/任务管理器同规格):8px 圆角卡片 + 40px 标题栏 +
+/// 隔离插件独立窗口的自绘卡片壳(与主程序资源监视/任务管理器同规格):8px 圆角卡片 + 最小 28px 标题栏 +
 /// min/max/close 三连按钮 + 自绘缩放抓取区。
 /// 纯代码构建(PluginHost 不依赖 VelaShell.Controls);配色用宿主下发的 <c>Vela*</c> 令牌;
 /// caption 图标用几何 Path(lucide minus/square/x)。
@@ -63,6 +63,7 @@ internal sealed partial class PluginHostShellWindow : Window
     private const string CardShadow = "0 2 4 0 #59000000, 0 6 10 0 #A6000000";
 
     private readonly Border _rootCard;
+    private readonly Border _shadow;
     private readonly Border _titleStrip;
     private readonly RowDefinition _titleRow;
     private readonly Panel _resizeGrips;
@@ -82,7 +83,8 @@ internal sealed partial class PluginHostShellWindow : Window
         WindowStartupLocation = WindowStartupLocation.CenterScreen;
 
         _titleStrip = BuildTitleBar(title, subtitle, titleActions ?? [], icon);
-        _titleRow = new RowDefinition(TitleBarHeight, GridUnitType.Pixel);
+        Bind(this, FontSizeProperty, "VelaUiFontSize");
+        _titleRow = new RowDefinition(GridLength.Auto) { MinHeight = TitleBarHeight };
         var grid = new Grid { RowDefinitions = { _titleRow, new RowDefinition(1, GridUnitType.Star) } };
         grid.Children.Add(_titleStrip);
         var contentHost = new ContentControl { Content = content };
@@ -97,20 +99,34 @@ internal sealed partial class PluginHostShellWindow : Window
             CornerRadius = new CornerRadius(8),
             ClipToBounds = true,
             BorderThickness = new Thickness(1),
-            BoxShadow = BoxShadows.Parse(CardShadow),
             Child = grid
         };
         Bind(_rootCard, Border.BackgroundProperty, "VelaBgSurface");
         Bind(_rootCard, Border.BorderBrushProperty, "VelaBorderSecondary");
 
+        // 与宿主的共用窗口模板一样:投影放在内容裁剪之外,否则会被 ClipToBounds 一起裁掉。
+        _shadow = new Border
+        {
+            Margin = new Thickness(CardGutter),
+            CornerRadius = new CornerRadius(8),
+            BoxShadow = BoxShadows.Parse(CardShadow),
+            IsHitTestVisible = false,
+        };
+        Bind(_shadow, Border.BackgroundProperty, "VelaBgSurface");
+
         _resizeGrips = BuildResizeGrips();
 
         var rootPanel = new Panel();
+        rootPanel.Children.Add(_shadow);
         rootPanel.Children.Add(_rootCard);
         rootPanel.Children.Add(_resizeGrips);
         Content = rootPanel;
 
         _platform = DetectPlatform();
+        if (_platform != ShellPlatform.MacOS)
+        {
+            Bind(_titleStrip, HeightProperty, "VelaUiRowHeight");
+        }
         ApplyPlatformChrome();
         ApplyWindowState();
     }
@@ -231,7 +247,6 @@ internal sealed partial class PluginHostShellWindow : Window
         {
             Text = title,
             FontWeight = FontWeight.SemiBold,
-            FontSize = 12,
             VerticalAlignment = VerticalAlignment.Center,
             TextTrimming = TextTrimming.CharacterEllipsis
         };
@@ -239,7 +254,6 @@ internal sealed partial class PluginHostShellWindow : Window
         var subtitleText = new TextBlock
         {
             Text = subtitle,
-            FontSize = 10,
             VerticalAlignment = VerticalAlignment.Center,
             TextTrimming = TextTrimming.CharacterEllipsis
         };
@@ -250,6 +264,7 @@ internal sealed partial class PluginHostShellWindow : Window
             Orientation = Orientation.Horizontal,
             Spacing = 8,
             VerticalAlignment = VerticalAlignment.Center,
+            ClipToBounds = true,
             Margin = new Thickness(14, 0, 0, 0)
         };
         // 给 macOS 的系统红绿灯让位;其余平台与全屏时不显示(见 ApplyWindowState)。
@@ -627,7 +642,8 @@ internal sealed partial class PluginHostShellWindow : Window
         _rootCard.CornerRadius = floating
             ? new CornerRadius(8)
             : flat ? default : new CornerRadius(InnerRadius);
-        _rootCard.BoxShadow = floating ? BoxShadows.Parse(CardShadow) : default;
+        _rootCard.BoxShadow = default;
+        _shadow.IsVisible = floating;
         _titleStrip.CornerRadius = flat ? default : new CornerRadius(InnerRadius, InnerRadius, 0, 0);
 
         _resizeGrips.IsVisible = normal && _platform is ShellPlatform.Windows or ShellPlatform.X11;

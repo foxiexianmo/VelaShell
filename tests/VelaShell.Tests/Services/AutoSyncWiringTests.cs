@@ -1,7 +1,6 @@
 using Avalonia.Headless;
 using NSubstitute;
 using VelaShell.Core.Data;
-using VelaShell.Core.Layouts;
 using VelaShell.Core.Models;
 using VelaShell.Core.Sync;
 using VelaShell.Tests.TestSupport;
@@ -24,12 +23,6 @@ public sealed class AutoSyncWiringTests
     private static HeadlessUnitTestSession Session =>
         HeadlessUnitTestSession.GetOrStartForAssembly(typeof(AutoSyncWiringTests).Assembly);
 
-    private static LayoutTemplate Template(string name) => new()
-    {
-        Name = name,
-        Root = new() { Documents = [new() { Kind = LayoutDocumentKind.LocalShell, ShellId = "pwsh", Title = name }] },
-    };
-
     /// <summary>同步服务替身:每读一次同步配置就放行一次 <paramref name="reads" />,每同步一次放行一次 <paramref name="syncs" />。</summary>
     private static IGistSyncService Sync(SyncSettings config, SemaphoreSlim reads, SemaphoreSlim? syncs = null)
     {
@@ -51,22 +44,6 @@ public sealed class AutoSyncWiringTests
         Assert.IsTrue(await signal.WaitAsync(Timeout), $"等不到{what}");
 
     [TestMethod]
-    public Task ALayoutTemplateChange_DoesNotMarkTheMainPayloadAsChanged() => Session.RunOnUiAsync(async () =>
-    {
-        var reads = new SemaphoreSlim(0);
-        IGistSyncService sync = Sync(new SyncSettings(), reads);
-        var templates = new LayoutTemplateStore(Substitute.For<IAppDataStore>());
-        new App().WireAutoSync(sync, null, null, layoutTemplates: templates);
-        await WaitAsync(reads, "启动那次读配置");
-
-        await templates.SaveAsync(Template("rack-A"));
-        // 排进来的那次同步先(按原先的写法)打标记、再读配置:读到配置时标记要打早就打了。
-        await WaitAsync(reads, "模板改动排的那次同步");
-
-        await sync.DidNotReceive().MarkLocalChangedAsync(Arg.Any<CancellationToken>());
-    });
-
-    [TestMethod]
     public Task ASettingsSave_StillMarksTheMainPayloadAsChanged() => Session.RunOnUiAsync(async () =>
     {
         var reads = new SemaphoreSlim(0);
@@ -81,20 +58,4 @@ public sealed class AutoSyncWiringTests
         await sync.Received(1).MarkLocalChangedAsync(Arg.Any<CancellationToken>());
     });
 
-    [TestMethod]
-    public Task ALayoutTemplateChange_StillQueuesTheDebouncedSync() => Session.RunOnUiAsync(async () =>
-    {
-        var reads = new SemaphoreSlim(0);
-        var syncs = new SemaphoreSlim(0);
-        IGistSyncService sync = Sync(new SyncSettings { Enabled = true, AutoSync = true }, reads, syncs);
-        var templates = new LayoutTemplateStore(Substitute.For<IAppDataStore>());
-        new App().WireAutoSync(sync, null, null, layoutTemplates: templates);
-        await WaitAsync(syncs, "启动那次同步");
-
-        await templates.SaveAsync(Template("rack-A"));
-
-        // 防抖 5 秒之后照样同步一次:模板在同步的核对 / 拉取那两条路上合并并推上去。
-        await WaitAsync(syncs, "模板改动排的那次同步");
-        await sync.DidNotReceive().MarkLocalChangedAsync(Arg.Any<CancellationToken>());
-    });
 }

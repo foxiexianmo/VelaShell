@@ -8,16 +8,16 @@
              x:Class="VelaShell.Views.Settings.SyncPage"
              x:DataType="vm:SettingsViewModel">
 
-  <StackPanel Spacing="14">
+  <StackPanel Spacing="{DynamicResource VelaSectionGap}">
     <StackPanel Spacing="2">
       <TextBlock Classes="page-title" Text="{loc:Localize SetSync_Title}" />
       <TextBlock Classes="page-subtitle" Text="{loc:Localize SetSync_Subtitle}" />
     </StackPanel>
 
-    <StackPanel Spacing="14" DataContext="{Binding Sync}" IsVisible="{Binding Converter={x:Static ObjectConverters.IsNotNull}}"
+    <StackPanel Spacing="{DynamicResource VelaSectionGap}" DataContext="{Binding Sync}" IsVisible="{Binding Converter={x:Static ObjectConverters.IsNotNull}}"
                 x:DataType="vm:SyncViewModel">
 
-      <TextBlock TextWrapping="Wrap" FontSize="{DynamicResource VelaFontSize12}" LineHeight="20"
+      <TextBlock TextWrapping="Wrap" FontSize="{DynamicResource VelaFontSize12}" LineHeight="{DynamicResource VelaUiLineHeight}"
                  Foreground="{DynamicResource VelaTextSecondary}"
                  Text="{loc:Localize SetSync_Intro}" />
 
@@ -25,23 +25,23 @@
       <TextBlock Classes="section-title" Text="{loc:Localize SetSync_SectionAccount}" />
 
       <!-- 令牌获取指引:链接经代码后置在系统浏览器打开(Tag = URL)。 -->
-      <Border Background="{DynamicResource VelaBgActive}" CornerRadius="6" Padding="16,12">
+      <Border Background="{DynamicResource VelaBgActive}" CornerRadius="6" Padding="{DynamicResource VelaPanelPadding}">
         <StackPanel Spacing="6">
           <TextBlock FontSize="{DynamicResource VelaFontSize12}" FontWeight="SemiBold"
                      Foreground="{DynamicResource VelaAccent}"
                      Text="{loc:Localize SetSync_TokenGuideTitle}" />
           <!-- XML 属性值中的换行会被规范化为空格,分步文案用逐条 TextBlock 排版。 -->
           <StackPanel Spacing="3">
-            <TextBlock TextWrapping="Wrap" FontSize="{DynamicResource VelaFontSize12}" LineHeight="20"
+            <TextBlock TextWrapping="Wrap" FontSize="{DynamicResource VelaFontSize12}" LineHeight="{DynamicResource VelaUiLineHeight}"
                        Foreground="{DynamicResource VelaTextSecondary}"
                        Text="{loc:Localize SetSync_TokenGuideStep1}" />
-            <TextBlock TextWrapping="Wrap" FontSize="{DynamicResource VelaFontSize12}" LineHeight="20"
+            <TextBlock TextWrapping="Wrap" FontSize="{DynamicResource VelaFontSize12}" LineHeight="{DynamicResource VelaUiLineHeight}"
                        Foreground="{DynamicResource VelaTextSecondary}"
                        Text="{loc:Localize SetSync_TokenGuideStep2}" />
-            <TextBlock TextWrapping="Wrap" FontSize="{DynamicResource VelaFontSize12}" LineHeight="20"
+            <TextBlock TextWrapping="Wrap" FontSize="{DynamicResource VelaFontSize12}" LineHeight="{DynamicResource VelaUiLineHeight}"
                        Foreground="{DynamicResource VelaTextSecondary}"
                        Text="{loc:Localize SetSync_TokenGuideStep3}" />
-            <TextBlock TextWrapping="Wrap" FontSize="{DynamicResource VelaFontSize11}" LineHeight="18"
+            <TextBlock TextWrapping="Wrap" FontSize="{DynamicResource VelaFontSize11}" LineHeight="{DynamicResource VelaUiLineHeight}"
                        Foreground="{DynamicResource VelaTextMuted}"
                        Text="{loc:Localize SetSync_TokenLocalOnly}" />
           </StackPanel>
@@ -137,13 +137,6 @@
       <Grid ColumnDefinitions="*,Auto">
         <TextBlock Classes="row-label" Text="{loc:Localize SetSync_ScopeSnippets}" VerticalAlignment="Center" />
         <ToggleSwitch Grid.Column="1" IsChecked="{Binding SyncSnippets}" VerticalAlignment="Center" />
-      </Grid>
-      <Grid ColumnDefinitions="*,Auto">
-        <StackPanel Spacing="2">
-          <TextBlock Classes="row-label" Text="{loc:Localize SetSync_ScopeLayoutTemplates}" />
-          <TextBlock Classes="row-desc" Text="{loc:Localize SetSync_ScopeLayoutTemplatesDesc}" />
-        </StackPanel>
-        <ToggleSwitch Grid.Column="1" IsChecked="{Binding SyncLayoutTemplates}" VerticalAlignment="Center" />
       </Grid>
       <Grid ColumnDefinitions="*,Auto">
         <StackPanel Spacing="2">

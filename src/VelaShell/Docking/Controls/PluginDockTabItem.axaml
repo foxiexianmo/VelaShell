@@ -64,7 +64,7 @@
     </ContextMenu>
   </UserControl.ContextMenu>
 
-  <Border x:Name="TabRoot" MinHeight="32" Padding="14,0" BorderThickness="0,2,0,0"
+  <Border x:Name="TabRoot" MinHeight="{DynamicResource VelaDockHeaderHeight}" Padding="10,0" BorderThickness="0,2,0,0"
           BorderBrush="Transparent" VerticalAlignment="Stretch">
     <!-- 三栏,只有标题能伸缩(收窄时出省略号),见 DockTabItem。 -->
     <Grid ColumnDefinitions="Auto,*,Auto" VerticalAlignment="Center">
@@ -72,7 +72,7 @@
            实心的品牌 logo 要连视框与填充一起绑 —— 只绑几何的话,一个 1024 视框的 logo
            会被按 24 缩放,放大四十多倍,屏幕上什么也看不见。 -->
       <!-- DataContext 收窄到 TabIcon:TabIcon 为 null 时绑 TabIcon.Geometry 会在调试输出里刷 "Value is null"(见 DockTabItem)。 -->
-      <pc:LucideIcon Width="13" Height="13" Margin="0,0,8,0"
+      <pc:LucideIcon Width="13" Height="13" Margin="0,0,6,0"
                      DataContext="{Binding TabIcon}"
                      x:DataType="services:TabIcon"
                      Data="{Binding Geometry}"
@@ -83,7 +83,7 @@
       <TextBlock Grid.Column="1" Text="{Binding Title}" TextTrimming="CharacterEllipsis"
                  VerticalAlignment="Center" ToolTip.ShowDelay="250"
                  ToolTip.Placement="Pointer" ToolTip.Tip="{Binding Tooltip}" />
-      <Panel Grid.Column="2" Margin="8,0,0,0" VerticalAlignment="Center">
+      <Panel Grid.Column="2" Margin="6,0,0,0" VerticalAlignment="Center">
         <Button Classes="tab-end" Click="CloseTab_Click" IsVisible="{Binding !IsPinned}">
           <pc:LucideIcon Width="11" Height="11" Data="{DynamicResource Icon.x}"
                          Foreground="{DynamicResource VelaTextTertiary}" />

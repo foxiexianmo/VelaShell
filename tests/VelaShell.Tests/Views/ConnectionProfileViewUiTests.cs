@@ -704,7 +704,7 @@ public sealed class ConnectionProfileViewUiTests
     }
 
     /// <summary>
-    /// <b>新建连接点进数据库页签:右栏换成一屏卡片,一个候选项一张;页脚只剩 [取消][下一步]</b>(附录 A 第一行)。
+    /// <b>新建连接点进数据库页签:右栏换成一屏卡片,一个候选项一张;页脚只剩 [下一步][取消]</b>(附录 A 第一行)。
     /// <para>
     /// 页签条与表单收起,连接目标预览也收起(还没有端点);默认那一档(MySQL)高亮;
     /// 描述符没给图标时卡片画通用插头;「下一步」是对话框级默认按钮,与「取消」同高。
@@ -712,7 +712,7 @@ public sealed class ConnectionProfileViewUiTests
     /// </para>
     /// </summary>
     [TestMethod]
-    public Task TypePicker_RendersOneCardPerChoice_AndFooterShowsCancelNext() => _session.RunOnUiAsync(async () =>
+    public Task TypePicker_RendersOneCardPerChoice_AndFooterShowsNextCancel() => _session.RunOnUiAsync(async () =>
     {
         PluginProtocolRegistry registry = DbRegistry(out IDisposable handle);
         using (handle)
@@ -742,7 +742,7 @@ public sealed class ConnectionProfileViewUiTests
                 Assert.IsTrue(tiles.All(tile => ReferenceEquals(tile.GetVisualDescendants().OfType<LucideIcon>().Single().Data, plug)),
                     "描述符没给图标:卡片画协议栏同款的通用插头,而不是空着。");
 
-                Assert.AreSequenceEqual(["PickTypeCancelButton", "NextButton"], VisibleFooterButtons(window), "卡片那一屏页脚只有 [取消][下一步]。");
+                Assert.AreSequenceEqual(["NextButton", "PickTypeCancelButton"], VisibleFooterButtons(window), "卡片那一屏页脚只有 [下一步][取消]。");
                 Assert.IsFalse(window.FindControl<Grid>("EndpointPreviewRow")!.IsEffectivelyVisible, "还没有端点,预览收起。");
                 Button next = window.FindControl<Button>("NextButton")!;
                 Button cancel = window.FindControl<Button>("PickTypeCancelButton")!;
@@ -882,7 +882,7 @@ public sealed class ConnectionProfileViewUiTests
 
     /// <summary>
     /// <b>编辑已存的连接:直接是表单,表头「类型 PostgreSQL · 更换」,页脚没有「上一步」</b>(附录 A 第三行)。
-    /// <para>点「更换」回到卡片,高亮在当前类型上;编辑态的卡片那一屏同样是 [取消][下一步]。</para>
+    /// <para>点「更换」回到卡片,高亮在当前类型上;编辑态的卡片那一屏同样是 [下一步][取消]。</para>
     /// </summary>
     [TestMethod]
     public Task TypePicker_EditMode_ShowsChangeLink_NoBack() => _session.RunOnUiAsync(async () =>
@@ -924,7 +924,7 @@ public sealed class ConnectionProfileViewUiTests
                 Assert.IsTrue(vm.IsPickingType, "「更换」回到卡片。");
                 Assert.IsTrue(window.FindControl<ScrollViewer>("TypePickerPanel")!.IsEffectivelyVisible);
                 Assert.AreSequenceEqual([false, true, false], TileSelection(window), "高亮在当前类型(PostgreSQL)上。");
-                Assert.AreSequenceEqual(["PickTypeCancelButton", "NextButton"], VisibleFooterButtons(window));
+                Assert.AreSequenceEqual(["NextButton", "PickTypeCancelButton"], VisibleFooterButtons(window));
             }
             finally
             {

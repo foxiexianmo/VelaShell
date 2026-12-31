@@ -48,7 +48,7 @@
     <Grid RowDefinitions="Auto,Auto,52">
 
       <!-- 标题栏(可拖动) -->
-      <Border Grid.Row="0" Classes="window-titlebar" Padding="20,0"
+      <Border Grid.Row="0" Classes="window-titlebar" Padding="20,0,0,0"
               Background="Transparent"
               PointerPressed="Header_PointerPressed"
               BorderBrush="{DynamicResource VelaBorderPrimary}"
@@ -63,21 +63,19 @@
                      Foreground="{DynamicResource VelaTextPrimary}"
                      FontSize="{DynamicResource VelaFontSize13}" FontWeight="SemiBold"
                      VerticalAlignment="Center" />
-          <Button Grid.Column="2" Width="24" Height="24"
-                  Background="Transparent" Padding="0" CornerRadius="3"
-                  Cursor="Hand" Command="{Binding DenyCommand}"
-                  VerticalAlignment="Center">
-            <pc:LucideIcon Width="13" Height="13"
-                           Data="{DynamicResource Icon.x}"
-                           Foreground="{DynamicResource VelaTextTertiary}" />
+          <Button Grid.Column="2" Classes="caption caption-close" VerticalAlignment="Top"
+                  Command="{Binding DenyCommand}" ToolTip.Tip="{loc:Localize Close}"
+                  AutomationProperties.Name="{loc:Localize Close}">
+            <pc:LucideIcon Width="12" Height="12" Data="{StaticResource Icon.x}"
+                           Foreground="{DynamicResource VelaTextSecondary}" />
           </Button>
         </Grid>
       </Border>
 
       <!-- 内容区 -->
-      <StackPanel Grid.Row="1" Margin="20,16" Spacing="14">
+      <StackPanel Grid.Row="1" Margin="{DynamicResource VelaDialogBodyMargin}" Spacing="{DynamicResource VelaSectionGap}">
 
-        <Border Background="{DynamicResource VelaBgActive}" CornerRadius="6" Padding="16,12">
+        <Border Background="{DynamicResource VelaBgActive}" CornerRadius="6" Padding="{DynamicResource VelaPanelPadding}">
           <StackPanel Orientation="Horizontal" Spacing="10">
             <pc:LucideIcon Width="16" Height="16"
                            VerticalAlignment="Top"
@@ -103,7 +101,7 @@
                 BorderBrush="{DynamicResource VelaBorderPrimary}"
                 BorderThickness="1"
                 CornerRadius="4"
-                Padding="16,12">
+                Padding="{DynamicResource VelaPanelPadding}">
           <StackPanel Spacing="8">
             <Grid ColumnDefinitions="100,*">
               <TextBlock Grid.Column="0" Classes="info-label" Text="{loc:Localize AgentSign_Session}" />
@@ -141,27 +139,26 @@
                    TextWrapping="Wrap" />
       </StackPanel>
 
-      <!-- 按钮栏:拒绝 / 本次会话内允许 / 允许一次 -->
+      <!-- 按钮栏:允许一次 / 本次会话内允许 / 拒绝。默认焦点与回车仍落在拒绝上。 -->
       <Border Grid.Row="2" Padding="20,0"
               BorderBrush="{DynamicResource VelaBorderPrimary}"
               BorderThickness="0,1,0,0">
-        <StackPanel Orientation="Horizontal" Spacing="8"
+        <StackPanel Classes="dialog-actions" Orientation="Horizontal" Spacing="8"
                     HorizontalAlignment="Right" VerticalAlignment="Center">
-          <Button x:Name="DenyButton"
-                  Theme="{DynamicResource VelaOutlineButtonTheme}"
-                  IsDefault="True" IsCancel="True"
-                  Content="{loc:Localize AgentSign_Deny}"
-                  Command="{Binding DenyCommand}" />
+          <Button x:Name="AllowOnceButton"
+                  Theme="{DynamicResource VelaAccentPillButtonTheme}"
+                  Content="{loc:Localize AgentSign_AllowOnce}"
+                  Command="{Binding AllowOnceCommand}" />
           <Button x:Name="AllowForSessionButton"
                   Theme="{DynamicResource VelaOutlineButtonTheme}"
                   Content="{loc:Localize AgentSign_AllowForSession}"
                   ToolTip.Tip="{loc:Localize AgentSign_AllowForSessionTip}"
                   Command="{Binding AllowForSessionCommand}" />
-          <Button x:Name="AllowOnceButton"
-                  Theme="{DynamicResource VelaAccentPillButtonTheme}"
-                  Height="28"
-                  Content="{loc:Localize AgentSign_AllowOnce}"
-                  Command="{Binding AllowOnceCommand}" />
+          <Button x:Name="DenyButton"
+                  Theme="{DynamicResource VelaOutlineButtonTheme}"
+                  IsDefault="True" IsCancel="True"
+                  Content="{loc:Localize AgentSign_Deny}"
+                  Command="{Binding DenyCommand}" />
         </StackPanel>
       </Border>
     </Grid>

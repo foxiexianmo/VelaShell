@@ -39,14 +39,43 @@ public sealed class SerializedSftpService(ISftpService inner, Guid sessionId) : 
     /// <summary>列举远端目录的串行化透传。</summary>
     public Task<List<RemoteFileInfo>> ListDirectoryAsync(Guid sessionId, string path, CancellationToken cancellationToken = default) => ExecuteAsync(sessionId, token => _inner.ListDirectoryAsync(sessionId, path, token), cancellationToken);
 
+    /// <inheritdoc />
+    public Task<IReadOnlyList<string>> ListSubdirectoryNamesAsync(Guid sessionId, string path, CancellationToken cancellationToken = default) => ExecuteAsync(sessionId, token => _inner.ListSubdirectoryNamesAsync(sessionId, path, token), cancellationToken);
+
     /// <summary>上传文件的透传;不占串行闸(见类型说明),但计入在途,关闭时会被排空。</summary>
     public Task UploadFileAsync(Guid sessionId, string localPath, string remotePath, IProgress<TransferProgress>? progress = null, long resumeOffset = 0, CancellationToken cancellationToken = default) => ExecuteAsync(sessionId, token => _inner.UploadFileAsync(sessionId, localPath, remotePath, progress, resumeOffset, token), cancellationToken, serialize: false);
+
+    /// <inheritdoc />
+    public Task<bool> TryUploadDeniedFileAsync(Guid sessionId, string localPath, string remotePath, bool overwrite,
+        IProgress<TransferProgress>? progress, CancellationToken cancellationToken) =>
+        ExecuteAsync(sessionId, token => _inner.TryUploadDeniedFileAsync(sessionId, localPath, remotePath, overwrite, progress, token),
+            cancellationToken, serialize: false);
+
+    /// <inheritdoc />
+    public Task<bool> TryCreateDeniedUploadDirectoryAsync(Guid sessionId, string remotePath, CancellationToken cancellationToken) =>
+        ExecuteAsync(sessionId, token => _inner.TryCreateDeniedUploadDirectoryAsync(sessionId, remotePath, token), cancellationToken);
+
+    /// <inheritdoc />
+    public Task<bool?> TryCheckDeniedUploadTargetAsync(Guid sessionId, string remotePath, CancellationToken cancellationToken) =>
+        ExecuteAsync(sessionId, token => _inner.TryCheckDeniedUploadTargetAsync(sessionId, remotePath, token), cancellationToken);
 
     /// <summary>从流上传的透传;同属传输,不占串行闸,但计入在途,关闭时会被排空。</summary>
     public Task UploadStreamAsync(Guid sessionId, Stream source, string remotePath, long length, DateTime? lastWriteTime = null, IProgress<TransferProgress>? progress = null, long resumeOffset = 0, uint? createMode = null, CancellationToken cancellationToken = default) => ExecuteAsync(sessionId, token => _inner.UploadStreamAsync(sessionId, source, remotePath, length, lastWriteTime, progress, resumeOffset, createMode, token), cancellationToken, serialize: false);
 
     /// <summary>下载文件的透传;不占串行闸(见类型说明),但计入在途,关闭时会被排空。</summary>
     public Task DownloadFileAsync(Guid sessionId, string remotePath, string localPath, IProgress<TransferProgress>? progress = null, long resumeOffset = 0, CancellationToken cancellationToken = default) => ExecuteAsync(sessionId, token => _inner.DownloadFileAsync(sessionId, remotePath, localPath, progress, resumeOffset, token), cancellationToken, serialize: false);
+
+    /// <inheritdoc />
+    public Task DownloadDragPrefixAsync(Guid sessionId, string remotePath, string cachePath, long size,
+        IProgress<TransferProgress>? progress, long resumeOffset, CancellationToken cancellationToken) =>
+        ExecuteAsync(sessionId, token => _inner.DownloadDragPrefixAsync(sessionId, remotePath, cachePath, size, progress, resumeOffset, token),
+            cancellationToken, serialize: false);
+
+    /// <inheritdoc />
+    public Task<bool> TryReadDeniedDragFileAsync(Guid sessionId, string remotePath, string localCache, long size,
+        IProgress<TransferProgress>? progress, CancellationToken cancellationToken) =>
+        ExecuteAsync(sessionId, token => _inner.TryReadDeniedDragFileAsync(sessionId, remotePath, localCache, size, progress, token),
+            cancellationToken, serialize: false);
 
     /// <summary>流式下载的透传;调用方拥有目标流。</summary>
     public Task DownloadStreamAsync(Guid sessionId, string remotePath, Stream destination, IProgress<TransferProgress>? progress = null, CancellationToken cancellationToken = default) => ExecuteAsync(sessionId, token => _inner.DownloadStreamAsync(sessionId, remotePath, destination, progress, token), cancellationToken, serialize: false);
@@ -104,6 +133,10 @@ public sealed class SerializedSftpService(ISftpService inner, Guid sessionId) : 
 
     /// <summary>打开只读流的透传;打开动作串行化,流本身的读取不占闸(与传输同理,长读不堵元数据队列)。</summary>
     public Task<Stream> OpenReadAsync(Guid sessionId, string remotePath, CancellationToken cancellationToken = default) => ExecuteAsync(sessionId, token => _inner.OpenReadAsync(sessionId, remotePath, token), cancellationToken);
+
+    /// <inheritdoc />
+    public Task<RemoteFileTail> ReadTailAsync(Guid sessionId, string remotePath, int maxBytes, CancellationToken cancellationToken = default) =>
+        ExecuteAsync(sessionId, token => _inner.ReadTailAsync(sessionId, remotePath, maxBytes, token), cancellationToken, serialize: false);
 
     /// <summary>检查远端路径是否存在的串行化透传。</summary>
     public Task<bool> ExistsAsync(Guid sessionId, string remotePath, CancellationToken cancellationToken = default) => ExecuteAsync(sessionId, token => _inner.ExistsAsync(sessionId, remotePath, token), cancellationToken);

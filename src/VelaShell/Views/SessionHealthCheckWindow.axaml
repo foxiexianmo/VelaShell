@@ -1,4 +1,5 @@
 <Window xmlns="https://github.com/avaloniaui"
+             xmlns:layout="using:VelaShell.Controls"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
@@ -19,22 +20,6 @@
        副标题是汇总。表头 26px、行 28px(DESIGN.md §4.2)。 -->
 
   <Window.Styles>
-    <Style Selector="Button.caption">
-      <Setter Property="Background" Value="Transparent" />
-      <Setter Property="BorderThickness" Value="0" />
-      <Setter Property="CornerRadius" Value="0" />
-      <Setter Property="Width" Value="27" />
-      <Setter Property="Height" Value="27" />
-      <Setter Property="Padding" Value="0" />
-      <Setter Property="HorizontalContentAlignment" Value="Center" />
-      <Setter Property="VerticalContentAlignment" Value="Center" />
-    </Style>
-    <Style Selector="Button.caption:pointerover /template/ ContentPresenter">
-      <Setter Property="Background" Value="{DynamicResource VelaBgHover}" />
-    </Style>
-    <Style Selector="Button.caption-close:pointerover /template/ ContentPresenter">
-      <Setter Property="Background" Value="{DynamicResource VelaDangerHover}" />
-    </Style>
     <Style Selector="Button.row-action">
       <Setter Property="Background" Value="Transparent" />
       <Setter Property="BorderThickness" Value="0" />
@@ -65,25 +50,9 @@
     <Style Selector="TextBlock.mono">
       <Setter Property="FontFamily" Value="{DynamicResource VelaUiMonoFont}" />
     </Style>
-    <Style Selector="TextBlock.name">
+    <Style Selector="TextBlock.host-name">
       <Setter Property="Foreground" Value="{DynamicResource VelaTextPrimary}" />
       <Setter Property="FontWeight" Value="Medium" />
-    </Style>
-    <!-- 结论一列按状态着色:通过绿、要处理黄、连不上红、排队 / 不查 / 停下弱化、正在查强调色。 -->
-    <Style Selector="TextBlock.st-ok">
-      <Setter Property="Foreground" Value="{DynamicResource VelaStatusConnected}" />
-    </Style>
-    <Style Selector="TextBlock.st-warn">
-      <Setter Property="Foreground" Value="{DynamicResource VelaWarning}" />
-    </Style>
-    <Style Selector="TextBlock.st-fail">
-      <Setter Property="Foreground" Value="{DynamicResource VelaError}" />
-    </Style>
-    <Style Selector="TextBlock.st-muted">
-      <Setter Property="Foreground" Value="{DynamicResource VelaTextMuted}" />
-    </Style>
-    <Style Selector="TextBlock.st-running">
-      <Setter Property="Foreground" Value="{DynamicResource VelaAccent}" />
     </Style>
   </Window.Styles>
 
@@ -91,7 +60,7 @@
           Background="{DynamicResource VelaBgSurface}"
           BorderBrush="{DynamicResource VelaBorderSecondary}"
           ClipToBounds="True">
-    <Grid RowDefinitions="Auto,Auto,Auto,*,Auto">
+    <Grid RowDefinitions="Auto,Auto,*,Auto">
 
       <!-- 标题栏(28,可拖动,双击空白处最大化 / 还原):图标 + 标题 | 两个开关、停止、重新巡检、复制 | 最大化、关闭。 -->
       <Border Grid.Row="0" Padding="20,0,0,0"
@@ -197,76 +166,80 @@
       </Border>
 
       <!-- 表头(26px)。 -->
-      <Border Grid.Row="2" Height="26" Padding="20,0,14,0"
-              Background="{DynamicResource VelaBgSurface}"
-              BorderThickness="0,0,0,1"
-              BorderBrush="{DynamicResource VelaBorderPrimary}">
-        <Grid ColumnDefinitions="110,1.2*,1.4*,120,2*,64,56" ColumnSpacing="8">
-          <TextBlock Grid.Column="0" Classes="header" Text="{loc:Localize Health_ColStatus}" />
-          <TextBlock Grid.Column="1" Classes="header" Text="{loc:Localize Health_ColName}" />
-          <TextBlock Grid.Column="2" Classes="header" Text="{loc:Localize Health_ColTarget}" />
-          <TextBlock Grid.Column="3" Classes="header" Text="{loc:Localize Health_ColStep}" />
-          <TextBlock Grid.Column="4" Classes="header" Text="{loc:Localize Health_ColDetail}" />
-          <TextBlock Grid.Column="5" Classes="header" Text="{loc:Localize Health_ColElapsed}" />
-        </Grid>
-      </Border>
+      <layout:ColumnTable TableKey="sessionHealth" Grid.Row="2">
+        <Grid RowDefinitions="Auto,*">
+          <Border Grid.Row="0" Height="26" Padding="20,0,14,0"
+                  Background="{DynamicResource VelaBgSurface}"
+                  BorderThickness="0,0,0,1"
+                  BorderBrush="{DynamicResource VelaBorderPrimary}">
+            <layout:ColumnGrid IsHeader="True" ColumnDefinitions="110,1.2*,1.4*,120,2*,64,56" ColumnSpacing="8">
+              <TextBlock Grid.Column="0" Classes="header" Text="{loc:Localize Health_ColStatus}" />
+              <TextBlock Grid.Column="1" Classes="header" Text="{loc:Localize Health_ColName}" />
+              <TextBlock Grid.Column="2" Classes="header" Text="{loc:Localize Health_ColTarget}" />
+              <TextBlock Grid.Column="3" Classes="header" Text="{loc:Localize Health_ColStep}" />
+              <TextBlock Grid.Column="4" Classes="header" Text="{loc:Localize Health_ColDetail}" />
+              <TextBlock Grid.Column="5" Classes="header" Text="{loc:Localize Health_ColElapsed}" />
+            </layout:ColumnGrid>
+          </Border>
 
-      <Panel Grid.Row="3">
-        <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
-          <ItemsControl x:Name="RowsList" ItemsSource="{Binding VisibleRows}">
-            <ItemsControl.ItemTemplate>
-              <DataTemplate x:DataType="vm:SessionHealthRowViewModel">
-                <Border Height="28" Padding="20,0,14,0"
-                        BorderThickness="0,0,0,1"
-                        BorderBrush="{DynamicResource VelaBorderPrimary}">
-                  <Grid ColumnDefinitions="110,1.2*,1.4*,120,2*,64,56" ColumnSpacing="8">
-                    <TextBlock Grid.Column="0" Classes="cell"
-                               Text="{Binding StatusText}"
-                               Classes.st-ok="{Binding IsHealthy}"
-                               Classes.st-warn="{Binding IsWarning}"
-                               Classes.st-fail="{Binding IsFailed}"
-                               Classes.st-muted="{Binding IsMuted}"
-                               Classes.st-running="{Binding IsChecking}" />
-                    <TextBlock Grid.Column="1" Classes="cell name" Text="{Binding Name}" ToolTip.Tip="{Binding Name}" />
-                    <TextBlock Grid.Column="2" Classes="cell mono" Text="{Binding Target}" ToolTip.Tip="{Binding Target}" />
-                    <TextBlock Grid.Column="3" Classes="cell" Text="{Binding Step}" ToolTip.Tip="{Binding Step}" />
-                    <TextBlock Grid.Column="4" Classes="cell" Text="{Binding Detail}" ToolTip.Tip="{Binding Detail}" />
-                    <TextBlock Grid.Column="5" Classes="cell mono" Text="{Binding ElapsedText}" />
-                    <StackPanel Grid.Column="6" Orientation="Horizontal" Spacing="4" HorizontalAlignment="Right">
-                      <Button Classes="row-action"
-                              IsVisible="{Binding CanDiagnose}"
-                              Command="{Binding $parent[Window].((vm:SessionHealthCheckViewModel)DataContext).DiagnoseCommand}"
-                              CommandParameter="{Binding}"
-                              ToolTip.Tip="{loc:Localize Health_OpenDiagnostics}"
-                              AutomationProperties.Name="{loc:Localize Health_OpenDiagnostics}">
-                        <pc:LucideIcon Width="12" Height="12" Data="{StaticResource Icon.stethoscope}"
-                                       Foreground="{DynamicResource VelaTextTertiary}" />
-                      </Button>
-                      <Button Classes="row-action"
-                              Command="{Binding $parent[Window].((vm:SessionHealthCheckViewModel)DataContext).EditCommand}"
-                              CommandParameter="{Binding}"
-                              ToolTip.Tip="{loc:Localize Health_EditProfile}"
-                              AutomationProperties.Name="{loc:Localize Health_EditProfile}">
-                        <pc:LucideIcon Width="12" Height="12" Data="{StaticResource Icon.pencil}"
-                                       Foreground="{DynamicResource VelaTextTertiary}" />
-                      </Button>
-                    </StackPanel>
-                  </Grid>
-                </Border>
-              </DataTemplate>
-            </ItemsControl.ItemTemplate>
-          </ItemsControl>
-        </ScrollViewer>
-        <!-- 「只看有问题的」开着、查完了一个问题都没有:说一句,不留一片空白。 -->
-        <TextBlock Text="{loc:Localize Health_NoProblems}"
-                   IsVisible="{Binding ShowNoProblems}"
-                   HorizontalAlignment="Center" VerticalAlignment="Center"
-                   Foreground="{DynamicResource VelaTextMuted}"
-                   FontSize="{DynamicResource VelaFontSize12}" />
-      </Panel>
+          <Panel Grid.Row="1">
+            <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+              <ItemsControl x:Name="RowsList" ItemsSource="{Binding VisibleRows}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:SessionHealthRowViewModel">
+                    <Border Height="28" Padding="20,0,14,0"
+                            BorderThickness="0,0,0,1"
+                            BorderBrush="{DynamicResource VelaBorderPrimary}">
+                      <layout:ColumnGrid ColumnDefinitions="110,1.2*,1.4*,120,2*,64,56" ColumnSpacing="8">
+                        <TextBlock Grid.Column="0" Classes="cell"
+                                   Text="{Binding StatusText}"
+                                   Classes.st-ok="{Binding IsHealthy}"
+                                   Classes.st-warn="{Binding IsWarning}"
+                                   Classes.st-fail="{Binding IsFailed}"
+                                   Classes.st-muted="{Binding IsMuted}"
+                                   Classes.st-running="{Binding IsChecking}" />
+                        <TextBlock Grid.Column="1" Classes="cell host-name" Text="{Binding Name}" ToolTip.Tip="{Binding Name}" />
+                        <TextBlock Grid.Column="2" Classes="cell mono" Text="{Binding Target}" ToolTip.Tip="{Binding Target}" />
+                        <TextBlock Grid.Column="3" Classes="cell" Text="{Binding Step}" ToolTip.Tip="{Binding Step}" />
+                        <TextBlock Grid.Column="4" Classes="cell" Text="{Binding Detail}" ToolTip.Tip="{Binding Detail}" />
+                        <TextBlock Grid.Column="5" Classes="cell mono" Text="{Binding ElapsedText}" />
+                        <StackPanel Grid.Column="6" Orientation="Horizontal" Spacing="4" HorizontalAlignment="Right">
+                          <Button Classes="row-action"
+                                  IsVisible="{Binding CanDiagnose}"
+                                  Command="{Binding $parent[Window].((vm:SessionHealthCheckViewModel)DataContext).DiagnoseCommand}"
+                                  CommandParameter="{Binding}"
+                                  ToolTip.Tip="{loc:Localize Health_OpenDiagnostics}"
+                                  AutomationProperties.Name="{loc:Localize Health_OpenDiagnostics}">
+                            <pc:LucideIcon Width="12" Height="12" Data="{StaticResource Icon.stethoscope}"
+                                           Foreground="{DynamicResource VelaTextTertiary}" />
+                          </Button>
+                          <Button Classes="row-action"
+                                  Command="{Binding $parent[Window].((vm:SessionHealthCheckViewModel)DataContext).EditCommand}"
+                                  CommandParameter="{Binding}"
+                                  ToolTip.Tip="{loc:Localize Health_EditProfile}"
+                                  AutomationProperties.Name="{loc:Localize Health_EditProfile}">
+                            <pc:LucideIcon Width="12" Height="12" Data="{StaticResource Icon.pencil}"
+                                           Foreground="{DynamicResource VelaTextTertiary}" />
+                          </Button>
+                        </StackPanel>
+                      </layout:ColumnGrid>
+                    </Border>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </ScrollViewer>
+            <!-- 「只看有问题的」开着、查完了一个问题都没有:说一句,不留一片空白。 -->
+            <TextBlock Text="{loc:Localize Health_NoProblems}"
+                       IsVisible="{Binding ShowNoProblems}"
+                       HorizontalAlignment="Center" VerticalAlignment="Center"
+                       Foreground="{DynamicResource VelaTextMuted}"
+                       FontSize="{DynamicResource VelaFontSize12}" />
+          </Panel>
+        </Grid>
+      </layout:ColumnTable>
 
       <!-- 底部说明:巡检做了什么、没做什么(只在点开时跑、不弹框)。 -->
-      <Border Grid.Row="4" Padding="20,8"
+      <Border Grid.Row="3" Padding="20,8"
               Background="{DynamicResource VelaBgInput}"
               BorderThickness="0,1,0,0"
               BorderBrush="{DynamicResource VelaBorderPrimary}">
@@ -276,7 +249,7 @@
       </Border>
 
       <!-- 右下角缩放手柄(同连接信息窗口;系统自带边缘缩放时与最大化时由 WindowChrome 隐去)。 -->
-      <Border x:Name="ResizeGrip" Grid.Row="4" Width="20" Height="20" ZIndex="10"
+      <Border x:Name="ResizeGrip" Grid.Row="3" Width="20" Height="20" ZIndex="10"
               HorizontalAlignment="Right" VerticalAlignment="Bottom"
               Background="Transparent" Cursor="BottomRightCorner"
               PointerPressed="ResizeGrip_PointerPressed"

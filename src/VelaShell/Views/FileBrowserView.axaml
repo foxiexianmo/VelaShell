@@ -5,29 +5,18 @@
              xmlns:vm="using:VelaShell.ViewModels"
              xmlns:loc="using:VelaShell.Localization"
              xmlns:pc="using:VelaShell.Controls.Controls"
+             xmlns:controls="using:VelaShell.Controls"
              xmlns:conv="using:VelaShell.Converters"
              mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="220"
              x:Class="VelaShell.Views.FileBrowserView"
              x:DataType="vm:FileBrowserViewModel">
 
-
   <UserControl.Styles>
+    <Style Selector="StackPanel.dock-path" x:DataType="vm:FileBrowserViewModel">
+      <Setter Property="IsVisible" Value="{Binding !IsPathEditing}" />
+    </Style>
     <Style Selector="Button.toolbar-btn">
-      <Setter Property="Background" Value="Transparent" />
-      <Setter Property="Padding" Value="6" />
-      <Setter Property="Cursor" Value="Hand" />
       <Setter Property="VerticalAlignment" Value="Center" />
-    </Style>
-    <Style Selector="Button.toolbar-btn:pointerover /template/ ContentPresenter">
-      <Setter Property="Background" Value="{DynamicResource VelaBgHover}" />
-    </Style>
-    <!-- 后退 / 前进没有历史可走时淡下去(与标签条翻页钮同为 0.35)。命令执行中同样是禁用的,
-         Fluent 给禁用按钮铺的灰底会让它一按就闪一下灰,改成透明。 -->
-    <Style Selector="Button.history-btn.unavailable">
-      <Setter Property="Opacity" Value="0.35" />
-    </Style>
-    <Style Selector="Button.history-btn:disabled /template/ ContentPresenter#PART_ContentPresenter">
-      <Setter Property="Background" Value="Transparent" />
     </Style>
     <!-- 「跟随终端目录」开关钮:安静图标钮,开启(checked)时图标染强调色;中和 Fluent ToggleButton
          默认选中背景,使外观与其它工具栏图标钮一致(仅颜色区分开/关)。 -->
@@ -53,65 +42,6 @@
     <Style Selector="ToggleButton.follow-terminal:checked:pointerover /template/ ContentPresenter">
       <Setter Property="Background" Value="{DynamicResource VelaBgHover}" />
     </Style>
-    <!-- 过滤框开关:与「跟随终端目录」同一种安静的图标开关,展开时图标染强调色。 -->
-    <Style Selector="ToggleButton.pane-toggle">
-      <Setter Property="Background" Value="Transparent" />
-      <Setter Property="BorderThickness" Value="0" />
-      <Setter Property="Cursor" Value="Hand" />
-      <Setter Property="VerticalAlignment" Value="Center" />
-      <Setter Property="Foreground" Value="{DynamicResource VelaTextTertiary}" />
-    </Style>
-    <Style Selector="ToggleButton.pane-toggle:checked">
-      <Setter Property="Foreground" Value="{DynamicResource VelaAccent}" />
-    </Style>
-    <Style Selector="ToggleButton.pane-toggle /template/ ContentPresenter">
-      <Setter Property="Background" Value="Transparent" />
-    </Style>
-    <Style Selector="ToggleButton.pane-toggle:pointerover /template/ ContentPresenter">
-      <Setter Property="Background" Value="{DynamicResource VelaBgHover}" />
-    </Style>
-    <Style Selector="ToggleButton.pane-toggle:checked /template/ ContentPresenter">
-      <Setter Property="Background" Value="Transparent" />
-    </Style>
-    <Style Selector="ToggleButton.pane-toggle:checked:pointerover /template/ ContentPresenter">
-      <Setter Property="Background" Value="{DynamicResource VelaBgHover}" />
-    </Style>
-    <Style Selector="Button.col-header">
-      <Setter Property="Background" Value="Transparent" />
-      <Setter Property="BorderThickness" Value="0" />
-      <Setter Property="Padding" Value="0" />
-      <Setter Property="Margin" Value="0" />
-      <Setter Property="Cursor" Value="Hand" />
-      <Setter Property="HorizontalAlignment" Value="Stretch" />
-      <Setter Property="HorizontalContentAlignment" Value="Left" />
-      <Setter Property="VerticalAlignment" Value="Stretch" />
-    </Style>
-    <Style Selector="Button.col-header:pointerover /template/ ContentPresenter">
-      <Setter Property="Background" Value="{DynamicResource VelaBgHover}" />
-    </Style>
-    <!-- 面包屑分段:安静的内联按钮,悬停时高亮成链接(§6 表头)。 -->
-    <Style Selector="Button.crumb">
-      <Setter Property="Background" Value="Transparent" />
-      <Setter Property="BorderThickness" Value="0" />
-      <Setter Property="Padding" Value="2,1" />
-      <Setter Property="Margin" Value="0" />
-      <Setter Property="Cursor" Value="Hand" />
-      <Setter Property="VerticalAlignment" Value="Center" />
-      <Setter Property="Foreground" Value="{DynamicResource VelaTextPrimary}" />
-      <Setter Property="FontFamily" Value="{DynamicResource VelaUiMonoFont}" />
-      <Setter Property="FontSize" Value="{DynamicResource VelaFontSize11}" />
-      <Setter Property="FontWeight" Value="Medium" />
-    </Style>
-    <!-- 路径里的下划线是路径的一部分,不是访问键:默认 Button 模板的 ContentPresenter 开着
-         RecognizesAccessKey,/app_old 会被渲染成 /appold
-         (下划线吃掉、后一个字母加下划线)。面包屑不是菜单,不需要助记符。 -->
-    <Style Selector="Button.crumb /template/ ContentPresenter">
-      <Setter Property="RecognizesAccessKey" Value="False" />
-    </Style>
-    <Style Selector="Button.crumb:pointerover /template/ ContentPresenter">
-      <Setter Property="Background" Value="{DynamicResource VelaBgHover}" />
-      <Setter Property="Foreground" Value="{DynamicResource VelaAccent}" />
-    </Style>
   </UserControl.Styles>
 
   <!-- SFTP 面板底色与终端一致(#282A36 家族),而非窗口铬色。 -->
@@ -125,130 +55,168 @@
     <Panel>
       <DockPanel>
 
-      <!-- 表头(设计帧 cKZr7):高 36px,padding [0,14],底部边框;
-           左侧 = folder-open 14 强调色 + 路径(JB Mono 11 medium);右侧 = accent-dim
-           上传药丸 + 24×24 刷新按钮。 -->
+      <!-- 工具栏默认最小高度 28px，左右各留 14px。导航和终端操作靠左，上传和文件操作靠右。 -->
       <Border DockPanel.Dock="Top"
-              Height="36"
+              MinHeight="{DynamicResource VelaUiRowHeight}"
               BorderBrush="{DynamicResource VelaBorderPrimary}"
               BorderThickness="0,0,0,1"
               Padding="14,0">
-        <Grid ColumnDefinitions="Auto,*,Auto">
+        <controls:AdaptiveToolBar DockOnly="True" CompactLabels="True" RightFrom="2" ColumnDefinitions="Auto,*,Auto">
+          <WrapPanel ItemSpacing="2" LineSpacing="2" Margin="0,0,8,0" VerticalAlignment="Center">
+            <Button x:Name="RemoteBackButton"
+                    Classes="toolbar-btn history-btn" Classes.unavailable="{Binding !CanGoBack}"
+                    Width="24" Height="24" Padding="0"
+                    HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+                    Command="{Binding GoBackCommand}"
+                    ToolTip.Tip="{loc:Localize Sftp_BackRemotePane}"
+                    AutomationProperties.Name="{loc:Localize Sftp_BackRemotePane}">
+              <pc:LucideIcon Width="13" Height="13"
+                             Data="{StaticResource Icon.arrow-left}"
+                             Foreground="{DynamicResource VelaTextTertiary}" />
+            </Button>
+            <Button x:Name="RemoteForwardButton"
+                    Classes="toolbar-btn history-btn" Classes.unavailable="{Binding !CanGoForward}"
+                    Width="24" Height="24" Padding="0"
+                    HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+                    Command="{Binding GoForwardCommand}"
+                    ToolTip.Tip="{loc:Localize Sftp_ForwardRemotePane}"
+                    AutomationProperties.Name="{loc:Localize Sftp_ForwardRemotePane}">
+              <pc:LucideIcon Width="13" Height="13"
+                             Data="{StaticResource Icon.arrow-right}"
+                             Foreground="{DynamicResource VelaTextTertiary}" />
+            </Button>
+            <Button x:Name="SyncDirectoryToTerminalButton"
+                    Classes="toolbar-btn" Width="24" Height="24" Padding="0"
+                    HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+                    IsVisible="{Binding CanSyncDirectoryToTerminal}"
+                    Command="{Binding SyncDirectoryToTerminalCommand}"
+                    ToolTip.Tip="{loc:Localize Sftp_SyncDirectoryToTerminal}"
+                    AutomationProperties.Name="{loc:Localize Sftp_SyncDirectoryToTerminal}">
+              <pc:LucideIcon Width="13" Height="13" Data="{StaticResource Icon.folder-input}"
+                             Foreground="{DynamicResource VelaTextTertiary}" />
+            </Button>
+            <CheckBox x:Name="RunWithSudoCheckBox" Theme="{StaticResource VelaCompactCheckBoxTheme}"
+                      MinHeight="24" Margin="4,0,0,0" VerticalAlignment="Center"
+                      IsVisible="{Binding ShowRunSudo}" IsChecked="{Binding RunWithSudo, Mode=TwoWay}"
+                      Content="{loc:Localize Sftp_RunFileSudo}" FontSize="{DynamicResource VelaFontSize11}"
+                      Foreground="{DynamicResource VelaTextSecondary}"
+                      ToolTip.Tip="{loc:Localize Sftp_RunFileSudoTip}"
+                      AutomationProperties.Name="{loc:Localize Sftp_RunFileSudoTip}" />
+            <Button x:Name="RunSelectedFileButton"
+                    Classes="toolbar-btn" Width="24" Height="24" Padding="0" Margin="8,0,0,0"
+                    HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+                    IsVisible="{Binding CanRunSelectedFile}" Command="{Binding RunSelectedFileCommand}"
+                    ToolTip.Tip="{loc:Localize Sftp_RunFile}"
+                    AutomationProperties.Name="{loc:Localize Sftp_RunFile}">
+              <pc:LucideIcon Width="13" Height="13" Data="{StaticResource Icon.play}"
+                             Foreground="{DynamicResource VelaAccent}" />
+            </Button>
+          </WrapPanel>
 
-          <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-            <!-- 连接身份徽章:标识色条(与标签页色条同色)+ 服务器显示名。多标签时一眼
-                 确认面板归属,防止误操作别的服务器上的文件。占位面板(未绑定会话)隐藏。 -->
-            <Border Width="3" Height="16" CornerRadius="1.5"
-                    VerticalAlignment="Center"
-                    Background="{Binding AccentBrush}"
-                    IsVisible="{Binding ServerDisplayName, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-            <TextBlock Text="{Binding ServerDisplayName}"
-                       Foreground="{DynamicResource VelaTextPrimary}"
-                       FontFamily="{DynamicResource VelaUiMonoFont}"
-                       FontSize="{DynamicResource VelaFontSize11}" FontWeight="SemiBold"
-                       VerticalAlignment="Center"
-                       IsVisible="{Binding ServerDisplayName, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-            <TextBlock Text="·"
-                       Foreground="{DynamicResource VelaTextMuted}"
-                       FontFamily="{DynamicResource VelaUiMonoFont}"
-                       FontSize="{DynamicResource VelaFontSize11}" VerticalAlignment="Center"
-                       IsVisible="{Binding ServerDisplayName, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-            <pc:LucideIcon Width="14" Height="14"
-                           Data="{StaticResource Icon.folder-open}"
-                           Foreground="{DynamicResource VelaAccent}"
-                           VerticalAlignment="Center" />
-            <!-- 路径区:面包屑(默认)与手动输入框(#226)在同一位置互斥切换。
-                 面包屑只能沿「列得出来的目录」逐级点;中途某一层没有读权限时(Termux 的 /、
-                 受限跳板机的 /home)那条链就断在半路,目标目录明明可读却点不到。故必须能直接敲路径。 -->
-            <Panel VerticalAlignment="Center">
-              <StackPanel Orientation="Horizontal" VerticalAlignment="Center" ClipToBounds="True"
-                          IsVisible="{Binding !IsPathEditing}">
-                <Button Classes="crumb" Content="/"
-                        Command="{Binding NavigateToCommand}" CommandParameter="/" />
-                <ItemsControl ItemsSource="{Binding Breadcrumbs}" VerticalAlignment="Center">
-                  <ItemsControl.ItemsPanel>
-                    <ItemsPanelTemplate>
-                      <StackPanel Orientation="Horizontal" />
-                    </ItemsPanelTemplate>
-                  </ItemsControl.ItemsPanel>
-                  <ItemsControl.ItemTemplate>
-                    <DataTemplate x:DataType="vm:BreadcrumbSegment">
-                      <StackPanel Orientation="Horizontal">
-                        <Button Classes="crumb" Content="{Binding Name}"
-                                Command="{Binding $parent[ItemsControl].((vm:FileBrowserViewModel)DataContext).NavigateToCommand}"
-                                CommandParameter="{Binding Path}" />
-                        <TextBlock Text="/"
-                                   Foreground="{DynamicResource VelaTextMuted}"
-                                   FontFamily="{DynamicResource VelaUiMonoFont}"
-                                   FontSize="{DynamicResource VelaFontSize11}" VerticalAlignment="Center" />
-                      </StackPanel>
-                    </DataTemplate>
-                  </ItemsControl.ItemTemplate>
-                </ItemsControl>
-                <!-- 路径动作钮(编辑 / 复制):它们是「对当前路径动手」的图标钮,不是面包屑的
-                     一级,所以不再蹭 crumb 的内联尺寸 —— 改用与右侧工具栏图标钮同一规格
-                     (24×24 命中区 + 13px 图标 + tertiary 前景)。与最后一级面包屑之间留 8px、
-                     两钮之间留 2px,免得挨太近点错。 -->
-                <StackPanel Orientation="Horizontal" Spacing="2"
-                            Margin="8,0,0,0" VerticalAlignment="Center">
-                  <Button Classes="toolbar-btn" Width="24" Height="24" Padding="0"
-                          HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
-                          Command="{Binding BeginPathEditCommand}"
-                          ToolTip.Tip="{loc:Localize Sftp_EditPath}"
-                          AutomationProperties.Name="{loc:Localize Sftp_EditPath}">
-                    <pc:LucideIcon Width="13" Height="13" Data="{StaticResource Icon.pencil}"
-                                   Foreground="{DynamicResource VelaTextTertiary}" />
-                  </Button>
-                  <!-- 复制当前路径(#474)。命令与空白区右键的那一项是同一个;摆在这里是因为
-                       路径就在眼前时,想复制它却要先点铅笔进编辑态再手动选中,绕得没有道理。 -->
-                  <Button Classes="toolbar-btn" Width="24" Height="24" Padding="0"
-                          HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
-                          Command="{Binding CopyCurrentPathCommand}"
-                          ToolTip.Tip="{loc:Localize CopyCurrentFolderPath}"
-                          AutomationProperties.Name="{loc:Localize CopyCurrentFolderPath}">
-                    <pc:LucideIcon Width="13" Height="13" Data="{StaticResource Icon.copy}"
-                                   Foreground="{DynamicResource VelaTextTertiary}" />
-                  </Button>
+          <!-- 路径单独收缩，编辑和复制紧跟路径。 -->
+          <Grid x:Name="PathArea" controls:AdaptiveToolBar.Flex="148" Grid.Column="1" ColumnDefinitions="*,Auto,Auto" ClipToBounds="True"
+                HorizontalAlignment="Left" VerticalAlignment="Center" Margin="0,0,8,0">
+            <StackPanel x:Name="PathDisplay" Grid.Column="0" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center"
+                        ClipToBounds="True">
+              <!-- 连接身份徽章:标识色条(与标签页色条同色)+ 服务器显示名。多标签时一眼
+                   确认面板归属,防止误操作别的服务器上的文件。占位面板(未绑定会话)隐藏。 -->
+              <Border Width="3" Height="16" CornerRadius="1.5"
+                      VerticalAlignment="Center"
+                      Background="{Binding AccentBrush}"
+                      IsVisible="{Binding ServerDisplayName, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+              <TextBlock Text="{Binding ServerDisplayName}"
+                         Foreground="{DynamicResource VelaTextPrimary}"
+                         FontFamily="{DynamicResource VelaUiMonoFont}"
+                         FontSize="{DynamicResource VelaFontSize11}" FontWeight="SemiBold"
+                         VerticalAlignment="Center"
+                         IsVisible="{Binding ServerDisplayName, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+              <TextBlock Text="·"
+                         Foreground="{DynamicResource VelaTextMuted}"
+                         FontFamily="{DynamicResource VelaUiMonoFont}"
+                         FontSize="{DynamicResource VelaFontSize11}" VerticalAlignment="Center"
+                         IsVisible="{Binding ServerDisplayName, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+              <pc:LucideIcon Width="14" Height="14"
+                             Data="{StaticResource Icon.folder-open}"
+                             Foreground="{DynamicResource VelaAccent}"
+                             VerticalAlignment="Center" />
+              <!-- 路径区:面包屑(默认)与手动输入框(#226)在同一位置互斥切换。
+                   面包屑只能沿「列得出来的目录」逐级点;中途某一层没有读权限时(Termux 的 /、
+                   受限跳板机的 /home)那条链就断在半路,目标目录明明可读却点不到。故必须能直接敲路径。 -->
+              <Panel VerticalAlignment="Center">
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center" ClipToBounds="True"
+                            IsVisible="{Binding !IsPathEditing}">
+                  <Button Classes="crumb" Content="/"
+                          Command="{Binding NavigateToCommand}" CommandParameter="/" />
+                  <ItemsControl ItemsSource="{Binding Breadcrumbs}" VerticalAlignment="Center">
+                    <ItemsControl.ItemsPanel>
+                      <ItemsPanelTemplate>
+                        <StackPanel Orientation="Horizontal" />
+                      </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate x:DataType="vm:BreadcrumbSegment">
+                        <StackPanel Orientation="Horizontal">
+                          <Button Classes="crumb" Content="{Binding Name}"
+                                  Command="{Binding $parent[ItemsControl].((vm:FileBrowserViewModel)DataContext).NavigateToCommand}"
+                                  CommandParameter="{Binding Path}" />
+                          <TextBlock Text="/"
+                                     Foreground="{DynamicResource VelaTextMuted}"
+                                     FontFamily="{DynamicResource VelaUiMonoFont}"
+                                     FontSize="{DynamicResource VelaFontSize11}" VerticalAlignment="Center" />
+                        </StackPanel>
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
                 </StackPanel>
-              </StackPanel>
-              <!-- 回车提交、Esc 取消、失焦取消,均在代码后置(OnPathEditKeyDown / OnPathEditLostFocus)。 -->
-              <TextBox x:Name="PathEditBox"
-                       IsVisible="{Binding IsPathEditing}"
-                       Text="{Binding PathEditText}"
-                       PlaceholderText="{loc:Localize Sftp_PathInputHint}"
-                       MinWidth="240" Height="22" MinHeight="0" Padding="6,0" VerticalAlignment="Center"
-                       VerticalContentAlignment="Center"
-                       FontFamily="{DynamicResource VelaUiMonoFont}"
-                       FontSize="{DynamicResource VelaFontSize11}"
-                       KeyDown="OnPathEditKeyDown"
-                       LostFocus="OnPathEditLostFocus" />
-            </Panel>
-          </StackPanel>
+                <!-- 回车提交、Esc 取消、失焦取消,均在代码后置(OnPathEditKeyDown / OnPathEditLostFocus)。 -->
+                <TextBox x:Name="PathEditBox"
+                         IsVisible="{Binding IsPathEditing}"
+                         Text="{Binding PathEditText}"
+                         PlaceholderText="{loc:Localize Sftp_PathInputHint}"
+                         MinWidth="240" MinHeight="22" Padding="6,0" VerticalAlignment="Center"
+                         VerticalContentAlignment="Center"
+                         FontFamily="{DynamicResource VelaUiMonoFont}"
+                         FontSize="{DynamicResource VelaFontSize11}"
+                         KeyDown="OnPathEditKeyDown"
+                         LostFocus="OnPathEditLostFocus" />
+              </Panel>
+            </StackPanel>
 
-          <ProgressBar Grid.Column="1" Width="54" Height="3" Margin="12,0"
-                       HorizontalAlignment="Left" VerticalAlignment="Center"
-                       IsIndeterminate="True"
-                       IsVisible="{Binding IsDirectoryLoading}" />
+            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="2" Margin="8,0,0,0" VerticalAlignment="Center">
+              <Button Classes="toolbar-btn" Width="24" Height="24" Padding="0"
+                      HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+                      IsVisible="{Binding !IsPathEditing}" Command="{Binding BeginPathEditCommand}"
+                      ToolTip.Tip="{loc:Localize Sftp_EditPath}"
+                      AutomationProperties.Name="{loc:Localize Sftp_EditPath}">
+                <pc:LucideIcon Width="13" Height="13" Data="{StaticResource Icon.pencil}"
+                               Foreground="{DynamicResource VelaTextTertiary}" />
+              </Button>
+              <Button Classes="toolbar-btn" Width="24" Height="24" Padding="0"
+                      HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+                      IsVisible="{Binding !IsPathEditing}" Command="{Binding CopyCurrentPathCommand}"
+                      ToolTip.Tip="{loc:Localize CopyCurrentFolderPath}"
+                      AutomationProperties.Name="{loc:Localize CopyCurrentFolderPath}">
+                <pc:LucideIcon Width="13" Height="13" Data="{StaticResource Icon.copy}"
+                               Foreground="{DynamicResource VelaTextTertiary}" />
+              </Button>
+            </StackPanel>
+            <ProgressBar Grid.Column="2" Width="54" Height="3" Margin="12,0"
+                         HorizontalAlignment="Left" VerticalAlignment="Center"
+                         IsIndeterminate="True"
+                         IsVisible="{Binding IsDirectoryLoading}" />
+          </Grid>
 
-          <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
-            <!-- 当前目录所在分区的剩余空间(SFTP 的 statvfs@openssh.com);查不到时不显示。 -->
-            <TextBlock Text="{Binding FreeSpaceText}"
-                       IsVisible="{Binding FreeSpaceText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
-                       Foreground="{DynamicResource VelaTextMuted}"
-                       FontFamily="{DynamicResource VelaUiMonoFont}"
-                       FontSize="{DynamicResource VelaFontSize10}"
-                       VerticalAlignment="Center"
-                       Margin="0,0,8,0" />
-            <Button Classes="upload-pill" Height="24" Cursor="Hand"
+          <WrapPanel Grid.Column="2" ItemSpacing="4" LineSpacing="2" VerticalAlignment="Center">
+            <Button Classes="upload-pill"
                     FocusAdorner="{x:Null}"
-                    Theme="{DynamicResource VelaAccentPillButtonTheme}"
+                    Theme="{DynamicResource VelaAccentPillCompactButtonTheme}"
                     Command="{Binding UploadCommand}"
-                    ToolTip.Tip="{loc:Localize Upload}">
+                    AutomationProperties.Name="{loc:Localize Upload}" ToolTip.Tip="{loc:Localize Upload}">
               <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
                 <pc:LucideIcon Width="12" Height="12"
                                Data="{StaticResource Icon.upload}"
                                Foreground="{DynamicResource VelaAccent}" />
-                <TextBlock Text="{loc:Localize Upload}"
+                <TextBlock Classes="tool-caption" Text="{loc:Localize Upload}"
                            Foreground="{DynamicResource VelaAccent}"
                            FontFamily="{DynamicResource VelaUiMonoFont}"
                            FontSize="{DynamicResource VelaFontSize10}" FontWeight="Medium"
@@ -281,7 +249,7 @@
                      Text="{Binding FilterText}"
                      PlaceholderText="{loc:Localize Sftp_FilterPlaceholder}"
                      AutomationProperties.Name="{loc:Localize Sftp_FilterPlaceholder}"
-                     Width="140" Height="22" MinHeight="0" Padding="6,0"
+                     Width="140" MinHeight="22" Padding="6,0"
                      VerticalAlignment="Center" VerticalContentAlignment="Center"
                      FontFamily="{DynamicResource VelaUiMonoFont}"
                      FontSize="{DynamicResource VelaFontSize11}"
@@ -338,30 +306,6 @@
                                Foreground="{DynamicResource VelaTextTertiary}" />
               </Panel>
             </Button>
-            <!-- 后退 / 前进(Alt+← / Alt+→):挨着上一级摆,三颗导航钮一组;没有历史可走时淡下去。
-                 提示语与读屏名照上一级、刷新的先例,与本地栏那两颗区分开。 -->
-            <Button x:Name="RemoteBackButton"
-                    Classes="toolbar-btn history-btn" Classes.unavailable="{Binding !CanGoBack}"
-                    Width="24" Height="24" Padding="0"
-                    HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
-                    Command="{Binding GoBackCommand}"
-                    ToolTip.Tip="{loc:Localize Sftp_BackRemotePane}"
-                    AutomationProperties.Name="{loc:Localize Sftp_BackRemotePane}">
-              <pc:LucideIcon Width="13" Height="13"
-                             Data="{StaticResource Icon.arrow-left}"
-                             Foreground="{DynamicResource VelaTextTertiary}" />
-            </Button>
-            <Button x:Name="RemoteForwardButton"
-                    Classes="toolbar-btn history-btn" Classes.unavailable="{Binding !CanGoForward}"
-                    Width="24" Height="24" Padding="0"
-                    HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
-                    Command="{Binding GoForwardCommand}"
-                    ToolTip.Tip="{loc:Localize Sftp_ForwardRemotePane}"
-                    AutomationProperties.Name="{loc:Localize Sftp_ForwardRemotePane}">
-              <pc:LucideIcon Width="13" Height="13"
-                             Data="{StaticResource Icon.arrow-right}"
-                             Foreground="{DynamicResource VelaTextTertiary}" />
-            </Button>
             <!-- 上一级:与本地栏一样挨着刷新摆。此前远程栏只能双击「..」行回上级(差距分析 A5)。
                  提示语与读屏名同样要与本地栏那颗区分开。在 / 时命令什么也不做。 -->
             <Button x:Name="RemoteGoUpButton"
@@ -385,40 +329,36 @@
                              Data="{StaticResource Icon.refresh-cw}"
                              Foreground="{DynamicResource VelaTextTertiary}" />
             </Button>
-            <Button x:Name="RemotePaneCloseButton"
-                    Classes="toolbar-btn" Width="24" Height="24" Padding="0"
-                    HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
-                    IsVisible="{Binding !IsDragEnabled}"
-                    Command="{Binding ToggleVisibilityCommand}"
-                    ToolTip.Tip="{loc:Localize Close}">
-              <pc:LucideIcon Width="13" Height="13"
-                             Data="{StaticResource Icon.x}"
-                             Foreground="{DynamicResource VelaTextTertiary}" />
-            </Button>
-          </StackPanel>
-        </Grid>
+          </WrapPanel>
+        </controls:AdaptiveToolBar>
       </Border>
 
-      <Border DockPanel.Dock="Top"
+      <Border x:Name="ErrorNotice" DockPanel.Dock="Top"
               IsVisible="{Binding ErrorMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
-              Background="{DynamicResource VelaBgActive}"
+              Background="{DynamicResource VelaBgSurface}" BorderBrush="{DynamicResource VelaError}" BorderThickness="1"
               Padding="8,4">
-        <TextBlock Text="{Binding ErrorMessage}"
-                   Foreground="{DynamicResource VelaAccent}"
-                   FontSize="{DynamicResource VelaFontSize11}" />
+        <TextBlock Text="{Binding ErrorMessage}" TextWrapping="Wrap" FontWeight="SemiBold"
+                   Foreground="{DynamicResource VelaErrorText}" FontSize="{DynamicResource VelaFontSize12}" />
+      </Border>
+      <Border x:Name="SuccessNotice" DockPanel.Dock="Top"
+              IsVisible="{Binding SuccessMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+              Background="{DynamicResource VelaBgSurface}" BorderBrush="{DynamicResource VelaStatusConnected}"
+              BorderThickness="1" Padding="8,4">
+        <TextBlock Text="{Binding SuccessMessage}" TextWrapping="Wrap" FontWeight="SemiBold"
+                   Foreground="{DynamicResource VelaSuccessText}" FontSize="{DynamicResource VelaFontSize12}" />
       </Border>
 
-      <Grid RowDefinitions="26,*">
+      <Grid x:Name="FileTable" RowDefinitions="Auto,*">
 
         <!-- 右内边距 20 > 滚动条展开宽 16(VelaScrollBarSize):滚动条是覆盖式的,留 14 时
              展开的滑道会压住末列(修改时间)的末尾。表头与行必须同值,否则列宽算不齐;
              两者之和另有代码依赖(FileBrowserView.HorizontalPadding),改这里要一并改那边。 -->
-        <Border Grid.Row="0"
+        <Border Grid.Row="0" MinHeight="26"
                 Background="{DynamicResource VelaBgContentHeader}"
                 BorderBrush="{DynamicResource VelaBorderPrimary}"
                 BorderThickness="0,0,0,1"
                 Padding="14,0,20,0">
-          <Grid>
+          <Grid x:Name="FileColumns">
             <!-- 表头右键 = 列显示开关(参考 WinSCP / 资源管理器)。“文件名”列没有开关:
                  它是行的标识,关掉就只剩一排没有主语的元数据。勾选即写回持久化设置。 -->
             <Grid.ContextMenu>
@@ -450,138 +390,112 @@
               <ColumnDefinition Width="{Binding GroupSplitterWidth}" />
               <ColumnDefinition Width="{Binding TypeGridWidth}" MinWidth="{Binding TypeGridMinWidth}" />
               <ColumnDefinition Width="{Binding TypeSplitterWidth}" />
-              <ColumnDefinition Width="*" MinWidth="110" />
+              <ColumnDefinition Width="{Binding ModifiedGridWidth}" MinWidth="{Binding ModifiedGridMinWidth}" />
+              <ColumnDefinition Width="{Binding ModifiedSplitterWidth}" />
+              <ColumnDefinition Width="*" />
             </Grid.ColumnDefinitions>
             <Button Grid.Column="0" Classes="col-header"
                     Command="{Binding SortCommand}" CommandParameter="name">
               <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                 <TextBlock Text="{loc:Localize FileName}"
-                           Foreground="{DynamicResource VelaTextMuted}"
+                           Foreground="{DynamicResource VelaTextSecondary}"
                            FontFamily="{DynamicResource VelaUiMonoFont}" FontSize="{DynamicResource VelaFontSize10}" LetterSpacing="1" />
                 <TextBlock Text="{Binding NameSortGlyph}"
                            Foreground="{DynamicResource VelaAccent}"
                            FontFamily="{DynamicResource VelaUiMonoFont}" FontSize="{DynamicResource VelaFontSize10}" />
               </StackPanel>
             </Button>
-            <Border Grid.Column="1"
-                    Background="Transparent"
-                    Cursor="SizeWestEast"
-                    Tag="name"
-                    PointerPressed="OnColumnSplitterPressed"
-                    PointerReleased="OnColumnSplitterReleased" />
+            <controls:ColumnGrip Grid.Column="1" Tag="name" />
             <Button Grid.Column="2" Classes="col-header"
                     IsVisible="{Binding ShowSizeColumn}"
                     Command="{Binding SortCommand}" CommandParameter="size">
               <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                 <TextBlock Text="{loc:Localize Size}"
-                           Foreground="{DynamicResource VelaTextMuted}"
+                           Foreground="{DynamicResource VelaTextSecondary}"
                            FontFamily="{DynamicResource VelaUiMonoFont}" FontSize="{DynamicResource VelaFontSize10}" LetterSpacing="1" />
                 <TextBlock Text="{Binding SizeSortGlyph}"
                            Foreground="{DynamicResource VelaAccent}"
                            FontFamily="{DynamicResource VelaUiMonoFont}" FontSize="{DynamicResource VelaFontSize10}" />
               </StackPanel>
             </Button>
-            <Border Grid.Column="3"
-                    Background="Transparent"
-                    Cursor="SizeWestEast"
-                    Tag="size"
-                    IsVisible="{Binding ShowSizeColumn}"
-                    PointerPressed="OnColumnSplitterPressed"
-                    PointerReleased="OnColumnSplitterReleased" />
+            <controls:ColumnGrip Grid.Column="3" Tag="size"
+                    IsVisible="{Binding ShowSizeColumn}" />
             <Button Grid.Column="4" Classes="col-header"
                     IsVisible="{Binding ShowPermissionsColumn}"
                     Command="{Binding SortCommand}" CommandParameter="permissions">
               <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                 <TextBlock Text="{loc:Localize Permissions}"
-                           Foreground="{DynamicResource VelaTextMuted}"
+                           Foreground="{DynamicResource VelaTextSecondary}"
                            FontFamily="{DynamicResource VelaUiMonoFont}" FontSize="{DynamicResource VelaFontSize10}" LetterSpacing="1" />
                 <TextBlock Text="{Binding PermissionsSortGlyph}"
                            Foreground="{DynamicResource VelaAccent}"
                            FontFamily="{DynamicResource VelaUiMonoFont}" FontSize="{DynamicResource VelaFontSize10}" />
               </StackPanel>
             </Button>
-            <Border Grid.Column="5"
-                    Background="Transparent"
-                    Cursor="SizeWestEast"
-                    Tag="permissions"
-                    IsVisible="{Binding ShowPermissionsColumn}"
-                    PointerPressed="OnColumnSplitterPressed"
-                    PointerReleased="OnColumnSplitterReleased" />
+            <controls:ColumnGrip Grid.Column="5" Tag="permissions"
+                    IsVisible="{Binding ShowPermissionsColumn}" />
             <Button Grid.Column="6" Classes="col-header"
                     IsVisible="{Binding ShowOwnerColumn}"
                     Command="{Binding SortCommand}" CommandParameter="owner">
               <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                 <TextBlock Text="{loc:Localize PermissionOwner}"
-                           Foreground="{DynamicResource VelaTextMuted}"
+                           Foreground="{DynamicResource VelaTextSecondary}"
                            FontFamily="{DynamicResource VelaUiMonoFont}" FontSize="{DynamicResource VelaFontSize10}" LetterSpacing="1" />
                 <TextBlock Text="{Binding OwnerSortGlyph}"
                            Foreground="{DynamicResource VelaAccent}"
                            FontFamily="{DynamicResource VelaUiMonoFont}" FontSize="{DynamicResource VelaFontSize10}" />
               </StackPanel>
             </Button>
-            <Border Grid.Column="7"
-                    Background="Transparent"
-                    Cursor="SizeWestEast"
-                    Tag="owner"
-                    IsVisible="{Binding ShowOwnerColumn}"
-                    PointerPressed="OnColumnSplitterPressed"
-                    PointerReleased="OnColumnSplitterReleased" />
+            <controls:ColumnGrip Grid.Column="7" Tag="owner"
+                    IsVisible="{Binding ShowOwnerColumn}" />
             <Button Grid.Column="8" Classes="col-header"
                     IsVisible="{Binding ShowGroupColumn}"
                     Command="{Binding SortCommand}" CommandParameter="group">
               <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                 <TextBlock Text="{loc:Localize PermissionGroup}"
-                           Foreground="{DynamicResource VelaTextMuted}"
+                           Foreground="{DynamicResource VelaTextSecondary}"
                            FontFamily="{DynamicResource VelaUiMonoFont}" FontSize="{DynamicResource VelaFontSize10}" LetterSpacing="1" />
                 <TextBlock Text="{Binding GroupSortGlyph}"
                            Foreground="{DynamicResource VelaAccent}"
                            FontFamily="{DynamicResource VelaUiMonoFont}" FontSize="{DynamicResource VelaFontSize10}" />
               </StackPanel>
             </Button>
-            <Border Grid.Column="9"
-                    Background="Transparent"
-                    Cursor="SizeWestEast"
-                    Tag="group"
-                    IsVisible="{Binding ShowGroupColumn}"
-                    PointerPressed="OnColumnSplitterPressed"
-                    PointerReleased="OnColumnSplitterReleased" />
+            <controls:ColumnGrip Grid.Column="9" Tag="group"
+                    IsVisible="{Binding ShowGroupColumn}" />
             <Button Grid.Column="10" Classes="col-header"
                     IsVisible="{Binding ShowTypeColumn}"
                     Command="{Binding SortCommand}" CommandParameter="type">
               <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                 <TextBlock Text="{loc:Localize FileType}"
-                           Foreground="{DynamicResource VelaTextMuted}"
+                           Foreground="{DynamicResource VelaTextSecondary}"
                            FontFamily="{DynamicResource VelaUiMonoFont}" FontSize="{DynamicResource VelaFontSize10}" LetterSpacing="1" />
                 <TextBlock Text="{Binding TypeSortGlyph}"
                            Foreground="{DynamicResource VelaAccent}"
                            FontFamily="{DynamicResource VelaUiMonoFont}" FontSize="{DynamicResource VelaFontSize10}" />
               </StackPanel>
             </Button>
-            <Border Grid.Column="11"
-                    Background="Transparent"
-                    Cursor="SizeWestEast"
-                    Tag="type"
-                    IsVisible="{Binding ShowTypeColumn}"
-                    PointerPressed="OnColumnSplitterPressed"
-                    PointerReleased="OnColumnSplitterReleased" />
+            <controls:ColumnGrip Grid.Column="11" Tag="type"
+                    IsVisible="{Binding ShowTypeColumn}" />
             <Button Grid.Column="12" Classes="col-header"
                     IsVisible="{Binding ShowModifiedColumn}"
                     Command="{Binding SortCommand}" CommandParameter="modified">
               <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                 <TextBlock Text="{loc:Localize Modified}"
-                           Foreground="{DynamicResource VelaTextMuted}"
+                           Foreground="{DynamicResource VelaTextSecondary}"
                            FontFamily="{DynamicResource VelaUiMonoFont}" FontSize="{DynamicResource VelaFontSize10}" LetterSpacing="1" />
                 <TextBlock Text="{Binding ModifiedSortGlyph}"
                            Foreground="{DynamicResource VelaAccent}"
                            FontFamily="{DynamicResource VelaUiMonoFont}" FontSize="{DynamicResource VelaFontSize10}" />
               </StackPanel>
             </Button>
+            <controls:ColumnGrip Grid.Column="13" Tag="modified" IsVisible="{Binding ShowModifiedColumn}" />
           </Grid>
         </Border>
 
         <!-- 列表外面套一层 Panel,是为了在它上面叠一个框选矩形(见 MarqueeOverlay)。 -->
         <Panel Grid.Row="1">
         <ListBox x:Name="FileList"
+                 Focusable="True"
                  ItemsSource="{Binding Files}"
                  SelectedItems="{Binding SelectedFiles}"
                  SelectionMode="Multiple"
@@ -693,24 +607,12 @@
                 <Border Background="Transparent"
                         BorderBrush="{DynamicResource VelaBorderPrimary}"
                         BorderThickness="0,0,0,1"
-                        Height="28"
+                        Height="{DynamicResource VelaUiRowHeight}"
                         Padding="14,0,20,0"
                         PointerPressed="FileRow_PointerPressed"
                         ContextRequested="FileRow_ContextRequested"
                         Classes="file-row"
                         Classes.parent="{Binding IsParentEntry}">
-                  <Border.Styles>
-                    <!-- 必须用 file-row 类限定:ContextMenu 弹层是本 Border 的逻辑子级,
-                         无限定的 Border:pointerover 会把菜单模板的根 Border/PART_LayoutRoot
-                         一并刷成 bg-hover(亮色主题下整张菜单悬停变灰)。 -->
-                    <Style Selector="Border.file-row:pointerover">
-                      <Setter Property="Background" Value="{DynamicResource VelaBgHover}" />
-                    </Style>
-                    <Style Selector="Border.file-row.parent">
-                      <Setter Property="Background" Value="{DynamicResource VelaBgHover}" />
-                      <Setter Property="BorderThickness" Value="0" />
-                    </Style>
-                  </Border.Styles>
                   <Border.ContextMenu>
                     <!-- 结构参考 WinSCP:刷新 | 下载/上传 | 重命名/移动 |
                          复制名称/路径 | 新建 | 删除 | 属性。下载与删除均作用于多选集合
@@ -840,6 +742,80 @@
                                          Foreground="{DynamicResource VelaTextTertiary}" />
                         </MenuItem.Icon>
                       </MenuItem>
+                      <!-- 压缩 / 解压:命令在服务器上跑(zip / unzip / tar),只在有 SSH exec 通道的面板上出现。
+                           「压缩为」作用于整个选区(文件与文件夹可混选);「解压到」只对认得出后缀的压缩包出现,
+                           选区里有多个压缩包时逐个解。 -->
+                      <Separator>
+                        <Separator.IsVisible>
+                          <MultiBinding Converter="{x:Static BoolConverters.And}">
+                            <Binding Path="!IsParentEntry" />
+                            <Binding Path="$parent[ListBox].((vm:FileBrowserViewModel)DataContext).CanUseArchive" />
+                          </MultiBinding>
+                        </Separator.IsVisible>
+                      </Separator>
+                      <MenuItem Header="{loc:Localize Sftp_CompressTo}">
+                        <MenuItem.IsVisible>
+                          <MultiBinding Converter="{x:Static BoolConverters.And}">
+                            <Binding Path="!IsParentEntry" />
+                            <Binding Path="$parent[ListBox].((vm:FileBrowserViewModel)DataContext).CanUseArchive" />
+                          </MultiBinding>
+                        </MenuItem.IsVisible>
+                        <MenuItem.Icon>
+                          <pc:LucideIcon Width="13" Height="13" Data="{StaticResource Icon.box}"
+                                         Foreground="{DynamicResource VelaTextTertiary}" />
+                        </MenuItem.Icon>
+                        <MenuItem Header="{loc:Localize Sftp_CompressZip}"
+                                  Command="{Binding $parent[ListBox].((vm:FileBrowserViewModel)DataContext).CompressZipCommand}"
+                                  CommandParameter="{Binding}" />
+                        <MenuItem Header="{loc:Localize Sftp_CompressTar}"
+                                  Command="{Binding $parent[ListBox].((vm:FileBrowserViewModel)DataContext).CompressTarCommand}"
+                                  CommandParameter="{Binding}" />
+                        <MenuItem Header="{loc:Localize Sftp_CompressTarGz}"
+                                  Command="{Binding $parent[ListBox].((vm:FileBrowserViewModel)DataContext).CompressTarGzCommand}"
+                                  CommandParameter="{Binding}" />
+                      </MenuItem>
+                      <MenuItem Header="{loc:Localize Sftp_ExtractHere}"
+                                Command="{Binding $parent[ListBox].((vm:FileBrowserViewModel)DataContext).ExtractHereCommand}"
+                                CommandParameter="{Binding}">
+                        <MenuItem.IsVisible>
+                          <MultiBinding Converter="{x:Static BoolConverters.And}">
+                            <Binding Path="IsArchive" />
+                            <Binding Path="$parent[ListBox].((vm:FileBrowserViewModel)DataContext).CanUseArchive" />
+                          </MultiBinding>
+                        </MenuItem.IsVisible>
+                        <MenuItem.Icon>
+                          <pc:LucideIcon Width="13" Height="13" Data="{StaticResource Icon.folder-open}"
+                                         Foreground="{DynamicResource VelaTextTertiary}" />
+                        </MenuItem.Icon>
+                      </MenuItem>
+                      <MenuItem Header="{loc:Localize Sftp_ExtractToNamedFolder}"
+                                Command="{Binding $parent[ListBox].((vm:FileBrowserViewModel)DataContext).ExtractToNamedFolderCommand}"
+                                CommandParameter="{Binding}">
+                        <MenuItem.IsVisible>
+                          <MultiBinding Converter="{x:Static BoolConverters.And}">
+                            <Binding Path="IsArchive" />
+                            <Binding Path="$parent[ListBox].((vm:FileBrowserViewModel)DataContext).CanUseArchive" />
+                          </MultiBinding>
+                        </MenuItem.IsVisible>
+                        <MenuItem.Icon>
+                          <pc:LucideIcon Width="13" Height="13" Data="{StaticResource Icon.folder-plus}"
+                                         Foreground="{DynamicResource VelaTextTertiary}" />
+                        </MenuItem.Icon>
+                      </MenuItem>
+                      <MenuItem Header="{loc:Localize Sftp_ExtractTo}"
+                                Command="{Binding $parent[ListBox].((vm:FileBrowserViewModel)DataContext).ExtractToCommand}"
+                                CommandParameter="{Binding}">
+                        <MenuItem.IsVisible>
+                          <MultiBinding Converter="{x:Static BoolConverters.And}">
+                            <Binding Path="IsArchive" />
+                            <Binding Path="$parent[ListBox].((vm:FileBrowserViewModel)DataContext).CanUseArchive" />
+                          </MultiBinding>
+                        </MenuItem.IsVisible>
+                        <MenuItem.Icon>
+                          <pc:LucideIcon Width="13" Height="13" Data="{StaticResource Icon.folder-input}"
+                                         Foreground="{DynamicResource VelaTextTertiary}" />
+                        </MenuItem.Icon>
+                      </MenuItem>
                       <Separator IsVisible="{Binding !IsParentEntry}" />
                       <MenuItem Header="{loc:Localize CopyFileName}"
                                 IsVisible="{Binding !IsParentEntry}"
@@ -939,7 +915,9 @@
                       <ColumnDefinition Width="{Binding $parent[ListBox].((vm:FileBrowserViewModel)DataContext).GroupSplitterWidth}" />
                       <ColumnDefinition Width="{Binding $parent[ListBox].((vm:FileBrowserViewModel)DataContext).TypeGridWidth}" MinWidth="{Binding $parent[ListBox].((vm:FileBrowserViewModel)DataContext).TypeGridMinWidth}" />
                       <ColumnDefinition Width="{Binding $parent[ListBox].((vm:FileBrowserViewModel)DataContext).TypeSplitterWidth}" />
-                      <ColumnDefinition Width="*" MinWidth="110" />
+                      <ColumnDefinition Width="{Binding $parent[ListBox].((vm:FileBrowserViewModel)DataContext).ModifiedGridWidth}" MinWidth="{Binding $parent[ListBox].((vm:FileBrowserViewModel)DataContext).ModifiedGridMinWidth}" />
+                      <ColumnDefinition Width="{Binding $parent[ListBox].((vm:FileBrowserViewModel)DataContext).ModifiedSplitterWidth}" />
+                      <ColumnDefinition Width="*" />
                     </Grid.ColumnDefinitions>
                     <Grid Grid.Column="0" ClipToBounds="True" VerticalAlignment="Center">
                       <Grid.ColumnDefinitions>
@@ -973,44 +951,43 @@
                                      IsVisible="{Binding IsParentEntry}"
                                      Margin="0,0,7,0"
                                      Data="{StaticResource Icon.corner-left-up}" />
-                      <TextBlock Classes="dnd-surface" Grid.Column="1"
-                                 Text="{Binding DisplayName}"
+                      <controls:InlineFileNameEditor Grid.Column="1"
+                                 FileName="{Binding DisplayName}" IsDirectory="{Binding IsDirectory}"
                                  Foreground="{DynamicResource VelaTextSecondary}"
                                  FontFamily="{DynamicResource VelaUiMonoFont}"
                                  FontSize="{DynamicResource VelaFontSize11}"
                                  VerticalAlignment="Center"
                                  HorizontalAlignment="Left"
-                                 TextTrimming="CharacterEllipsis"
                                  ToolTip.Tip="{Binding LinkTargetTip}"
                                  Classes.dir="{Binding IsRegularDirectory}">
-                        <TextBlock.Styles>
-                          <Style Selector="TextBlock.dir">
+                        <controls:InlineFileNameEditor.Styles>
+                          <Style Selector="controls|InlineFileNameEditor.dir">
                             <Setter Property="Foreground" Value="{DynamicResource VelaFileDirName}" />
                           </Style>
-                        </TextBlock.Styles>
-                      </TextBlock>
+                        </controls:InlineFileNameEditor.Styles>
+                      </controls:InlineFileNameEditor>
                     </Grid>
 
                     <TextBlock Classes="dnd-surface" Grid.Column="2"
                                Text="{Binding FormattedSize}"
                                IsVisible="{Binding $parent[ListBox].((vm:FileBrowserViewModel)DataContext).ShowSizeColumn}"
-                               Foreground="{DynamicResource VelaTextTertiary}"
+                               Foreground="{DynamicResource VelaTextSecondary}"
                                FontFamily="{DynamicResource VelaUiMonoFont}"
                                FontSize="{DynamicResource VelaFontSize11}"
                                VerticalAlignment="Center"
-                               HorizontalAlignment="Left" />
+                               HorizontalAlignment="Left" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding FormattedSize}" />
                     <TextBlock Classes="dnd-surface" Grid.Column="4"
                                Text="{Binding Permissions}"
                                IsVisible="{Binding $parent[ListBox].((vm:FileBrowserViewModel)DataContext).ShowPermissionsColumn}"
-                               Foreground="{DynamicResource VelaTextTertiary}"
+                               Foreground="{DynamicResource VelaTextSecondary}"
                                FontFamily="{DynamicResource VelaUiMonoFont}"
                                FontSize="{DynamicResource VelaFontSize11}"
                                VerticalAlignment="Center"
-                               HorizontalAlignment="Left" />
+                               HorizontalAlignment="Left" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Permissions}" />
                     <TextBlock Classes="dnd-surface" Grid.Column="6"
                                Text="{Binding Owner}"
                                IsVisible="{Binding $parent[ListBox].((vm:FileBrowserViewModel)DataContext).ShowOwnerColumn}"
-                               Foreground="{DynamicResource VelaTextTertiary}"
+                               Foreground="{DynamicResource VelaTextSecondary}"
                                FontFamily="{DynamicResource VelaUiMonoFont}"
                                FontSize="{DynamicResource VelaFontSize11}"
                                VerticalAlignment="Center"
@@ -1019,7 +996,7 @@
                     <TextBlock Classes="dnd-surface" Grid.Column="8"
                                Text="{Binding Group}"
                                IsVisible="{Binding $parent[ListBox].((vm:FileBrowserViewModel)DataContext).ShowGroupColumn}"
-                               Foreground="{DynamicResource VelaTextTertiary}"
+                               Foreground="{DynamicResource VelaTextSecondary}"
                                FontFamily="{DynamicResource VelaUiMonoFont}"
                                FontSize="{DynamicResource VelaFontSize11}"
                                VerticalAlignment="Center"
@@ -1028,7 +1005,7 @@
                     <TextBlock Classes="dnd-surface" Grid.Column="10"
                                Text="{Binding FileTypeDisplay}"
                                IsVisible="{Binding $parent[ListBox].((vm:FileBrowserViewModel)DataContext).ShowTypeColumn}"
-                               Foreground="{DynamicResource VelaTextTertiary}"
+                               Foreground="{DynamicResource VelaTextSecondary}"
                                FontFamily="{DynamicResource VelaUiMonoFont}"
                                FontSize="{DynamicResource VelaFontSize11}"
                                VerticalAlignment="Center"
@@ -1037,7 +1014,7 @@
                     <TextBlock Classes="dnd-surface" Grid.Column="12"
                                Text="{Binding FormattedModifiedTime}"
                                IsVisible="{Binding $parent[ListBox].((vm:FileBrowserViewModel)DataContext).ShowModifiedColumn}"
-                               Foreground="{DynamicResource VelaTextTertiary}"
+                               Foreground="{DynamicResource VelaTextSecondary}"
                                FontFamily="{DynamicResource VelaUiMonoFont}"
                                FontSize="{DynamicResource VelaFontSize11}"
                                VerticalAlignment="Center"
@@ -1055,6 +1032,14 @@
                   Background="{DynamicResource VelaAccent}" Opacity="0.18"
                   BorderBrush="{DynamicResource VelaAccent}" BorderThickness="1"
                   CornerRadius="1" />
+          <Canvas IsHitTestVisible="False" ClipToBounds="True">
+            <Border x:Name="CopyDragIcon" IsVisible="False" Padding="5" CornerRadius="3"
+                    BorderThickness="1" BorderBrush="{DynamicResource VelaBorderSecondary}"
+                    Background="{DynamicResource VelaBgSurface}">
+              <pc:LucideIcon Width="16" Height="16" Data="{StaticResource Icon.copy}"
+                             Foreground="{DynamicResource VelaTextPrimary}" />
+            </Border>
+          </Canvas>
         </Panel>
 
       </Grid>
@@ -1086,12 +1071,10 @@
                  Background="{DynamicResource VelaBorderPrimary}"
                  Foreground="{DynamicResource VelaAccent}" />
           <!-- 取消进行中的删除;已移除的条目保持移除状态。 -->
-          <Button IsVisible="{Binding IsDeleteProgressVisible}"
+          <Button Theme="{StaticResource VelaOutlineButtonTheme}" IsVisible="{Binding IsDeleteProgressVisible}"
                   Content="{loc:Localize Cancel}"
                   Command="{Binding CancelDeleteCommand}"
-                  HorizontalAlignment="Center"
-                  Padding="16,4"
-                  Cursor="Hand" />
+                  HorizontalAlignment="Center" />
         </StackPanel>
       </Border>
     </Panel>

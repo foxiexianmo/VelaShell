@@ -22,11 +22,11 @@
       <Setter Property="FontSize" Value="{DynamicResource VelaFontSize13}" />
       <Setter Property="Foreground" Value="{DynamicResource VelaTextPrimary}" />
       <Setter Property="LineSpacing" Value="5" />
-      <Setter Property="SelectionBrush" Value="{DynamicResource VelaAccentDim}" />
-      <Setter Property="SelectionForegroundBrush" Value="{DynamicResource VelaTextPrimary}" />
+      <Setter Property="SelectionBrush" Value="{DynamicResource VelaTextSelectionBackground}" />
+      <Setter Property="SelectionForegroundBrush" Value="{DynamicResource VelaTextSelectionForeground}" />
     </Style>
     <Style Selector="md|MarkdownRenderer Border.Heading1Block, md|MarkdownRenderer Border.Heading2Block">
-      <Setter Property="Margin" Value="0,20,0,10" />
+      <Setter Property="Margin" Value="0,12,0,6" />
       <Setter Property="BorderThickness" Value="0,0,0,1" />
       <Setter Property="BorderBrush" Value="{DynamicResource VelaBorderPrimary}" />
       <Setter Property="Padding" Value="0,0,0,8" />
@@ -37,7 +37,7 @@
       <Setter Property="FontWeight" Value="SemiBold" />
     </Style>
     <Style Selector="md|MarkdownRenderer Border.Heading3Block">
-      <Setter Property="Margin" Value="0,14,0,6" />
+      <Setter Property="Margin" Value="0,10,0,4" />
     </Style>
     <Style Selector="md|MarkdownRenderer Border.Heading3Block md|MarkdownTextBlock,
                      md|MarkdownRenderer Border.Heading4Block md|MarkdownTextBlock,
@@ -77,19 +77,6 @@
       <Setter Property="FontFamily" Value="{DynamicResource VelaUiMonoFont}" />
       <Setter Property="FontSize" Value="{DynamicResource VelaFontSize12}" />
     </Style>
-    <Style Selector="Button.caption-close">
-      <Setter Property="Background" Value="Transparent" />
-      <Setter Property="BorderThickness" Value="0" />
-      <Setter Property="CornerRadius" Value="0" />
-      <Setter Property="Width" Value="27" />
-      <Setter Property="Height" Value="27" />
-      <Setter Property="Padding" Value="0" />
-      <Setter Property="HorizontalContentAlignment" Value="Center" />
-      <Setter Property="VerticalContentAlignment" Value="Center" />
-    </Style>
-    <Style Selector="Button.caption-close:pointerover /template/ ContentPresenter">
-      <Setter Property="Background" Value="{DynamicResource VelaDangerHover}" />
-    </Style>
   </Window.Styles>
   <Border Classes="window-card" ClipToBounds="True"
           Background="{DynamicResource VelaBgSurface}"
@@ -106,14 +93,15 @@
                      Foreground="{DynamicResource VelaTextPrimary}"
                      FontSize="{DynamicResource VelaFontSize13}" FontWeight="SemiBold"
                      VerticalAlignment="Center" />
-          <Button Grid.Column="2" Classes="caption-close" Click="Close_Click"
-                  AutomationProperties.Name="{loc:Localize Close}" ToolTip.Tip="{loc:Localize Close}">
+          <Button Grid.Column="2" Classes="caption caption-close" VerticalAlignment="Top"
+                  Click="Close_Click" ToolTip.Tip="{loc:Localize Close}"
+                  AutomationProperties.Name="{loc:Localize Close}">
             <pc:LucideIcon Width="12" Height="12" Data="{StaticResource Icon.x}"
                            Foreground="{DynamicResource VelaTextSecondary}" />
           </Button>
         </Grid>
       </Border>
-      <Border x:Name="ReleaseHeader" Grid.Row="1" IsVisible="False" Padding="28,22,28,18"
+      <Border x:Name="ReleaseHeader" Grid.Row="1" IsVisible="False" Padding="20,14,20,12"
               BorderThickness="0,0,0,1" BorderBrush="{DynamicResource VelaBorderPrimary}">
         <StackPanel Spacing="8">
           <WrapPanel Orientation="Horizontal">
@@ -132,7 +120,7 @@
                      Foreground="{DynamicResource VelaTextSecondary}" />
         </StackPanel>
       </Border>
-      <Grid Grid.Row="2" Margin="28,8,24,12" RowDefinitions="Auto,*" RowSpacing="8">
+      <Grid Grid.Row="2" Margin="20,6,16,8" RowDefinitions="Auto,*" RowSpacing="8">
         <TextBlock x:Name="CheckStatusText" IsVisible="False" TextWrapping="Wrap"
                    Foreground="{DynamicResource VelaTextSecondary}" />
         <StackPanel x:Name="LoadingPanel" Grid.Row="1" Orientation="Horizontal" Spacing="8"

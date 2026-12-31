@@ -1,4 +1,5 @@
-<Window xmlns="https://github.com/avaloniaui"
+<viewshell:DockToolView xmlns:viewshell="using:VelaShell.Views" xmlns="https://github.com/avaloniaui"
+        xmlns:layout="using:VelaShell.Controls"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
@@ -9,11 +10,7 @@
         mc:Ignorable="d" d:DesignWidth="1000" d:DesignHeight="640"
         x:Class="VelaShell.Views.ProcessManagerView"
         x:DataType="vm:ProcessManagerViewModel"
-        Icon="/Assets/velashell.ico"
-        Title="{loc:Localize Cmd_ProcessManager}"
-        Width="1016" Height="656"
-        MinWidth="896" MinHeight="436"
-        WindowStartupLocation="CenterOwner">
+        ClipToBounds="True">
 
   <!-- 远端任务管理器:操作语义对齐 Windows 任务管理器的"详细信息"页 ——
        点列头排序、右键结束任务/进程树、更新速度可调、Del 结束任务、F5 立即刷新。
@@ -23,43 +20,10 @@
        之前只有这个窗口没圆角的原因。代价是没有系统阴影和贴靠布局面板,阴影自己画,
        缩放由四周的自绘抓取区负责。最大化时卡片改为无圆角、无外边距(见 code-behind)。 -->
 
-  <Window.Styles>
-    <!-- 标题栏三个窗口控制键,规格同主窗口的 VelaCaptionButton(那套主题定义在
-         TitleBarView 内部,跨窗口取不到,这里本地重定义)。 -->
-    <Style Selector="Button.caption">
-      <Setter Property="Background" Value="Transparent" />
-      <Setter Property="BorderThickness" Value="0" />
-      <Setter Property="CornerRadius" Value="0" />
-      <Setter Property="Width" Value="27" />
-      <Setter Property="Height" Value="27" />
-      <Setter Property="Padding" Value="0" />
-      <Setter Property="HorizontalContentAlignment" Value="Center" />
-      <Setter Property="VerticalContentAlignment" Value="Center" />
-    </Style>
-    <Style Selector="Button.caption:pointerover /template/ ContentPresenter">
-      <Setter Property="Background" Value="{DynamicResource VelaBgHover}" />
-    </Style>
-    <!-- 贴靠布局面板弹出时鼠标在非客户区,收不到 :pointerover;由 WndProc 打这个类补上反馈。 -->
-    <Style Selector="Button.caption.nc-hover /template/ ContentPresenter">
-      <Setter Property="Background" Value="{DynamicResource VelaBgHover}" />
-    </Style>
-    <Style Selector="Button.caption-close:pointerover /template/ ContentPresenter">
-      <Setter Property="Background" Value="{DynamicResource VelaDangerHover}" />
-    </Style>
+  <UserControl.Styles>
     <!-- 列头:整块可点、无按钮外观,与文件浏览器的 col-header 同规格。 -->
     <Style Selector="Button.col-header">
-      <Setter Property="Background" Value="Transparent" />
-      <Setter Property="BorderThickness" Value="0" />
-      <Setter Property="Padding" Value="0" />
-      <Setter Property="Margin" Value="0" />
-      <Setter Property="Cursor" Value="Hand" />
-      <Setter Property="HorizontalAlignment" Value="Stretch" />
-      <Setter Property="VerticalAlignment" Value="Stretch" />
-      <Setter Property="HorizontalContentAlignment" Value="Left" />
       <Setter Property="VerticalContentAlignment" Value="Center" />
-    </Style>
-    <Style Selector="Button.col-header:pointerover /template/ ContentPresenter">
-      <Setter Property="Background" Value="{DynamicResource VelaBgHover}" />
     </Style>
     <!-- 数值列表头右对齐,与数据单元格的 TextAlignment=Right 对齐到同一条边。 -->
     <Style Selector="Button.col-header.num">
@@ -71,24 +35,8 @@
       <Setter Property="LetterSpacing" Value="1" />
       <Setter Property="VerticalAlignment" Value="Center" />
     </Style>
-    <!-- 工具栏按钮 -->
-    <Style Selector="Button.tool">
-      <Setter Property="Background" Value="Transparent" />
-      <Setter Property="Foreground" Value="{DynamicResource VelaTextSecondary}" />
-      <Setter Property="BorderBrush" Value="{DynamicResource VelaBorderSecondary}" />
-      <Setter Property="BorderThickness" Value="1" />
-      <Setter Property="CornerRadius" Value="4" />
-      <Setter Property="Height" Value="28" />
-      <Setter Property="MinHeight" Value="28" />
-      <Setter Property="Padding" Value="10,0" />
-      <Setter Property="FontSize" Value="{DynamicResource VelaFontSize11}" />
-      <Setter Property="Cursor" Value="Hand" />
-      <Setter Property="VerticalContentAlignment" Value="Center" />
-    </Style>
-    <Style Selector="Button.tool:disabled">
-      <Setter Property="Opacity" Value="0.4" />
-    </Style>
     <Style Selector="Button.danger">
+      <Setter Property="BorderBrush" Value="{DynamicResource VelaError}" />
       <Setter Property="Foreground" Value="{DynamicResource VelaError}" />
     </Style>
     <!-- 树形视图的展开箭头 -->
@@ -151,75 +99,37 @@
       <Setter Property="FontFamily" Value="{DynamicResource VelaUiMonoFont}" />
       <Setter Property="TextAlignment" Value="Right" />
     </Style>
-  </Window.Styles>
+  </UserControl.Styles>
 
   <Panel>
-  <Border x:Name="RootCard" Classes="window-card"
+  <Border x:Name="RootCard"
           ClipToBounds="True"
           Background="{DynamicResource VelaBgPage}"
           BorderBrush="{DynamicResource VelaBorderSecondary}">
   <Grid RowDefinitions="Auto,Auto,Auto,*,26">
 
-    <!-- 标题栏(自绘):按住可拖动,双击最大化/还原。
-         CornerRadius 必须跟随外框的上方圆角 —— 方角的背景会盖住外框在圆角处的描边,
-         看起来就像边框在四个角上断开了(设置页 RootBorder 同样的处理)。 -->
-    <Border x:Name="TitleBarStrip" Grid.Row="0"
-            Background="{DynamicResource VelaBgSurface}"
-            BorderBrush="{DynamicResource VelaBorderSecondary}"
-            BorderThickness="0,0,0,1"
-            Classes="window-card-top window-titlebar"
-            PointerPressed="Header_PointerPressed">
-      <Grid ColumnDefinitions="*,Auto" Margin="12,0,0,0">
-        <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-          <Panel Classes="traffic-light-spacer" />
-          <pc:LucideIcon Width="14" Height="14"
-                         Data="{StaticResource Icon.activity}"
-                         Foreground="{DynamicResource VelaAccent}"
-                         VerticalAlignment="Center" />
-          <TextBlock Text="{Binding HostLabel}"
-                     Foreground="{DynamicResource VelaTextPrimary}"
-                     FontSize="{DynamicResource VelaFontSize12}" FontWeight="SemiBold"
-                     VerticalAlignment="Center" />
-        </StackPanel>
-        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Top">
-          <Button Classes="caption window-caption" Click="Minimize_Click">
-            <pc:LucideIcon Width="12" Height="12" Data="{StaticResource Icon.minus}"
-                           Foreground="{DynamicResource VelaTextSecondary}" />
-          </Button>
-          <Button x:Name="MaximizeButton" Classes="caption window-caption" Click="Maximize_Click">
-            <pc:LucideIcon Width="10" Height="10" Data="{StaticResource Icon.square}"
-                           Foreground="{DynamicResource VelaTextSecondary}" />
-          </Button>
-          <Button Classes="caption caption-close window-caption" Click="Close_Click">
-            <pc:LucideIcon Width="12" Height="12" Data="{StaticResource Icon.x}"
-                           Foreground="{DynamicResource VelaTextSecondary}" />
-          </Button>
-        </StackPanel>
-      </Grid>
-    </Border>
 
     <!-- 工具栏 -->
     <Border Grid.Row="1"
             Background="{DynamicResource VelaBgSurface}"
             BorderBrush="{DynamicResource VelaBorderSecondary}"
             BorderThickness="0,0,0,1"
-            Padding="12,8">
-      <Grid ColumnDefinitions="260,*,Auto">
-        <TextBox Grid.Column="0"
+            Padding="{DynamicResource VelaToolBarPadding}">
+      <layout:AdaptiveToolBar ItemSpacing="8" RightFrom="1" CompactLabels="True">
+        <TextBox layout:AdaptiveToolBar.Flex="96" MaxWidth="260" HorizontalAlignment="Stretch" Grid.Column="0"
                  Text="{Binding SearchText}"
                  PlaceholderText="{loc:Localize Proc_SearchPlaceholder}"
-                 Height="28" MinHeight="28" FontSize="{DynamicResource VelaFontSize11}" Padding="8,0"
+                 Height="{DynamicResource VelaUiCompactHeight}" MinHeight="0" FontSize="{DynamicResource VelaFontSize11}" Padding="8,0"
                  VerticalAlignment="Center"
                  VerticalContentAlignment="Center" />
 
-        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8">
-          <CheckBox IsChecked="{Binding ShowTree}"
+          <CheckBox Theme="{StaticResource VelaCompactCheckBoxTheme}" MinHeight="0" IsChecked="{Binding ShowTree}"
                     Content="{loc:Localize Proc_TreeView}"
                     FontSize="{DynamicResource VelaFontSize11}"
                     Foreground="{DynamicResource VelaTextSecondary}"
                     VerticalAlignment="Center" />
 
-          <CheckBox IsChecked="{Binding ShowKernelThreads}"
+          <CheckBox Theme="{StaticResource VelaCompactCheckBoxTheme}" MinHeight="0" IsChecked="{Binding ShowKernelThreads}"
                     Content="{loc:Localize Proc_ShowKernelThreads}"
                     FontSize="{DynamicResource VelaFontSize11}"
                     Foreground="{DynamicResource VelaTextSecondary}"
@@ -252,14 +162,14 @@
             </Button.Flyout>
           </Button>
 
-          <Button Classes="tool" Command="{Binding RefreshCommand}"
-                  ToolTip.Tip="F5">
+          <Button Classes="tool" Command="{Binding RefreshCommand}" AutomationProperties.Name="{loc:Localize Proc_Refresh}"
+                  ToolTip.Tip="{loc:Localize Proc_Refresh}">
             <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
               <pc:LucideIcon Width="11" Height="11"
                              Data="{StaticResource Icon.refresh-cw}"
                              Foreground="{DynamicResource VelaTextSecondary}"
                              VerticalAlignment="Center" />
-              <TextBlock Text="{loc:Localize Proc_Refresh}" VerticalAlignment="Center" />
+              <TextBlock Classes="tool-caption" Text="{loc:Localize Proc_Refresh}" VerticalAlignment="Center" />
             </StackPanel>
           </Button>
 
@@ -267,8 +177,7 @@
                   Command="{Binding EndTaskCommand}"
                   Content="{loc:Localize Proc_EndTask}"
                   ToolTip.Tip="Delete" />
-        </StackPanel>
-      </Grid>
+      </layout:AdaptiveToolBar>
     </Border>
 
     <!-- 概览条:全机 CPU / 内存 -->
@@ -276,10 +185,10 @@
             Background="{DynamicResource VelaBgSurface}"
             BorderBrush="{DynamicResource VelaBorderSecondary}"
             BorderThickness="0,0,0,1"
-            Padding="12,6">
+            Padding="12,4">
       <!-- 每个指标一格,格高固定 18:标签、数值、占用条都在同一个盒子里居中,
            而不是靠"两个文本框恰好等高"来对齐 —— 换字体或换 DPI 后前者依然成立。 -->
-      <StackPanel Orientation="Horizontal" Spacing="24" VerticalAlignment="Center">
+      <WrapPanel ItemSpacing="24" LineSpacing="4" VerticalAlignment="Center">
         <Grid ColumnDefinitions="Auto,Auto,Auto" Height="18">
           <TextBlock x:Name="CpuSummaryLabel" Grid.Column="0"
                      Classes="gauge-label"
@@ -313,11 +222,12 @@
                      Text="{Binding MemorySummary}"
                      Margin="10,0,0,0" />
         </Grid>
-      </StackPanel>
+      </WrapPanel>
     </Border>
 
     <!-- 进程表 -->
-    <Grid Grid.Row="3" RowDefinitions="26,*">
+    <layout:ColumnTable TableKey="processes" Grid.Row="3">
+    <Grid RowDefinitions="26,*">
 
       <Border Grid.Row="0"
               Background="{DynamicResource VelaBgContentHeader}"
@@ -329,7 +239,7 @@
              宽度不同,右侧几列会整体错开。 -->
         <!-- 数值列的表头必须与数据一样右对齐、且用同一个右边距,否则表头贴左、数字贴右,
              整张表看着就是错位的(截图里 PID/CPU/内存/线程/运行时长 全中招)。 -->
-        <Grid x:Name="HeaderColumns" ColumnDefinitions="220,72,110,64,90,58,58,92,*">
+        <layout:ColumnGrid IsHeader="True" x:Name="HeaderColumns" ColumnDefinitions="220,72,110,64,90,58,58,92,*">
           <Button Grid.Column="0" Classes="col-header" Command="{Binding SortCommand}" CommandParameter="name">
             <StackPanel Orientation="Horizontal" Margin="0,0,8,0">
               <TextBlock Text="{loc:Localize Proc_ColName}" />
@@ -382,7 +292,7 @@
           <TextBlock Grid.Column="8" Text="{loc:Localize Proc_ColCommand}"
                      Foreground="{DynamicResource VelaTextMuted}"
                      FontSize="{DynamicResource VelaFontSize10}" LetterSpacing="1" VerticalAlignment="Center" />
-        </Grid>
+        </layout:ColumnGrid>
       </Border>
 
       <ListBox Grid.Row="1" x:Name="ProcessList"
@@ -426,7 +336,7 @@
         <ListBox.ItemTemplate>
           <DataTemplate x:DataType="vm:ProcessRowViewModel">
             <!-- 列宽必须与上面的 HeaderColumns 逐列一致,UI 测试会逐项比对。 -->
-            <Grid x:Name="RowColumns" ColumnDefinitions="220,72,110,64,90,58,58,92,*"
+            <layout:ColumnGrid x:Name="RowColumns" ColumnDefinitions="220,72,110,64,90,58,58,92,*"
                   ToolTip.Tip="{Binding CommandLine}">
               <Grid Grid.Column="0" ColumnDefinitions="Auto,*" Margin="0,0,8,0">
                 <!-- 树形视图的缩进与展开箭头;平铺视图下整块隐藏,名称照旧从最左开始。 -->
@@ -456,7 +366,7 @@
               <TextBlock Grid.Column="7" Classes="cell num" Text="{Binding ElapsedText}" Margin="0,0,12,0" />
               <TextBlock Grid.Column="8" Classes="cell" Text="{Binding CommandLine}"
                          Foreground="{DynamicResource VelaTextMuted}" />
-            </Grid>
+            </layout:ColumnGrid>
           </DataTemplate>
         </ListBox.ItemTemplate>
       </ListBox>
@@ -475,6 +385,7 @@
                    FontSize="{DynamicResource VelaFontSize11}" TextWrapping="Wrap" TextAlignment="Center" />
       </StackPanel>
     </Grid>
+    </layout:ColumnTable>
 
     <!-- 状态栏。同上,圆角跟随外框下方两角。 -->
     <Border x:Name="StatusStrip" Grid.Row="4"
@@ -501,18 +412,6 @@
   </Grid>
   </Border>
 
-  <!-- 自绘窗口缩放抓取区(与 MainWindow 同规格):无边框窗口没有系统边框可拖,
-       缺了这层窗口就完全不能缩放。铺满整个窗口,正好覆盖卡片外那圈阴影留白。
-       最大化时由 code-behind 隐藏。 -->
-  <Panel x:Name="ResizeGrips" ZIndex="200">
-    <Border Tag="North" Height="16" VerticalAlignment="Top" Margin="22,0" Background="Transparent" Cursor="TopSide" PointerPressed="ResizeEdge_PointerPressed" />
-    <Border Tag="South" Height="16" VerticalAlignment="Bottom" Margin="22,0" Background="Transparent" Cursor="BottomSide" PointerPressed="ResizeEdge_PointerPressed" />
-    <Border Tag="West" Width="16" HorizontalAlignment="Left" Margin="0,22" Background="Transparent" Cursor="LeftSide" PointerPressed="ResizeEdge_PointerPressed" />
-    <Border Tag="East" Width="16" HorizontalAlignment="Right" Margin="0,22" Background="Transparent" Cursor="RightSide" PointerPressed="ResizeEdge_PointerPressed" />
-    <Border Tag="NorthWest" Width="22" Height="22" HorizontalAlignment="Left" VerticalAlignment="Top" Background="Transparent" Cursor="TopLeftCorner" PointerPressed="ResizeEdge_PointerPressed" />
-    <Border Tag="NorthEast" Width="22" Height="22" HorizontalAlignment="Right" VerticalAlignment="Top" Background="Transparent" Cursor="TopRightCorner" PointerPressed="ResizeEdge_PointerPressed" />
-    <Border Tag="SouthWest" Width="22" Height="22" HorizontalAlignment="Left" VerticalAlignment="Bottom" Background="Transparent" Cursor="BottomLeftCorner" PointerPressed="ResizeEdge_PointerPressed" />
-    <Border Tag="SouthEast" Width="22" Height="22" HorizontalAlignment="Right" VerticalAlignment="Bottom" Background="Transparent" Cursor="BottomRightCorner" PointerPressed="ResizeEdge_PointerPressed" />
+
   </Panel>
-  </Panel>
-</Window>
+</viewshell:DockToolView>

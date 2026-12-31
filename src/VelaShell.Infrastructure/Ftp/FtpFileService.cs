@@ -467,6 +467,30 @@ public sealed class FtpFileService(IProxyResolver? proxyResolver = null) : ISftp
         return localLength;
     }
 
+    /// <inheritdoc />
+    public async Task<RemoteFileTail> ReadTailAsync(Guid sessionId, string remotePath, int maxBytes, CancellationToken cancellationToken = default)
+    {
+        RemoteFileTail.ValidateLimit(maxBytes);
+        string path = NormalizePath(remotePath);
+        long size = await GetRemoteBinarySizeAsync(sessionId, path, cancellationToken).ConfigureAwait(false);
+        if (size < 0)
+        {
+            throw new NotSupportedException();
+        }
+        if (size == 0)
+        {
+            return new RemoteFileTail(0, [], []);
+        }
+        long offset = Math.Max(0, size - maxBytes);
+        // 先验证 REST 能力并完整收取尾段的完成回复。单独的文件头短读由 LeasedStream 丢弃连接。
+        byte[] bytes = await ReadRemoteWindowAsync(sessionId, path, offset, (int)(size - offset), size, cancellationToken)
+            .ConfigureAwait(false) ?? throw new EndOfStreamException();
+        byte[] header = offset == 0 ? [] :
+            await ReadRemoteWindowAsync(sessionId, path, 0, (int)Math.Min(size, RemoteFileTail.HeaderBytes), size, cancellationToken)
+                .ConfigureAwait(false) ?? throw new EndOfStreamException();
+        return new RemoteFileTail(size, header, bytes);
+    }
+
     /// <summary>远端文件此刻的二进制长度(SIZE);不在或问不出时为 -1。</summary>
     private async Task<long> GetRemoteBinarySizeAsync(Guid sessionId, string path, CancellationToken cancellationToken)
     {
@@ -503,7 +527,7 @@ public sealed class FtpFileService(IProxyResolver? proxyResolver = null) : ISftp
             // 完成回复由 LeasedStream 自己收(与 OpenReadOnceAsync 同一个做法)。
             if (inner is FtpDataStream data)
             {
-                data.ControlConnection = null!;
+                data.ControlConnection = null;
             }
             stream = new LeasedStream(inner, lease, path, fileLength - start, cancellationToken);
         }
@@ -827,7 +851,7 @@ public sealed class FtpFileService(IProxyResolver? proxyResolver = null) : ISftp
                 // LIST/MLST 的大小不保证与 Binary RETR 同口径。仅单文件 stat 补 SIZE,
                 // 不给目录列表逐个查询;未知时用 0 沿用上层「非正长不做精确校验」的策略。
                 long length = await GetBinaryFileSizeAsync(lease.Client, path, cancellationToken).ConfigureAwait(false);
-                return Map(item, size: Math.Max(0, length));
+                return Map(item, size: length);
             }
             return mapped;
         }
@@ -859,7 +883,7 @@ public sealed class FtpFileService(IProxyResolver? proxyResolver = null) : ISftp
                 // LeasedStream alone consumes the final reply, including after read failure.
                 if (inner is FtpDataStream data)
                 {
-                    data.ControlConnection = null!;
+                    data.ControlConnection = null;
                 }
                 return new LeasedStream(inner, lease, remotePath, length, cancellationToken);
             }
@@ -1409,7 +1433,7 @@ public sealed class FtpFileService(IProxyResolver? proxyResolver = null) : ISftp
         {
             return translated;
         }
-        string via = $" (via {(route.Kind == ProxyKind.Socks5 ? "socks5" : "http")} {HostAddress.FormatEndPoint(route.Host, route.Port)} → {HostAddress.FormatEndPoint(info.Host, info.Port)})";
+        string via = $" (via {route.Scheme} {HostAddress.FormatEndPoint(route.Host, route.Port)} → {HostAddress.FormatEndPoint(info.Host, info.Port)})";
         // FTP :21 经 HTTP CONNECT 同样常被代理软件限制(只放行 80/443),直指换 SOCKS5/直连。
         string hint = route.Kind == ProxyKind.Http
             ? " " + Strings.Get("Msg_ProxyHttpFtpHint")
@@ -1425,6 +1449,11 @@ public sealed class FtpFileService(IProxyResolver? proxyResolver = null) : ISftp
     private static async Task<AsyncFtpClient> CreateClientAsync(
         FtpConnectionInfo info, ProxyRoute route, FtpConfig config, CancellationToken cancellationToken)
     {
+        // FluentFTP 的 HTTP 代理在明文 socket 上发 CONNECT;FTPS 的 TLS 是给目标服务器的。
+        if (route.Kind == ProxyKind.Https)
+        {
+            throw new VelaFtpConnectionException(Strings.Get("Msg_ProxyHttpsFtpUnsupported"));
+        }
         if (route.Kind == ProxyKind.None)
         {
             return new BoundedFtpClient(info.Host, info.EffectiveUsername, info.EffectivePassword, info.Port, config);
@@ -1525,7 +1554,8 @@ public sealed class FtpFileService(IProxyResolver? proxyResolver = null) : ISftp
         {
             Name = item.Name ?? string.Empty,
             FullPath = item.FullName ?? string.Empty,
-            Size = size ?? Math.Max(0, item.Size),
+            Size = Math.Max(0, size ?? item.Size),
+            IsRegularFileWithKnownSize = item.Type == FtpObjectType.File && size >= 0,
             IsDirectory = item.Type == FtpObjectType.Directory || (item.Type == FtpObjectType.Link && linkIsDirectory),
             IsSymbolicLink = item.Type == FtpObjectType.Link,
             LinkTarget = item.Type == FtpObjectType.Link && !string.IsNullOrEmpty(item.LinkTarget) ? item.LinkTarget : null,

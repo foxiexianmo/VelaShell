@@ -25,7 +25,7 @@
          那是只有一张卡时的算法;第二节进来之后两张卡的自然高度已经超过窗口,* 行会被压成 0,
          结果是上面那张卡自己把内容裁掉。现在提示词框给固定的 MinHeight,整页可滚。 -->
     <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-      <StackPanel Margin="24,18" Spacing="8">
+      <StackPanel Margin="20,12" Spacing="8">
         <TextBlock x:Name="SectionGlobalTitle" Classes="section-title" />
         <Border Classes="section">
           <StackPanel>
@@ -35,12 +35,12 @@
 
             <CheckBox x:Name="CompactContextCheck" Theme="{StaticResource AiCheckBoxTheme}"
                       FontSize="{DynamicResource VelaFontSize12}"
-                      Foreground="{DynamicResource VelaTextPrimary}" Margin="0,14,0,0" />
+                      Foreground="{DynamicResource VelaTextPrimary}" Margin="0,10,0,0" />
             <TextBlock x:Name="CompactContextHintText" Classes="hint" />
 
             <CheckBox x:Name="SuggestFollowUpsCheck" Theme="{StaticResource AiCheckBoxTheme}"
                       FontSize="{DynamicResource VelaFontSize12}"
-                      Foreground="{DynamicResource VelaTextPrimary}" Margin="0,14,0,0" />
+                      Foreground="{DynamicResource VelaTextPrimary}" Margin="0,10,0,0" />
             <TextBlock x:Name="SuggestFollowUpsHintText" Classes="hint" />
           </StackPanel>
         </Border>
@@ -154,11 +154,11 @@
         </Border>
 
         <Border BorderBrush="{DynamicResource VelaBorderPrimary}" BorderThickness="0,1,0,0"
-                Padding="0,12,0,0" Margin="0,6,0,0">
+                Padding="0,8,0,0" Margin="0,6,0,0">
           <Grid ColumnDefinitions="*,Auto">
             <TextBlock x:Name="StatusText" Classes="dim" TextWrapping="Wrap"
                        Margin="0,0,12,0" VerticalAlignment="Center" />
-            <Button x:Name="SaveButton" Grid.Column="1" Theme="{DynamicResource VelaAccentPillButtonTheme}" Height="26" Padding="12,0">
+            <Button x:Name="SaveButton" Grid.Column="1" Theme="{DynamicResource VelaAccentPillCompactButtonTheme}">
               <StackPanel Orientation="Horizontal" Spacing="5" VerticalAlignment="Center">
                 <Viewbox Width="11" Height="11" VerticalAlignment="Center">
                   <Path Width="24" Height="24" Data="{DynamicResource Icon.save}"

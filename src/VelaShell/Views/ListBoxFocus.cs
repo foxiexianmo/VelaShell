@@ -9,11 +9,10 @@ namespace VelaShell.Views;
 internal static class ListBoxFocus
 {
     /// <summary>
-    /// 焦点给选中的那一行(先滚到它),没有选中项时给第一行;列表是空的就什么也不做。
+    /// 优先聚焦选中的行，没有选中项时聚焦第一行。空列表可聚焦时将焦点交给列表本身。
     /// </summary>
     /// <remarks>
-    /// 焦点只能给行容器:ListBox 本身不可聚焦,<c>list.Focus()</c> 什么也不做。
-    /// 代码里 Focus 一行不会选中它,所以给了第一行,选中集照旧是空的。
+    /// 优先聚焦行容器，不改变选中集。文件栏允许空列表自身获得焦点，方便直接粘贴。
     /// </remarks>
     /// <param name="list">文件列表。</param>
     public static void FocusSelectedOrFirstRow(this ListBox list)
@@ -24,6 +23,7 @@ internal static class ListBoxFocus
             list.ScrollIntoView(index);
             list.ContainerFromIndex(index)?.Focus();
         }
+        else if (list.Focusable) list.Focus();
     }
 
     /// <summary>
@@ -75,6 +75,7 @@ internal static class ListBoxFocus
         {
             row = list.GetRealizedContainers().Where(FullyVisible).MinBy(list.IndexFromContainer);
         }
-        row?.Focus();
+        if (row is not null) row.Focus();
+        else if (list.ItemCount == 0 && list.Focusable) list.Focus();
     }
 }

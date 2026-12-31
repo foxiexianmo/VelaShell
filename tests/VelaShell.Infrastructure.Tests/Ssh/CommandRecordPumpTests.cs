@@ -12,6 +12,81 @@ namespace VelaShell.Infrastructure.Tests.Ssh;
 public sealed class CommandRecordPumpTests
 {
     [TestMethod]
+    [DataRow("", 0, 0L)]
+    [DataRow("vela-upload-done\n", 0, 0L)]
+    [DataRow("vela-upload-ready\n", 1, 0L)]
+    [DataRow("banner\nvela-upload-ready\nvela-upload-ready\nvela-upload-done\n", 1, 1L)]
+    public async Task Upload_RequiresReadyBeforeSendingAndDoneAfterEof(string output, int sends, long commits)
+    {
+        var pipe = new Pipe();
+        int sent = 0;
+        Task<long> pump = VelaSshClientWrapper.PumpUploadAsync(pipe.Reader, async () =>
+        {
+            await Task.Yield();
+            sent++;
+        }, default);
+        await pipe.Writer.WriteAsync(Encoding.UTF8.GetBytes(output));
+        await pipe.Writer.CompleteAsync();
+        long received = await pump;
+        await pipe.Reader.CompleteAsync();
+        Assert.AreEqual(sends, sent);
+        Assert.AreEqual(commits, received);
+    }
+
+    [TestMethod]
+    [DataRow(0)]
+    [DataRow(300017)]
+    public async Task Upload_UsesBinaryStdinAndReportsCumulativeBytes(int size)
+    {
+        byte[] bytes = new byte[size];
+        new Random(672).NextBytes(bytes);
+        using var input = new MemoryStream(bytes);
+        using var received = new MemoryStream();
+        var pipe = new Pipe();
+        List<ulong> progress = [];
+        Task read = pipe.Reader.CopyToAsync(received);
+        await VelaSshClientWrapper.SendUploadBytesAsync(input, pipe.Writer, progress.Add, default);
+        await pipe.Writer.CompleteAsync();
+        await read;
+        await pipe.Reader.CompleteAsync();
+        Assert.AreSequenceEqual(bytes, received.ToArray());
+        Assert.AreEqual((ulong)size, progress.LastOrDefault());
+        Assert.AreEqual((size + 65535) / 65536, progress.Count);
+    }
+
+    [TestMethod]
+    public async Task Upload_StopsWhenRemoteReaderHasClosed()
+    {
+        var pipe = new Pipe();
+        await pipe.Reader.CompleteAsync();
+        using var input = new MemoryStream([255]);
+        await Assert.ThrowsExactlyAsync<EndOfStreamException>(() =>
+            VelaSshClientWrapper.SendUploadBytesAsync(input, pipe.Writer, _ => Assert.Fail(), default));
+        await pipe.Writer.CompleteAsync();
+    }
+
+    [TestMethod]
+    public async Task BinaryPump_RetainsAllBytesAcrossSuspensionsAndLargeRecords()
+    {
+        var pipe = new Pipe();
+        var expected = new byte[300017];
+        new Random(312).NextBytes(expected);
+        Array.Fill(expected, (byte)0xff, 0, 100000);
+        using var result = new MemoryStream();
+        var pump = VelaSshClientWrapper.PumpBytesAsync(pipe.Reader, async block =>
+        {
+            await Task.Yield();
+            await result.WriteAsync(block);
+        }, default);
+        await pipe.Writer.WriteAsync(expected.AsMemory(0, 200000));
+        await pipe.Writer.WriteAsync(expected.AsMemory(200000));
+        await pipe.Writer.CompleteAsync();
+        await pump;
+        await pipe.Reader.CompleteAsync();
+        Assert.AreSequenceEqual(expected, result.ToArray());
+    }
+
+    [TestMethod]
     public async Task SplitsOnTheSeparatorOnly_KeepingCarriageReturnsAndRawBytes()
     {
         byte[] gbk = [0xD6, 0xD0, 0xCE, 0xC4];

@@ -31,12 +31,18 @@ internal static class PluginHostThemeTokens
                         "brush" => new ImmutableSolidColorBrush(Color.Parse(token.Value)),
                         "color" => Color.Parse(token.Value),
                         "double" => double.Parse(token.Value, CultureInfo.InvariantCulture),
+                        "bool" => bool.Parse(token.Value),
                         "font" => new FontFamily(token.Value),
                         _ => null
                     };
                     if (value is not null)
                     {
                         app.Resources[token.Key] = value;
+                        if (token.Key == "VelaUiFontSize" && value is double size)
+                        {
+                            // 快照只传 Vela* 键，Fluent 输入框和下拉框还会查这个键。
+                            app.Resources["ControlContentThemeFontSize"] = size;
+                        }
                     }
                 }
                 catch (FormatException)

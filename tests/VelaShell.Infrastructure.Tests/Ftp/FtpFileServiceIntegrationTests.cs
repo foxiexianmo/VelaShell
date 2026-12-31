@@ -8,6 +8,7 @@ using VelaShell.Core.Models;
 using VelaShell.Core.Sftp;
 using VelaShell.Core.Ssh;
 using VelaShell.Infrastructure.Ftp;
+using VelaShell.Infrastructure.Sftp;
 
 namespace VelaShell.Infrastructure.Tests.Ftp;
 
@@ -52,6 +53,60 @@ public class FtpFileServiceIntegrationTests
         {
             // 临时目录删不掉不影响断言。
         }
+    }
+
+    [TestMethod]
+    public async Task DragPrefix_StopsAtOriginalBinarySizeAndReleasesTheFtpSession()
+    {
+        const string remote = "/worker_camera.log";
+        string file = Path.Combine(_root, "worker_camera.log");
+        byte[] original = [0, 255, 10, 13];
+        await File.WriteAllBytesAsync(file, original);
+        Guid session = await OpenAsync();
+        var routed = new RoutingRemoteFileService(Substitute.For<ISftpService>(), _service, _service,
+            Substitute.For<ISftpService>(), Substitute.For<VelaShell.Core.Protocols.IPluginProtocolSessionService>());
+        RemoteFileInfo before = await routed.GetFileInfoAsync(session, remote);
+        Assert.IsTrue(before.IsRegularFileWithKnownSize);
+        Assert.AreEqual(original.Length, before.Size);
+        await File.AppendAllTextAsync(file, "more data");
+        string cache = Path.Combine(_root, "cache");
+        await routed.DownloadDragPrefixAsync(session, remote, cache, before.Size, null, 0, default);
+        Assert.AreSequenceEqual(original, File.ReadAllBytes(cache));
+        RemoteFileInfo after = await routed.GetFileInfoAsync(session, remote);
+        Assert.IsGreaterThan(before.Size, after.Size);
+    }
+
+    [TestMethod]
+    public async Task ReadTail_UsesRestAndSurvivesPartialHeaderRead()
+    {
+        byte[] content = Encoding.UTF8.GetBytes("header" + new string('x', 6 * 1024 * 1024) + "最新");
+        string file = Path.Combine(_root, "log.txt");
+        await File.WriteAllBytesAsync(file, content);
+        Guid session = await OpenAsync();
+        const int limit = 512 * 1024;
+        RemoteFileTail result = await _service.ReadTailAsync(session, "/log.txt", limit);
+        Assert.AreEqual(content.Length - limit, result.Offset);
+        Assert.IsTrue(_server.RestartOffsets.Contains(result.Offset));
+        Assert.IsTrue(result.Header.AsSpan().StartsWith("header"u8));
+        Assert.IsTrue(content.AsSpan(^limit).SequenceEqual(result.Bytes));
+        await File.WriteAllTextAsync(file, "new");
+        RemoteFileTail shortFile = await _service.ReadTailAsync(session, "/log.txt", limit);
+        Assert.AreEqual(0, shortFile.Offset);
+        Assert.AreEqual("new", Encoding.UTF8.GetString(shortFile.Bytes));
+        await File.WriteAllBytesAsync(file, []);
+        RemoteFileTail empty = await _service.ReadTailAsync(session, "/log.txt", limit);
+        Assert.AreEqual(0, empty.Bytes.Length);
+    }
+
+    [TestMethod]
+    public async Task ReadTail_RefusedRestDoesNotFallBackToDownloadingFromStart()
+    {
+        _server.SupportsRest = false;
+        await File.WriteAllTextAsync(Path.Combine(_root, "log.txt"), new string('a', 8192));
+        Guid session = await OpenAsync();
+        await Assert.ThrowsAsync<VelaSftpResumeUnsupportedException>(() => _service.ReadTailAsync(session, "/log.txt", 1024));
+        Assert.IsTrue(_server.UnsupportedResumeCommands > 0);
+        Assert.IsEmpty(_server.RetrCounts);
     }
 
     [TestMethod]
@@ -951,14 +1006,15 @@ public class FtpFileServiceIntegrationTests
         Assert.AreEqual(1, _server.AcceptedConnections);
     }
 
+    // 压力最大的那一行(3 路并发 + 混合元数据)照旧 2000 个文件,守端口 / TIME_WAIT 这类只在量大时才露头的问题;
+    // 其余行 200 个:要守的「每个文件一次 RETR、两次 SIZE、被动监听与接受的连接一一对应」都是精确相等,200 个照样抓得到漏。
     [TestMethod]
-    [DataRow(1, false)]
-    [DataRow(3, false)]
-    [DataRow(1, true)]
-    [DataRow(3, true)]
-    public async Task OpenRead_Relay2000DistinctFiles_LengthAndHashMatch(int concurrency, bool mixedMetadata)
+    [DataRow(1, false, 200)]
+    [DataRow(3, false, 200)]
+    [DataRow(1, true, 200)]
+    [DataRow(3, true, 2000)]
+    public async Task OpenRead_RelayManyDistinctFiles_LengthAndHashMatch(int concurrency, bool mixedMetadata, int count)
     {
-        const int count = 2000;
         for (int i = 0; i < count; i++)
         {
             await File.WriteAllBytesAsync(Path.Combine(_root, $"f{i}.bin"), RelayPayload(i, mixedMetadata), TestContext.CancellationToken);
@@ -1298,12 +1354,12 @@ public class FtpFileServiceIntegrationTests
         Assert.AreEqual("RETR /producer.bin", client.LastReply.Command);
     }
 
+    // 同上:3 路并发那行照旧 2000 个文件,单路 200 个(每个文件一次 RETR 是精确相等,量小照样抓得到漏)。
     [TestMethod]
-    [DataRow(1)]
-    [DataRow(3)]
-    public async Task DownloadStream_2000DistinctFiles_SingleRetrAndCorrectHash(int concurrency)
+    [DataRow(1, 200)]
+    [DataRow(3, 2000)]
+    public async Task DownloadStream_ManyDistinctFiles_SingleRetrAndCorrectHash(int concurrency, int count)
     {
-        const int count = 2000;
         for (int i = 0; i < count; i++)
             await File.WriteAllBytesAsync(Path.Combine(_root, $"p{i}.bin"), RelayPayload(i, true));
         Guid session = await OpenAsync(maxConnections: concurrency);

@@ -564,7 +564,15 @@ public sealed class OutputRulesViewModel : ReactiveObject
     /// <summary>按当前配色方案重建颜色下拉(换了方案之后色块要跟着换)。</summary>
     public void RebuildPalette()
     {
-        IReadOnlyList<string> hex = _paletteHex();
+        PaletteChoices = CreatePalette(_paletteHex());
+        this.RaisePropertyChanged(nameof(PaletteChoices));
+        this.RaisePropertyChanged(nameof(DraftForeground));
+        this.RaisePropertyChanged(nameof(DraftBackground));
+        RunTest();
+    }
+
+    internal static IReadOnlyList<OutputRulePaletteChoice> CreatePalette(IReadOnlyList<string> hex)
+    {
         string[] baseNames =
         [
             "OutRule_ColorBlack", "OutRule_ColorRed", "OutRule_ColorGreen", "OutRule_ColorYellow",
@@ -580,11 +588,7 @@ public sealed class OutputRulesViewModel : ReactiveObject
             }
             choices.Add(new(i, name, BrushFor(hex, i)));
         }
-        PaletteChoices = choices;
-        this.RaisePropertyChanged(nameof(PaletteChoices));
-        this.RaisePropertyChanged(nameof(DraftForeground));
-        this.RaisePropertyChanged(nameof(DraftBackground));
-        RunTest();
+        return choices;
     }
 
     private static SolidColorBrush? BrushFor(IReadOnlyList<string> hex, int? index) =>

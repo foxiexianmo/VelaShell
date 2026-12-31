@@ -16,6 +16,8 @@ using VelaShell.Views;
 
 namespace VelaShell.Tests.Views;
 
+using Dock = Avalonia.Controls.Dock;
+
 /// <summary>
 /// SFTP / FTP 文档的本地栏与远端栏的键盘操作:键入定位(两栏都有)、路径栏直接输入(本地栏)。
 /// 规则本身由 <see cref="TypeAheadSearchTests" /> 与 <c>LocalFilePaneViewModelTests</c> 盯,上传选择框由

@@ -8,7 +8,7 @@
         Title="{loc:Localize Ssh_TailscaleCheckTitle}"
         Width="520" SizeToContent="Height" CanResize="False"
         WindowStartupLocation="CenterOwner" ShowInTaskbar="False">
-  <Border Classes="window-card"
+  <Border Classes="window-card" ClipToBounds="True"
           Background="{DynamicResource VelaBgSurface}"
           BorderBrush="{DynamicResource VelaBorderSecondary}">
     <StackPanel>
@@ -25,15 +25,15 @@
                        FontSize="{DynamicResource VelaFontSize13}" FontWeight="SemiBold"
                        Foreground="{DynamicResource VelaTextPrimary}" VerticalAlignment="Center" />
           </StackPanel>
-          <Button Grid.Column="1" Classes="window-caption" Width="27" Height="27"
-                  Theme="{StaticResource VelaOutlineButtonTheme}" Padding="0" BorderThickness="0"
-                  AutomationProperties.Name="{loc:Localize Cancel}" Click="Cancel_Click">
-            <pc:LucideIcon Width="14" Height="14" Data="{StaticResource Icon.x}"
-                           Foreground="{Binding $parent[Button].Foreground}" />
+          <Button Grid.Column="1" Classes="caption caption-close window-caption" VerticalAlignment="Top"
+                  Click="Cancel_Click" ToolTip.Tip="{loc:Localize Close}"
+                  AutomationProperties.Name="{loc:Localize Close}">
+            <pc:LucideIcon Width="12" Height="12" Data="{StaticResource Icon.x}"
+                           Foreground="{DynamicResource VelaTextSecondary}" />
           </Button>
         </Grid>
       </Border>
-      <StackPanel Margin="20,16" Spacing="12">
+      <StackPanel Margin="{DynamicResource VelaDialogBodyMargin}" Spacing="{DynamicResource VelaSectionGap}">
         <TextBlock Text="{Binding Target}" TextWrapping="Wrap"
                    FontFamily="{DynamicResource VelaUiMonoFont}"
                    Foreground="{DynamicResource VelaTextPrimary}" />
@@ -59,19 +59,20 @@
         <TextBlock x:Name="OperationError" Text="{Binding ErrorMessage}" TextWrapping="Wrap"
                    IsVisible="{Binding ErrorMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
                    Foreground="{DynamicResource VelaError}" />
-        <WrapPanel Orientation="Horizontal" HorizontalAlignment="Right">
+        <WrapPanel Classes="dialog-actions" Orientation="Horizontal" HorizontalAlignment="Right"
+                   ItemSpacing="8" LineSpacing="4" Margin="0,0,0,4">
           <Button x:Name="OpenBrowserButton" Content="{loc:Localize Ssh_TailscaleCheckOpenBrowser}"
                   AutomationProperties.Name="{loc:Localize Ssh_TailscaleCheckOpenBrowser}"
-                  Command="{Binding OpenBrowserCommand}" Height="28" Margin="0,0,8,4"
-                  Theme="{StaticResource VelaAccentPillButtonTheme}" />
+                  Command="{Binding OpenBrowserCommand}"
+                  Theme="{StaticResource VelaAccentPillButtonTheme}"/>
           <Button x:Name="CopyLinkButton" Content="{loc:Localize Ssh_TailscaleCheckCopyLink}"
                   AutomationProperties.Name="{loc:Localize Ssh_TailscaleCheckCopyLink}"
-                  Command="{Binding CopyLinkCommand}" Margin="0,0,8,4"
-                  Theme="{StaticResource VelaOutlineButtonTheme}" />
+                  Command="{Binding CopyLinkCommand}"
+                  Theme="{StaticResource VelaOutlineButtonTheme}"/>
           <Button x:Name="CancelButton" Content="{loc:Localize Cancel}"
-                  AutomationProperties.Name="{loc:Localize Cancel}" Click="Cancel_Click" Margin="0,0,0,4"
+                  AutomationProperties.Name="{loc:Localize Cancel}" Click="Cancel_Click"
                   IsEnabled="{Binding !IsCompleted}"
-                  Theme="{StaticResource VelaOutlineButtonTheme}" />
+                  Theme="{StaticResource VelaOutlineButtonTheme}"/>
         </WrapPanel>
       </StackPanel>
     </StackPanel>

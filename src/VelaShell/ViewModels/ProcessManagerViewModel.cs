@@ -36,7 +36,8 @@ public sealed class ProcessManagerViewModel : ReactiveObject, IDisposable
 
     private const double CriticalThreshold = 90;
 
-    private readonly IRemoteProcessService _service;
+    private readonly IRemoteProcessService? _service;
+    private readonly CancellationTokenSource _lifetime = new();
     private readonly Guid _sessionId;
     private readonly Dictionary<int, ProcessRowViewModel> _rows = [];
     private readonly DispatcherTimer? _timer;
@@ -48,12 +49,23 @@ public sealed class ProcessManagerViewModel : ReactiveObject, IDisposable
     /// <param name="service">远端进程采集/操作服务。</param>
     /// <param name="sessionId">目标 SSH 会话标识。</param>
     /// <param name="hostLabel">窗口标题中显示的会话名称。</param>
-    public ProcessManagerViewModel(IRemoteProcessService service, Guid sessionId, string hostLabel)
+    public ProcessManagerViewModel(IRemoteProcessService service, Guid sessionId, string hostLabel) : this()
     {
         _service = service ?? throw new ArgumentNullException(nameof(service));
         _sessionId = sessionId;
         HostLabel = hostLabel;
 
+        if (Application.Current is not null)
+        {
+            _timer = new(DispatcherPriority.Background) { Interval = IntervalFor(ProcessRefreshSpeed.Normal) };
+            _timer.Tick += (_, _) => _ = RefreshAsync();
+            _timer.Start();
+        }
+    }
+
+    // 离线工具仍需完整的绑定和列头，不创建采样计时器。
+    internal ProcessManagerViewModel()
+    {
         RefreshCommand = ReactiveCommand.CreateFromTask(RefreshAsync);
         SortCommand = ReactiveCommand.Create<string>(ToggleSort);
         SetSpeedCommand = ReactiveCommand.Create<string>(SetSpeed);
@@ -72,18 +84,10 @@ public sealed class ProcessManagerViewModel : ReactiveObject, IDisposable
         this.WhenAnyValue(x => x.SearchText, x => x.ShowKernelThreads, x => x.ShowTree)
             .Skip(1)
             .Subscribe(_ => ApplyView());
-
-        // 无 Application 说明跑在无头测试里,不建定时器(与隧道面板同样的守卫)。
-        if (Application.Current is not null)
-        {
-            _timer = new(DispatcherPriority.Background) { Interval = IntervalFor(ProcessRefreshSpeed.Normal) };
-            _timer.Tick += (_, _) => _ = RefreshAsync();
-            _timer.Start();
-        }
     }
 
     /// <summary>窗口标题中显示的会话名称。</summary>
-    public string HostLabel { get; }
+    public string HostLabel { get; } = string.Empty;
 
     /// <summary>当前可见(已过滤 + 已排序)的进程行。</summary>
     public ObservableCollection<ProcessRowViewModel> Processes { get; } = [];
@@ -303,20 +307,22 @@ public sealed class ProcessManagerViewModel : ReactiveObject, IDisposable
         }
         _disposed = true;
         _timer?.Stop();
-        _service.ResetBaseline(_sessionId);
+        _lifetime.Cancel();
+        _lifetime.Dispose();
+        _service?.ResetBaseline(_sessionId);
     }
 
     /// <summary>采集一轮进程列表并刷新视图。重入时直接返回,慢主机不会堆积请求。</summary>
     public async Task RefreshAsync()
     {
-        if (_refreshing || _disposed)
+        if (_refreshing || _disposed || _service is null)
         {
             return;
         }
         _refreshing = true;
         try
         {
-            RemoteProcessSnapshot? snapshot = await _service.GetSnapshotAsync(_sessionId).ConfigureAwait(true);
+            RemoteProcessSnapshot? snapshot = await _service.GetSnapshotAsync(_sessionId, _lifetime.Token).ConfigureAwait(true);
             if (_disposed)
             {
                 return;
@@ -327,6 +333,10 @@ public sealed class ProcessManagerViewModel : ReactiveObject, IDisposable
                 return;
             }
             Merge(snapshot);
+        }
+        catch (OperationCanceledException) when (_disposed)
+        {
+            // 已关闭或已换到另一个终端。
         }
         finally
         {
@@ -654,7 +664,7 @@ public sealed class ProcessManagerViewModel : ReactiveObject, IDisposable
     /// <summary>结束选中进程;tree 为真时连同其全部子孙,force 为真时用 SIGKILL。</summary>
     private async Task EndTaskAsync(bool tree, bool force)
     {
-        if (SelectedProcess is not { } target)
+        if (_disposed || _service is null || SelectedProcess is not { } target)
         {
             return;
         }
@@ -672,10 +682,13 @@ public sealed class ProcessManagerViewModel : ReactiveObject, IDisposable
         {
             return;
         }
+        // 等待确认期间可能已经断线或切换了会话。
+        if (_disposed) return;
 
         RemoteCommandOutcome outcome = await _service
             .SignalAsync(_sessionId, pids, force ? ProcessSignal.Kill : ProcessSignal.Terminate)
             .ConfigureAwait(true);
+        if (_disposed) return;
         StatusMessage = outcome.Success
                             ? Strings.Format("Proc_EndSucceeded", target.Name, pids.Count)
                             : Strings.Format(
@@ -730,7 +743,7 @@ public sealed class ProcessManagerViewModel : ReactiveObject, IDisposable
 
     private async Task SetPriorityAsync(string niceness)
     {
-        if (SelectedProcess is not { } target
+        if (_disposed || _service is null || SelectedProcess is not { } target
             || !int.TryParse(niceness, CultureInfo.InvariantCulture, out int nice))
         {
             return;
@@ -738,6 +751,7 @@ public sealed class ProcessManagerViewModel : ReactiveObject, IDisposable
         RemoteCommandOutcome outcome = await _service
             .ReniceAsync(_sessionId, target.Pid, nice)
             .ConfigureAwait(true);
+        if (_disposed) return;
         StatusMessage = outcome.Success
                             ? Strings.Format("Proc_PriorityChanged", target.Name, nice)
                             : Strings.Format(

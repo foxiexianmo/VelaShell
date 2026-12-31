@@ -80,7 +80,7 @@ internal sealed partial class TeamConsoleView
         Border headBar = new Border { BorderThickness = new Thickness(0, 0, 0, 1), Padding = new Thickness(16, 12), Child = head }
             .Bind(Border.BorderBrushProperty, "VelaBorderPrimary");
 
-        _drawerScroll.Content = new Border { Padding = new Thickness(16), Child = _drawerBody };
+        _drawerScroll.Content = new Border { Padding = new Thickness(12, 8), Child = _drawerBody };
         var layout = new Grid { RowDefinitions = [with("Auto,*")] };
         layout.Children.Add(headBar);
         layout.Children.Add(_drawerScroll.At(0, 1));
@@ -254,7 +254,7 @@ internal sealed partial class TeamConsoleView
     {
         TextBlock heading = TeamUi.Text(title, "VelaTextSecondary", 12, FontWeight.SemiBold);
         heading.Margin = new Thickness(0, 0, 0, 8);
-        var section = new StackPanel { Margin = new Thickness(0, 18, 0, 0) };
+        var section = new StackPanel { Margin = new Thickness(0, 10, 0, 0) };
         section.Children.Add(heading);
         section.Children.Add(body);
         return section;
@@ -346,7 +346,7 @@ internal sealed partial class TeamConsoleView
         who.Children.Add(nameRow);
         who.Children.Add(badges);
         who.Children.Add(aboutText);
-        var profile = new Grid { ColumnDefinitions = [with("Auto,*")], ColumnSpacing = 14 };
+        var profile = new Grid { ColumnDefinitions = [with("Auto,*")], ColumnSpacing = 10 };
         profile.Children.Add(Avatar(id, 72));
         profile.Children.Add(who.At(1));
         _drawerBody.Children.Add(profile);
@@ -704,7 +704,7 @@ internal sealed partial class TeamConsoleView
         if (focused is not null) _drawerBody.Children.Add(MetaBox(focused));
 
         Control? focusBubble = null;
-        var thread = new StackPanel { Spacing = 14 };
+        var thread = new StackPanel { Spacing = 10 };
         foreach (TeamMessageInfo message in messages)
         {
             Control bubble = Bubble(message, mine: message.From == a, focused: ReferenceEquals(message, focused));

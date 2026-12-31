@@ -1,4 +1,5 @@
 <UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:layout="using:VelaShell.Controls"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
@@ -9,21 +10,8 @@
              mc:Ignorable="d" d:DesignWidth="380" d:DesignHeight="540"
              x:Class="VelaShell.Views.TunnelPanelView"
              x:DataType="vm:TunnelPanelViewModel"
-             ClipToBounds="False">
+             ClipToBounds="True">
 
-  <!-- 隧道管理器,遵循设计框 B3Rth:浮动面板、bg-surface、圆角 6、
-       1px border-secondary、阴影 blur16 y+4(spec §10)。
-       以服务器为中心:选服务器 → 后台自动连接,无需打开终端会话。
-       【2026-10-09 放大】设计稿的 340px / 10 号说明字 / text-muted 在实际屏幕上读着吃力(用户反馈):
-       宽度放到 380,标题与隧道名 12 号、说明与表单标签 11 号,说明文字从 text-muted 提到
-       text-tertiary(路由那行提到 text-secondary),输入框与行内按钮也相应加高一档。 -->
-
-  <!-- 拖标题栏挪位置(与文件传输提示、消息中心同一套:PanelDragHandler)。默认锚在菜单栏下方右侧,
-       有时正好压着要操作的东西;位移相对默认锚点而非绝对坐标,窗口缩放后面板仍贴着相对位置,
-       越界夹紧在 handler 里(只有它知道父容器与自身的实际尺寸),松手落盘、下次打开原地出现。 -->
-  <UserControl.RenderTransform>
-    <TranslateTransform X="{Binding PanelOffsetX}" Y="{Binding PanelOffsetY}" />
-  </UserControl.RenderTransform>
 
   <UserControl.Styles>
     <Style Selector="TextBox">
@@ -90,37 +78,20 @@
     </Style>
   </UserControl.Styles>
 
-  <!-- 根上的 ClipToBounds="False" 不能删:Avalonia 的 UserControl 默认裁到自身边界,而这张卡片
-       正好铺满 UserControl,于是 BoxShadow 画在边界外、被整块裁掉 —— 只有四个圆角与矩形裁剪框
-       之间那点楔形空隙露得出来,看着就是"下面两个角有黑东西"(#171 后续反馈)。 -->
-  <Border Width="380"
-          VerticalAlignment="Top"
-          Background="{DynamicResource VelaBgSurface}"
-          BorderBrush="{DynamicResource VelaBorderSecondary}"
-          BorderThickness="1"
-          CornerRadius="6"
-          BoxShadow="{DynamicResource VelaShadowWindow}">
+  <ScrollViewer VerticalScrollBarVisibility="Auto">
     <StackPanel>
 
-      <!-- 标题栏(40px,设计 tunHeader):图标 + 隧道 + 数量徽标 | 帮助 · 关闭。兼作拖拽手柄:
-           透明底让空白处也接得住指针,按在帮助 / 关闭键上不起拖(handler 里判断)。 -->
-      <Border Name="DragHandle"
-              Height="40" Padding="14,0"
-              Cursor="SizeAll"
+      <Border
+              MinHeight="{DynamicResource VelaUiRowHeight}" Padding="14,0"
               Background="Transparent"
               BorderBrush="{DynamicResource VelaBorderPrimary}"
               BorderThickness="0,0,0,1">
-        <Grid ColumnDefinitions="Auto,*,Auto,4,Auto">
+        <layout:AdaptiveToolBar RightFrom="1">
           <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
             <!-- 与菜单栏"隧道"按钮同一图标(Icon.route),保持视觉一致。 -->
             <pc:LucideIcon Width="14" Height="14"
                            Data="{StaticResource Icon.route}"
                            Foreground="{DynamicResource VelaAccent}" />
-            <TextBlock Text="{loc:Localize Tunnel_Title}"
-                       Foreground="{DynamicResource VelaTextPrimary}"
-                       FontFamily="{DynamicResource VelaUiMonoFont}"
-                       FontSize="{DynamicResource VelaFontSize12}" FontWeight="Medium"
-                       VerticalAlignment="Center" />
             <!-- 数量徽标与下面「创建」药丸同一套配色:VelaAccentDim 浅底 + 强调色字。原先是 VelaAccent
                  实底配 VelaAccentText,而后者运行时就是强调色本身,字和底一个颜色(Design/AccentOnAccentTests)。 -->
             <Border Background="{DynamicResource VelaAccentDim}"
@@ -139,18 +110,11 @@
                            Data="{StaticResource Icon.circle-help}"
                            Foreground="{DynamicResource VelaTextSecondary}" />
           </Button>
-          <Button Grid.Column="4" Classes="row-action"
-                  ToolTip.Tip="{loc:Localize Tunnel_ClosePanel}"
-                  Command="{Binding CloseCommand}">
-            <pc:LucideIcon Width="14" Height="14"
-                           Data="{StaticResource Icon.x}"
-                           Foreground="{DynamicResource VelaTextTertiary}" />
-          </Button>
-        </Grid>
+        </layout:AdaptiveToolBar>
       </Border>
 
       <!-- 服务器选择:隧道经由哪台已保存的服务器;创建时后台自动连接 -->
-      <Border Padding="14,12"
+      <Border Padding="{DynamicResource VelaPanelPadding}"
               BorderBrush="{DynamicResource VelaBorderPrimary}"
               BorderThickness="0,0,0,1">
         <StackPanel Spacing="6">
@@ -193,7 +157,7 @@
       </Border>
 
       <!-- 空状态提示 -->
-      <Border Padding="14,12"
+      <Border Padding="{DynamicResource VelaPanelPadding}"
               BorderBrush="{DynamicResource VelaBorderPrimary}"
               BorderThickness="0,0,0,1"
               IsVisible="{Binding !Tunnels.Count}">
@@ -207,7 +171,7 @@
           <DataTemplate x:DataType="vm:TunnelItemViewModel">
             <!-- 右内边距 22 > 滚动条展开宽 16(VelaScrollBarSize):滚动条是覆盖式的,
                  与左边距一样留 14 时展开的滑道会压住行尾的删除键。 -->
-            <Border Padding="14,12,22,12"
+            <Border Padding="12,8,22,8"
                     BorderBrush="{DynamicResource VelaBorderPrimary}"
                     BorderThickness="0,0,0,1">
               <StackPanel Spacing="5">
@@ -394,7 +358,7 @@
       </ScrollViewer>
 
       <!-- 新建/编辑隧道表单(设计 tunNewForm) -->
-      <StackPanel Margin="14,12,14,14" Spacing="10">
+      <StackPanel Margin="12,8" Spacing="10">
         <StackPanel Orientation="Horizontal" Spacing="6">
           <pc:LucideIcon Width="13" Height="13"
                          Data="{StaticResource Icon.circle-plus}"
@@ -405,9 +369,12 @@
                      FontSize="{DynamicResource VelaFontSize12}" FontWeight="Medium" VerticalAlignment="Center" />
         </StackPanel>
 
-        <Grid ColumnDefinitions="*,10,136" RowDefinitions="Auto,5,Auto">
+        <layout:AdaptiveToolBar ItemSpacing="10">
+          <StackPanel layout:AdaptiveToolBar.Flex="100" Spacing="5">
           <TextBlock Grid.Row="0" Grid.Column="0" Classes="form-label" Text="{loc:Localize Tunnel_AliasLabel}" />
           <TextBox   Grid.Row="2" Grid.Column="0" Text="{Binding NewTunnelName}" PlaceholderText="{loc:Localize Tunnel_AliasPlaceholder}" />
+          </StackPanel>
+          <StackPanel Width="136" Spacing="5">
           <TextBlock Grid.Row="0" Grid.Column="2" Classes="form-label" Text="{loc:Localize Tunnel_TypeLabel}" />
           <ComboBox  Grid.Row="2" Grid.Column="2"
                      MinHeight="30" FontSize="{DynamicResource VelaFontSize12}"
@@ -419,13 +386,14 @@
             <ComboBoxItem Content="{loc:Localize Tunnel_DynamicSocks}" ToolTip.Tip="{loc:Localize Tunnel_DynamicSocksTip}" />
             <ComboBoxItem Content="{loc:Localize Tunnel_RemoteDynamicSocks}" ToolTip.Tip="{loc:Localize Tunnel_RemoteDynamicSocksTip}" />
           </ComboBox>
-        </Grid>
+          </StackPanel>
+        </layout:AdaptiveToolBar>
 
         <!-- 本地转发:目标默认锁定为服务器本机 127.0.0.1(地址从服务器视角解析,填公网 IP 会被拒);
              取消勾选可填服务器可达的内网第三方主机。远程 / 远程动态转发:主机与端口两栏是服务器上的监听端,默认只在服务器本机监听。
              三栏各自成块、按类型显隐:动态转发只有本地端口,远程动态转发没有本地端口(主机与端口两栏填服务器上的监听地址)。
              块与块的间距挂在块自己的外边距上,藏掉一块不会留下一道空的间隔列。 -->
-        <Grid Name="EndpointRow" ColumnDefinitions="Auto,*,Auto">
+        <layout:AdaptiveToolBar Name="EndpointRow" ColumnDefinitions="Auto,*,Auto">
           <StackPanel Grid.Column="0" Width="92" Margin="0,0,10,0" Spacing="5"
                       IsVisible="{Binding IsLocalPortVisible}">
             <TextBlock Classes="form-label" Text="{loc:Localize LocalPort}" />
@@ -433,7 +401,7 @@
                            IsEnabled="{Binding IsLocalPortEditable}"
                            Minimum="1" Maximum="65535" Increment="1" FormatString="0" />
           </StackPanel>
-          <StackPanel Grid.Column="1" Spacing="5" IsVisible="{Binding IsRemoteTargetVisible}">
+          <StackPanel layout:AdaptiveToolBar.Flex="96" Grid.Column="1" Spacing="5" IsVisible="{Binding IsRemoteTargetVisible}">
             <TextBlock Classes="form-label" Text="{Binding RemoteHostLabel}" />
             <TextBox Text="{Binding NewRemoteHost}"
                      IsEnabled="{Binding IsRemoteHostEditable}"
@@ -446,7 +414,7 @@
                            IsEnabled="{Binding IsRemoteEndpointEditable}"
                            Minimum="1" Maximum="65535" Increment="1" FormatString="0" />
           </StackPanel>
-        </Grid>
+        </layout:AdaptiveToolBar>
 
         <CheckBox IsChecked="{Binding ForwardToServerLoopback}"
                   IsVisible="{Binding IsRemoteTargetVisible}"
@@ -534,31 +502,31 @@
                    TextWrapping="Wrap"
                    IsVisible="{Binding ErrorMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
 
-        <StackPanel Name="FormActions" Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
-          <Button Padding="12,5" CornerRadius="3" Background="Transparent"
-                  BorderBrush="{DynamicResource VelaBorderSecondary}" BorderThickness="1"
-                  Command="{Binding ResetFormCommand}">
-            <TextBlock Text="{loc:Localize Cancel}"
-                       Foreground="{DynamicResource VelaTextSecondary}"
-                       FontFamily="{DynamicResource VelaUiFont}" FontSize="{DynamicResource VelaFontSize12}" />
-          </Button>
+        <layout:AdaptiveToolBar Classes="dialog-actions" Name="FormActions" CompactLabels="True" ItemSpacing="8" RightFrom="0" HorizontalAlignment="Right">
           <!-- 主操作按钮沿用 SFTP「上传」的强调药丸方案:半透明 VelaAccentDim 底 + 强调色描边/图标/文字,
-               而非实心 VelaAccent(过于突兀、且不与背景图融合)。Padding 与左侧取消按钮一致(12,5),两者等高。 -->
-          <Button Padding="12,5" Cursor="Hand"
+               而非实心 VelaAccent。两侧按钮沿用主题的动作栏高度。 -->
+          <Button
                   Theme="{DynamicResource VelaAccentPillButtonTheme}"
+                  ToolTip.Tip="{Binding SubmitButtonText}" AutomationProperties.Name="{Binding SubmitButtonText}"
                   Command="{Binding CreateTunnelCommand}">
             <StackPanel Orientation="Horizontal" Spacing="5" VerticalAlignment="Center">
               <pc:LucideIcon Width="12" Height="12"
                              Data="{StaticResource Icon.plus}"
                              Foreground="{DynamicResource VelaAccent}" VerticalAlignment="Center" />
-              <TextBlock Text="{Binding SubmitButtonText}"
+              <TextBlock Classes="tool-caption" Text="{Binding SubmitButtonText}"
                          Foreground="{DynamicResource VelaAccent}"
                          FontFamily="{DynamicResource VelaUiFont}" FontSize="{DynamicResource VelaFontSize12}" FontWeight="Medium" />
             </StackPanel>
           </Button>
-        </StackPanel>
+          <Button Theme="{StaticResource VelaOutlineButtonTheme}"
+                  Command="{Binding ResetFormCommand}">
+            <TextBlock Text="{loc:Localize Cancel}"
+                       Foreground="{DynamicResource VelaTextSecondary}"
+                       FontFamily="{DynamicResource VelaUiFont}" FontSize="{DynamicResource VelaFontSize12}" />
+          </Button>
+        </layout:AdaptiveToolBar>
       </StackPanel>
 
     </StackPanel>
-  </Border>
+  </ScrollViewer>
 </UserControl>

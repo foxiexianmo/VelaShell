@@ -91,6 +91,7 @@ public sealed class SettingsTransferViewUiTests
 
                 Assert.IsTrue(Visible(view, warning), "勾上之后警示出现在那一行下面");
                 Button confirm = view.FindControl<Button>("ConfirmButton")!;
+                Assert.IsTrue(confirm.Bounds.Right < view.FindControl<Button>("CancelButton")!.Bounds.Left);
                 Assert.IsTrue(confirm.IsEnabled);
             }
             finally

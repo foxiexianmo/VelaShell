@@ -78,7 +78,8 @@ public sealed class ResourceMonitorWindowViewModel : ReactiveObject, IDisposable
         PowerText = NotAvailable
     };
 
-    private readonly ISessionMetricsService _metrics;
+    private readonly ISessionMetricsService? _metrics;
+    private readonly CancellationTokenSource _lifetime = new();
     private readonly DispatcherTimer? _timer;
     private readonly Dictionary<int, GpuCardRow> _gpuRows = [];
     private readonly Dictionary<string, DiskDeviceRow> _diskRows = [];
@@ -97,12 +98,23 @@ public sealed class ResourceMonitorWindowViewModel : ReactiveObject, IDisposable
     /// <param name="metricsService">会话指标采集服务。</param>
     /// <param name="sessionId">目标 SSH 会话标识。</param>
     /// <param name="hostName">窗口标题中显示的主机名。</param>
-    public ResourceMonitorWindowViewModel(ISessionMetricsService metricsService, Guid sessionId, string hostName)
+    public ResourceMonitorWindowViewModel(ISessionMetricsService metricsService, Guid sessionId, string hostName) : this()
     {
         _metrics = metricsService ?? throw new ArgumentNullException(nameof(metricsService));
         SessionId = sessionId;
         HostName = hostName;
 
+        if (Application.Current is not null)
+        {
+            _timer = new(DispatcherPriority.Background) { Interval = TimeSpan.FromSeconds(IntervalSeconds) };
+            _timer.Tick += (_, _) => _ = RefreshAsync();
+            _timer.Start();
+        }
+    }
+
+    // 不绑定会话时保留空图表和工具栏，但不启动轮询。
+    internal ResourceMonitorWindowViewModel()
+    {
         SelectPageCommand = ReactiveCommand.Create<string>(SelectPage);
         SetIntervalCommand = ReactiveCommand.Create<string>(SetInterval);
         TogglePauseCommand = ReactiveCommand.Create(() => { IsPaused = !IsPaused; });
@@ -112,21 +124,13 @@ public sealed class ResourceMonitorWindowViewModel : ReactiveObject, IDisposable
         SelectGpuCommand = ReactiveCommand.Create<GpuCardRow>(SelectGpu);
         SelectDiskCommand = ReactiveCommand.Create<DiskDeviceRow>(SelectDisk);
         SelectNicCommand = ReactiveCommand.Create<NicRow>(SelectNic);
-
-        // 无 Application 说明跑在无头测试里,不建定时器(与任务管理器同样的守卫)。
-        if (Application.Current is not null)
-        {
-            _timer = new(DispatcherPriority.Background) { Interval = TimeSpan.FromSeconds(IntervalSeconds) };
-            _timer.Tick += (_, _) => _ = RefreshAsync();
-            _timer.Start();
-        }
     }
 
     /// <summary>被监视的会话标识。</summary>
     public Guid SessionId { get; }
 
     /// <summary>会话主机名。</summary>
-    public string HostName { get; }
+    public string HostName { get; } = string.Empty;
 
     /// <summary>标题栏第二行:发行版 / 内核 / 核心数 / GPU 数 / 采样间隔。</summary>
     public string HeaderSubtitle
@@ -630,6 +634,8 @@ public sealed class ResourceMonitorWindowViewModel : ReactiveObject, IDisposable
         }
         _disposed = true;
         _timer?.Stop();
+        _lifetime.Cancel();
+        _lifetime.Dispose();
     }
 
     /// <summary>
@@ -638,15 +644,18 @@ public sealed class ResourceMonitorWindowViewModel : ReactiveObject, IDisposable
     /// </summary>
     public async Task RefreshAsync()
     {
-        if (_disposed || _refreshing || IsPaused)
+        if (_disposed || _metrics is null || _refreshing || IsPaused)
         {
             return;
         }
         _refreshing = true;
         try
         {
-            _static ??= await _metrics.GetStaticInfoAsync(SessionId).ConfigureAwait(true);
-            SessionMetrics? metrics = await _metrics.GetMetricsAsync(SessionId, MetricsScope.Full).ConfigureAwait(true);
+            var info = _static ?? await _metrics.GetStaticInfoAsync(SessionId, _lifetime.Token).ConfigureAwait(true);
+            if (_disposed) return;
+            _static = info;
+            SessionMetrics? metrics = await _metrics.GetMetricsAsync(SessionId, MetricsScope.Full, _lifetime.Token).ConfigureAwait(true);
+            if (_disposed) return;
             if (metrics is null)
             {
                 _consecutiveFailures++;
@@ -662,6 +671,7 @@ public sealed class ResourceMonitorWindowViewModel : ReactiveObject, IDisposable
         }
         catch
         {
+            if (_disposed) return;
             // 采集失败按"数据不可用"处理,曲线保留历史。
             _consecutiveFailures++;
             IsStale = _consecutiveFailures >= 3;

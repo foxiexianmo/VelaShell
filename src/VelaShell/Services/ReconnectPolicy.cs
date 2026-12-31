@@ -15,10 +15,6 @@ namespace VelaShell.Services;
 /// </remarks>
 public static class ReconnectPolicy
 {
-    /// <summary>退避序列的封顶指数(<c>1 &lt;&lt; 6 = 64</c> 秒)。</summary>
-    /// <remarks>再往上移只会溢出,而 64 秒已经超过任何合理的重连间隔上限。</remarks>
-    private const int MaxBackoffShift = 6;
-
     /// <summary>
     /// 这条会话是否符合自动重连的条件。
     /// </summary>
@@ -35,7 +31,7 @@ public static class ReconnectPolicy
     /// <item><b>认证需要人工处理的不碰</b> —— 授权被拒或需要浏览器验证时暂停后台尝试;
     /// 用户显式重连仍可尝试当前服务端策略,只有成功挂载传输才解除暂停。
     /// 认证途中连接被重置、没等到验证链接就超时这类失败不算(见 <c>VelaSshTailscaleAuthenticationException.RequiresUserAction</c>),
-    /// 与别的认证方式一样照常退避重试。</item>
+    /// 与别的认证方式一样照常定时重试。</item>
     /// </list>
     /// <para>
     /// 反过来,只有"没人要它结束"的断开才该救:掉线、超时、服务端崩溃。
@@ -124,21 +120,25 @@ public static class ReconnectPolicy
         attemptsSoFar < Math.Max(1, configuredMaxRetries);
 
     /// <summary>
-    /// 第 <paramref name="attempt" /> 次自动重连之前该等多久(秒)。
+    /// 终端自动重连的固定间隔(秒)。
     /// </summary>
-    /// <remarks>
-    /// 指数退避 1、2、4、8… 封顶在用户配的 <paramref name="configuredSeconds" />。
-    /// 固定间隔在两头都不对:网线刚插回来的那一瞬,等满 30 秒才试是白等;
-    /// 而服务器真的宕了,每 30 秒敲一次门也只是徒劳地刷状态栏。
-    /// 从 1 秒起跳能抓住"抖一下就好"的绝大多数情况,退到设置值之后与原行为一致。
-    /// </remarks>
-    /// <param name="attempt">第几次尝试(从 1 起)。</param>
-    /// <param name="configuredSeconds">设置里的重连间隔,作为退避上限。</param>
-    /// <returns>等待秒数。</returns>
-    public static int DelaySeconds(int attempt, int configuredSeconds)
+    public static int IntervalSeconds(int configuredSeconds) => Math.Clamp(configuredSeconds, 1, 300);
+}
+
+/// <summary>
+/// 一轮断线只建一个时间窗。首次立即调度，后续对齐固定节拍，握手耗时也计入总时长。
+/// 慢握手跨过的时点直接跳过，不并发拨号，也不在网络恢复后集中补发。
+/// </summary>
+internal sealed class ReconnectWindow(long start, int seconds, int limit)
+{
+    private readonly long _interval = ReconnectPolicy.IntervalSeconds(seconds) * 1000L;
+    public int Limit { get; } = Math.Clamp(limit, 1, 100);
+    public long Remaining(long now) => Math.Max(0, start + Limit * _interval - now);
+
+    public long? Delay(long now, int attempts)
     {
-        int cap = Math.Clamp(configuredSeconds, 1, 300);
-        int backoff = 1 << Math.Clamp(attempt - 1, 0, MaxBackoffShift);
-        return Math.Min(backoff, cap);
+        if (!ReconnectPolicy.HasAttemptsLeft(attempts, Limit)) return null;
+        long slot = Math.Max(attempts, (now - start + _interval - 1) / _interval);
+        return slot < Limit ? start + slot * _interval - now : null;
     }
 }

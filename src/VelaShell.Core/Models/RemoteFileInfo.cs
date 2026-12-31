@@ -12,11 +12,17 @@ public class RemoteFileInfo
     /// <summary>获取文件大小(字节)。</summary>
     public required long Size { get; init; }
 
+    /// <summary>后端确认是有明确字节长度的普通文件。未知长度的占位零值不能用于限长下载。</summary>
+    public bool IsRegularFileWithKnownSize { get; init; }
+
     /// <summary>获取权限字符串(如 rwxr-xr-x)。</summary>
     public required string Permissions { get; init; }
 
     /// <summary>获取一个值,指示该条目是否为目录。</summary>
     public required bool IsDirectory { get; init; }
+
+    /// <summary>目录列举确认是普通文件、非链接且至少有一个执行位。实际运行权限由远端判断。</summary>
+    public bool IsExecutableFile { get; init; }
 
     /// <summary>
     /// 该路径本身是否为符号链接。为 true 时 <see cref="IsDirectory" />、大小与修改时间描述的是链接指向的对象

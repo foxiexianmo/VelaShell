@@ -824,6 +824,22 @@ public class SettingsViewModelTests
         Assert.AreEqual(80, snapshots[0].Appearance.WindowOpacityPercent);
     }
 
+    [TestMethod]
+    public async Task GlobalSudo_RejectsNewLoginCommandUntilDisabled()
+    {
+        _settingsService.GetSettingsAsync().Returns(new AppSettings());
+        var vm = CreateVm();
+        await vm.LoadCommand.Execute().FirstAsync();
+        Assert.IsTrue(vm.TerminalBehavior.RunCommandsWithSudo);
+        vm.TerminalBehavior.StartupCommand = "sudo -i";
+        Assert.IsTrue(vm.LoginConflict);
+        await vm.SaveCommand.Execute().FirstAsync();
+        await _settingsService.DidNotReceive().SaveSettingsAsync(Arg.Any<AppSettings>());
+        vm.TerminalBehavior.RunCommandsWithSudo = false;
+        await vm.SaveCommand.Execute().FirstAsync();
+        await _settingsService.Received().SaveSettingsAsync(Arg.Is<AppSettings>(s => s.TerminalBehavior.StartupCommand == "sudo -i"));
+    }
+
     /// <summary>
     /// 语言要先于落盘切换:落盘触发的 SettingsSaved 会把设置重新下发到已打开的终端,
     /// 行号栏右键菜单等文案是下发时现取的 —— 晚一步换语言,它们就停在旧语言。

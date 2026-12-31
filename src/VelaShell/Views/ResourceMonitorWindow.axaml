@@ -1,4 +1,5 @@
-<Window xmlns="https://github.com/avaloniaui"
+<viewshell:DockToolView xmlns:viewshell="using:VelaShell.Views" xmlns="https://github.com/avaloniaui"
+        xmlns:layout="using:VelaShell.Controls"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
@@ -10,34 +11,11 @@
         mc:Ignorable="d" d:DesignWidth="1120" d:DesignHeight="750"
         x:Class="VelaShell.Views.ResourceMonitorWindow"
         x:DataType="vm:ResourceMonitorWindowViewModel"
-        Icon="/Assets/velashell.ico"
-        Title="{loc:Localize Monitor_Title}"
-        Width="1296" Height="836"
-        MinWidth="976" MinHeight="636"
-        WindowStartupLocation="CenterOwner">
+        ClipToBounds="True">
 
-  <!-- 资源监视窗口(设计帧 XQTSJ/l6zvbI/j0NcGX/St1My/gwmD7/OHvJS)。窗体规格与任务管理器、
-       链路追踪一致:按平台的卡片外框(见 WindowChrome)+ 自绘缩放抓取区。
-       头部 56、左导航 200、内容区 padding 16 / 卡片间距 12,均按设计规范。 -->
 
-  <Window.Styles>
-    <Style Selector="Button.caption">
-      <Setter Property="Background" Value="Transparent" />
-      <Setter Property="BorderThickness" Value="0" />
-      <Setter Property="CornerRadius" Value="0" />
-      <Setter Property="Width" Value="27" />
-      <Setter Property="Height" Value="27" />
-      <Setter Property="Padding" Value="0" />
-      <Setter Property="HorizontalContentAlignment" Value="Center" />
-      <Setter Property="VerticalContentAlignment" Value="Center" />
-    </Style>
-    <Style Selector="Button.caption:pointerover /template/ ContentPresenter">
-      <Setter Property="Background" Value="{DynamicResource VelaBgHover}" />
-    </Style>
-    <Style Selector="Button.caption-close:pointerover /template/ ContentPresenter">
-      <Setter Property="Background" Value="{DynamicResource VelaDangerHover}" />
-    </Style>
 
+  <UserControl.Styles>
 
     <!-- 左导航项:3px 强调竖条 + 46×30 迷你趋势 + 名称/读数 -->
     <Style Selector="Button.nav">
@@ -186,28 +164,28 @@
       <Setter Property="VerticalAlignment" Value="Center" />
       <Setter Property="TextTrimming" Value="CharacterEllipsis" />
     </Style>
-    <!-- 小号文字统一行高:界面字体与等宽字体的默认行框高度差一两像素,各自居中就会错行
-         (同一排里"已用"比"4.2 GB"低一像素)。行高取自字号令牌,用户放大界面字号时同比例长大,
+    <!-- 文字统一行高:界面字体与等宽字体的默认行框高度差一两像素,各自居中就会错行
+         (同一排里"已用"比"4.2 GB"低一像素)。行高使用独立的行距资源,用户放大界面字号时同比例长大,
          不会写死。 -->
     <Style Selector="TextBlock.legend">
       <Setter Property="Foreground" Value="{DynamicResource VelaTextSecondary}" />
       <Setter Property="FontFamily" Value="{DynamicResource VelaUiMonoFont}" />
       <Setter Property="FontSize" Value="{DynamicResource VelaFontSize10}" />
-      <Setter Property="LineHeight" Value="{DynamicResource VelaFontSize14}" />
+      <Setter Property="LineHeight" Value="{DynamicResource VelaUiLineHeight}" />
       <Setter Property="VerticalAlignment" Value="Center" />
     </Style>
     <Style Selector="TextBlock.col">
       <Setter Property="Foreground" Value="{DynamicResource VelaTextMuted}" />
       <Setter Property="FontFamily" Value="{DynamicResource VelaUiFont}" />
       <Setter Property="FontSize" Value="{DynamicResource VelaFontSize10}" />
-      <Setter Property="LineHeight" Value="{DynamicResource VelaFontSize14}" />
+      <Setter Property="LineHeight" Value="{DynamicResource VelaUiLineHeight}" />
       <Setter Property="VerticalAlignment" Value="Center" />
     </Style>
     <Style Selector="TextBlock.cell">
       <Setter Property="Foreground" Value="{DynamicResource VelaTextSecondary}" />
       <Setter Property="FontFamily" Value="{DynamicResource VelaUiMonoFont}" />
       <Setter Property="FontSize" Value="{DynamicResource VelaFontSize10}" />
-      <Setter Property="LineHeight" Value="{DynamicResource VelaFontSize14}" />
+      <Setter Property="LineHeight" Value="{DynamicResource VelaUiLineHeight}" />
       <Setter Property="VerticalAlignment" Value="Center" />
       <Setter Property="TextTrimming" Value="CharacterEllipsis" />
     </Style>
@@ -215,14 +193,14 @@
       <Setter Property="Foreground" Value="{DynamicResource VelaTextSecondary}" />
       <Setter Property="FontFamily" Value="{DynamicResource VelaUiFont}" />
       <Setter Property="FontSize" Value="{DynamicResource VelaFontSize10}" />
-      <Setter Property="LineHeight" Value="{DynamicResource VelaFontSize14}" />
+      <Setter Property="LineHeight" Value="{DynamicResource VelaUiLineHeight}" />
       <Setter Property="VerticalAlignment" Value="Center" />
     </Style>
     <Style Selector="TextBlock.val">
       <Setter Property="Foreground" Value="{DynamicResource VelaTextPrimary}" />
       <Setter Property="FontFamily" Value="{DynamicResource VelaUiMonoFont}" />
       <Setter Property="FontSize" Value="{DynamicResource VelaFontSize10}" />
-      <Setter Property="LineHeight" Value="{DynamicResource VelaFontSize14}" />
+      <Setter Property="LineHeight" Value="{DynamicResource VelaUiLineHeight}" />
       <Setter Property="VerticalAlignment" Value="Center" />
     </Style>
     <!-- 使用率读数跟着占用条一起转色:条子红了、数字还是白的,一眼看不出哪块盘要满。 -->
@@ -248,36 +226,18 @@
       <Setter Property="RadiusY" Value="1" />
       <Setter Property="VerticalAlignment" Value="Center" />
     </Style>
-  </Window.Styles>
+  </UserControl.Styles>
 
   <Panel>
-    <Border x:Name="RootCard" Classes="window-card"
+    <Border x:Name="RootCard"
  ClipToBounds="True"
             Background="{DynamicResource VelaBgSurface}"
             BorderBrush="{DynamicResource VelaBorderSecondary}">
       <Grid RowDefinitions="Auto,Auto,*">
-
-        <!-- ── 标题栏(28,与全部窗口一致):标题 | 主机标识 + 暂停 | 窗口按钮。
-             主机标识与暂停原先在副标题行右边,现在与主窗口的全局功能图标组一样收进标题栏。 ── -->
-        <Border x:Name="TitleBarStrip" Grid.Row="0"
-                Background="{DynamicResource VelaBgSurface}"
-                Classes="window-card-top window-titlebar"
-                PointerPressed="Header_PointerPressed">
-          <Grid ColumnDefinitions="*,Auto,Auto" Margin="20,0,0,0">
-            <!-- 让位块只在 macOS 上显出来,给系统红绿灯让位(Themes/WindowChrome.axaml)。 -->
-            <DockPanel Grid.Column="0">
-              <Panel Classes="traffic-light-spacer" DockPanel.Dock="Left" />
-              <TextBlock Text="{loc:Localize Monitor_Title}"
-                         VerticalAlignment="Center"
-                         Foreground="{DynamicResource VelaTextPrimary}"
-                         FontFamily="{DynamicResource VelaUiFont}"
-                         FontSize="{DynamicResource VelaFontSize13}" FontWeight="SemiBold"
-                         TextTrimming="CharacterEllipsis" />
-            </DockPanel>
-            <StackPanel x:Name="TitleActions" Grid.Column="1" Orientation="Horizontal" Spacing="6"
+            <layout:AdaptiveToolBar x:Name="TitleActions" ItemSpacing="6"
                         VerticalAlignment="Center" Margin="12,0,10,0">
               <!-- 主机标识:连通时绿点,断开时灰点;名字长了截断,悬停看全名。 -->
-              <Border x:Name="HostBadge"
+              <Border layout:AdaptiveToolBar.Flex="82" x:Name="HostBadge"
                       Background="{DynamicResource VelaBgInput}"
                       BorderBrush="{DynamicResource VelaBorderSecondary}" BorderThickness="1"
                       CornerRadius="4" Padding="7,2" VerticalAlignment="Center" MaxWidth="260"
@@ -312,30 +272,11 @@
                                  IsVisible="{Binding IsPaused}" />
                 </Panel>
               </Button>
-            </StackPanel>
-            <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Top">
-              <Button Classes="caption window-caption" Click="Minimize_Click">
-                <pc:LucideIcon Width="12" Height="12" Data="{StaticResource Icon.minus}"
-                               Foreground="{DynamicResource VelaTextSecondary}" />
-              </Button>
-              <Button Classes="caption window-caption" Click="Maximize_Click">
-                <pc:LucideIcon Width="10" Height="10" Data="{StaticResource Icon.square}"
-                               Foreground="{DynamicResource VelaTextSecondary}" />
-              </Button>
-              <Button Classes="caption caption-close window-caption" Click="Close_Click">
-                <pc:LucideIcon Width="12" Height="12" Data="{StaticResource Icon.x}"
-                               Foreground="{DynamicResource VelaTextSecondary}" />
-              </Button>
-            </StackPanel>
-          </Grid>
-        </Border>
-
-        <!-- ── 副标题行:只剩采样说明。同样可拖动,与标题栏同底色,读作一块头部。 ── -->
+            </layout:AdaptiveToolBar>
         <Border Grid.Row="1" Padding="20,6,14,6"
                 Background="{DynamicResource VelaBgSurface}"
                 BorderBrush="{DynamicResource VelaBorderPrimary}"
-                BorderThickness="0,0,0,1"
-                PointerPressed="Header_PointerPressed">
+                BorderThickness="0,0,0,1">
           <TextBlock Text="{Binding HeaderSubtitle}"
                      VerticalAlignment="Center"
                      Foreground="{DynamicResource VelaTextMuted}"
@@ -345,7 +286,8 @@
         </Border>
 
         <!-- ── 主体:左导航 + 内容 ── -->
-        <Grid Grid.Row="2" ColumnDefinitions="200,*">
+        <ScrollViewer Grid.Row="2" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+        <Grid Width="{Binding $parent[ScrollViewer].Viewport.Width}" MinWidth="760" ColumnDefinitions="200,*">
 
           <!-- 侧栏铺到卡片底部,故须带左下内圆角:方角的 bg-sidebar 背景会盖住外框在圆弧处
                的描边,表现为左下角"断线"。上方是标题条,左上角不归它管。 -->
@@ -377,7 +319,7 @@
                            Foreground="{DynamicResource VelaTextMuted}"
                            FontFamily="{DynamicResource VelaUiFont}"
                            FontSize="{DynamicResource VelaFontSize9}"
-                           TextWrapping="Wrap" LineHeight="14" />
+                           TextWrapping="Wrap" LineHeight="{DynamicResource VelaUiLineHeight}" />
               </StackPanel>
 
               <StackPanel Spacing="4">
@@ -716,7 +658,7 @@
               </UniformGrid>
 
               <!-- ══ CPU ══ -->
-              <Grid Margin="16" IsVisible="{Binding IsCpuPage}" RowDefinitions="230,12,*">
+              <Grid Margin="{DynamicResource VelaPanelPadding}" IsVisible="{Binding IsCpuPage}" RowDefinitions="230,12,*">
                 <Grid Grid.Row="0" ColumnDefinitions="*,12,250">
                   <Border Classes="card" Grid.Column="0">
                     <DockPanel>
@@ -912,36 +854,40 @@
 
                       <!-- 列表:逐核心一行,大量核心时靠虚拟化保持流畅 -->
                       <DockPanel IsVisible="{Binding IsListView}">
-                        <Grid DockPanel.Dock="Top" ColumnDefinitions="120,*,80" Margin="0,0,20,4">
-                          <TextBlock Text="{loc:Localize Monitor_ColCore}" Classes="col" />
-                          <TextBlock Grid.Column="1" Text="{loc:Localize Monitor_ColLoad}" Classes="col" />
-                          <TextBlock Grid.Column="2" Text="%" Classes="col" TextAlignment="Right" />
-                        </Grid>
-                        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-                          <ItemsControl Margin="0,0,20,0" ItemsSource="{Binding CoreRows}">
-                            <ItemsControl.ItemsPanel>
-                              <ItemsPanelTemplate>
-                                <VirtualizingStackPanel />
-                              </ItemsPanelTemplate>
-                            </ItemsControl.ItemsPanel>
-                            <ItemsControl.ItemTemplate>
-                              <DataTemplate x:DataType="vm:CoreRow">
-                                <Grid ColumnDefinitions="120,*,80" Height="24">
-                                  <TextBlock Text="{Binding Label}" Classes="cell"
-                                             Foreground="{DynamicResource VelaTextPrimary}" />
-                                  <pc:MeterBar Grid.Column="1" Height="6" HorizontalAlignment="Stretch"
-                                               Margin="0,0,12,0" Value="{Binding Percent}"
-                                               TrackBrush="{DynamicResource VelaGaugeTrack}"
-                                               FillBrush="{DynamicResource VelaShellBlue}"
-                                               WarnBrush="{DynamicResource VelaWarning}"
-                                               CritBrush="{DynamicResource VelaError}" />
-                                  <TextBlock Grid.Column="2" Text="{Binding PercentText}" Classes="cell"
-                                             TextAlignment="Right" />
-                                </Grid>
-                              </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                          </ItemsControl>
-                        </ScrollViewer>
+                        <layout:ColumnTable TableKey="monitorCores">
+                          <DockPanel>
+                            <layout:ColumnGrid IsHeader="True" DockPanel.Dock="Top" ColumnDefinitions="120,*,80" Margin="0,0,20,4">
+                              <TextBlock Text="{loc:Localize Monitor_ColCore}" Classes="col" />
+                              <TextBlock Grid.Column="1" Text="{loc:Localize Monitor_ColLoad}" Classes="col" />
+                              <TextBlock Grid.Column="2" Text="%" Classes="col" TextAlignment="Right" />
+                            </layout:ColumnGrid>
+                            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                              <ItemsControl Margin="0,0,20,0" ItemsSource="{Binding CoreRows}">
+                                <ItemsControl.ItemsPanel>
+                                  <ItemsPanelTemplate>
+                                    <VirtualizingStackPanel />
+                                  </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                  <DataTemplate x:DataType="vm:CoreRow">
+                                    <layout:ColumnGrid ColumnDefinitions="120,*,80" Height="24">
+                                      <TextBlock Text="{Binding Label}" Classes="cell"
+                                                 Foreground="{DynamicResource VelaTextPrimary}" />
+                                      <pc:MeterBar Grid.Column="1" Height="6" HorizontalAlignment="Stretch"
+                                                   Margin="0,0,12,0" Value="{Binding Percent}"
+                                                   TrackBrush="{DynamicResource VelaGaugeTrack}"
+                                                   FillBrush="{DynamicResource VelaShellBlue}"
+                                                   WarnBrush="{DynamicResource VelaWarning}"
+                                                   CritBrush="{DynamicResource VelaError}" />
+                                      <TextBlock Grid.Column="2" Text="{Binding PercentText}" Classes="cell"
+                                                 TextAlignment="Right" />
+                                    </layout:ColumnGrid>
+                                  </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                              </ItemsControl>
+                            </ScrollViewer>
+                          </DockPanel>
+                        </layout:ColumnTable>
                       </DockPanel>
                     </Panel>
                   </DockPanel>
@@ -952,7 +898,7 @@
               <!-- 与网络页同构:卡片条 / 两张曲线 / GPU 详情(整行、Auto 高)/ GPU 进程(整行)。
                    详情与进程原来是左右两列,窗口一放大两张卡各自被拉高,内容却只有那几行,
                    中间摊出大片空白。曲线与进程表同样按 2:1 分剩余高度(理由见网络页)。 -->
-              <Grid Margin="16" IsVisible="{Binding IsGpuPage}" RowDefinitions="Auto,12,2*,12,Auto,12,*">
+              <Grid Margin="{DynamicResource VelaPanelPadding}" IsVisible="{Binding IsGpuPage}" RowDefinitions="Auto,12,2*,12,Auto,12,*">
                 <!-- 横向卡片条。两处必须成对出现,缺一个就是一个已修过的老毛病:
                      · HorizontalWheelScroll.Enabled —— 没有它,滚轮在这条上完全不动(Avalonia 只把
                        滚轮的横向分量算进横向偏移,普通鼠标压根不产生横向分量),只能去拖那条滚动条;
@@ -974,7 +920,7 @@
                         <Button Classes="item" Classes.selected="{Binding IsSelected}"
                                 Height="152" Width="220" CornerRadius="8"
                                 Background="{DynamicResource VelaBgInput}"
-                                Command="{Binding $parent[Window].((vm:ResourceMonitorWindowViewModel)DataContext).SelectGpuCommand}"
+                                Command="{Binding $parent[viewshell:DockToolView].((vm:ResourceMonitorWindowViewModel)DataContext).SelectGpuCommand}"
                                 CommandParameter="{Binding}">
                             <StackPanel Spacing="6" Margin="10">
                               <Grid ColumnDefinitions="*,Auto">
@@ -1116,36 +1062,40 @@
                                        Foreground="{DynamicResource VelaShellMagenta}" VerticalAlignment="Center" />
                         <TextBlock Text="{loc:Localize Monitor_GpuProcesses}" Classes="card-title" />
                       </StackPanel>
-                      <Grid DockPanel.Dock="Top" ColumnDefinitions="*,70,70,110" Margin="0,0,20,4">
-                        <TextBlock Text="{loc:Localize Monitor_ColProcess}" Classes="col" />
-                        <TextBlock Grid.Column="1" Text="{loc:Localize Monitor_Gpu}" Classes="col" TextAlignment="Right" />
-                        <TextBlock Grid.Column="2" Text="PID" Classes="col" TextAlignment="Right" />
-                        <!-- 进程表只有 nvidia-smi 给得出来,这一列永远是 NVIDIA 显存;跟着选中卡的 MemoryTitle 走,
-                             Intel 核显 + NVIDIA 的机器选中核显时会把显存标成"内存"。 -->
-                        <TextBlock Grid.Column="3" Text="{loc:Localize Monitor_Vram}" Classes="col" TextAlignment="Right" />
-                      </Grid>
-                      <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-                        <ItemsControl Margin="0,0,20,0" ItemsSource="{Binding GpuProcesses}">
-                          <ItemsControl.ItemTemplate>
-                            <DataTemplate x:DataType="vm:GpuProcessRow">
-                              <Grid ColumnDefinitions="*,70,70,110" Height="24">
-                                <TextBlock Text="{Binding Name}" Classes="cell"
-                                           Foreground="{DynamicResource VelaTextPrimary}" />
-                                <TextBlock Grid.Column="1" Text="{Binding GpuText}" Classes="cell" TextAlignment="Right" />
-                                <TextBlock Grid.Column="2" Text="{Binding Pid}" Classes="cell" TextAlignment="Right" />
-                                <TextBlock Grid.Column="3" Text="{Binding MemoryText}" Classes="cell" TextAlignment="Right"
-                                           Foreground="{DynamicResource VelaShellCyan}" />
-                              </Grid>
-                            </DataTemplate>
-                          </ItemsControl.ItemTemplate>
-                        </ItemsControl>
-                      </ScrollViewer>
+                      <layout:ColumnTable TableKey="monitorGpu">
+                        <DockPanel>
+                          <layout:ColumnGrid IsHeader="True" DockPanel.Dock="Top" ColumnDefinitions="*,70,70,110" Margin="0,0,20,4">
+                            <TextBlock Text="{loc:Localize Monitor_ColProcess}" Classes="col" />
+                            <TextBlock Grid.Column="1" Text="{loc:Localize Monitor_Gpu}" Classes="col" TextAlignment="Right" />
+                            <TextBlock Grid.Column="2" Text="PID" Classes="col" TextAlignment="Right" />
+                            <!-- 进程表只有 nvidia-smi 给得出来,这一列永远是 NVIDIA 显存;跟着选中卡的 MemoryTitle 走,
+                                 Intel 核显 + NVIDIA 的机器选中核显时会把显存标成"内存"。 -->
+                            <TextBlock Grid.Column="3" Text="{loc:Localize Monitor_Vram}" Classes="col" TextAlignment="Right" />
+                          </layout:ColumnGrid>
+                          <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                            <ItemsControl Margin="0,0,20,0" ItemsSource="{Binding GpuProcesses}">
+                              <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:GpuProcessRow">
+                                  <layout:ColumnGrid ColumnDefinitions="*,70,70,110" Height="24">
+                                    <TextBlock Text="{Binding Name}" Classes="cell"
+                                               Foreground="{DynamicResource VelaTextPrimary}" />
+                                    <TextBlock Grid.Column="1" Text="{Binding GpuText}" Classes="cell" TextAlignment="Right" />
+                                    <TextBlock Grid.Column="2" Text="{Binding Pid}" Classes="cell" TextAlignment="Right" />
+                                    <TextBlock Grid.Column="3" Text="{Binding MemoryText}" Classes="cell" TextAlignment="Right"
+                                               Foreground="{DynamicResource VelaShellCyan}" />
+                                  </layout:ColumnGrid>
+                                </DataTemplate>
+                              </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                          </ScrollViewer>
+                        </DockPanel>
+                      </layout:ColumnTable>
                   </DockPanel>
                 </Border>
               </Grid>
 
               <!-- ══ 内存 ══ -->
-              <Grid Margin="16" IsVisible="{Binding IsMemoryPage}" RowDefinitions="262,12,Auto,12,*">
+              <Grid Margin="{DynamicResource VelaPanelPadding}" IsVisible="{Binding IsMemoryPage}" RowDefinitions="262,12,Auto,12,*">
                 <Grid Grid.Row="0" ColumnDefinitions="*,12,250">
                   <Border Classes="card" Grid.Column="0">
                     <DockPanel>
@@ -1288,35 +1238,39 @@
                       <TextBlock Text="{loc:Localize Monitor_TopByMemory}" Classes="card-title" />
                     </StackPanel>
                     <!-- 列宽两处必须一模一样:表头与行分属两棵子树,列定义写岔了肉眼很难发现。 -->
-                    <Grid DockPanel.Dock="Top" ColumnDefinitions="*,80,90,70,90,90,70" Margin="0,0,20,4">
-                      <TextBlock Text="{loc:Localize Monitor_ColProcess}" Classes="col" />
-                      <TextBlock Grid.Column="1" Text="PID" Classes="col" TextAlignment="Right" />
-                      <TextBlock Grid.Column="2" Text="{loc:Localize Monitor_ColRss}" Classes="col" TextAlignment="Right" />
-                      <TextBlock Grid.Column="3" Text="{loc:Localize Monitor_ColMemShare}" Classes="col" TextAlignment="Right" />
-                      <TextBlock Grid.Column="4" Text="{loc:Localize Monitor_ColShared}" Classes="col" TextAlignment="Right" />
-                      <TextBlock Grid.Column="5" Text="{loc:Localize Monitor_ColSwap}" Classes="col" TextAlignment="Right" />
-                      <TextBlock Grid.Column="6" Text="{loc:Localize Monitor_ColCpu}" Classes="col" TextAlignment="Right" />
-                    </Grid>
-                    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-                      <ItemsControl Margin="0,0,20,0" ItemsSource="{Binding TopMemoryProcesses}">
-                        <ItemsControl.ItemTemplate>
-                          <DataTemplate x:DataType="vm:ProcessRow">
-                            <Grid ColumnDefinitions="*,80,90,70,90,90,70" Height="26">
-                              <TextBlock Text="{Binding Command}" Classes="cell"
-                                         Foreground="{DynamicResource VelaTextPrimary}" Margin="0,0,10,0" />
-                              <TextBlock Grid.Column="1" Text="{Binding Pid}" Classes="cell" TextAlignment="Right" />
-                              <TextBlock Grid.Column="2" Text="{Binding MemoryText}" Classes="cell" TextAlignment="Right"
-                                         Foreground="{DynamicResource VelaShellYellow}" />
-                              <TextBlock Grid.Column="3" Text="{Binding PercentText}" Classes="cell" TextAlignment="Right"
-                                         Foreground="{DynamicResource VelaShellYellow}" />
-                              <TextBlock Grid.Column="4" Text="{Binding SharedText}" Classes="cell" TextAlignment="Right" />
-                              <TextBlock Grid.Column="5" Text="{Binding SwapText}" Classes="cell" TextAlignment="Right" />
-                              <TextBlock Grid.Column="6" Text="{Binding CpuText}" Classes="cell" TextAlignment="Right" />
-                            </Grid>
-                          </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                      </ItemsControl>
-                    </ScrollViewer>
+                    <layout:ColumnTable TableKey="monitorMemory">
+                      <DockPanel>
+                        <layout:ColumnGrid IsHeader="True" DockPanel.Dock="Top" ColumnDefinitions="*,80,90,70,90,90,70" Margin="0,0,20,4">
+                          <TextBlock Text="{loc:Localize Monitor_ColProcess}" Classes="col" />
+                          <TextBlock Grid.Column="1" Text="PID" Classes="col" TextAlignment="Right" />
+                          <TextBlock Grid.Column="2" Text="{loc:Localize Monitor_ColRss}" Classes="col" TextAlignment="Right" />
+                          <TextBlock Grid.Column="3" Text="{loc:Localize Monitor_ColMemShare}" Classes="col" TextAlignment="Right" />
+                          <TextBlock Grid.Column="4" Text="{loc:Localize Monitor_ColShared}" Classes="col" TextAlignment="Right" />
+                          <TextBlock Grid.Column="5" Text="{loc:Localize Monitor_ColSwap}" Classes="col" TextAlignment="Right" />
+                          <TextBlock Grid.Column="6" Text="{loc:Localize Monitor_ColCpu}" Classes="col" TextAlignment="Right" />
+                        </layout:ColumnGrid>
+                        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                          <ItemsControl Margin="0,0,20,0" ItemsSource="{Binding TopMemoryProcesses}">
+                            <ItemsControl.ItemTemplate>
+                              <DataTemplate x:DataType="vm:ProcessRow">
+                                <layout:ColumnGrid ColumnDefinitions="*,80,90,70,90,90,70" Height="26">
+                                  <TextBlock Text="{Binding Command}" Classes="cell"
+                                             Foreground="{DynamicResource VelaTextPrimary}" Margin="0,0,10,0" />
+                                  <TextBlock Grid.Column="1" Text="{Binding Pid}" Classes="cell" TextAlignment="Right" />
+                                  <TextBlock Grid.Column="2" Text="{Binding MemoryText}" Classes="cell" TextAlignment="Right"
+                                             Foreground="{DynamicResource VelaShellYellow}" />
+                                  <TextBlock Grid.Column="3" Text="{Binding PercentText}" Classes="cell" TextAlignment="Right"
+                                             Foreground="{DynamicResource VelaShellYellow}" />
+                                  <TextBlock Grid.Column="4" Text="{Binding SharedText}" Classes="cell" TextAlignment="Right" />
+                                  <TextBlock Grid.Column="5" Text="{Binding SwapText}" Classes="cell" TextAlignment="Right" />
+                                  <TextBlock Grid.Column="6" Text="{Binding CpuText}" Classes="cell" TextAlignment="Right" />
+                                </layout:ColumnGrid>
+                              </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                          </ItemsControl>
+                        </ScrollViewer>
+                      </DockPanel>
+                    </layout:ColumnTable>
                   </DockPanel>
                 </Border>
               </Grid>
@@ -1324,7 +1278,7 @@
               <!-- ══ 磁盘 ══ -->
               <!-- 上半区按"放得下 4 块盘"定高(4×90 + 卡头 + 内边距),不用星号:
                    星号在大窗口/最大化时会把这一块拉得老高,而磁盘条目本来就只有那么多。 -->
-              <Grid Margin="16" IsVisible="{Binding IsDiskPage}" RowDefinitions="408,12,*">
+              <Grid Margin="{DynamicResource VelaPanelPadding}" IsVisible="{Binding IsDiskPage}" RowDefinitions="408,12,*">
                 <Grid Grid.Row="0" ColumnDefinitions="300,12,*">
                   <Border Classes="card" Grid.Column="0">
                     <DockPanel>
@@ -1348,7 +1302,7 @@
                                    内层圆角,表现为"圆角没了"。选中态用强调色描边。 -->
                               <Button Classes="item" Classes.selected="{Binding IsSelected}"
                                       Height="82" Margin="0,0,0,8"
-                                      Command="{Binding $parent[Window].((vm:ResourceMonitorWindowViewModel)DataContext).SelectDiskCommand}"
+                                      Command="{Binding $parent[viewshell:DockToolView].((vm:ResourceMonitorWindowViewModel)DataContext).SelectDiskCommand}"
                                       CommandParameter="{Binding}">
                                   <!-- 三段各归其位:名称/型号/活动率贴顶,容量与占用率贴底,
                                        占用条撑在中间。全塞进 StackPanel 时三行会挤在卡片上半截。 -->
@@ -1441,41 +1395,45 @@
                          百分比紧跟占用条(同 CPU 逐核列表),不是甩到行尾 —— 条与数是同一个量的
                          两种画法,中间隔着"已用总量"时,眼睛要横跳一次才对得上,条子就白画了。
                          表头与行的列定义必须逐字一致,写岔了读数会串列。 -->
-                    <Grid DockPanel.Dock="Top" ColumnDefinitions="*,190,120,180,32,180" Margin="0,0,20,2">
-                      <TextBlock Text="{loc:Localize Monitor_ColMount}" Classes="col" />
-                      <TextBlock Grid.Column="1" Text="{loc:Localize Monitor_ColDevice}" Classes="col" />
-                      <TextBlock Grid.Column="2" Text="{loc:Localize Monitor_ColFsType}" Classes="col" />
-                      <TextBlock Grid.Column="3" Text="{loc:Localize Monitor_ColUsage}" Classes="col" />
-                      <TextBlock Grid.Column="4" Text="%" Classes="col" />
-                      <TextBlock Grid.Column="5" Text="{loc:Localize Monitor_ColCapacity}" Classes="col" TextAlignment="Right" />
-                    </Grid>
-                    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-                      <ItemsControl x:Name="PartitionList" Margin="0,0,20,0" ItemsSource="{Binding Partitions}">
-                        <ItemsControl.ItemTemplate>
-                          <DataTemplate x:DataType="vm:PartitionRow">
-                            <!-- 隔行压一层浅底:挂载点这类长路径逐行扫视时,没有底纹很容易看串行。 -->
-                            <Border Classes="row" Height="24" CornerRadius="4" Padding="6,0" Margin="-6,0">
-                              <Grid ColumnDefinitions="*,190,120,180,32,180">
-                                <TextBlock Text="{Binding MountPoint}" Classes="cell"
-                                           Foreground="{DynamicResource VelaTextPrimary}" Margin="0,0,10,0" />
-                                <TextBlock Grid.Column="1" Text="{Binding Source}" Classes="cell" Margin="0,0,10,0" />
-                                <TextBlock Grid.Column="2" Text="{Binding FsType}" Classes="cell" Margin="0,0,10,0" />
-                                <!-- 条右侧只留 12(不是 20):百分比要贴着条尾,读数与条长才是一眼的事。 -->
-                                <pc:MeterBar Grid.Column="3" Height="8" Margin="0,0,12,0"
-                                             VerticalAlignment="Center" Value="{Binding Percent}"
-                                             TrackBrush="{DynamicResource VelaGaugeTrack}"
-                                             FillBrush="{DynamicResource VelaShellGreen}"
-                                             WarnBrush="{DynamicResource VelaWarning}"
-                                             CritBrush="{DynamicResource VelaError}" />
-                                <TextBlock Grid.Column="4" Text="{Binding PercentText}" Classes="cell pct"
-                                           Classes.warn="{Binding IsWarn}" Classes.crit="{Binding IsCrit}" Margin="0,0,10,0" />
-                                <TextBlock Grid.Column="5" Text="{Binding UsedText}" Classes="cell" TextAlignment="Right" />
-                              </Grid>
-                            </Border>
-                          </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                      </ItemsControl>
-                    </ScrollViewer>
+                    <layout:ColumnTable TableKey="monitorPartitions">
+                      <DockPanel>
+                        <layout:ColumnGrid IsHeader="True" DockPanel.Dock="Top" ColumnDefinitions="*,190,120,180,32,180" Margin="0,0,20,2">
+                          <TextBlock Text="{loc:Localize Monitor_ColMount}" Classes="col" />
+                          <TextBlock Grid.Column="1" Text="{loc:Localize Monitor_ColDevice}" Classes="col" />
+                          <TextBlock Grid.Column="2" Text="{loc:Localize Monitor_ColFsType}" Classes="col" />
+                          <TextBlock Grid.Column="3" Text="{loc:Localize Monitor_ColUsage}" Classes="col" />
+                          <TextBlock Grid.Column="4" Text="%" Classes="col" />
+                          <TextBlock Grid.Column="5" Text="{loc:Localize Monitor_ColCapacity}" Classes="col" TextAlignment="Right" />
+                        </layout:ColumnGrid>
+                        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                          <ItemsControl x:Name="PartitionList" Margin="0,0,20,0" ItemsSource="{Binding Partitions}">
+                            <ItemsControl.ItemTemplate>
+                              <DataTemplate x:DataType="vm:PartitionRow">
+                                <!-- 隔行压一层浅底:挂载点这类长路径逐行扫视时,没有底纹很容易看串行。 -->
+                                <Border Classes="row" Height="24" CornerRadius="4" Padding="6,0" Margin="-6,0">
+                                  <layout:ColumnGrid ColumnDefinitions="*,190,120,180,32,180">
+                                    <TextBlock Text="{Binding MountPoint}" Classes="cell"
+                                               Foreground="{DynamicResource VelaTextPrimary}" Margin="0,0,10,0" />
+                                    <TextBlock Grid.Column="1" Text="{Binding Source}" Classes="cell" Margin="0,0,10,0" />
+                                    <TextBlock Grid.Column="2" Text="{Binding FsType}" Classes="cell" Margin="0,0,10,0" />
+                                    <!-- 条右侧只留 12(不是 20):百分比要贴着条尾,读数与条长才是一眼的事。 -->
+                                    <pc:MeterBar Grid.Column="3" Height="8" Margin="0,0,12,0"
+                                                 VerticalAlignment="Center" Value="{Binding Percent}"
+                                                 TrackBrush="{DynamicResource VelaGaugeTrack}"
+                                                 FillBrush="{DynamicResource VelaShellGreen}"
+                                                 WarnBrush="{DynamicResource VelaWarning}"
+                                                 CritBrush="{DynamicResource VelaError}" />
+                                    <TextBlock Grid.Column="4" Text="{Binding PercentText}" Classes="cell pct"
+                                               Classes.warn="{Binding IsWarn}" Classes.crit="{Binding IsCrit}" Margin="0,0,10,0" />
+                                    <TextBlock Grid.Column="5" Text="{Binding UsedText}" Classes="cell" TextAlignment="Right" />
+                                  </layout:ColumnGrid>
+                                </Border>
+                              </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                          </ItemsControl>
+                        </ScrollViewer>
+                      </DockPanel>
+                    </layout:ColumnTable>
                   </DockPanel>
                 </Border>
               </Grid>
@@ -1485,7 +1443,7 @@
                    详情那条是 Auto 高 —— 它只有一两排属性,给星号就会被窗口高度拉稀(改版前的老毛病)。
                    曲线与连接表按 2:1 分剩余高度,不给曲线写死高度:写死 300 时,750 高的默认窗口
                    连一行连接都放不下(截帧眼校),而最大化后曲线又不跟着长、表格底下空一大片。 -->
-              <Grid Margin="16" IsVisible="{Binding IsNetworkPage}" RowDefinitions="Auto,12,2*,12,Auto,12,*">
+              <Grid Margin="{DynamicResource VelaPanelPadding}" IsVisible="{Binding IsNetworkPage}" RowDefinitions="Auto,12,2*,12,Auto,12,*">
                 <!-- 横向卡片条:滚轮横滚 + 底部 16px 让给悬浮滚动条,详见 GPU 页同一处的注释。 -->
                 <ScrollViewer x:Name="NicStrip" Grid.Row="0"
                               behaviors:HorizontalWheelScroll.Enabled="True"
@@ -1501,7 +1459,7 @@
                         <Button Classes="item" Classes.selected="{Binding IsSelected}"
                                 Height="132" Width="288" CornerRadius="8"
                                 Background="{DynamicResource VelaBgInput}"
-                                Command="{Binding $parent[Window].((vm:ResourceMonitorWindowViewModel)DataContext).SelectNicCommand}"
+                                Command="{Binding $parent[viewshell:DockToolView].((vm:ResourceMonitorWindowViewModel)DataContext).SelectNicCommand}"
                                 CommandParameter="{Binding}">
                             <DockPanel Margin="10">
                               <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" Margin="0,0,0,6">
@@ -1647,37 +1605,41 @@
                       </StackPanel>
                       <!-- 对端定宽、进程占星号:改成整行后再让对端吃星号,地址与进程名之间
                            会拉开一千多像素的空档(截帧眼校)。320 够放下 IPv6 socket 地址。 -->
-                      <Grid DockPanel.Dock="Top" ColumnDefinitions="320,*,110,110" Margin="0,0,20,4"
-                            IsVisible="{Binding !ConnectionsUnavailable}">
-                        <TextBlock Text="{loc:Localize Monitor_ColPeer}" Classes="col" />
-                        <TextBlock Grid.Column="1" Text="{loc:Localize Monitor_ColProcess}" Classes="col" />
-                        <TextBlock Grid.Column="2" Text="{loc:Localize Monitor_Down}" Classes="col" TextAlignment="Right" />
-                        <TextBlock Grid.Column="3" Text="{loc:Localize Monitor_Up}" Classes="col" TextAlignment="Right" />
-                      </Grid>
-                      <Panel>
-                        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
-                                      IsVisible="{Binding !ConnectionsUnavailable}">
-                          <ItemsControl Margin="0,0,20,0" ItemsSource="{Binding TopConnections}">
-                            <ItemsControl.ItemTemplate>
-                              <DataTemplate x:DataType="vm:ConnectionRow">
-                                <Grid ColumnDefinitions="320,*,110,110" Height="26">
-                                  <TextBlock Text="{Binding Peer}" Classes="cell"
-                                             Foreground="{DynamicResource VelaTextPrimary}" Margin="0,0,8,0" />
-                                  <TextBlock Grid.Column="1" Text="{Binding Process}" Classes="cell" Margin="0,0,8,0" />
-                                  <TextBlock Grid.Column="2" Text="{Binding RxText}" Classes="cell" TextAlignment="Right"
-                                             Foreground="{DynamicResource VelaShellCyan}" />
-                                  <TextBlock Grid.Column="3" Text="{Binding TxText}" Classes="cell" TextAlignment="Right"
-                                             Foreground="{DynamicResource VelaShellMagenta}" />
-                                </Grid>
-                              </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                          </ItemsControl>
-                        </ScrollViewer>
-                        <TextBlock Text="{loc:Localize Monitor_ConnectionsUnavailable}" Classes="card-sub"
-                                   TextWrapping="Wrap" TextAlignment="Center"
-                                   HorizontalAlignment="Center" VerticalAlignment="Center"
-                                   IsVisible="{Binding ConnectionsUnavailable}" />
-                      </Panel>
+                      <layout:ColumnTable TableKey="monitorConnections">
+                        <DockPanel>
+                          <layout:ColumnGrid IsHeader="True" DockPanel.Dock="Top" ColumnDefinitions="320,*,110,110" Margin="0,0,20,4"
+                                IsVisible="{Binding !ConnectionsUnavailable}">
+                            <TextBlock Text="{loc:Localize Monitor_ColPeer}" Classes="col" />
+                            <TextBlock Grid.Column="1" Text="{loc:Localize Monitor_ColProcess}" Classes="col" />
+                            <TextBlock Grid.Column="2" Text="{loc:Localize Monitor_Down}" Classes="col" TextAlignment="Right" />
+                            <TextBlock Grid.Column="3" Text="{loc:Localize Monitor_Up}" Classes="col" TextAlignment="Right" />
+                          </layout:ColumnGrid>
+                          <Panel>
+                            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
+                                          IsVisible="{Binding !ConnectionsUnavailable}">
+                              <ItemsControl Margin="0,0,20,0" ItemsSource="{Binding TopConnections}">
+                                <ItemsControl.ItemTemplate>
+                                  <DataTemplate x:DataType="vm:ConnectionRow">
+                                    <layout:ColumnGrid ColumnDefinitions="320,*,110,110" Height="26">
+                                      <TextBlock Text="{Binding Peer}" Classes="cell"
+                                                 Foreground="{DynamicResource VelaTextPrimary}" Margin="0,0,8,0" />
+                                      <TextBlock Grid.Column="1" Text="{Binding Process}" Classes="cell" Margin="0,0,8,0" />
+                                      <TextBlock Grid.Column="2" Text="{Binding RxText}" Classes="cell" TextAlignment="Right"
+                                                 Foreground="{DynamicResource VelaShellCyan}" />
+                                      <TextBlock Grid.Column="3" Text="{Binding TxText}" Classes="cell" TextAlignment="Right"
+                                                 Foreground="{DynamicResource VelaShellMagenta}" />
+                                    </layout:ColumnGrid>
+                                  </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                              </ItemsControl>
+                            </ScrollViewer>
+                            <TextBlock Text="{loc:Localize Monitor_ConnectionsUnavailable}" Classes="card-sub"
+                                       TextWrapping="Wrap" TextAlignment="Center"
+                                       HorizontalAlignment="Center" VerticalAlignment="Center"
+                                       IsVisible="{Binding ConnectionsUnavailable}" />
+                          </Panel>
+                        </DockPanel>
+                      </layout:ColumnTable>
                   </DockPanel>
                 </Border>
               </Grid>
@@ -1694,18 +1656,8 @@
             </Border>
           </Panel>
         </Grid>
+        </ScrollViewer>
       </Grid>
     </Border>
-
-    <Panel x:Name="ResizeGrips" ZIndex="200">
-      <Border Tag="North" Height="16" VerticalAlignment="Top" Margin="22,0" Background="Transparent" Cursor="TopSide" PointerPressed="ResizeEdge_PointerPressed" />
-      <Border Tag="South" Height="16" VerticalAlignment="Bottom" Margin="22,0" Background="Transparent" Cursor="BottomSide" PointerPressed="ResizeEdge_PointerPressed" />
-      <Border Tag="West" Width="16" HorizontalAlignment="Left" Margin="0,22" Background="Transparent" Cursor="LeftSide" PointerPressed="ResizeEdge_PointerPressed" />
-      <Border Tag="East" Width="16" HorizontalAlignment="Right" Margin="0,22" Background="Transparent" Cursor="RightSide" PointerPressed="ResizeEdge_PointerPressed" />
-      <Border Tag="NorthWest" Width="22" Height="22" HorizontalAlignment="Left" VerticalAlignment="Top" Background="Transparent" Cursor="TopLeftCorner" PointerPressed="ResizeEdge_PointerPressed" />
-      <Border Tag="NorthEast" Width="22" Height="22" HorizontalAlignment="Right" VerticalAlignment="Top" Background="Transparent" Cursor="TopRightCorner" PointerPressed="ResizeEdge_PointerPressed" />
-      <Border Tag="SouthWest" Width="22" Height="22" HorizontalAlignment="Left" VerticalAlignment="Bottom" Background="Transparent" Cursor="BottomLeftCorner" PointerPressed="ResizeEdge_PointerPressed" />
-      <Border Tag="SouthEast" Width="22" Height="22" HorizontalAlignment="Right" VerticalAlignment="Bottom" Background="Transparent" Cursor="BottomRightCorner" PointerPressed="ResizeEdge_PointerPressed" />
-    </Panel>
   </Panel>
-</Window>
+</viewshell:DockToolView>

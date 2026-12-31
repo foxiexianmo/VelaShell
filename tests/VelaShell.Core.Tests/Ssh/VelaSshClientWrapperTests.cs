@@ -1,10 +1,13 @@
+using System.IO.Pipelines;
 using System.Net;
 using System.Net.Sockets;
+using VelaShell.Core.Models;
 using VelaShell.Core.Ssh;
 using VelaShell.Infrastructure.Ssh;
 using VelaShell.Ssh.Auth;
 using VelaShell.Ssh.HostKeys;
 using VelaShell.Ssh.Session;
+using VelaShell.Ssh.Tests.TestKit;
 
 namespace VelaShell.Core.Tests.Ssh;
 
@@ -16,6 +19,54 @@ namespace VelaShell.Core.Tests.Ssh;
 [TestClass]
 public sealed class VelaSshClientWrapperTests
 {
+    [TestMethod]
+    [DataRow("success", 0)]
+    [DataRow("missing-receipt", -1)]
+    [DataRow("denied", 1)]
+    [DataRow("failed-commit", 124)]
+    public async Task Upload_OverSsh_WaitsForReadyAndRequiresCommitAndExit(string mode, int expected)
+    {
+        using var received = new MemoryStream();
+        await using LoopbackSshHost host = new(new TestChannelScript
+        {
+            ExitCode = mode switch { "denied" => 1, "failed-commit" => 124, _ => 0 },
+            ExecHandler = async (_, input, output, ct) =>
+            {
+                if (mode == "denied") return;
+                await output.WriteAsync("vela-upload-"u8.ToArray(), ct);
+                await output.WriteAsync("ready\n"u8.ToArray(), ct);
+                await input.CopyToAsync(received, ct);
+                if (mode != "missing-receipt") await output.WriteAsync("vela-upload-done\n"u8.ToArray(), ct);
+            }
+        });
+        ConnectionInfo info = new()
+        {
+            Host = "127.0.0.1", Port = host.Port, Username = "joe",
+            AuthMethod = AuthMethod.Password, Password = LoopbackSshHost.Password
+        };
+        var assembled = SshConnectionAssembler.Create(info, hostKey: FixtureHostKeys.Create(),
+            settings: null, prompt: null, alerts: null, proxyResolver: null);
+        await using VelaSshClientWrapper wrapper = new(assembled.Connect, assembled.ConnectTimeout);
+        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+        await wrapper.ConnectAsync(cts.Token);
+        byte[] bytes = new byte[300017];
+        new Random(128).NextBytes(bytes);
+        using var source = new MemoryStream(bytes);
+        ulong sent = 0;
+        int exit = await wrapper.UploadCommandBytesAsync("upload", source, progress => sent = progress, cts.Token);
+        Assert.AreEqual(expected, exit);
+        if (mode == "denied")
+        {
+            Assert.AreEqual(0L, source.Position);
+            Assert.AreEqual(0UL, sent);
+        }
+        else
+        {
+            Assert.AreEqual((ulong)bytes.Length, sent);
+            Assert.AreSequenceEqual(bytes, received.ToArray());
+        }
+    }
+
     /// <summary>取一个刚被释放的本机端口:对它发起连接会被快速拒绝。</summary>
     private static int GetClosedLoopbackPort()
     {

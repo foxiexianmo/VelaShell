@@ -29,16 +29,60 @@ public sealed record RemoteOwnerChoices(IReadOnlyList<string> Users, IReadOnlyLi
 /// <param name="IsReadOnly">挂载成只读的。</param>
 public sealed record RemoteSpaceInfo(ulong TotalBytes, ulong AvailableBytes, bool IsReadOnly);
 
+/// <summary>有界的文件尾部快照。Offset 为零时完整内容已包含文件头，Header 为空。</summary>
+public sealed record RemoteFileTail(long Size, byte[] Header, byte[] Bytes)
+{
+    /// <summary>单次正文最大长度，亦为内置编辑器的完整编辑上限。</summary>
+    public const int MaxBytes = 5 * 1024 * 1024;
+    /// <summary>用于编码与二进制识别的文件头探测长度。</summary>
+    public const int HeaderBytes = 512;
+    /// <summary>正文在远端文件中的起始字节位置。</summary>
+    public long Offset => Size - Bytes.LongLength;
+
+    /// <summary>在发起网络请求和分配缓冲区前检查读取上限。</summary>
+    public static void ValidateLimit(int limit)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(limit);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(limit, MaxBytes);
+    }
+}
+
 /// <summary>
 /// 基于已有 SSH 会话的 SFTP 文件操作:目录列举、上传/下载、删除、创建、重命名、权限与元数据查询,以会话 id 为键。
 /// </summary>
 public interface ISftpService : IAsyncDisposable
 {
+    /// <summary>仅外拖普通文件读取被拒时调用。没有可用的非交互 SSH 提权渠道时返回 false。</summary>
+    Task<bool> TryReadDeniedDragFileAsync(Guid sessionId, string remotePath, string localCache, long size,
+        IProgress<TransferProgress>? progress, CancellationToken cancellationToken) => Task.FromResult(false);
+
     /// <summary>列举远端目录的条目。</summary>
     Task<List<RemoteFileInfo>> ListDirectoryAsync(Guid sessionId, string path, CancellationToken cancellationToken = default);
 
+    /// <summary>
+    /// 只列远端目录下子目录的名称(终端 <c>cd</c> 补全用):不需要属主 / 属组名,实现应跳过为此在对端执行的查表命令。
+    /// 默认实现退回 <see cref="ListDirectoryAsync" />。
+    /// </summary>
+    async Task<IReadOnlyList<string>> ListSubdirectoryNamesAsync(Guid sessionId, string path, CancellationToken cancellationToken = default)
+    {
+        List<RemoteFileInfo> entries = await ListDirectoryAsync(sessionId, path, cancellationToken).ConfigureAwait(false);
+        return [.. entries.Where(entry => entry.IsDirectory).Select(entry => entry.Name)];
+    }
+
     /// <summary>将本地文件上传到给定远端路径,并报告传输进度。</summary>
     Task UploadFileAsync(Guid sessionId, string localPath, string remotePath, IProgress<TransferProgress>? progress = null, long resumeOffset = 0, CancellationToken cancellationToken = default);
+
+    /// <summary>仅文件管理器本地上传被远端拒绝时尝试。未授权覆盖时目标必须不存在。</summary>
+    Task<bool> TryUploadDeniedFileAsync(Guid sessionId, string localPath, string remotePath, bool overwrite,
+        IProgress<TransferProgress>? progress, CancellationToken cancellationToken) => Task.FromResult(false);
+
+    /// <summary>仅上传目录的属性查询或创建被拒时尝试。只创建最后一级。</summary>
+    Task<bool> TryCreateDeniedUploadDirectoryAsync(Guid sessionId, string remotePath, CancellationToken cancellationToken) =>
+        Task.FromResult(false);
+
+    /// <summary>上传前查询目标同名冲突时被拒，用同一 SSH 连接复核。无法执行时返回 null。</summary>
+    Task<bool?> TryCheckDeniedUploadTargetAsync(Guid sessionId, string remotePath, CancellationToken cancellationToken) =>
+        Task.FromResult<bool?>(null);
 
     /// <summary>
     /// 把一条<b>顺序读</b>的流写成远端文件(覆盖),并报告传输进度。流由调用方打开、调用方释放。
@@ -70,6 +114,14 @@ public interface ISftpService : IAsyncDisposable
 
     /// <summary>将远端文件下载到给定本地路径,并报告传输进度。</summary>
     Task DownloadFileAsync(Guid sessionId, string remotePath, string localPath, IProgress<TransferProgress>? progress = null, long resumeOffset = 0, CancellationToken cancellationToken = default);
+
+    /// <summary>外拖缓存只接收准备时声明的前 size 字节。顺序流无法校验续传点时从头重读。</summary>
+    async Task DownloadDragPrefixAsync(Guid sessionId, string remotePath, string cachePath, long size,
+        IProgress<TransferProgress>? progress, long resumeOffset, CancellationToken cancellationToken)
+    {
+        await using Stream source = await OpenReadAsync(sessionId, remotePath, cancellationToken).ConfigureAwait(false);
+        await DragFileDownload.CopyAsync(source, remotePath, cachePath, size, 0, 0, progress, cancellationToken).ConfigureAwait(false);
+    }
 
     /// <summary>将远端文件流式下载到调用方已打开的目标流。实现不得关闭该流。</summary>
     Task DownloadStreamAsync(Guid sessionId, string remotePath, Stream destination,
@@ -184,6 +236,10 @@ public interface ISftpService : IAsyncDisposable
     /// (日志、导出),不经本地临时文件中转。
     /// </summary>
     Task<Stream> OpenReadAsync(Guid sessionId, string remotePath, CancellationToken cancellationToken = default);
+
+    /// <summary>只读取文件头与最后至多 maxBytes 字节。不具备远端定位能力时禁止顺序下载整份文件。</summary>
+    Task<RemoteFileTail> ReadTailAsync(Guid sessionId, string remotePath, int maxBytes, CancellationToken cancellationToken = default)
+        => throw new NotSupportedException();
 
     /// <summary>
     /// 远端路径是否存在(文件或目录)。用于在覆盖远端文件前进行上传冲突检测。

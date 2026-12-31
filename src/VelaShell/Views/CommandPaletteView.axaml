@@ -62,32 +62,23 @@
     </Style>
   </UserControl.Styles>
 
-  <!-- 560px 命令面板,与设计帧 FN5dM 匹配 -->
-  <Border Width="560"
-          MaxHeight="460"
-          VerticalAlignment="Top"
-          Margin="0,120,0,0"
-          Background="{DynamicResource VelaBgSurface}"
-          BorderBrush="{DynamicResource VelaBorderSecondary}"
-          BorderThickness="1"
-          CornerRadius="8"
-          BoxShadow="{DynamicResource VelaShadowWindow}">
+  <Border Background="{DynamicResource VelaBgSidebar}">
     <DockPanel>
 
       <!-- Search bar -->
       <Border DockPanel.Dock="Top"
-              Height="48"
+              MinHeight="34"
               Padding="16,0"
               BorderBrush="{DynamicResource VelaBorderPrimary}"
               BorderThickness="0,0,0,1">
-        <Grid ColumnDefinitions="Auto,*,Auto" VerticalAlignment="Center">
+        <ctl:AdaptiveToolBar VerticalAlignment="Center">
           <PathIcon Grid.Column="0"
                     Width="16" Height="16"
                     Margin="0,0,10,0"
                     Foreground="{DynamicResource VelaTextTertiary}"
                     Data="M15.5 14h-.79l-.28-.27a6.5 6.5 0 10-.7.7l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0a4.5 4.5 0 110-9 4.5 4.5 0 010 9z" />
-          <TextBox Grid.Column="1"
-                   x:Name="SearchBox"
+          <TextBox ctl:AdaptiveToolBar.Flex="84" Grid.Column="1"
+                   x:Name="SearchBox" MinHeight="0" Height="{DynamicResource VelaUiCompactHeight}" Padding="6,0"
                    Text="{Binding Query}"
                    BorderThickness="0"
                    Background="Transparent"
@@ -100,20 +91,16 @@
           <Border Grid.Column="2" Classes="kbd">
             <TextBlock Text="Ctrl+P" FontFamily="{DynamicResource VelaUiMonoFont}" />
           </Border>
-        </Grid>
+        </ctl:AdaptiveToolBar>
       </Border>
 
-      <!-- Footer:底角圆角(外框 8 - 边 1 = 7)必须与面板一致,否则不透明背景的
-           直角会盖住外框的圆角描边,看起来像边框断开。 -->
       <Border DockPanel.Dock="Bottom"
-              Height="32"
+              MinHeight="28"
               Padding="16,0"
               Background="{DynamicResource VelaBgInput}"
               BorderBrush="{DynamicResource VelaBorderPrimary}"
-              BorderThickness="0,1,0,0"
-              CornerRadius="0,0,7,7">
-        <Grid ColumnDefinitions="*,Auto" VerticalAlignment="Center">
-          <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="12">
+              BorderThickness="0,1,0,0">
+        <ctl:AdaptiveToolBar RightFrom="3" ItemSpacing="12" VerticalAlignment="Center">
             <StackPanel Orientation="Horizontal" Spacing="4">
               <Border Classes="kbd">
                 <TextBlock Text="↑↓" />
@@ -132,7 +119,6 @@
               </Border>
               <TextBlock Text="{loc:Localize Palette_Close}" FontSize="{DynamicResource VelaFontSize10}" Foreground="{DynamicResource VelaTextMuted}" VerticalAlignment="Center" />
             </StackPanel>
-          </StackPanel>
           <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="3">
             <TextBlock Text="{Binding ResultCount}"
                        FontSize="{DynamicResource VelaFontSize10}"
@@ -141,7 +127,7 @@
                        FontSize="{DynamicResource VelaFontSize10}"
                        Foreground="{DynamicResource VelaTextMuted}" />
           </StackPanel>
-        </Grid>
+        </ctl:AdaptiveToolBar>
       </Border>
 
       <!-- 结果:摊平成**单个** ListBox。原先是"分组的 ItemsControl 里再套一层条目的
@@ -154,7 +140,7 @@
            就再也打不出字了。选中态仍由视图模型的 IsSelected 驱动,ListBox 自己那套
            选中底色已在下面的样式里压掉 —— 表头行本来也不该显出被选中的样子。 -->
       <ListBox x:Name="ResultsList"
-               ItemsSource="{Binding Rows}" MaxHeight="360"
+               ItemsSource="{Binding Rows}"
                Focusable="False"
                Background="Transparent" BorderThickness="0" Padding="0"
                ScrollViewer.VerticalScrollBarVisibility="Auto"

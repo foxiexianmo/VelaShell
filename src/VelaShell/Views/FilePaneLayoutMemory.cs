@@ -13,7 +13,7 @@ namespace VelaShell.Views;
 /// <remarks>
 /// <para>
 /// 列宽:远端栏的视图拿到面板时套上记下的宽度(终端侧栏的视图随标签换面板,每换一次都套 —— 全局一份,
-/// 刚在别处调过的宽度在这里也该是那个样子);拖完拖拽条、双击自适应之后写回。本地栏的三列是定宽,没有可记的。
+/// 刚在别处调过的宽度在这里也该是那个样子);拖完拖拽条、双击自适应之后写回。本地栏使用独立的表格列宽记录。
 /// </para>
 /// <para>
 /// 分栏比例:单栏文档(本地 + 远程)与双栏远程文档共用一个比例 —— 都是「左右两栏」这一件事;拖完分隔条写回。
@@ -63,14 +63,15 @@ internal static class FilePaneLayoutMemory
         foreach ((string column, double width) in layout.ColumnWidths ?? [])
         {
             // 认不出的列键(将来删掉的列)不套;太窄的由面板按各列下限钳住。
-            if (width > 0 && double.IsFinite(width) && column is "name" or "size" or "permissions" or "owner" or "group" or "type")
+            if (width is > 0 and <= Controls.ColumnTable.MaxColumnWidth
+                && column is "name" or "size" or "permissions" or "owner" or "group" or "type" or "modified")
             {
                 pane.SetColumnWidth(column, width);
             }
         }
     }
 
-    /// <summary>用户调完列宽(拖完、双击自适应):把这一栏六个可调列的宽度写回。</summary>
+    /// <summary>用户调完列宽(拖完、双击自适应):把这一栏可调列的宽度写回。</summary>
     public static void SaveColumns(FileBrowserViewModel pane)
     {
         if (StoreResolver() is not { } store)
@@ -78,7 +79,7 @@ internal static class FilePaneLayoutMemory
             return;
         }
         Dictionary<string, double> widths = [with(StringComparer.Ordinal)];
-        foreach (string column in (string[])["name", "size", "permissions", "owner", "group", "type"])
+        foreach (string column in (string[])["name", "size", "permissions", "owner", "group", "type", "modified"])
         {
             widths[column] = pane.GetColumnWidth(column).Value;
         }

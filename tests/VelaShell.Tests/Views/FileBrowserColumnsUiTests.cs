@@ -1,10 +1,15 @@
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless;
+using Avalonia.Input;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using NSubstitute;
+using ReactiveUI.Primitives;
+using VelaShell.Controls;
 using VelaShell.Core.Models;
 using VelaShell.Core.Sftp;
+using VelaShell.Docking;
 using VelaShell.ViewModels;
 using VelaShell.Views;
 
@@ -125,10 +130,88 @@ public class FileBrowserColumnsUiTests
         });
     }
 
+    [TestMethod]
+    public void DocumentLastColumnScrollsIndependentlyAndCollapsesWithItsGrip()
+    {
+        OnUi(() =>
+        {
+            var (vm, header) = ShowBrowser();
+            var table = header.FindAncestorOfType<ScrollViewer>()!;
+            var grip = header.Children.OfType<ColumnGrip>().Single(g => g.Tag as string == "modified");
+            var window = _shownWindow!;
+            double before = WidthOf(header, 12), name = WidthOf(header, NameColumn);
+            Point start = grip.TranslatePoint(new Point(3, grip.Bounds.Height / 2), window)!.Value;
+            Point end = start + new Point(320, 0);
+            window.MouseMove(start);
+            window.MouseDown(start, MouseButton.Left);
+            window.MouseMove(end);
+            window.MouseUp(end, MouseButton.Left);
+            Relayout(header);
+            Assert.AreEqual(before + 320, WidthOf(header, 12), 1);
+            Assert.AreEqual(name, WidthOf(header, NameColumn));
+            Assert.AreEqual(WidthOf(header, 12), WidthOf(FirstRowGrid(header), 12));
+            Assert.IsGreaterThan(table.Viewport.Width, table.Extent.Width);
+            vm.ShowModifiedColumn = false;
+            Relayout(header);
+            Assert.AreEqual(0, WidthOf(header, 12));
+            Assert.AreEqual(0, WidthOf(header, 13));
+            vm.ShowModifiedColumn = true;
+            Relayout(header);
+            Assert.AreEqual(before + 320, WidthOf(header, 12), 1);
+            table.Offset = new Vector(table.Extent.Width, 0);
+            Relayout(header);
+            Point divider = grip.TranslatePoint(new Point(3, grip.Bounds.Height / 2), window)!.Value;
+            window.MouseMove(divider);
+            for (int i = 0; i < 2; i++)
+            {
+                window.MouseDown(divider, MouseButton.Left);
+                window.MouseUp(divider, MouseButton.Left);
+            }
+            Relayout(header);
+            Assert.IsLessThan(before + 320, WidthOf(header, 12));
+            Assert.AreEqual(vm.ModifiedColumnWidth.Value, WidthOf(FirstRowGrid(header), 12));
+        });
+    }
+
+    [TestMethod]
+    public void DockedFilesScrollColumnsTogetherAndKeepPathEditorVisible()
+    {
+        OnUi(() =>
+        {
+            var (vm, header) = ShowBrowser(docked: true);
+            var view = header.FindAncestorOfType<FileBrowserView>()!;
+            var table = header.FindAncestorOfType<ScrollViewer>()!;
+            var path = view.FindControl<Grid>("PathArea")!;
+            _shownWindow!.Width = 330;
+            Relayout(header);
+            var row = FirstRowGrid(header);
+            Assert.IsGreaterThan(table.Viewport.Width, table.Extent.Width);
+            double left = path.TranslatePoint(default, view)!.Value.X;
+            table.Offset = new Vector(95, 0);
+            Relayout(header);
+            Assert.AreEqual(95, table.Offset.X, 1);
+            Assert.AreEqual(header.TranslatePoint(default, view)!.Value.X, row.TranslatePoint(default, view)!.Value.X, 1);
+            Assert.AreEqual(left, path.TranslatePoint(default, view)!.Value.X, 1);
+            double width = table.Extent.Width;
+            vm.ShowOwnerColumn = false;
+            Relayout(header);
+            Assert.IsTrue(table.Extent.Width < width);
+            vm.BeginPathEditCommand.Execute().Subscribe();
+            Relayout(header);
+            var edit = view.FindControl<TextBox>("PathEditBox")!;
+            Assert.IsTrue(edit.IsEffectivelyVisible);
+            Assert.IsTrue(edit.Bounds.Width >= 88 && edit.Bounds.Width <= path.Bounds.Width);
+            _shownWindow.Width = 1400;
+            Relayout(header);
+            Assert.AreEqual(table.Viewport.Width, table.Extent.Width, 1);
+            Assert.AreEqual(0d, table.Offset.X);
+        });
+    }
+
     private static double WidthOf(Grid grid, int columnIndex) => grid.ColumnDefinitions[columnIndex].ActualWidth;
 
     /// <summary>把面板挂进 headless 窗口并完成一次真实布局,返回视图模型与表头 Grid。</summary>
-    private static (FileBrowserViewModel Vm, Grid Header) ShowBrowser()
+    private static (FileBrowserViewModel Vm, Grid Header) ShowBrowser(bool docked = false)
     {
         ISftpService sftp = Substitute.For<ISftpService>();
 
@@ -146,7 +229,8 @@ public class FileBrowserColumnsUiTests
             Group = "www-data"
         }));
         var view = new FileBrowserView { DataContext = vm };
-        var window = new Window { Width = 1200, Height = 400, Content = view };
+        if (docked) view.EnableToolScrolling();
+        var window = new Window { Width = 1200, Height = 400, Content = docked ? new ToolPaneScrollViewer("files", view) : view };
         _shownWindow = window;
         window.Show();
         Dispatcher.UIThread.RunJobs();

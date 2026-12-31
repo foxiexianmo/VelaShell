@@ -1,0 +1,64 @@
+<views:DockToolView xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:controls="using:VelaShell.Controls"
+                    xmlns:pc="using:VelaShell.Controls.Controls"
+                    xmlns:loc="using:VelaShell.Localization"
+                    xmlns:views="using:VelaShell.Views"
+                    x:Class="VelaShell.Views.TerminalSearchView">
+  <Border Background="{DynamicResource VelaBgSurface}"
+          BorderBrush="{DynamicResource VelaBorderPrimary}"
+          BorderThickness="0,1,0,0"
+          Padding="{DynamicResource VelaToolBarPadding}">
+    <controls:AdaptiveToolBar DockOnly="True" ItemSpacing="6">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="Auto" />
+        <ColumnDefinition Width="8" />
+        <ColumnDefinition Width="*" MinWidth="160" MaxWidth="520" />
+        <ColumnDefinition Width="8" />
+        <ColumnDefinition Width="Auto" />
+        <ColumnDefinition Width="4" />
+        <ColumnDefinition Width="Auto" />
+        <ColumnDefinition Width="4" />
+        <ColumnDefinition Width="Auto" />
+        <ColumnDefinition Width="8" />
+        <ColumnDefinition Width="Auto" />
+      </Grid.ColumnDefinitions>
+      <pc:LucideIcon Grid.Column="0" Width="12" Height="12"
+                     Data="{StaticResource Icon.search}"
+                     Foreground="{DynamicResource VelaTextTertiary}"
+                     VerticalAlignment="Center" />
+      <TextBox controls:AdaptiveToolBar.Flex="88" MaxWidth="520" x:Name="SearchBox" Grid.Column="2" Height="{DynamicResource VelaUiCompactHeight}" VerticalAlignment="Center"
+               MinHeight="0" Padding="8,0" VerticalContentAlignment="Center" CornerRadius="3"
+               FontFamily="{DynamicResource VelaUiMonoFont}" FontSize="{DynamicResource VelaFontSize11}"
+               Background="{DynamicResource VelaBgInput}"
+               Foreground="{DynamicResource VelaTextPrimary}"
+               BorderBrush="{DynamicResource VelaBorderPrimary}"
+               PlaceholderText="{loc:Localize Term_SearchPlaceholder}" />
+      <TextBlock x:Name="SearchCount" Grid.Column="4"
+                 Foreground="{DynamicResource VelaTextMuted}"
+                 FontFamily="{DynamicResource VelaUiMonoFont}" FontSize="{DynamicResource VelaFontSize10}"
+                 VerticalAlignment="Center" />
+      <Button x:Name="SearchPrev" Grid.Column="6"
+              Width="22" Height="22" Padding="0" Background="Transparent" CornerRadius="3"
+              HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+              ToolTip.Tip="{loc:Localize Term_SearchPrev}">
+        <pc:LucideIcon Width="12" Height="12" Data="{StaticResource Icon.chevron-left}"
+                       Foreground="{DynamicResource VelaTextTertiary}" />
+      </Button>
+      <Button x:Name="SearchNext" Grid.Column="8"
+              Width="22" Height="22" Padding="0" Background="Transparent" CornerRadius="3"
+              HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+              ToolTip.Tip="{loc:Localize Term_SearchNext}">
+        <pc:LucideIcon Width="12" Height="12" Data="{StaticResource Icon.chevron-right}"
+                       Foreground="{DynamicResource VelaTextTertiary}" />
+      </Button>
+      <Button x:Name="SearchClose" Grid.Column="10"
+              Width="22" Height="22" Padding="0" Background="Transparent" CornerRadius="3"
+              HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+              ToolTip.Tip="{loc:Localize Term_SearchClose}">
+        <pc:LucideIcon Width="12" Height="12" Data="{StaticResource Icon.x}"
+                       Foreground="{DynamicResource VelaTextTertiary}" />
+      </Button>
+    </controls:AdaptiveToolBar>
+  </Border>
+</views:DockToolView>

@@ -4,11 +4,9 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:vm="using:VelaShell.ViewModels"
              xmlns:services="using:VelaShell.Services"
-             xmlns:views="using:VelaShell.Views"
              xmlns:controls="using:VelaShell.Controls"
              xmlns:pc="using:VelaShell.Controls.Controls"
              xmlns:cred="using:VelaShell.Core.Credentials"
-             xmlns:res="clr-namespace:VelaShell.Core.Resources;assembly=VelaShell.Core"
              xmlns:loc="using:VelaShell.Localization"
              mc:Ignorable="d" d:DesignWidth="1100" d:DesignHeight="800"
              x:Class="VelaShell.Views.TerminalTabView"
@@ -16,51 +14,12 @@
 
   <UserControl.Styles>
     <Style Selector="Button.sync-banner">
-      <Setter Property="Height" Value="22" />
-      <Setter Property="Padding" Value="8,0" />
-      <Setter Property="Background" Value="{DynamicResource VelaBgInput}" />
-      <Setter Property="BorderBrush" Value="{DynamicResource VelaBorderSecondary}" />
-      <Setter Property="BorderThickness" Value="1" />
-      <Setter Property="CornerRadius" Value="3" />
-      <Setter Property="FontSize" Value="{DynamicResource VelaFontSize10}" />
-      <Setter Property="Foreground" Value="{DynamicResource VelaTextSecondary}" />
-      <Setter Property="VerticalContentAlignment" Value="Center" />
-      <Setter Property="HorizontalContentAlignment" Value="Center" />
+      <Setter Property="Theme" Value="{StaticResource VelaOutlineCompactButtonTheme}" />
     </Style>
 
-    <!-- 失败/断开覆盖层。两种形态差别很大,所以宽度与对齐都随 .error 切换而不是写死一套:
-         「连接已断开」只有一句话,窄卡片居中最好看;「连接失败」的原因是多行技术文本
-         (算法协商会把双方名单都列出来),窄卡片里居中就成了一团没法读的东西。 -->
-    <Style Selector="Border.dc-card">
-      <Setter Property="Width" Value="340" />
-    </Style>
-    <Style Selector="Border.dc-card.error">
-      <Setter Property="Width" Value="560" />
-    </Style>
-    <!-- 原因块:出错时给一层输入框同款底色,把「这是原文」和上面的标题分开。 -->
-    <Style Selector="Border.dc-detail">
-      <Setter Property="Background" Value="Transparent" />
-      <Setter Property="Padding" Value="0" />
-    </Style>
-    <Style Selector="Border.dc-detail.error">
-      <Setter Property="Background" Value="{DynamicResource VelaBgInput}" />
-      <Setter Property="BorderBrush" Value="{DynamicResource VelaBorderPrimary}" />
-      <Setter Property="BorderThickness" Value="1" />
-      <Setter Property="CornerRadius" Value="4" />
-      <Setter Property="Padding" Value="14,12" />
-    </Style>
-    <Style Selector="SelectableTextBlock.dc-detail">
-      <Setter Property="TextAlignment" Value="Center" />
-      <Setter Property="MaxWidth" Value="280" />
-    </Style>
-    <Style Selector="SelectableTextBlock.dc-detail.error">
-      <Setter Property="TextAlignment" Value="Left" />
-      <Setter Property="MaxWidth" Value="Infinity" />
-      <Setter Property="LineHeight" Value="18" />
-    </Style>
   </UserControl.Styles>
 
-  <Grid RowDefinitions="Auto,*,Auto">
+  <Grid RowDefinitions="Auto,*">
 
     <!-- Row 0: 同步输入频道横条——标签加入频道(标签右键菜单 → 同步输入)后出现,
          色块/字母与标签头同色联动;暂停 = 本标签暂不收发,离开频道 = 仅本标签退出,
@@ -95,6 +54,9 @@
                      Text="{loc:Localize SyncInput_Paused}" />
         </StackPanel>
         <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+          <Button Classes="sync-banner"
+                  Content="{loc:Localize ChannelManager_Title}"
+                  Click="OpenChannelManager_Click" />
           <Button Classes="sync-banner" Command="{Binding ToggleSyncPauseCommand}">
             <Panel>
               <TextBlock Text="{loc:Localize SyncInput_Pause}" IsVisible="{Binding !IsSyncPaused}" />
@@ -117,69 +79,6 @@
         </StackPanel>
       </Grid>
     </Border>
-
-    <!-- 第 2 行:终端内搜索栏(spec §5.3,Ctrl+F)——停靠在本标签页底部(按标签作用域,
-         只搜索本标签的缓冲区)。 -->
-    <Border Grid.Row="2"
-              x:Name="SearchBar"
-              IsVisible="False"
-              Background="{DynamicResource VelaBgSurface}"
-              BorderBrush="{DynamicResource VelaBorderPrimary}"
-              BorderThickness="0,1,0,0"
-              Padding="14,4">
-        <Grid>
-          <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="Auto" />
-            <ColumnDefinition Width="8" />
-            <!-- 搜索输入:弹性加长(窄分屏可收缩,最宽 520,原为固定 240)。 -->
-            <ColumnDefinition Width="*" MinWidth="160" MaxWidth="520" />
-            <ColumnDefinition Width="8" />
-            <ColumnDefinition Width="Auto" />
-            <ColumnDefinition Width="4" />
-            <ColumnDefinition Width="Auto" />
-            <ColumnDefinition Width="4" />
-            <ColumnDefinition Width="Auto" />
-            <ColumnDefinition Width="8" />
-            <ColumnDefinition Width="Auto" />
-          </Grid.ColumnDefinitions>
-          <pc:LucideIcon Grid.Column="0" Width="12" Height="12"
-                         Data="{StaticResource Icon.search}"
-                         Foreground="{DynamicResource VelaTextTertiary}"
-                         VerticalAlignment="Center" />
-          <TextBox x:Name="SearchBox" Grid.Column="2"
-                   MinHeight="24" Padding="8,2" CornerRadius="3"
-                   FontFamily="{DynamicResource VelaUiMonoFont}" FontSize="{DynamicResource VelaFontSize11}"
-                   Background="{DynamicResource VelaBgInput}"
-                   Foreground="{DynamicResource VelaTextPrimary}"
-                   BorderBrush="{DynamicResource VelaBorderPrimary}"
-                   PlaceholderText="{loc:Localize Term_SearchPlaceholder}" />
-          <TextBlock x:Name="SearchCount" Grid.Column="4"
-                     Foreground="{DynamicResource VelaTextMuted}"
-                     FontFamily="{DynamicResource VelaUiMonoFont}" FontSize="{DynamicResource VelaFontSize10}"
-                     VerticalAlignment="Center" />
-          <Button x:Name="SearchPrev" Grid.Column="6"
-                  Width="22" Height="22" Padding="0" Background="Transparent" CornerRadius="3"
-                  HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
-                  ToolTip.Tip="{loc:Localize Term_SearchPrev}">
-            <pc:LucideIcon Width="12" Height="12" Data="{StaticResource Icon.chevron-left}"
-                           Foreground="{DynamicResource VelaTextTertiary}" />
-          </Button>
-          <Button x:Name="SearchNext" Grid.Column="8"
-                  Width="22" Height="22" Padding="0" Background="Transparent" CornerRadius="3"
-                  HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
-                  ToolTip.Tip="{loc:Localize Term_SearchNext}">
-            <pc:LucideIcon Width="12" Height="12" Data="{StaticResource Icon.chevron-right}"
-                           Foreground="{DynamicResource VelaTextTertiary}" />
-          </Button>
-          <Button x:Name="SearchClose" Grid.Column="10"
-                  Width="22" Height="22" Padding="0" Background="Transparent" CornerRadius="3"
-                  HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
-                  ToolTip.Tip="{loc:Localize Term_SearchClose}">
-            <pc:LucideIcon Width="12" Height="12" Data="{StaticResource Icon.x}"
-                           Foreground="{DynamicResource VelaTextTertiary}" />
-          </Button>
-        </Grid>
-      </Border>
 
     <!-- 第 1 行:终端区域(含滚动条) -->
     <Grid Grid.Row="1">
@@ -314,6 +213,10 @@
                Deactivated,若焦点落进弹层,切回后所有按键都进了(已被系统隐藏的)
                弹层窗口——终端表现为"彻底失灵"选中态全部由
                代码控制(SelectedIndex),不需要焦点。 -->
+          <StackPanel Spacing="4">
+          <TextBlock x:Name="SuggestTitle" Margin="8,4,8,0"
+                     FontSize="{DynamicResource VelaFontSize11}"
+                     Foreground="{DynamicResource VelaTextSecondary}" />
           <ListBox x:Name="SuggestList"
                    Background="Transparent"
                    BorderThickness="0"
@@ -383,6 +286,7 @@
               </DataTemplate>
             </ListBox.ItemTemplate>
           </ListBox>
+          </StackPanel>
         </Border>
       </Popup>
 
@@ -436,12 +340,8 @@
                        HorizontalAlignment="Center" />
             <Button Command="{Binding CloseTabCommand}"
                     HorizontalAlignment="Center"
-                    Background="Transparent"
-                    BorderBrush="{DynamicResource VelaBorderSecondary}"
-                    BorderThickness="1"
-                    CornerRadius="4" Padding="16,8">
+                    Theme="{StaticResource VelaOutlineButtonTheme}">
               <TextBlock Text="{loc:Localize CloseTab}"
-                         Foreground="{DynamicResource VelaTextSecondary}"
                          FontSize="{DynamicResource VelaFontSize12}" FontWeight="Medium"
                          VerticalAlignment="Center" />
             </Button>
@@ -504,12 +404,7 @@
             <Button HorizontalAlignment="Center"
                     IsVisible="{Binding HasConnectionError}"
                     Command="{Binding CopyErrorCommand}"
-                    Background="Transparent"
-                    Foreground="{DynamicResource VelaTextSecondary}"
-                    BorderBrush="{DynamicResource VelaBorderPrimary}"
-                    BorderThickness="1"
-                    Height="24" Padding="8,0" CornerRadius="4" Cursor="Hand"
-                    FontSize="{DynamicResource VelaFontSize10}"
+                    Theme="{StaticResource VelaOutlineCompactButtonTheme}"
                     ToolTip.Tip="{loc:Localize Profile_CopyErrorTip}"
                     ToolTip.Placement="Top">
               <Panel>
@@ -537,10 +432,7 @@
                     HorizontalAlignment="Center"
                     IsVisible="{Binding HasAlgorithmRemedy}"
                     Command="{Binding AllowAlgorithmsCommand}"
-                    Background="Transparent"
-                    BorderBrush="{DynamicResource VelaBorderSecondary}"
-                    BorderThickness="1"
-                    CornerRadius="4" Padding="14,6"
+                    Theme="{StaticResource VelaOutlineButtonTheme}"
                     ToolTip.Tip="{Binding AlgorithmRemedyTip}"
                     AutomationProperties.Name="{loc:Localize SshAlgoFix_Button}">
               <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
@@ -548,40 +440,29 @@
                                Data="{StaticResource Icon.triangle-alert}"
                                Foreground="{DynamicResource VelaWarning}" VerticalAlignment="Center" />
                 <TextBlock Text="{loc:Localize SshAlgoFix_Button}"
-                           Foreground="{DynamicResource VelaTextSecondary}"
                            FontSize="{DynamicResource VelaFontSize12}" FontWeight="Medium" VerticalAlignment="Center" />
               </StackPanel>
             </Button>
 
             <StackPanel Orientation="Horizontal" Spacing="10" HorizontalAlignment="Center">
               <Button Command="{Binding ReconnectCommand}"
-                      Background="{DynamicResource VelaAccent}"
-                      CornerRadius="4" Padding="16,8"
-                      BorderThickness="0">
+                      Theme="{StaticResource VelaAccentPillButtonTheme}">
                 <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
                   <pc:LucideIcon Width="13" Height="13"
                                  Data="{StaticResource Icon.refresh-cw}"
-                                 Foreground="{DynamicResource VelaAccentForeground}" VerticalAlignment="Center" />
-                  <TextBlock Text="{loc:Localize Reconnect}" Foreground="{DynamicResource VelaAccentForeground}"
+                                 Foreground="{Binding $parent[Button].Foreground}" VerticalAlignment="Center" />
+                  <TextBlock Text="{loc:Localize Reconnect}"
                              FontSize="{DynamicResource VelaFontSize12}" FontWeight="SemiBold" VerticalAlignment="Center" />
                 </StackPanel>
               </Button>
               <Button Command="{Binding DismissDisconnectedOverlayCommand}"
-                      Background="Transparent"
-                      BorderBrush="{DynamicResource VelaBorderSecondary}"
-                      BorderThickness="1"
-                      CornerRadius="4" Padding="16,8">
+                      Theme="{StaticResource VelaOutlineButtonTheme}">
                 <TextBlock Text="{loc:Localize DismissOverlay}"
-                           Foreground="{DynamicResource VelaTextSecondary}"
                            FontSize="{DynamicResource VelaFontSize12}" FontWeight="Medium" VerticalAlignment="Center" />
               </Button>
               <Button Command="{Binding CloseTabCommand}"
-                      Background="Transparent"
-                      BorderBrush="{DynamicResource VelaBorderSecondary}"
-                      BorderThickness="1"
-                      CornerRadius="4" Padding="16,8">
+                      Theme="{StaticResource VelaOutlineButtonTheme}">
                 <TextBlock Text="{loc:Localize CloseTab}"
-                           Foreground="{DynamicResource VelaTextSecondary}"
                            FontSize="{DynamicResource VelaFontSize12}" FontWeight="Medium" VerticalAlignment="Center" />
               </Button>
             </StackPanel>

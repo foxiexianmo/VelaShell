@@ -49,7 +49,7 @@ public static class LocalPathSafety
         }
     }
 
-    private static bool HasNoReparsePointBelowRoot(string root, string candidate)
+    internal static bool HasNoReparsePointBelowRoot(string root, string candidate)
     {
         try
         {

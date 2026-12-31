@@ -5,16 +5,25 @@
 
     <Application.Styles>
         <FluentTheme />
+        <StyleInclude Source="avares://Avalonia.Controls.ColorPicker/Themes/Fluent/Fluent.xaml" />
+        <DockFluentTheme />
+        <StyleInclude Source="avares://VelaShell/Themes/Workbench.axaml" />
+        <StyleInclude Source="avares://VelaShell.Controls/Themes/TextSelectionStyles.axaml" />
         <!-- AvaloniaEdit 的控件模板随其主题提供;缺了它 TextEditor 无模板、内容不渲染。 -->
         <StyleInclude Source="avares://AvaloniaEdit/Themes/Fluent/AvaloniaEdit.xaml" />
+        <StyleInclude Source="avares://VelaShell/Themes/RichTextSelectionStyles.axaml" />
         <StyleInclude Source="avares://VelaShell/Themes/DockStyles.axaml" />
         <!-- antd 风格的前缀/后缀输入框容器(Border.input-affix),供各视图复用 -->
         <StyleInclude Source="avares://VelaShell/Themes/InputStyles.axaml" />
+        <!-- 对话框动作按钮的全局类名(dlg-primary / dlg-outline / dlg-danger) -->
+        <StyleInclude Source="avares://VelaShell/Themes/ButtonStyles.axaml" />
+        <!-- 多个窗口共用的样式类(标题栏按钮、表单字段、文件窗格、状态文字…) -->
+        <StyleInclude Source="avares://VelaShell/Themes/CommonStyles.axaml" />
         <!-- 自绘窗体的外框按平台切换(Views/WindowChrome.cs 挂样式类),含 Wayland 的装饰主题 -->
         <StyleInclude Source="avares://VelaShell/Themes/WindowChrome.axaml" />
         <!-- 设置 → 外观 → 界面字体/字号:所有窗口(含设置窗口/各弹窗)统一继承;
-             显式指定了 FontFamily/FontSize 的元素(终端、JB Mono 等宽文本、设计定字号)
-             不受影响。运行时改动经 app.Resources 覆盖这两个令牌即时生效。 -->
+             终端画面的字体与字号由独立的终端设置管理，
+             界面改动经 app.Resources 即时生效。 -->
         <Style Selector=":is(Window)">
             <Setter Property="FontFamily" Value="{DynamicResource VelaUiFont}" />
             <Setter Property="FontSize" Value="{DynamicResource VelaUiFontSize}" />
@@ -24,16 +33,19 @@
     <Application.Resources>
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
+                <ResourceInclude Source="avares://Dock.Avalonia.Themes.Fluent/Presets/Ide/Default.axaml" />
                 <ResourceInclude Source="avares://VelaShell.Controls/Themes/VelaTokens.axaml" />
                 <ResourceInclude Source="avares://VelaShell.Controls/Themes/VelaShellTokens.axaml" />
                 <ResourceInclude Source="avares://VelaShell.Controls/Themes/Icons.axaml" />
+                <!-- 标签页图标里的多色 logo(SessionTabIcons 中 IsLogo 的那些),由 LucideIcon.Glyph 绘制。 -->
+                <ResourceInclude Source="avares://VelaShell.Controls/Themes/TabLogoIcons.axaml" />
                 <ResourceInclude Source="avares://VelaShell/Themes/ButtonThemes.axaml" />
                 <!-- 滚动条控件主题:覆盖 Fluent 的 {x:Type ScrollBar}(资源查找先于
                      Application.Styles,故必须放在这里而不是 Styles 里)。 -->
                 <ResourceInclude Source="avares://VelaShell/Themes/ScrollBarThemes.axaml" />
             </ResourceDictionary.MergedDictionaries>
 
-            <!-- 界面字体/字号令牌(含整套字号阶梯)在 VelaTokens.axaml 里定义,
+            <!-- 界面字体/字号令牌(含旧版兼容键)在 VelaTokens.axaml 里定义,
                  运行时由 MainWindow.ApplyWindowAppearance 覆盖。 -->
             <ResourceDictionary.ThemeDictionaries>
                 <ResourceDictionary x:Key="Dark">

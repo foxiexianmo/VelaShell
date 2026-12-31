@@ -1,4 +1,7 @@
 using Avalonia.Controls;
+using Avalonia.Input;
+using Avalonia.Interactivity;
+using VelaShell.ViewModels;
 
 namespace VelaShell.Views;
 
@@ -10,5 +13,21 @@ public partial class DualSftpDocumentView : UserControl
     {
         InitializeComponent();
         FilePaneLayoutMemory.AttachSplit(PaneGrid, PaneSplitter);
+        TrackActivity(LeftPane);
+        TrackActivity(RightPane);
+    }
+
+    private void TrackActivity(FileBrowserView pane)
+    {
+        // 侧键可以落在没有焦点的一栏，普通悬停不改变状态栏。下一次键盘操作仍跟随焦点。
+        pane.AddHandler(InputElement.PointerPressedEvent, Activate, RoutingStrategies.Tunnel, handledEventsToo: true);
+        pane.AddHandler(InputElement.GotFocusEvent, Activate, RoutingStrategies.Bubble, handledEventsToo: true);
+        pane.AddHandler(InputElement.KeyDownEvent, Activate, RoutingStrategies.Tunnel, handledEventsToo: true);
+
+        void Activate(object? sender, RoutedEventArgs e)
+        {
+            if (DataContext is DualSftpDocumentViewModel document)
+                document.IsRightPaneActive = pane == RightPane;
+        }
     }
 }

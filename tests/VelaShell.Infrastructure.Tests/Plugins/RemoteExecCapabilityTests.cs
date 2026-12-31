@@ -1,4 +1,6 @@
 using NSubstitute;
+using VelaShell.Core.Data;
+using VelaShell.Core.Models;
 using VelaShell.Core.Ssh;
 using VelaShell.Infrastructure.Plugins.Capabilities;
 using VelaShell.PluginSdk;
@@ -15,6 +17,94 @@ namespace VelaShell.Infrastructure.Tests.Plugins;
 [TestCategory("Plugins")]
 public class RemoteExecCapabilityTests
 {
+    [TestMethod]
+    [DataRow(false, false)]
+    [DataRow(false, true)]
+    [DataRow(true, false)]
+    [DataRow(true, true)]
+    public async Task GlobalSudo_OrdinaryAndStreamingCommandsRequireTrustedApproval(bool enabled, bool stream)
+    {
+        var (capability, client, prompt, id, _) = WithSettings(enabled);
+        const string script = "echo 'a & b' | cat\n";
+        var approval = new SudoExecutionContext("sample", "user@host:22");
+        prompt.ConfirmAsync(approval, script, Arg.Any<CancellationToken>()).Returns(true);
+        string? sent = null;
+        if (stream)
+        {
+            client.StreamCommandAsync(Arg.Do<string>(c => sent = c), true, Arg.Any<Func<bool, string, ValueTask>>(), Arg.Any<CancellationToken>())
+                .Returns(new RemoteCommandStreamResult(0, 0));
+            await capability.StreamAsync(id, script, null, new SyncProgress<ExecOutput>());
+        }
+        else
+        {
+            client.RunCommandDetailedAsync(Arg.Do<string>(c => sent = c), Arg.Any<CancellationToken>())
+                .Returns(new RemoteCommandResult("", "", 0));
+            await capability.RunAsync(id, script);
+        }
+        await prompt.Received(enabled ? 1 : 0).ConfirmAsync(approval, script, Arg.Any<CancellationToken>());
+        Assert.IsNotNull(sent);
+        if (enabled)
+        {
+            Assert.Contains("sudo -n --", sent);
+            Assert.Contains("vela-plugin", sent);
+            Assert.DoesNotContain(script, sent);
+        }
+        else Assert.AreEqual(script, sent);
+    }
+
+    [TestMethod]
+    [DataRow(false)]
+    [DataRow(true)]
+    public async Task GlobalSudo_DenialOrDisabledDuringPromptSendsNothing(bool disable)
+    {
+        var (capability, client, prompt, id, settings) = WithSettings(true);
+        prompt.ConfirmAsync(Arg.Any<SudoExecutionContext>(), "id", Arg.Any<CancellationToken>())
+            .Returns(_ => { settings.TerminalBehavior.RunCommandsWithSudo = !disable; return disable; });
+        await Assert.ThrowsExactlyAsync<UnauthorizedAccessException>(() => capability.RunAsync(id, "id"));
+        await client.DidNotReceiveWithAnyArgs().RunCommandDetailedAsync(default!, default);
+    }
+
+    [TestMethod]
+    public async Task GlobalSudo_StreamWithoutAnApprovalDialogNeverSends()
+    {
+        var (capability, client, _, id, _) = WithSettings(true, noDialog: true);
+        await Assert.ThrowsExactlyAsync<NotSupportedException>(() => capability.StreamAsync(id, "id", null, new SyncProgress<ExecOutput>()));
+        await client.DidNotReceiveWithAnyArgs().StreamCommandAsync(default!, default, default!, default);
+        Assert.AreEqual(0, capability.ActiveStreams);
+    }
+
+    [TestMethod]
+    public async Task GlobalSudo_ApprovalCannotMoveToAnotherConnection()
+    {
+        var replacement = Substitute.For<ISshClientWrapper>();
+        replacement.IsConnected.Returns(true);
+        var (capability, client, prompt, id, _) = WithSettings(true, replacement: replacement);
+        prompt.ConfirmAsync(Arg.Any<SudoExecutionContext>(), "id", Arg.Any<CancellationToken>()).Returns(true);
+        await Assert.ThrowsExactlyAsync<UnauthorizedAccessException>(() => capability.RunAsync(id, "id"));
+        await client.DidNotReceiveWithAnyArgs().RunCommandDetailedAsync(default!, default);
+        await replacement.DidNotReceiveWithAnyArgs().RunCommandDetailedAsync(default!, default);
+    }
+
+    private static (RemoteExecCapability, ISshClientWrapper, ISudoPrompt, string, AppSettings) WithSettings(
+        bool enabled, bool noDialog = false, ISshClientWrapper? replacement = null)
+    {
+        var id = Guid.NewGuid();
+        var client = Substitute.For<ISshClientWrapper>();
+        client.IsConnected.Returns(true);
+        var connections = Substitute.For<ISshConnectionService>();
+        connections.GetClient(id).Returns(client, replacement ?? client);
+        connections.GetSession(id).Returns(new SshSession
+        {
+            SessionId = id, ConnectionInfo = new() { Host = "host", Username = "user", AuthMethod = default }
+        });
+        var settings = Substitute.For<ISettingsService>();
+        var snapshot = new AppSettings();
+        snapshot.TerminalBehavior.RunCommandsWithSudo = enabled;
+        settings.CurrentSnapshot.Returns(snapshot);
+        var prompt = Substitute.For<ISudoPrompt>();
+        return (new(connections, "sample", noDialog ? null : prompt, settings: settings), client, prompt, id.ToString(), snapshot);
+    }
+
     private static (RemoteExecCapability Capability, ISshClientWrapper Client, string SessionId) NewCapability()
     {
         var sessionId = Guid.NewGuid();

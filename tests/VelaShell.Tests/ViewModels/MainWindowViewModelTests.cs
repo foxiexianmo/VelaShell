@@ -153,66 +153,16 @@ public class MainWindowViewModelTests
 
     [TestMethod]
     [TestCategory("UI")]
-    public void ToggleFileBrowser_RequiresConnectedSsh_AndKeepsStatePerTab()
+    public void SessionTools_OpenWithoutATerminal_AndLeaveTerminalActionsGuarded()
     {
-        ISftpService sftp = Substitute.For<ISftpService>();
-        var vm = new MainWindowViewModel(sftpService: sftp);
-
-        Assert.IsFalse(vm.FileBrowser.IsVisible);
-        Assert.IsFalse(vm.CanToggleFileBrowser);
-        vm.ToggleFileBrowser();
-        Assert.IsFalse(
-            vm.FileBrowser.IsVisible,
-            "No active SSH terminal must keep the panel closed."
-        );
-
-        var first = new TerminalTabViewModel(FakeTerminal.Emulator())
-        {
-            Profile = new() { Name = "one", Host = "one.example" },
-            SessionId = Guid.NewGuid(),
-            ConnectionStatus = SessionStatus.Connected,
-        };
-        var firstDocument = new TerminalDocument(first);
-        vm.Layout.AddDocument(firstDocument);
-        Assert.IsTrue(vm.CanToggleFileBrowser);
-        Assert.IsTrue(
-            vm.FileBrowser.IsVisible,
-            "默认设置(自动打开)下,新标签的面板自动展示。"
-        );
-
-        vm.ToggleFileBrowser();
-        Assert.IsFalse(vm.FileBrowser.IsVisible);
-
-        var second = new TerminalTabViewModel(FakeTerminal.Emulator())
-        {
-            Profile = new() { Name = "two", Host = "two.example" },
-            SessionId = Guid.NewGuid(),
-            ConnectionStatus = SessionStatus.Connected,
-        };
-        var secondDocument = new TerminalDocument(second);
-        vm.Layout.AddDocument(secondDocument);
-        Assert.IsTrue(
-            vm.FileBrowser.IsVisible,
-            "第一个标签隐藏面板不影响新标签:新标签按设置自动打开。"
-        );
-
-        // 面板开关是每个标签自己的状态:切回隐藏过的标签保持隐藏,切回打开的恢复显示。
-        // 切标签走工作区(Q-02 之后它是唯一事实来源),ActiveTerminalTab 由它派生。
-        vm.Layout.ActivateDocument(firstDocument);
-        Assert.IsFalse(vm.FileBrowser.IsVisible, "切回曾隐藏面板的标签:面板保持隐藏。");
-        vm.Layout.ActivateDocument(secondDocument);
-        Assert.IsTrue(vm.FileBrowser.IsVisible, "切回面板开着的标签:面板自动恢复显示。");
-
-        second.ConnectionStatus = SessionStatus.Disconnected;
-        Assert.IsFalse(vm.CanToggleFileBrowser);
-
-        var local = new TerminalTabViewModel(FakeTerminal.Emulator())
-        {
-            LocalShell = new("pwsh", "PowerShell", "pwsh.exe"),
-            ConnectionStatus = SessionStatus.Connected,
-        };
-        vm.Layout.AddDocument(new TerminalDocument(local));
-        Assert.IsFalse(vm.CanToggleFileBrowser);
+        var vm = new MainWindowViewModel();
+        var requests = new List<string>();
+        vm.ToolRequested += requests.Add;
+        foreach (string id in new[] { "tools.files", "tools.monitor", "tools.processes", "tools.trace", "search.terminal" })
+            Assert.IsTrue(vm.Commands.Execute(id), id);
+        CollectionAssert.AreEqual(new[] { "files", "monitor", "processes", "trace", "search" }, requests);
+        foreach (string id in new[] { "terminal.fillSharedPassword", "session.break", "terminal.export", "tools.connectionInfo", "tools.diagnostics" })
+            Assert.IsFalse(vm.Commands.Find(id)!.IsEnabled, id);
     }
 
     [TestMethod]
@@ -261,6 +211,76 @@ public class MainWindowViewModelTests
 
         Assert.IsTrue(focusRequested);
     }
+
+    [TestMethod]
+    [TestCategory("SyncInput")]
+    public Task ChannelManager_GroupSelectsMatchingOpenInstances_NotSavedProfilesOrHiddenTabs() =>
+        Avalonia.Headless.HeadlessUnitTestSession.GetOrStartForAssembly(GetType().Assembly).RunOnUiAsync(() =>
+        {
+            var host = new MainWindowViewModel();
+            SessionTreeViewModel tree = host.Sidebar.SessionTree = new(Substitute.For<ISessionRepository>());
+            var profile = new SessionProfile { Name = "gateway", Host = "edge.example" };
+            var root = new SessionTreeNodeViewModel(Guid.NewGuid(), "Production", true) { IsExpanded = false };
+            var child = new SessionTreeNodeViewModel(Guid.NewGuid(), "East", true);
+            child.Children.Add(new(profile.Id, profile.Name, false));
+            for (int i = 0; i < 300; i++) child.Children.Add(new(Guid.NewGuid(), $"saved-{i}", false));
+            root.Children.Add(child);
+            tree.Nodes.Add(root);
+            var first = new TerminalTabViewModel(FakeTerminal.Emulator()) { Title = "gateway", Profile = profile, ConnectionStatus = SessionStatus.Connected };
+            var second = new TerminalTabViewModel(FakeTerminal.Emulator()) { Title = "gateway", Profile = profile, ConnectionStatus = SessionStatus.Connected };
+            host.Layout.AddDocument(new TerminalDocument(first));
+            host.Layout.AddDocument(new TerminalDocument(second));
+            first.JoinSyncChannel(SyncInputChannel.A);
+            first.ToggleSyncPauseCommand.Execute().Subscribe();
+            second.JoinSyncChannel(SyncInputChannel.B);
+            using var manager = new ChannelManagerViewModel(host);
+            Assert.AreEqual("Production (2)", manager.Rows.Single().Label);
+            manager.ToggleSelection(manager.Rows.Single());
+            manager.SearchText = "edge.example";
+            Assert.AreSequenceEqual(["gateway #1", "gateway #2"], [.. manager.Rows.Where(r => !r.IsGroup).Select(r => r.Label)], SequenceOrder.InAnyOrder);
+            manager.FilterIndex = 2;
+            manager.Move(SyncInputChannel.D);
+            Assert.AreEqual(SyncInputChannel.D, first.SyncChannel);
+            Assert.IsTrue(first.IsSyncPaused);
+            Assert.AreEqual(SyncInputChannel.B, second.SyncChannel);
+            Assert.IsTrue(manager.IsEmpty);
+            Assert.IsFalse(manager.CanLeave);
+            manager.FilterIndex = 0;
+            manager.SearchText = "Production > East";
+            Assert.HasCount(4, manager.Rows);
+            manager.SearchText = "";
+            Assert.AreEqual("Production (2)", manager.Rows.Single().Label);
+        });
+
+    [TestMethod]
+    [TestCategory("SyncInput")]
+    public Task ChannelManager_OfflineAndRemovedMembers_AreNotBroadcastTargets() =>
+        Avalonia.Headless.HeadlessUnitTestSession.GetOrStartForAssembly(GetType().Assembly).RunOnUiAsync(() =>
+        {
+            var host = new MainWindowViewModel();
+            var offline = new TerminalTabViewModel(FakeTerminal.Emulator()) { Title = "offline" };
+            var live = new TerminalTabViewModel(FakeTerminal.Emulator()) { Title = "live", ConnectionStatus = SessionStatus.Connected };
+            host.Layout.AddDocument(new TerminalDocument(offline));
+            var doc = new TerminalDocument(live);
+            host.Layout.AddDocument(doc);
+            offline.JoinSyncChannel(SyncInputChannel.C);
+            using var manager = new ChannelManagerViewModel(host);
+            manager.ToggleSelection(manager.Rows.Single(r => r.IsGroup));
+            manager.Move(SyncInputChannel.B);
+            manager.SetPaused(true);
+            Assert.AreEqual(SyncInputChannel.C, offline.SyncChannel);
+            Assert.IsFalse(offline.IsSyncPaused);
+            Assert.AreEqual(SyncInputChannel.B, live.SyncChannel);
+            Assert.IsTrue(live.IsSyncPaused);
+            manager.SetPaused(false);
+            Assert.IsFalse(live.IsSyncPaused);
+            host.Layout.RemoveDocument(doc);
+            manager.Leave();
+            Assert.IsNull(offline.SyncChannel);
+            Assert.IsFalse(manager.CanMove);
+            Assert.HasCount(2, manager.Rows);
+            Assert.DoesNotContain(r => r.Label == "live", manager.Rows);
+        });
 
     [TestMethod]
     [TestCategory("SyncInput")]
@@ -378,15 +398,13 @@ public class MainWindowViewModelTests
     public void PrepareForStartup_AppliesLayoutStateBeforeTheWindowIsShown()
     {
         ISettingsService settingsService = Substitute.For<ISettingsService>();
-        settingsService.GetStateAsync().Returns(Task.FromResult(new AppState { SidebarCollapsed = true }));
         var vm = new MainWindowViewModel(settingsService: settingsService);
         var settings = new AppSettings { Appearance = new() { MultiRowTabs = true } };
 
         vm.PrepareForStartup(settings);
 
-        Assert.IsTrue(vm.Sidebar.IsCollapsed);
         Assert.IsTrue(vm.Layout.MultiRowTabs);
-        settingsService.Received(1).GetStateAsync();
+        settingsService.DidNotReceive().GetStateAsync();
     }
 
     /// <summary>
@@ -449,6 +467,86 @@ public class MainWindowViewModelTests
     /// 票据顺着异步上下文传到连接流程里建标签的那一下。
     /// </summary>
     [TestMethod]
+    public async Task CloneSessionInPane_DisconnectedSourceWinsOverActiveAndEmptyPanes()
+    {
+        var workflow = Substitute.For<IConnectionWorkflowService>();
+        workflow.ConnectProfileAsync(Arg.Any<SessionProfile>(), Arg.Any<CancellationToken>())
+            .Returns(Task.FromException<SshSession>(new Core.Ssh.VelaSshConnectionException("offline")));
+        var vm = new MainWindowViewModel(workflow, Substitute.For<Core.Ssh.ISshConnectionService>(), FakeTerminal.Emulator);
+        var profile = new SessionProfile
+        {
+            Name = "build", Host = "build.invalid", Username = "user", JumpHostProfileId = Guid.NewGuid(),
+            Terminal = new() { Encoding = "UTF-8" }
+        };
+        var source = new TerminalTabViewModel(FakeTerminal.Emulator())
+        {
+            Profile = profile, ConnectionStatus = SessionStatus.Disconnected, StartupDirectoryOverride = "/tmp"
+        };
+        var original = new TerminalDocument(source);
+        var other = new TerminalDocument(new TerminalTabViewModel(FakeTerminal.Emulator()));
+        vm.Layout.AddDocument(original);
+        vm.Layout.AddDocument(other);
+        vm.Layout.SplitDocument(other, DockOrientation.Horizontal);
+        vm.Layout.SplitDocument(other, DockOrientation.Vertical);
+        var pane = vm.Layout.FindGroup(original)!;
+        var empty = vm.Layout.AllGroups().Single(g => g.Documents.Count == 0);
+        vm.InteractiveAuthenticator = async input =>
+        {
+            await Task.Yield();
+            vm.Layout.ActivateDocument(other);
+            input.Password = "new";
+            return input;
+        };
+
+        var copy = await vm.CloneSessionInPaneAsync(source);
+
+        Assert.IsNotNull(copy);
+        Assert.AreSame(copy, vm.ActiveTerminalTab);
+        Assert.AreSame(copy, ((TerminalDocument)pane.Documents.Last()).Terminal);
+        Assert.IsEmpty(empty.Documents);
+        Assert.AreEqual(SessionStatus.Disconnected, copy.ConnectionStatus);
+        Assert.AreEqual(SessionStatus.Disconnected, source.ConnectionStatus);
+        Assert.IsNull(copy.StartupDirectoryOverride);
+        Assert.AreEqual(profile.Id, copy.Profile!.Id);
+        Assert.AreEqual(profile.JumpHostProfileId, copy.Profile.JumpHostProfileId);
+        Assert.AreEqual(profile.Terminal.Encoding, copy.Profile.Terminal!.Encoding);
+        Assert.AreNotSame(profile.Terminal, copy.Profile.Terminal);
+        Assert.IsTrue(string.IsNullOrEmpty(profile.Password));
+        Assert.AreEqual("new", copy.Profile.Password);
+        Assert.IsTrue(pane.Documents.Contains(original));
+    }
+
+    [TestMethod]
+    [DataRow(false)]
+    [DataRow(true)]
+    public async Task CloneSessionInPane_AuthenticationFailureOrCancellationLeavesSourceConnected(bool cancelled)
+    {
+        var workflow = Substitute.For<IConnectionWorkflowService>();
+        Exception error = cancelled
+            ? new Core.Ssh.VelaSshAuthenticationCancelledException("cancelled")
+            : new Core.Ssh.VelaSshAuthenticationException("rejected");
+        workflow.ConnectProfileAsync(Arg.Any<SessionProfile>(), Arg.Any<CancellationToken>())
+            .Returns(Task.FromException<SshSession>(error));
+        var vm = new MainWindowViewModel(workflow, Substitute.For<Core.Ssh.ISshConnectionService>(), FakeTerminal.Emulator);
+        var sessionId = Guid.NewGuid();
+        var source = new TerminalTabViewModel(FakeTerminal.Emulator())
+        {
+            Profile = new() { Host = "test.invalid", Username = "user", Password = "test" },
+            SessionId = sessionId, ConnectionStatus = SessionStatus.Connected
+        };
+        vm.Layout.AddDocument(new TerminalDocument(source));
+
+        var copy = await vm.CloneSessionInPaneAsync(source);
+
+        Assert.IsNull(copy);
+        Assert.AreSame(source, vm.TerminalTabs.Single());
+        Assert.AreSame(source, vm.ActiveTerminalTab);
+        Assert.IsTrue(source.IsConnected);
+        Assert.AreEqual(sessionId, source.SessionId);
+        Assert.AreEqual(cancelled, string.IsNullOrEmpty(vm.LastConnectionError));
+    }
+
+    [TestMethod]
     public async Task OpenNewTabInPane_TheNewTabLandsInThePressedPane_EvenWithAnEmptyPaneElsewhere()
     {
         IConnectionWorkflowService workflow = Substitute.For<IConnectionWorkflowService>();
@@ -483,25 +581,6 @@ public class MainWindowViewModelTests
         var later = new TerminalDocument(new TerminalTabViewModel(FakeTerminal.Emulator()));
         vm.Layout.AddDocument(later);
         Assert.AreSame(empty, vm.Layout.FindGroup(later));
-    }
-
-    [TestMethod]
-    [TestCategory("QuickCommands")]
-    public void SettingsSaved_UpdatesQuickCommandsPanelVisibility()
-    {
-        ISettingsService settingsService = Substitute.For<ISettingsService>();
-        IQuickCommandRepository repository = Substitute.For<IQuickCommandRepository>();
-        var vm = new MainWindowViewModel(
-            settingsService: settingsService,
-            quickCommands: new QuickCommandsViewModel(repository)
-        );
-
-        Assert.IsFalse(vm.Sidebar.IsQuickCommandsVisible);
-        settingsService.SettingsSaved += Raise.Event<Action<AppSettings>>(
-            new AppSettings { Appearance = new() { ShowQuickCommandsPanel = true } }
-        );
-
-        Assert.IsTrue(vm.Sidebar.IsQuickCommandsVisible);
     }
 
     /// <summary>
@@ -625,50 +704,7 @@ public class MainWindowViewModelTests
         Assert.IsNotNull(vm.RecentConnections);
     }
 
-    [TestMethod]
-    [TestCategory("Sidebar")]
-    public async Task InitializeAsync_RestoresAndPersistsSidebarLayoutState()
-    {
-        ISettingsService settingsService = Substitute.For<ISettingsService>();
-        settingsService.GetSettingsAsync().Returns(new AppSettings());
-        settingsService
-            .GetStateAsync()
-            .Returns(
-                new AppState
-                {
-                    SidebarQuickCommandsExpanded = false,
-                    SidebarQuickCommandsHeight = 245,
-                    SidebarRecentConnectionsExpanded = true,
-                    SidebarRecentConnectionsHeight = 275,
-                }
-            );
-        var vm = new MainWindowViewModel(settingsService: settingsService);
-
-        await vm.InitializeAsync();
-
-        Assert.IsFalse(vm.Sidebar.QuickCommandsExpanded);
-        Assert.AreEqual(245, vm.Sidebar.QuickCommandsHeight);
-        Assert.IsTrue(vm.Sidebar.RecentConnectionsExpanded);
-        Assert.AreEqual(275, vm.Sidebar.RecentConnectionsHeight);
-
-        vm.Sidebar.QuickCommandsExpanded = true;
-        vm.Sidebar.QuickCommandsHeight = 310;
-        vm.Sidebar.RecentConnectionsExpanded = false;
-        await vm.PersistSidebarStateAsync();
-
-        await settingsService
-            .Received()
-            .SaveStateAsync(
-                Arg.Is<AppState>(state =>
-                    state.SidebarQuickCommandsExpanded
-                    && state.SidebarQuickCommandsHeight == 310
-                    && !state.SidebarRecentConnectionsExpanded
-                    && state.SidebarRecentConnectionsHeight == 275
-                )
-            );
-    }
-
-    /// <summary>构造带设置桩的 VM 并完成初始化,用于验证 SFTP 面板按设置决定新标签初始状态。</summary>
+    /// <summary>载入文件工具的默认布局偏好。</summary>
     private static async Task<MainWindowViewModel> CreateInitializedVmAsync(
         bool autoOpenFileBrowser,
         ISettingsService? settingsServiceOut = null)
@@ -710,141 +746,72 @@ public class MainWindowViewModelTests
 
     [TestMethod]
     [TestCategory("UI")]
-    public async Task FileBrowser_AutoOpenSettingOn_NewTabOpensBrowser()
+    [DataRow(true)]
+    [DataRow(false)]
+    public async Task FileBrowser_DefaultIsIndependentOfCurrentWorkspace(bool showByDefault)
     {
-        MainWindowViewModel vm = await CreateInitializedVmAsync(autoOpenFileBrowser: true);
-
-        vm.Layout.AddDocument(new TerminalDocument(CreateConnectedSshTab()));
-
-        Assert.IsTrue(vm.FileBrowser.IsVisible, "开关开启:新连接的标签自动打开面板。");
-    }
-
-    [TestMethod]
-    [TestCategory("UI")]
-    public async Task FileBrowser_AutoOpenSettingOff_NewTabKeepsBrowserHidden()
-    {
-        MainWindowViewModel vm = await CreateInitializedVmAsync(autoOpenFileBrowser: false);
-
-        vm.Layout.AddDocument(new TerminalDocument(CreateConnectedSshTab()));
-
-        Assert.IsFalse(vm.FileBrowser.IsVisible, "开关关闭:新连接的标签不自动打开面板。");
-    }
-
-    [TestMethod]
-    [TestCategory("UI")]
-    public async Task FileBrowser_SettingSavedAtRuntime_AppliesToSubsequentNewTabs()
-    {
-        ISettingsService settingsService = Substitute.For<ISettingsService>();
-        MainWindowViewModel vm = await CreateInitializedVmAsync(
-            autoOpenFileBrowser: false, settingsService);
-
-        TerminalTabViewModel first = CreateConnectedSshTab();
-        vm.Layout.AddDocument(new TerminalDocument(first));
-        Assert.IsFalse(vm.FileBrowser.IsVisible);
-
-        // 运行中保存设置(开关改为开启):已开标签不受影响,之后新开的标签立即生效。
-        settingsService.SettingsSaved += Raise.Event<Action<AppSettings>>(
-            new AppSettings { TerminalBehavior = new() { AutoOpenFileBrowser = true } });
-
-        vm.Layout.AddDocument(new TerminalDocument(CreateConnectedSshTab()));
-        Assert.IsTrue(vm.FileBrowser.IsVisible, "保存后的开关状态对新标签立即生效。");
-
-        vm.Activate(first);
-        Assert.IsFalse(vm.FileBrowser.IsVisible, "已存在标签保持自己原有的面板状态。");
-    }
-
-    [TestMethod]
-    [TestCategory("UI")]
-    public async Task FileBrowser_PanelClose_KeepsTabStateAndLeavesSettingUntouched()
-    {
-        var settingsService = new MemorySettingsService(
-            new AppSettings { TerminalBehavior = new() { AutoOpenFileBrowser = true } });
-        MainWindowViewModel vm = await CreateInitializedVmAsync(settingsService);
-
-        TerminalTabViewModel first = CreateConnectedSshTab();
-        vm.Layout.AddDocument(new TerminalDocument(first));
-        Assert.IsTrue(vm.FileBrowser.IsVisible);
-
-        // 模拟面板右上角关闭按钮:直接改当前面板实例的可见性。
-        vm.FileBrowser.IsVisible = false;
-        Assert.IsFalse(
-            SpinWait.SpinUntil(
-                () => !settingsService.Current.TerminalBehavior.AutoOpenFileBrowser,
-                TimeSpan.FromMilliseconds(500)),
-            "关面板只是该标签自己的状态,不能回写设置项(#377)。");
-        Assert.AreEqual(0, settingsService.SaveCount, "关面板不应触发任何设置保存。");
-
-        TerminalTabViewModel second = CreateConnectedSshTab();
-        vm.Layout.AddDocument(new TerminalDocument(second));
-        Assert.IsTrue(vm.FileBrowser.IsVisible, "设置没变,之后的新标签仍按设置自动打开。");
-
-        vm.Activate(first);
-        Assert.IsFalse(vm.FileBrowser.IsVisible, "切回关闭过面板的标签:保持关闭。");
-        vm.Activate(second);
-        Assert.IsTrue(vm.FileBrowser.IsVisible, "切回没动过的标签:保持打开。");
-    }
-
-    [TestMethod]
-    [TestCategory("UI")]
-    public async Task FileBrowser_PanelOpen_LeavesSettingUntouched()
-    {
-        var settingsService = new MemorySettingsService(
-            new AppSettings { TerminalBehavior = new() { AutoOpenFileBrowser = false } });
-        MainWindowViewModel vm = await CreateInitializedVmAsync(settingsService);
-
-        TerminalTabViewModel first = CreateConnectedSshTab();
-        vm.Layout.AddDocument(new TerminalDocument(first));
-        Assert.IsFalse(vm.FileBrowser.IsVisible);
-
-        // 标题栏「SFTP 文件浏览器」按钮。
-        vm.ToggleFileBrowser();
-
-        Assert.IsTrue(vm.FileBrowser.IsVisible);
-        Assert.IsFalse(
-            SpinWait.SpinUntil(
-                () => settingsService.Current.TerminalBehavior.AutoOpenFileBrowser,
-                TimeSpan.FromMilliseconds(500)),
-            "开面板不能把设置项「连接后自动打开文件浏览器」打开(#377)。");
-        Assert.AreEqual(0, settingsService.SaveCount, "开面板不应触发任何设置保存。");
-
-        vm.Layout.AddDocument(new TerminalDocument(CreateConnectedSshTab()));
-        Assert.IsFalse(vm.FileBrowser.IsVisible, "设置仍是关闭:之后的新标签不自动打开。");
-    }
-
-    [TestMethod]
-    [TestCategory("UI")]
-    public async Task FileBrowser_ConnectingTab_HidesPreviousSessionPanelImmediately()
-    {
-        var settingsService = new MemorySettingsService(
-            new AppSettings { TerminalBehavior = new() { AutoOpenFileBrowser = false } });
-        MainWindowViewModel vm = await CreateInitializedVmAsync(settingsService);
-
+        var settings = new MemorySettingsService(
+            new AppSettings { TerminalBehavior = new() { AutoOpenFileBrowser = showByDefault } });
+        MainWindowViewModel vm = await CreateInitializedVmAsync(settings);
+        Assert.AreEqual(showByDefault, vm.ShowFilesByDefault);
+        vm.SetFileToolOpen(!showByDefault);
         TerminalTabViewModel first = CreateConnectedSshTab();
         vm.Open(first);
-        vm.ToggleFileBrowser();
-        Assert.IsTrue(vm.FileBrowser.IsVisible, "手动打开:当前标签的面板展示。");
+        var firstBrowser = vm.FileBrowser;
+        vm.Open(CreateConnectedSshTab());
+        Assert.AreEqual(!showByDefault, vm.FileBrowser.IsVisible);
+        vm.Activate(first);
+        Assert.AreSame(firstBrowser, vm.FileBrowser);
+        Assert.AreEqual(!showByDefault, firstBrowser.IsVisible);
+        Assert.AreEqual(showByDefault, settings.Current.TerminalBehavior.AutoOpenFileBrowser);
+        Assert.AreEqual(0, settings.SaveCount);
+    }
 
-        // 新开一个标签:会话 id 要到握手完成才分配,这段时间下方不能还挂着
-        // 上一个会话的文件面板(#385)。
-        var connecting = new TerminalTabViewModel(FakeTerminal.Emulator())
+    [TestMethod]
+    [TestCategory("UI")]
+    public async Task FileBrowser_SavingDefaultDoesNotOpenOnNextConnection()
+    {
+        var settings = Substitute.For<ISettingsService>();
+        MainWindowViewModel vm = await CreateInitializedVmAsync(false, settings);
+        Assert.IsFalse(vm.ShowFilesByDefault);
+        vm.Open(CreateConnectedSshTab());
+        settings.SettingsSaved += Raise.Event<Action<AppSettings>>(
+            new AppSettings { TerminalBehavior = new() { AutoOpenFileBrowser = true } });
+        vm.Open(CreateConnectedSshTab());
+        Assert.IsTrue(vm.ShowFilesByDefault);
+        Assert.IsFalse(vm.FileBrowser.IsVisible);
+    }
+
+    [TestMethod]
+    [TestCategory("UI")]
+    public void FileBrowser_PendingAndDisconnectedTabsClearContentWithoutClosing()
+    {
+        var service = Substitute.For<ISftpService>();
+        var vm = new MainWindowViewModel(sftpService: service);
+        vm.SetFileToolOpen(true);
+        var first = CreateConnectedSshTab();
+        vm.Open(first);
+        var initial = vm.FileBrowser;
+        var pending = new TerminalTabViewModel(FakeTerminal.Emulator())
         {
             Profile = new() { Name = "next", Host = "next.example" },
-            ConnectionStatus = SessionStatus.Connecting,
+            ConnectionStatus = SessionStatus.Connecting
         };
-        vm.Open(connecting);
-
-        Assert.IsFalse(
-            vm.FileBrowser.IsVisible,
-            "连接中的新标签必须立即收起上一个会话的面板,而不是等连上才消失(#385)。");
-        Assert.AreEqual(
-            Guid.Empty,
-            vm.FileBrowser.SessionId,
-            "连接中的新标签下方是空占位,不指向任何会话。");
-
-        // 上一个标签自己的开关状态不受这次占位替换影响,切回去照旧展示。
+        vm.Open(pending);
+        Assert.IsTrue(vm.FileBrowser.IsVisible);
+        Assert.AreEqual(Guid.Empty, vm.FileBrowser.SessionId);
+        Assert.IsEmpty(vm.FileBrowser.Files);
+        pending.SessionId = Guid.NewGuid();
+        Assert.AreEqual(Guid.Empty, vm.FileBrowser.SessionId);
+        pending.ConnectionStatus = SessionStatus.Connected;
+        Assert.AreEqual(pending.SessionId, vm.FileBrowser.SessionId);
+        pending.ConnectionStatus = SessionStatus.Disconnected;
+        Assert.AreEqual(Guid.Empty, vm.FileBrowser.SessionId);
+        Assert.IsTrue(vm.FileBrowser.IsVisible);
+        vm.SetFileToolOpen(false);
         vm.Activate(first);
-        Assert.IsTrue(vm.FileBrowser.IsVisible, "切回原标签:面板恢复展示。");
-        Assert.AreEqual(first.SessionId, vm.FileBrowser.SessionId);
+        Assert.AreSame(initial, vm.FileBrowser);
+        Assert.IsFalse(initial.IsVisible);
     }
 
     [TestMethod]

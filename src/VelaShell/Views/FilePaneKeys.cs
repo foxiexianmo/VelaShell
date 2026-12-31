@@ -1,8 +1,10 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
+using Avalonia.Interactivity;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
+using VelaShell.ViewModels;
 
 namespace VelaShell.Views;
 
@@ -11,6 +13,9 @@ internal enum FilePaneKeyAction
 {
     /// <summary>不归文件栏管,原样放行。</summary>
     None,
+
+    Copy,
+    Paste,
 
     /// <summary>刷新当前目录(F5)。</summary>
     Refresh,
@@ -50,6 +55,34 @@ internal enum FilePaneKeyAction
 /// </remarks>
 internal static class FilePaneKeys
 {
+    /// <summary>按指针命中的文件栏导航。每次按下都取当前连接的命令，切换标签后不保留旧面板。</summary>
+    internal static void AttachMouseNavigation(Control pane, Func<bool> isRenaming)
+    {
+        pane.AddHandler(InputElement.PointerPressedEvent, (_, e) =>
+        {
+            if (e.Pointer.Type != PointerType.Mouse) return;
+            var properties = e.GetCurrentPoint(pane).Properties;
+            var kind = properties.PointerUpdateKind;
+            if (kind is not (PointerUpdateKind.XButton1Pressed or PointerUpdateKind.XButton2Pressed)
+                || properties.IsLeftButtonPressed || properties.IsRightButtonPressed || properties.IsMiddleButtonPressed)
+                return;
+
+            // 即使没有历史，也不让侧键落到行选择或路径编辑上。释放不再处理。
+            e.Handled = true;
+            if (isRenaming() || IsInTextBox(e.Source)) return;
+            bool back = kind == PointerUpdateKind.XButton1Pressed;
+            switch (pane.DataContext)
+            {
+                case FileBrowserViewModel { IsPathEditing: false, IsDirectoryLoading: false, IsLoading: false } remote:
+                    Run(back ? remote.GoBackCommand : remote.GoForwardCommand);
+                    break;
+                case LocalFilePaneViewModel { IsPathEditing: false, IsDirectoryLoading: false } local:
+                    Run(back ? local.GoBackCommand : local.GoForwardCommand);
+                    break;
+            }
+        }, RoutingStrategies.Tunnel);
+    }
+
     /// <summary>这一按在文件栏里是什么动作。</summary>
     /// <param name="e">按键事件(挂在文件栏视图上收到的)。</param>
     /// <param name="list">这一栏的文件列表。</param>
@@ -63,6 +96,8 @@ internal static class FilePaneKeys
         }
         return (e.Key, e.KeyModifiers) switch
         {
+            (Key.C, KeyModifiers.Control) when list.IsKeyboardFocusWithin => FilePaneKeyAction.Copy,
+            (Key.V, KeyModifiers.Control) when list.IsKeyboardFocusWithin => FilePaneKeyAction.Paste,
             (Key.F5, KeyModifiers.None) => FilePaneKeyAction.Refresh,
             (Key.F2, KeyModifiers.None) when list.IsKeyboardFocusWithin => FilePaneKeyAction.Rename,
             (Key.Delete, KeyModifiers.None) when list.IsKeyboardFocusWithin => FilePaneKeyAction.Delete,

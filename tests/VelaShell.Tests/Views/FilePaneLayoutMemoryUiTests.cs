@@ -81,7 +81,8 @@ public sealed class FilePaneLayoutMemoryUiTests
                 Pump(window);
                 PumpUntil(data.WaitForWriteAsync("filePanes"));
 
-                Assert.IsGreaterThan(360, vm.NameColumnWidth.Value, "前提:确实拖宽了(上限按面板宽度钳)。");
+                Assert.IsGreaterThan(360, vm.NameColumnWidth.Value, "前提:确实拖宽了。");
+                Assert.AreEqual(vm.ModifiedColumnWidth.Value, data.Read("filePanes")!.ColumnWidths!["modified"]);
                 Assert.AreEqual(vm.NameColumnWidth.Value, data.Read("filePanes")!.ColumnWidths!["name"], "拖完写回拖成的宽度。");
                 Assert.AreEqual(120, data.Read("filePanes")!.ColumnWidths!["owner"], "其余列照当前宽度一并写回。");
             }

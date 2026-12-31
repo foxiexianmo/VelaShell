@@ -55,9 +55,9 @@ public sealed class BreadcrumbUnderscoreUiTests
     [TestMethod]
     public void LocalPaneBreadcrumb_KeepsUnderscoreInsteadOfEatingItAsAccessKey() => RunLocalPaneCase(vm => new LocalFilePaneView { DataContext = vm });
 
-    /// <summary>本地路径选择器对话框的面包屑同理。</summary>
+    /// <summary>上传选择框中的只读路径同样保留下划线。</summary>
     [TestMethod]
-    public void LocalPathPickerBreadcrumb_KeepsUnderscoreInsteadOfEatingItAsAccessKey() => RunLocalPaneCase(vm => new LocalPathPickerDialog(vm, loadInitial: false));
+    public void LocalPathPickerLabel_KeepsUnderscoreInsteadOfEatingItAsAccessKey() => RunLocalPaneCase(vm => new LocalPathPickerDialog(vm, loadInitial: false));
 
     /// <summary>
     /// 在一个名字带下划线的真实临时目录上起本地面板视图模型,交给 <paramref name="createView" />
@@ -122,7 +122,12 @@ public sealed class BreadcrumbUnderscoreUiTests
             window.Show();
             Dispatcher.UIThread.RunJobs();
             window.UpdateLayout();
-            AssertBreadcrumbKeepsUnderscore(window, minimumSegments);
+            if (window is LocalPathPickerDialog picker)
+            {
+                Assert.Contains(UnderscoreSegment, picker.LocalDirectoryText.Text!);
+                Assert.IsNotInstanceOfType<AccessText>(picker.LocalDirectoryText);
+            }
+            else { AssertBreadcrumbKeepsUnderscore(window, minimumSegments); }
         }
         finally
         {

@@ -48,6 +48,9 @@ public interface ISshClientWrapper : IAsyncDisposable
         IReadOnlyDictionary<TerminalMode, uint>? terminalModeValues = null,
         CancellationToken cancellationToken = default);
 
+    /// <summary>取走握手时缓存的、已清洗的服务端提示。仅供独占连接的文件标签显示;共用终端连接的调用方应留给 shell。</summary>
+    IReadOnlyList<ShellStreamNotice> TakeServerNotices() => [];
+
     /// <summary>在远端主机上执行一次性命令并返回其标准输出。</summary>
     Task<string> RunCommandAsync(string commandText, CancellationToken cancellationToken = default);
 
@@ -63,6 +66,14 @@ public interface ISshClientWrapper : IAsyncDisposable
     /// <param name="cancellationToken">取消令牌。</param>
     /// <returns>标准输出、标准错误与退出码。</returns>
     Task<RemoteCommandResult> RunCommandDetailedAsync(string commandText, CancellationToken cancellationToken = default);
+
+    /// <summary>无 PTY 的二进制输出。stderr 不进入文件，等待回调完成后再读下一块，返回退出码。</summary>
+    Task<int> StreamCommandBytesAsync(string commandText, Func<ReadOnlyMemory<byte>, ValueTask> onBytes,
+        CancellationToken cancellationToken = default) => Task.FromException<int>(new NotSupportedException());
+
+    /// <summary>无 PTY 的上传通道。收到准备回执后发送原始字节，发送 EOF 后仍须确认提交回执和退出码。</summary>
+    Task<int> UploadCommandBytesAsync(string commandText, Stream input, Action<ulong> onBytes,
+        CancellationToken cancellationToken) => Task.FromException<int>(new NotSupportedException());
 
     /// <summary>
     /// 在远端主机上执行命令,并**边跑边按行**回调输出;进程结束后返回退出码。

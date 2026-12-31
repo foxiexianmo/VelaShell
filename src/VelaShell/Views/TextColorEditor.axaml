@@ -1,0 +1,58 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:loc="using:VelaShell.Localization"
+             x:Class="VelaShell.Views.TextColorEditor" x:ClassModifier="internal"
+             Width="348" FontFamily="{DynamicResource VelaUiFont}" FontSize="{DynamicResource VelaFontSize11}">
+  <UserControl.Styles>
+    <Style Selector="TextBlock">
+      <Setter Property="FontSize" Value="{DynamicResource VelaFontSize11}" />
+      <Setter Property="FontFamily" Value="{DynamicResource VelaUiFont}" />
+    </Style>
+    <Style Selector="Button, TextBox, ComboBox, ComboBoxItem">
+      <Setter Property="FontSize" Value="{DynamicResource VelaFontSize11}" />
+      <Setter Property="FontFamily" Value="{DynamicResource VelaUiFont}" />
+    </Style>
+    <Style Selector="Button.clear">
+      <Setter Property="Theme" Value="{DynamicResource VelaOutlineCompactButtonTheme}" />
+      <Setter Property="HorizontalAlignment" Value="Stretch" />
+    </Style>
+  </UserControl.Styles>
+  <StackPanel Spacing="8">
+    <TextBlock Name="Caption" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource VelaTextSecondary}" />
+    <ComboBox Name="Connections" IsVisible="False" HorizontalAlignment="Stretch"
+              AutomationProperties.Name="{loc:Localize TextColor_Profile}" PlaceholderText="{loc:Localize TextColor_Profile}" />
+    <StackPanel Spacing="4">
+      <TextBlock Name="InputLabel" Foreground="{DynamicResource VelaTextPrimary}" />
+      <Border Classes="input-affix" MinHeight="28">
+        <TextBox Name="PatternInput" AcceptsReturn="False" Padding="7,0" VerticalContentAlignment="Center"
+                 Foreground="{DynamicResource VelaTextPrimary}" CaretBrush="{DynamicResource VelaTextPrimary}"
+                 SelectionBrush="{DynamicResource VelaBgActive}" SelectionForegroundBrush="{DynamicResource VelaTextPrimary}" />
+      </Border>
+    </StackPanel>
+    <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
+      <StackPanel Spacing="5">
+        <Grid ColumnDefinitions="*,Auto">
+          <TextBlock Text="{loc:Localize OutRule_Foreground}" VerticalAlignment="Center" Foreground="{DynamicResource VelaTextPrimary}" />
+          <TextBlock Grid.Column="1" Name="ForegroundChoice" VerticalAlignment="Center" Foreground="{DynamicResource VelaTextSecondary}" />
+        </Grid>
+        <Viewbox Width="168" Name="ForegroundPalette" />
+        <Button Classes="clear" Name="ClearForeground" Content="{loc:Localize SetGeneral_Clear}" />
+      </StackPanel>
+      <StackPanel Grid.Column="1" Spacing="5">
+        <Grid ColumnDefinitions="*,Auto">
+          <TextBlock Text="{loc:Localize OutRule_Background}" VerticalAlignment="Center" Foreground="{DynamicResource VelaTextPrimary}" />
+          <TextBlock Grid.Column="1" Name="BackgroundChoice" VerticalAlignment="Center" Foreground="{DynamicResource VelaTextSecondary}" />
+        </Grid>
+        <Viewbox Width="168" Name="BackgroundPalette" />
+        <Button Classes="clear" Name="ClearBackground" Content="{loc:Localize SetGeneral_Clear}" />
+      </StackPanel>
+    </Grid>
+    <TextBlock Name="Notice" IsVisible="False" TextWrapping="Wrap" Foreground="{DynamicResource VelaError}" />
+    <Border Padding="0,8,0,0" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource VelaBorderSecondary}">
+      <StackPanel Classes="dialog-actions" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+        <Button Name="ApplyButton" Theme="{DynamicResource VelaAccentPillButtonTheme}" Content="{loc:Localize TextColor_Apply}" />
+        <Button Name="CancelButton" Theme="{DynamicResource VelaOutlineButtonTheme}" Content="{loc:Localize Cancel}" />
+      </StackPanel>
+    </Border>
+  </StackPanel>
+</UserControl>

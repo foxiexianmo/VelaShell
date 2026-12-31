@@ -37,6 +37,10 @@ public sealed class RoutingRemoteFileService(
         Resolve(sessionId).ListDirectoryAsync(sessionId, path, cancellationToken);
 
     /// <inheritdoc />
+    public Task<IReadOnlyList<string>> ListSubdirectoryNamesAsync(Guid sessionId, string path, CancellationToken cancellationToken = default) =>
+        Resolve(sessionId).ListSubdirectoryNamesAsync(sessionId, path, cancellationToken);
+
+    /// <inheritdoc />
     public Task UploadFileAsync(Guid sessionId, string localPath, string remotePath, IProgress<TransferProgress>? progress = null, long resumeOffset = 0, CancellationToken cancellationToken = default) =>
         Resolve(sessionId).UploadFileAsync(sessionId, localPath, remotePath, progress, resumeOffset, cancellationToken);
 
@@ -47,6 +51,29 @@ public sealed class RoutingRemoteFileService(
     /// <inheritdoc />
     public Task DownloadFileAsync(Guid sessionId, string remotePath, string localPath, IProgress<TransferProgress>? progress = null, long resumeOffset = 0, CancellationToken cancellationToken = default) =>
         Resolve(sessionId).DownloadFileAsync(sessionId, remotePath, localPath, progress, resumeOffset, cancellationToken);
+
+    /// <inheritdoc />
+    public Task DownloadDragPrefixAsync(Guid sessionId, string remotePath, string cachePath, long size,
+        IProgress<TransferProgress>? progress, long resumeOffset, CancellationToken cancellationToken) =>
+        Resolve(sessionId).DownloadDragPrefixAsync(sessionId, remotePath, cachePath, size, progress, resumeOffset, cancellationToken);
+
+    /// <inheritdoc />
+    public Task<bool> TryReadDeniedDragFileAsync(Guid sessionId, string remotePath, string localCache, long size,
+        IProgress<TransferProgress>? progress, CancellationToken cancellationToken) =>
+        Resolve(sessionId).TryReadDeniedDragFileAsync(sessionId, remotePath, localCache, size, progress, cancellationToken);
+
+    /// <inheritdoc />
+    public Task<bool> TryUploadDeniedFileAsync(Guid sessionId, string localPath, string remotePath, bool overwrite,
+        IProgress<TransferProgress>? progress, CancellationToken cancellationToken) =>
+        Resolve(sessionId).TryUploadDeniedFileAsync(sessionId, localPath, remotePath, overwrite, progress, cancellationToken);
+
+    /// <inheritdoc />
+    public Task<bool> TryCreateDeniedUploadDirectoryAsync(Guid sessionId, string remotePath, CancellationToken cancellationToken) =>
+        Resolve(sessionId).TryCreateDeniedUploadDirectoryAsync(sessionId, remotePath, cancellationToken);
+
+    /// <inheritdoc />
+    public Task<bool?> TryCheckDeniedUploadTargetAsync(Guid sessionId, string remotePath, CancellationToken cancellationToken) =>
+        Resolve(sessionId).TryCheckDeniedUploadTargetAsync(sessionId, remotePath, cancellationToken);
 
     /// <inheritdoc />
     public Task DownloadStreamAsync(Guid sessionId, string remotePath, Stream destination, IProgress<TransferProgress>? progress = null, CancellationToken cancellationToken = default) =>
@@ -121,6 +148,10 @@ public sealed class RoutingRemoteFileService(
     /// <inheritdoc />
     public Task<Stream> OpenReadAsync(Guid sessionId, string remotePath, CancellationToken cancellationToken = default) =>
         Resolve(sessionId).OpenReadAsync(sessionId, remotePath, cancellationToken);
+
+    /// <inheritdoc />
+    public Task<RemoteFileTail> ReadTailAsync(Guid sessionId, string remotePath, int maxBytes, CancellationToken cancellationToken = default) =>
+        Resolve(sessionId).ReadTailAsync(sessionId, remotePath, maxBytes, cancellationToken);
 
     /// <inheritdoc />
     public Task<bool> ExistsAsync(Guid sessionId, string remotePath, CancellationToken cancellationToken = default) =>

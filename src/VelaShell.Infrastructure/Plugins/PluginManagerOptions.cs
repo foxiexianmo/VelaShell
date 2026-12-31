@@ -96,7 +96,7 @@ public sealed class PluginManagerOptions
     public string? DiagnosticsDirectory { get; init; }
 
     /// <summary>
-    /// 每插件一份的日志文件(插件管理页「查看日志」读它)。缺省时插件日志只进宿主 Trace(headless 测试路径)。
+    /// 每插件一份的日志文件(插件管理页「查看日志」读它)。缺省时插件日志只进宿主的诊断日志(headless 测试路径)。
     /// </summary>
     public PluginLogFiles? LogFiles { get; init; }
 
@@ -157,6 +157,9 @@ public sealed class PluginManagerOptions
 
     /// <summary>宿主可信 sudo 授权及认证交互;缺席必须明确不支持,不读取 SSH 登录密码。</summary>
     public ISudoPrompt? SudoPrompt { get; init; }
+
+    /// <summary>每条插件远端命令发送前读取当前终端提权设置。</summary>
+    public Core.Data.ISettingsService? CommandSettings { get; init; }
 
     /// <summary>SFTP 服务(远程文件能力的来源)。</summary>
     public ISftpService? Sftp { get; init; }

@@ -1,4 +1,5 @@
 <Window xmlns="https://github.com/avaloniaui"
+             xmlns:layout="using:VelaShell.Controls"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:VelaShell.ViewModels"
         xmlns:loc="using:VelaShell.Localization"
@@ -16,23 +17,6 @@
        窗口级动作(复制为文本、刷新)放标题栏的动作图标组(DESIGN.md §4.2)。 -->
 
   <Window.Styles>
-    <!-- 窗口控制键:27×27、无圆角,规格同主窗口(与回放中心、资源监视、审计日志同一套本地样式)。 -->
-    <Style Selector="Button.caption">
-      <Setter Property="Background" Value="Transparent" />
-      <Setter Property="BorderThickness" Value="0" />
-      <Setter Property="CornerRadius" Value="0" />
-      <Setter Property="Width" Value="27" />
-      <Setter Property="Height" Value="27" />
-      <Setter Property="Padding" Value="0" />
-      <Setter Property="HorizontalContentAlignment" Value="Center" />
-      <Setter Property="VerticalContentAlignment" Value="Center" />
-    </Style>
-    <Style Selector="Button.caption:pointerover /template/ ContentPresenter">
-      <Setter Property="Background" Value="{DynamicResource VelaBgHover}" />
-    </Style>
-    <Style Selector="Button.caption-close:pointerover /template/ ContentPresenter">
-      <Setter Property="Background" Value="{DynamicResource VelaDangerHover}" />
-    </Style>
     <Style Selector="Border.info-card">
       <Setter Property="Background" Value="{DynamicResource VelaBgInput}" />
       <Setter Property="BorderBrush" Value="{DynamicResource VelaBorderPrimary}" />
@@ -46,7 +30,7 @@
       <Setter Property="Foreground" Value="{DynamicResource VelaTextSecondary}" />
       <Setter Property="Margin" Value="0,0,0,4" />
     </Style>
-    <Style Selector="TextBlock.field-label">
+    <Style Selector="TextBlock.info-key">
       <Setter Property="FontSize" Value="{DynamicResource VelaFontSize11}" />
       <Setter Property="Foreground" Value="{DynamicResource VelaTextTertiary}" />
       <Setter Property="VerticalAlignment" Value="Top" />
@@ -175,7 +159,7 @@
       </Border>
 
       <ScrollViewer Grid.Row="2" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
-        <StackPanel Margin="20,14,20,20" Spacing="12">
+        <StackPanel Margin="{DynamicResource VelaDialogBodyMargin}" Spacing="{DynamicResource VelaSectionGap}">
 
           <!-- 没连着:如实说,不留一片空白。 -->
           <Border Classes="info-card" IsVisible="{Binding IsUnavailable}">
@@ -188,7 +172,7 @@
           <ItemsControl ItemsSource="{Binding Sections}">
             <ItemsControl.ItemsPanel>
               <ItemsPanelTemplate>
-                <StackPanel Spacing="12" />
+                <StackPanel Spacing="{DynamicResource VelaSectionGap}" />
               </ItemsPanelTemplate>
             </ItemsControl.ItemsPanel>
             <ItemsControl.ItemTemplate>
@@ -205,7 +189,7 @@
                       <ItemsControl.ItemTemplate>
                         <DataTemplate x:DataType="vm:ConnectionInfoField">
                           <Grid ColumnDefinitions="190,*">
-                            <TextBlock Classes="field-label" Text="{Binding Label}" Margin="0,0,12,0" />
+                            <TextBlock Classes="info-key" Text="{Binding Label}" Margin="0,0,12,0" />
                             <SelectableTextBlock Grid.Column="1" Classes="field-value" Text="{Binding Value}" />
                           </Grid>
                         </DataTemplate>
@@ -221,30 +205,34 @@
           <Border Classes="info-card" IsVisible="{Binding HasDetails}">
             <StackPanel Spacing="4">
               <TextBlock Classes="block-title" Text="{Binding ChannelsTitle}" />
-              <Grid ColumnDefinitions="40,*,110,80,90,90" Margin="0,0,0,2">
-                <TextBlock Grid.Column="0" Classes="header" Text="#" />
-                <TextBlock Grid.Column="1" Classes="header" Text="{loc:Localize SshInfo_ColType}" />
-                <TextBlock Grid.Column="2" Classes="header" Text="{loc:Localize SshInfo_ColState}" />
-                <TextBlock Grid.Column="3" Classes="header" Text="{loc:Localize SshInfo_ColAge}" />
-                <TextBlock Grid.Column="4" Classes="header" Text="{loc:Localize SshInfo_Sent}" />
-                <TextBlock Grid.Column="5" Classes="header" Text="{loc:Localize SshInfo_Received}" />
-              </Grid>
-              <TextBlock Text="{loc:Localize SshInfo_NoChannels}" IsVisible="{Binding HasNoChannels}"
-                         Foreground="{DynamicResource VelaTextMuted}" FontSize="{DynamicResource VelaFontSize11}" />
-              <ItemsControl ItemsSource="{Binding Channels}">
-                <ItemsControl.ItemTemplate>
-                  <DataTemplate x:DataType="vm:ConnectionInfoChannelRow">
-                    <Grid ColumnDefinitions="40,*,110,80,90,90" Height="22">
-                      <TextBlock Grid.Column="0" Classes="cell" Text="{Binding Id}" />
-                      <TextBlock Grid.Column="1" Classes="cell" Text="{Binding Type}" ToolTip.Tip="{Binding Type}" />
-                      <TextBlock Grid.Column="2" Classes="cell" Text="{Binding Phase}" />
-                      <TextBlock Grid.Column="3" Classes="cell" Text="{Binding Age}" />
-                      <TextBlock Grid.Column="4" Classes="cell" Text="{Binding Sent}" />
-                      <TextBlock Grid.Column="5" Classes="cell" Text="{Binding Received}" />
-                    </Grid>
-                  </DataTemplate>
-                </ItemsControl.ItemTemplate>
-              </ItemsControl>
+              <layout:ColumnTable TableKey="sshChannels">
+                <StackPanel Spacing="4">
+                  <layout:ColumnGrid IsHeader="True" ColumnDefinitions="40,*,110,80,90,90" Margin="0,0,0,2">
+                    <TextBlock Grid.Column="0" Classes="header" Text="#" />
+                    <TextBlock Grid.Column="1" Classes="header" Text="{loc:Localize SshInfo_ColType}" />
+                    <TextBlock Grid.Column="2" Classes="header" Text="{loc:Localize SshInfo_ColState}" />
+                    <TextBlock Grid.Column="3" Classes="header" Text="{loc:Localize SshInfo_ColAge}" />
+                    <TextBlock Grid.Column="4" Classes="header" Text="{loc:Localize SshInfo_Sent}" />
+                    <TextBlock Grid.Column="5" Classes="header" Text="{loc:Localize SshInfo_Received}" />
+                  </layout:ColumnGrid>
+                  <TextBlock Text="{loc:Localize SshInfo_NoChannels}" IsVisible="{Binding HasNoChannels}"
+                             Foreground="{DynamicResource VelaTextMuted}" FontSize="{DynamicResource VelaFontSize11}" />
+                  <ItemsControl ItemsSource="{Binding Channels}">
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate x:DataType="vm:ConnectionInfoChannelRow">
+                        <layout:ColumnGrid ColumnDefinitions="40,*,110,80,90,90" Height="22">
+                          <TextBlock Grid.Column="0" Classes="cell" Text="{Binding Id}" />
+                          <TextBlock Grid.Column="1" Classes="cell" Text="{Binding Type}" ToolTip.Tip="{Binding Type}" />
+                          <TextBlock Grid.Column="2" Classes="cell" Text="{Binding Phase}" />
+                          <TextBlock Grid.Column="3" Classes="cell" Text="{Binding Age}" />
+                          <TextBlock Grid.Column="4" Classes="cell" Text="{Binding Sent}" />
+                          <TextBlock Grid.Column="5" Classes="cell" Text="{Binding Received}" />
+                        </layout:ColumnGrid>
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                </StackPanel>
+              </layout:ColumnTable>
             </StackPanel>
           </Border>
 

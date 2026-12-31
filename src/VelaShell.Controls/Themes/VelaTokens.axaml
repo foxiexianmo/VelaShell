@@ -15,26 +15,30 @@
   <!-- 内置 Cascadia Mono 打头(三平台一致、无连字、含制表/框线字形);CJK 走系统回退。 -->
   <FontFamily x:Key="VelaUiMonoFont">fonts:VelaShell#Cascadia Mono, JetBrains Mono, Consolas, monospace</FontFamily>
 
-  <!-- ===================== 界面字号阶梯(设置 → 外观 → 界面字号) =====================
-       令牌名里的数字 = 基准字号(13)下的磅值,所以默认状态与从前逐像素一致。
-       用户改基准字号后,整套阶梯按 基准/13 等比缩放并四舍五入(见
-       MainWindow.ApplyWindowAppearance),界面的层级关系不会走形。
-       界面 axaml 里【不要】再写 FontSize="11" 这类字面量 —— 写死的字号不跟随设置,
-       正是"界面字号设了没反应"的老毛病。终端画面自身的字号不在此列(走终端设置)。 -->
-  <sys:Double x:Key="VelaUiFontSize">13</sys:Double>
-  <sys:Double x:Key="VelaFontSize8">8</sys:Double>
-  <sys:Double x:Key="VelaFontSize9">9</sys:Double>
-  <sys:Double x:Key="VelaFontSize10">10</sys:Double>
-  <sys:Double x:Key="VelaFontSize11">11</sys:Double>
+  <!-- 所有界面文字使用同一字号。保留旧资源名供现有视图和插件使用，数字不再表示字号。
+       设置预览、保存和还原由 MainWindow.ApplyUiFontTokens 同步更新。 -->
+  <sys:Double x:Key="VelaUiFontSize">12</sys:Double>
+  <sys:Double x:Key="ControlContentThemeFontSize">12</sys:Double>
+  <sys:Double x:Key="VelaFontSize8">12</sys:Double>
+  <sys:Double x:Key="VelaFontSize9">12</sys:Double>
+  <sys:Double x:Key="VelaFontSize10">12</sys:Double>
+  <sys:Double x:Key="VelaFontSize11">12</sys:Double>
   <sys:Double x:Key="VelaFontSize12">12</sys:Double>
-  <sys:Double x:Key="VelaFontSize13">13</sys:Double>
-  <sys:Double x:Key="VelaFontSize14">14</sys:Double>
-  <sys:Double x:Key="VelaFontSize15">15</sys:Double>
-  <sys:Double x:Key="VelaFontSize16">16</sys:Double>
-  <sys:Double x:Key="VelaFontSize18">18</sys:Double>
-  <sys:Double x:Key="VelaFontSize20">20</sys:Double>
-  <!-- 设置页说明文字:固定为界面字号的 85%(默认 13 → 11)。 -->
-  <sys:Double x:Key="VelaFontSizeDesc">11</sys:Double>
+  <sys:Double x:Key="VelaFontSize13">12</sys:Double>
+  <sys:Double x:Key="VelaFontSize14">12</sys:Double>
+  <sys:Double x:Key="VelaFontSize15">12</sys:Double>
+  <sys:Double x:Key="VelaFontSize16">12</sys:Double>
+  <sys:Double x:Key="VelaFontSize18">12</sys:Double>
+  <sys:Double x:Key="VelaFontSize20">12</sys:Double>
+  <sys:Double x:Key="VelaFontSizeDesc">12</sys:Double>
+
+  <!-- 布局尺寸独立于文字字号，留出行距和输入控件内边距。 -->
+  <ScaleTransform x:Key="VelaMenuGlyphTransform" ScaleX="0.65" ScaleY="0.65" />
+  <sys:Double x:Key="VelaUiLineHeight">17</sys:Double>
+  <sys:Double x:Key="VelaDockHeaderHeight">23</sys:Double>
+  <sys:Double x:Key="VelaUiCompactHeight">24</sys:Double>
+  <sys:Double x:Key="VelaUiRowHeight">28</sys:Double>
+  <sys:Double x:Key="VelaUiFieldHeight">32</sys:Double>
 
   <ResourceDictionary.ThemeDictionaries>
     <!-- Dracula 暗色:accent=紫 #BD93F9,弱文字取官方 comment #6272A4,
@@ -45,6 +49,8 @@
       <!-- 强调色底上的文字/图标:浅紫底配深字。 -->
       <SolidColorBrush x:Key="VelaAccentForeground" Color="#0A0E14" />
       <SolidColorBrush x:Key="VelaTextPrimary" Color="#F8F8F2" />
+      <SolidColorBrush x:Key="VelaTextSelectionBackground" Color="#604B7F" />
+      <SolidColorBrush x:Key="VelaTextSelectionForeground" Color="#F8F8F2" />
       <SolidColorBrush x:Key="VelaTextSecondary" Color="#B0B8D6" />
       <SolidColorBrush x:Key="VelaTextTertiary" Color="#6272A4" />
       <SolidColorBrush x:Key="VelaTextMuted" Color="#545B76" />
@@ -56,6 +62,7 @@
       <!-- 关闭钮悬停红 / 错误浅底 / 会话树拖放高亮 / 会话强调色板 / 同步通道徽章:
            编译期默认值,运行时由 ThemeTokenApplier 按当前主题的种子色整体替换。 -->
       <SolidColorBrush x:Key="VelaDangerHover" Color="#E6FF5555" />
+      <StaticResource x:Key="VelaSuccessText" ResourceKey="VelaStatusConnected" />
       <SolidColorBrush x:Key="VelaErrorSurface" Color="#26FF5555" />
       <SolidColorBrush x:Key="VelaDropTargetGroup" Color="#20F1FA8C" />
       <SolidColorBrush x:Key="VelaDropTargetRemove" Color="#20FF5555" />
@@ -71,6 +78,8 @@
       <SolidColorBrush x:Key="VelaSyncChannelB" Color="#8BE9FD" />
       <SolidColorBrush x:Key="VelaSyncChannelC" Color="#FFB86C" />
       <SolidColorBrush x:Key="VelaSyncChannelD" Color="#50FA7B" />
+      <SolidColorBrush x:Key="VelaSyncChannelE" Color="#BD93F9" />
+      <SolidColorBrush x:Key="VelaSyncChannelF" Color="#FF5555" />
       <!-- 文件浏览器行(design frame dyuii):橙色文件夹图标,青色目录名。 -->
       <SolidColorBrush x:Key="VelaFileFolderIcon" Color="#FFB86C" />
       <SolidColorBrush x:Key="VelaFileDirName" Color="#8BE9FD" />
@@ -99,6 +108,8 @@
       <!-- 亮色主题 accent 是深紫,深字 #0A0E14 对比不足(§10.C),改配浅字。 -->
       <SolidColorBrush x:Key="VelaAccentForeground" Color="#FFFBEB" />
       <SolidColorBrush x:Key="VelaTextPrimary" Color="#1F1F1F" />
+      <SolidColorBrush x:Key="VelaTextSelectionBackground" Color="#AEA0E3" />
+      <SolidColorBrush x:Key="VelaTextSelectionForeground" Color="#1F1F1F" />
       <SolidColorBrush x:Key="VelaTextSecondary" Color="#4A4636" />
       <SolidColorBrush x:Key="VelaTextTertiary" Color="#6C664B" />
       <SolidColorBrush x:Key="VelaTextMuted" Color="#9A9377" />
@@ -109,6 +120,7 @@
       <SolidColorBrush x:Key="VelaStatusDisconnected" Color="#CB3A2A" />
       <!-- 同上,亮色(Alucard)一侧的编译期默认值。 -->
       <SolidColorBrush x:Key="VelaDangerHover" Color="#E6CB3A2A" />
+      <StaticResource x:Key="VelaSuccessText" ResourceKey="VelaStatusConnected" />
       <SolidColorBrush x:Key="VelaErrorSurface" Color="#26CB3A2A" />
       <SolidColorBrush x:Key="VelaDropTargetGroup" Color="#20846E15" />
       <SolidColorBrush x:Key="VelaDropTargetRemove" Color="#20CB3A2A" />
@@ -124,6 +136,8 @@
       <SolidColorBrush x:Key="VelaSyncChannelB" Color="#036A96" />
       <SolidColorBrush x:Key="VelaSyncChannelC" Color="#846E15" />
       <SolidColorBrush x:Key="VelaSyncChannelD" Color="#14710A" />
+      <SolidColorBrush x:Key="VelaSyncChannelE" Color="#644AC9" />
+      <SolidColorBrush x:Key="VelaSyncChannelF" Color="#CB3A2A" />
       <!-- 文件浏览器行:Alucard 黄色文件夹,青色目录名。 -->
       <SolidColorBrush x:Key="VelaFileFolderIcon" Color="#9E841A" />
       <SolidColorBrush x:Key="VelaFileDirName" Color="#036A96" />

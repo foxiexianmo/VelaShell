@@ -11,6 +11,7 @@ namespace VelaShell.Core.Tests.Sftp;
 [TestCategory("Sftp")]
 public class SftpServiceTests
 {
+    public TestContext TestContext { get; set; } = null!;
     private readonly ISshConnectionService _connectionService;
     private readonly Guid _sessionId;
     private readonly ISftpClientWrapper _sftpClient;
@@ -49,6 +50,262 @@ public class SftpServiceTests
         ISettingsService settings = Substitute.For<ISettingsService>();
         settings.GetSettingsAsync().Returns(new AppSettings { Transfer = { PreserveTimestamps = false } });
         _sftpService = new SftpService(_connectionService, _ => _sftpClient, settings);
+    }
+
+    [TestMethod]
+    [DataRow(100L * 1024 * 1024, 512 * 1024)]
+    [DataRow(9L * 1024 * 1024 * 1024 + 5, 512 * 1024)]
+    [DataRow(9L * 1024 * 1024 * 1024 + 5, 5 * 1024 * 1024)]
+    [DataRow(18L, 512 * 1024)]
+    public async Task ReadTail_SeeksWithoutReadingTheMiddleAndHonoursShortReads(long size, int limit)
+    {
+        const string path = "/var/log/large.log";
+        var stream = new VirtualLog(size);
+        _sftpClient.OpenAsync(path, FileMode.Open, FileAccess.Read, Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult<Stream>(stream));
+        var serialized = new SerializedSftpService(_sftpService, _sessionId);
+        var timer = System.Diagnostics.Stopwatch.StartNew();
+        long before = GC.GetTotalAllocatedBytes();
+        RemoteFileTail tail = await serialized.ReadTailAsync(_sessionId, path, limit);
+        long allocated = GC.GetTotalAllocatedBytes() - before;
+        TestContext.WriteLine($"Length {size}, payload {tail.Bytes.Length}, reads {stream.ReadBytes}, elapsed {timer.Elapsed.TotalMilliseconds:F1} ms, process allocation delta {allocated:N0}");
+        Assert.AreEqual(size, tail.Size);
+        Assert.AreEqual(Math.Max(0, size - limit), tail.Offset);
+        Assert.AreEqual(Math.Min(size, limit) + (size > limit ? RemoteFileTail.HeaderBytes : 0), stream.ReadBytes);
+        Assert.AreEqual((byte)'!', tail.Bytes[^1]);
+        Assert.IsFalse(stream.CanRead);
+    }
+
+    private sealed class VirtualLog(long size) : MemoryStream
+    {
+        public long ReadBytes { get; private set; }
+        public override long Length => size;
+        public override long Position { get; set; }
+        public override ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken cancellationToken = default)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            int count = (int)Math.Min(Math.Min(buffer.Length, 8179), Length - Position);
+            buffer.Span[..count].Fill((byte)'x');
+            Position += count;
+            ReadBytes += count;
+            if (Position == Length && count > 0) buffer.Span[count - 1] = (byte)'!';
+            return ValueTask.FromResult(count);
+        }
+    }
+
+    [TestMethod]
+    [DataRow("off")]
+    [DataRow("disconnected")]
+    [DataRow("relative")]
+    [DataRow("parent")]
+    [DataRow("new")]
+    [DataRow("overwrite")]
+    [DataRow("denied")]
+    [DataRow("conflict")]
+    [DataRow("cancel")]
+    public async Task DeniedUpload_RequiresEnabledLiveSessionAndChecksCommit(string mode)
+    {
+        string path = mode switch
+        {
+            "relative" => "a/b",
+            "parent" => "/a/../b",
+            _ => "/a/o'ne $(echo bad).bin"
+        };
+        var settings = Substitute.For<ISettingsService>();
+        settings.CurrentSnapshot.Returns(new AppSettings
+        {
+            TerminalBehavior = { RunCommandsWithSudo = mode != "off" },
+            Transfer = { PreserveTimestamps = false, FsyncAfterUpload = true }
+        });
+        var ssh = Substitute.For<ISshClientWrapper>();
+        ssh.IsConnected.Returns(mode != "disconnected");
+        _connectionService.GetClient(_sessionId).Returns(ssh);
+        ssh.RunCommandDetailedAsync(RemoteShellProbe.PosixProbeCommand, Arg.Any<CancellationToken>())
+            .Returns(new RemoteCommandResult(RemoteShellProbe.PosixMarker + ":5:", "", 0));
+        using var cancel = new CancellationTokenSource();
+        using var sent = new MemoryStream();
+        string? command = null;
+        ssh.UploadCommandBytesAsync(Arg.Any<string>(), Arg.Any<Stream>(), Arg.Any<Action<ulong>>(), Arg.Any<CancellationToken>())
+            .Returns(async call =>
+            {
+                command = (string)call[0];
+                if (mode == "denied") return 1;
+                await ((Stream)call[1]).CopyToAsync(sent);
+                ((Action<ulong>)call[2])((ulong)sent.Length);
+                if (mode == "cancel") cancel.Cancel();
+                return mode == "conflict" ? 123 : 0;
+            });
+        await using var service = new SftpService(_connectionService, _ => _sftpClient, settings);
+        var serialized = new SerializedSftpService(service, _sessionId);
+        byte[] bytes = [0, 255, 13, 10, 128];
+        string file = Path.GetTempFileName();
+        try
+        {
+            File.WriteAllBytes(file, bytes);
+            bool overwrite = mode == "overwrite";
+            Task<bool> Upload() => serialized.TryUploadDeniedFileAsync(_sessionId, file, path, overwrite, null, cancel.Token);
+            if (mode is "off" or "disconnected" or "relative" or "parent")
+            {
+                bool accepted = await Upload();
+                Assert.IsFalse(accepted);
+                Assert.IsNull(command);
+                return;
+            }
+            if (mode is "denied" or "conflict") await Assert.ThrowsExactlyAsync<VelaSftpPermissionDeniedException>(Upload);
+            else if (mode == "cancel") await Assert.ThrowsAsync<OperationCanceledException>(Upload);
+            else
+            {
+                bool accepted = await Upload();
+                Assert.IsTrue(accepted);
+                Assert.AreSequenceEqual(bytes, sent.ToArray());
+            }
+            Assert.IsNotNull(command);
+            Assert.Contains("exec sudo -n --", command);
+            Assert.Contains("vela-upload-ready", command);
+            Assert.Contains("vela-upload-done", command);
+            Assert.EndsWith($"vela-upload {RemoteSearch.QuoteFor(RemoteShellKind.Bash, path)} 5 {(overwrite ? 1 : 0)} - 1", command);
+        }
+        finally { File.Delete(file); }
+    }
+
+    [TestMethod]
+    [DataRow(0L, 6L)]
+    [DataRow(4096L, 6144L)]
+    [DataRow(524299L, 9L * 1024 * 1024 * 1024)]
+    [DataRow(4294967303L, 2L)]
+    public async Task DragPrefix_StopsExactlyAtDeclaredLengthAndRejectsShortReads(long size, long available)
+    {
+        const string path = "/growing";
+        var source = new VirtualLog(available);
+        _sftpClient.OpenAsync(path, FileMode.Open, FileAccess.Read, Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult<Stream>(source));
+        var reports = new List<TransferProgress>();
+        var progress = new SynchronousProgress<TransferProgress>(reports.Add);
+        string cache = Path.GetTempFileName();
+        try
+        {
+            Task Fetch() => _sftpService.DownloadDragPrefixAsync(_sessionId, path, cache, size, progress, 0, default);
+            if (available < size)
+            {
+                await Assert.ThrowsExactlyAsync<InvalidDataException>(Fetch);
+                return;
+            }
+            await Fetch();
+            Assert.AreEqual(size, source.ReadBytes);
+            Assert.AreEqual(size, new FileInfo(cache).Length);
+            Assert.IsTrue(File.ReadAllBytes(cache).All(b => b == 'x'));
+            Assert.AreEqual(size, reports.Last().BytesTransferred);
+            Assert.IsTrue(reports.All(report => report.TotalBytes == size && report.BytesTransferred <= size));
+        }
+        finally { File.Delete(cache); }
+    }
+
+    [TestMethod]
+    public async Task DragPrefix_ResumesAfterVerification_AndHonoursRateLimitAndCancellation()
+    {
+        const string path = "/binary";
+        const int prefix = 128 * 1024;
+        const int size = prefix + 1024 * 1024;
+        byte[] content = CreatePattern(size + 4096);
+        var settings = Substitute.For<ISettingsService>();
+        settings.GetSettingsAsync().Returns(new AppSettings { Transfer = { BandwidthLimitEnabled = true, DownloadLimitMBps = 1 } });
+        await using var service = new SftpService(_connectionService, _ => _sftpClient, settings);
+        await using var serialized = new SerializedSftpService(service, _sessionId);
+        _sftpClient.ResumeSafetyMargin.Returns(4096);
+        _sftpClient.OpenAsync(path, FileMode.Open, FileAccess.Read, Arg.Any<CancellationToken>())
+            .Returns(_ => Task.FromResult<Stream>(new MemoryStream(content, false)));
+        string cache = Path.GetTempFileName();
+        try
+        {
+            File.WriteAllBytes(cache, content[..prefix]);
+            var timer = System.Diagnostics.Stopwatch.StartNew();
+            await serialized.DownloadDragPrefixAsync(_sessionId, path, cache, size, null, prefix, default);
+            Assert.IsGreaterThanOrEqualTo(600L, timer.ElapsedMilliseconds);
+            Assert.AreSequenceEqual(content[..size], File.ReadAllBytes(cache));
+            byte[] changed = content[..prefix];
+            changed[prefix - 4097] ^= 1;
+            File.WriteAllBytes(cache, changed);
+            await Assert.ThrowsExactlyAsync<VelaSftpResumeMismatchException>(() =>
+                serialized.DownloadDragPrefixAsync(_sessionId, path, cache, size, null, prefix, default));
+            using var cancel = new CancellationTokenSource();
+            var progress = new SynchronousProgress<TransferProgress>(_ => cancel.Cancel());
+            await Assert.ThrowsAsync<OperationCanceledException>(() =>
+                serialized.DownloadDragPrefixAsync(_sessionId, path, cache, size, progress, 0, cancel.Token));
+        }
+        finally { File.Delete(cache); }
+    }
+
+    [TestMethod]
+    [DataRow("off")]
+    [DataRow("link")]
+    [DataRow("unknown")]
+    [DataRow("grown")]
+    [DataRow("short")]
+    [DataRow("unknownSize")]
+    [DataRow("ok")]
+    [DataRow("denied")]
+    [DataRow("truncated")]
+    [DataRow("overrun")]
+    [DataRow("cancel")]
+    public async Task DragRead_UsesOnlyEnabledNonInteractiveSudoAndChecksBinaryLength(string mode)
+    {
+        const string path = "/home/user/o'ne $(echo bad).cor";
+        var settings = Substitute.For<ISettingsService>();
+        settings.CurrentSnapshot.Returns(new AppSettings { TerminalBehavior = { RunCommandsWithSudo = mode != "off" } });
+        var ssh = Substitute.For<ISshClientWrapper>();
+        _connectionService.GetClient(_sessionId).Returns(ssh);
+        _sftpClient.GetEntryAsync(path, Arg.Any<CancellationToken>()).Returns(new SftpEntry
+        {
+            Name = "o'ne $(echo bad).cor", FullName = path, Length = mode switch { "grown" => 6, "short" => 3, _ => 4 },
+            HasSize = mode != "unknownSize", IsRegularFile = mode != "unknown", IsSymbolicLink = mode == "link"
+        });
+        ssh.RunCommandDetailedAsync(RemoteShellProbe.PosixProbeCommand, Arg.Any<CancellationToken>())
+            .Returns(new RemoteCommandResult(RemoteShellProbe.PosixMarker + ":5:", "", 0));
+        byte[] bytes = [0, 128, 255, 10];
+        using var cancel = new CancellationTokenSource();
+        string? command = null;
+        ssh.StreamCommandBytesAsync(Arg.Any<string>(), Arg.Any<Func<ReadOnlyMemory<byte>, ValueTask>>(), Arg.Any<CancellationToken>())
+            .Returns(async call =>
+            {
+                command = (string)call[0];
+                var write = (Func<ReadOnlyMemory<byte>, ValueTask>)call[1];
+                if (mode == "denied") return 1;
+                await write(bytes.AsMemory(0, 2));
+                if (mode == "cancel") cancel.Cancel();
+                if (mode != "truncated") await write(bytes.AsMemory(2));
+                if (mode == "overrun") await write(bytes);
+                return 0;
+            });
+        await using var service = new SftpService(_connectionService, _ => _sftpClient, settings);
+        var cache = Path.GetTempFileName();
+        try
+        {
+            Task<bool> Read() => service.TryReadDeniedDragFileAsync(_sessionId, path, cache, bytes.Length, null, cancel.Token);
+            if (mode is "off" or "link" or "unknown" or "short" or "unknownSize")
+            {
+                bool accepted = await Read();
+                Assert.IsFalse(accepted);
+                Assert.IsNull(command);
+                return;
+            }
+            if (mode == "denied") await Assert.ThrowsExactlyAsync<VelaSftpPermissionDeniedException>(Read);
+            else if (mode is "truncated" or "overrun") await Assert.ThrowsExactlyAsync<InvalidDataException>(Read);
+            else if (mode == "cancel") await Assert.ThrowsAsync<OperationCanceledException>(Read);
+            else
+            {
+                bool accepted = await Read();
+                Assert.IsTrue(accepted);
+                Assert.AreSequenceEqual(bytes, File.ReadAllBytes(cache));
+            }
+            Assert.IsNotNull(command);
+            Assert.StartsWith("sudo -n -- sh -c ", command);
+            Assert.EndsWith("vela-read " + RemoteSearch.QuoteFor(RemoteShellKind.Bash, path), command);
+            Assert.Contains("[ ! -L", command);
+            Assert.Contains("readlink -n /proc/self/fd/3", command);
+            Assert.Contains("exec head -c 4 <&3", command);
+            Assert.IsFalse(command.Contains('\r'));
+        }
+        finally { File.Delete(cache); }
     }
 
     /// <summary>
@@ -586,6 +843,25 @@ public class SftpServiceTests
             "/home/user/empty.txt",
             Arg.Any<Action<ulong>?>(),
             Arg.Any<CancellationToken>());
+    }
+
+    [TestMethod]
+    [DataRow("rwx------", true, false, true)]
+    [DataRow("rw---x---", true, false, true)]
+    [DataRow("rw------x", true, false, true)]
+    [DataRow("rw-r--r--", true, false, false)]
+    [DataRow("rwxr-xr-x", true, true, false)]
+    [DataRow("rwxr-xr-x", false, false, false)]
+    public async Task ListDirectoryAsync_OnlyRegularNonLinksWithExecuteBitsCanRun(
+        string permissions, bool regular, bool link, bool expected)
+    {
+        SftpEntry file = CreateMockSftpFile("program", "/srv/program", 1024, false, permissions)
+            with { IsRegularFile = regular, IsSymbolicLink = link };
+        _sftpClient.ListDirectoryAsync("/srv", Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult<IEnumerable<SftpEntry>>([file]));
+
+        List<RemoteFileInfo> rows = await _sftpService.ListDirectoryAsync(_sessionId, "/srv");
+        Assert.AreEqual(expected, rows.Single().IsExecutableFile);
     }
 
     [TestMethod]
@@ -1278,6 +1554,30 @@ public class SftpServiceTests
             Arg.Any<IReadOnlyList<int>>(), Arg.Any<IReadOnlyList<int>>(), Arg.Any<CancellationToken>());
     }
 
+    /// <summary>
+    /// 终端 cd 补全只要子目录名:不查属主 / 属组(不往对端发 getent),文件与 . / .. 不算。
+    /// </summary>
+    [TestMethod]
+    public async Task ListSubdirectoryNamesAsync_ReturnsDirectoryNamesOnly_WithoutIdentityLookup()
+    {
+        ISshClientWrapper sshClient = GivenIdentityLookupReturns(IdentityLookupOutput);
+        _sftpClient.ListDirectoryAsync("/work", Arg.Any<CancellationToken>())
+                   .Returns(Task.FromResult<IEnumerable<SftpEntry>>(
+                   [
+                       CreateMockSftpFile(".", "/work/.", 0, true, "drwxr-xr-x"),
+                       CreateMockSftpFile("..", "/work/..", 0, true, "drwxr-xr-x"),
+                       CreateMockSftpFile("src", "/work/src", 0, true, "drwxr-xr-x"),
+                       CreateMockSftpFile("readme.md", "/work/readme.md", 12, false, "-rw-r--r--"),
+                   ]));
+
+        IReadOnlyList<string> names = await _sftpService.ListSubdirectoryNamesAsync(_sessionId, "/work");
+
+        CollectionAssert.AreEqual(new[] { "src" }, names.ToArray());
+        await sshClient.DidNotReceive().RunCommandAsync(Arg.Any<string>(), Arg.Any<CancellationToken>());
+        await _sftpClient.DidNotReceive().LookupNamesAsync(
+            Arg.Any<IReadOnlyList<int>>(), Arg.Any<IReadOnlyList<int>>(), Arg.Any<CancellationToken>());
+    }
+
     /// <summary>整表只查一次:切目录不该每次都往返一条 getent。</summary>
     [TestMethod]
     public async Task ListDirectoryAsync_QueriesIdentityDatabaseOncePerSession()
@@ -1314,6 +1614,22 @@ public class SftpServiceTests
     /// 其余查表测试都直接喂假输出,测不到命令本身,故在此守住。
     /// </summary>
     [TestMethod]
+    [DataRow(false)]
+    [DataRow(true)]
+    public async Task DirectoryIdentityLookupUsesGlobalSudo(bool enabled)
+    {
+        var settings = Substitute.For<ISettingsService>();
+        settings.CurrentSnapshot.Returns(new AppSettings { TerminalBehavior = { RunCommandsWithSudo = enabled } });
+        var client = GivenIdentityLookupReturns(IdentityLookupOutput);
+        var service = new SftpService(_connectionService, _ => _sftpClient, settings);
+        _sftpClient.ListDirectoryAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult<IEnumerable<SftpEntry>>([]));
+        await service.ListDirectoryAsync(_sessionId, "/srv");
+        await client.Received(1).RunCommandAsync(Arg.Is<string>(c => c.Contains("getent") && c.Contains("sudo -n --") == enabled),
+            Arg.Any<CancellationToken>());
+    }
+
+    [TestMethod]
     public async Task ListDirectoryAsync_IdentityLookupCommand_QuotesSectionSeparator()
     {
         ISshClientWrapper sshClient = GivenIdentityLookupReturns(IdentityLookupOutput);
@@ -1325,7 +1641,9 @@ public class SftpServiceTests
         string command = (string)sshClient.ReceivedCalls()
                                           .Single(c => c.GetMethodInfo().Name == nameof(ISshClientWrapper.RunCommandAsync))
                                           .GetArguments()[0]!;
-        Assert.Contains("echo '###VELA-GROUPS###'", command);
+        // 测试设置尚未发布快照，加载后默认启用 sudo。检查嵌套 sh -c 中的单引号仍然完整。
+        Assert.Contains("sudo -n --", command);
+        Assert.Contains(@"echo '\''###VELA-GROUPS###'\''", command);
         Assert.IsFalse(command.Contains("echo ###", StringComparison.Ordinal),
                        "分隔标记未加引号,group 段会被 shell 当注释吞掉。");
     }
@@ -1522,6 +1840,92 @@ public class SftpServiceTests
         await _sftpClient.DidNotReceive().ListDirectoryAsync(listedAsDirectory.FullName, Arg.Any<CancellationToken>());
         await _sftpClient.Received(1).DeleteFileAsync(listedAsDirectory.FullName, Arg.Any<CancellationToken>());
         await _sftpClient.DidNotReceive().DeleteDirectoryAsync(listedAsDirectory.FullName, Arg.Any<CancellationToken>());
+    }
+
+    [TestMethod]
+    [DataRow("server")]
+    [DataRow("download")]
+    [DataRow("disabled")]
+    [DataRow("dest")]
+    [DataRow("ambiguous")]
+    [DataRow("link")]
+    [DataRow("changed")]
+    [DataRow("short")]
+    [DataRow("sudoDenied")]
+    [DataRow("targetDenied")]
+    [DataRow("localError")]
+    [DataRow("cancel")]
+    public async Task CopyFolder_OnlyElevatesDeniedRegularSourceReads(string mode)
+    {
+        const string folder = "/home/suteng/V1.3preview-12.15/received_files";
+        const string copy = folder + " (1)";
+        const string relative = "/recovery/checkpoint_b.bin";
+        const string path = folder + relative;
+        byte[] payload = [0, 128, 255, 13, 10];
+        var settings = Substitute.For<ISettingsService>();
+        var options = new AppSettings { TerminalBehavior = { RunCommandsWithSudo = mode != "disabled" } };
+        settings.CurrentSnapshot.Returns(options);
+        settings.GetSettingsAsync().Returns(options);
+        var ssh = Substitute.For<ISshClientWrapper>();
+        _connectionService.GetClient(_sessionId).Returns(ssh);
+        ssh.RunCommandDetailedAsync(RemoteShellProbe.PosixProbeCommand, Arg.Any<CancellationToken>())
+            .Returns(new RemoteCommandResult(RemoteShellProbe.PosixMarker + ":5:", "", 0));
+        var root = new SftpEntry { Name = "received_files", FullName = folder, IsDirectory = true };
+        var dir = root with { FullName = folder + "/recovery", Name = "recovery" };
+        var file = new SftpEntry { Name = "checkpoint_b.bin", FullName = path, Length = payload.Length,
+            IsRegularFile = true, IsSymbolicLink = mode == "link", LastWriteTime = DateTime.UnixEpoch };
+        _sftpClient.GetEntryAsync(folder, Arg.Any<CancellationToken>()).Returns(root);
+        _sftpClient.ListDirectoryAsync(folder, Arg.Any<CancellationToken>()).Returns(Task.FromResult<IEnumerable<SftpEntry>>([dir]));
+        _sftpClient.ListDirectoryAsync(dir.FullName, Arg.Any<CancellationToken>()).Returns(Task.FromResult<IEnumerable<SftpEntry>>([file]));
+        _sftpClient.GetEntryAsync(path, Arg.Any<CancellationToken>()).Returns(mode == "changed" ? file with { Length = 1 } : file);
+        var denied = new VelaSftpPermissionDeniedException("Permission denied")
+        {
+            OpenOrReadPath = mode switch { "dest" => copy + relative, "ambiguous" => null, _ => path }
+        };
+        _sftpClient.SupportsServerCopy.Returns(mode is not ("download" or "localError"));
+        _sftpClient.CopyOnServerAsync(path, copy + relative, Arg.Any<Action<ulong>?>(), Arg.Any<CancellationToken>()).ThrowsAsync(denied);
+        _sftpClient.DownloadAsync(path, Arg.Any<Stream>(), Arg.Any<Action<ulong>?>(), Arg.Any<CancellationToken>())
+            .ThrowsAsync(mode == "localError" ? new UnauthorizedAccessException() : denied);
+        int reads = 0;
+        using var cancel = new CancellationTokenSource();
+        ssh.StreamCommandBytesAsync(Arg.Any<string>(), Arg.Any<Func<ReadOnlyMemory<byte>, ValueTask>>(), Arg.Any<CancellationToken>())
+            .Returns(async call =>
+            {
+                reads++;
+                string command = (string)call[0];
+                Assert.StartsWith("sudo -n -- sh -c ", command);
+                Assert.EndsWith("vela-read '" + path + "'", command);
+                Assert.DoesNotContain(copy, command);
+                if (mode == "sudoDenied") return 1;
+                if (mode == "cancel") cancel.Cancel();
+                var write = (Func<ReadOnlyMemory<byte>, ValueTask>)call[1];
+                await write(mode == "short" ? payload.AsMemory(0, 2) : payload);
+                return 0;
+            });
+        int uploads = 0;
+        _sftpClient.UploadAsync(Arg.Any<Stream>(), copy + relative, Arg.Any<RemoteUploadOptions>(),
+            Arg.Any<Action<ulong>?>(), Arg.Any<CancellationToken>()).Returns(call =>
+            {
+                uploads++;
+                var uploadOptions = call.Arg<RemoteUploadOptions>();
+                Assert.IsTrue(uploadOptions.CreateNew);
+                Assert.AreEqual(0x180u, uploadOptions.CreateMode);
+                if (mode == "targetDenied") throw denied;
+                using var contents = new MemoryStream();
+                call.Arg<Stream>().CopyTo(contents);
+                Assert.AreSequenceEqual(payload, contents.ToArray());
+                return Task.CompletedTask;
+            });
+        await using var service = new SftpService(_connectionService, _ => _sftpClient, settings);
+        var serialized = new SerializedSftpService(service, _sessionId);
+        Task Copy() => serialized.CopyAsync(_sessionId, folder, copy, cancellationToken: cancel.Token);
+        if (mode is "server" or "download") await Copy();
+        else if (mode == "short") await Assert.ThrowsExactlyAsync<InvalidDataException>(Copy);
+        else if (mode == "localError") await Assert.ThrowsExactlyAsync<UnauthorizedAccessException>(Copy);
+        else if (mode == "cancel") await Assert.ThrowsAsync<OperationCanceledException>(Copy);
+        else await Assert.ThrowsExactlyAsync<VelaSftpPermissionDeniedException>(Copy);
+        Assert.AreEqual(mode is "server" or "download" or "short" or "sudoDenied" or "targetDenied" or "cancel" ? 1 : 0, reads);
+        Assert.AreEqual(mode is "server" or "download" or "targetDenied" ? 1 : 0, uploads);
     }
 
     /// <summary>复制链接得到链接(cp -P 口径),不去下载目标内容。</summary>

@@ -60,6 +60,37 @@ public class DualSftpDocumentViewModelTests
     }
 
     [TestMethod]
+    public async Task Clipboard_AcrossUnpairedPanes_OverridesSkipPolicyOnlyForPaste()
+    {
+        var (service, left, right) = PanePair(new() { ConflictPolicy = "skip", ResumeEnabled = true });
+        var file = Entry("/src/a.txt", 5);
+        Readable(service, Left, file);
+        service.ExistsAsync(Right, "/a.txt", Arg.Any<CancellationToken>()).Returns(true);
+        service.GetFileInfoAsync(Right, "/a.txt", Arg.Any<CancellationToken>()).Returns(Entry("/a.txt", 2));
+        int asked = 0;
+        right.ChooseCopyConflict = conflict =>
+        {
+            asked++;
+            Assert.IsTrue(conflict.CanOverwrite);
+            return Task.FromResult(CopyChoice.Overwrite);
+        };
+        var clipboard = new FilePaneClipboard();
+        left.SelectedFiles.Add(new(file));
+        clipboard.Copy(left);
+        left.SelectedFiles.Clear();
+        left.DualPeer = right.DualPeer = null;
+        await clipboard.PasteAsync(right);
+        Assert.IsNull(right.ErrorMessage);
+        Assert.AreEqual(1, asked);
+        await service.Received(1).UploadStreamAsync(Right, Arg.Any<Stream>(), "/a.txt", 5, Arg.Any<DateTime?>(),
+            Arg.Any<IProgress<TransferProgress>?>(), 0, Arg.Any<uint?>(), Arg.Any<CancellationToken>());
+        left.Detach();
+        await clipboard.PasteAsync(right);
+        Assert.IsNotNull(right.ErrorMessage);
+        Assert.AreEqual(1, asked);
+    }
+
+    [TestMethod]
     public async Task ReceiveFromPeer_StreamsFilesAndRecreatesFolders_OnThisSession()
     {
         (ISftpService sftp, _, FileBrowserViewModel right) = PanePair();
@@ -130,6 +161,8 @@ public class DualSftpDocumentViewModelTests
         // 与上传同一口径:开着断点续传,写到一半的目标就是下次续传的素材,不能清。
         (ISftpService sftp, _, FileBrowserViewModel right) =
             PanePair(new() { ConflictPolicy = "overwrite", ResumeEnabled = true, AutoCleanTempFiles = true });
+        // IOException 算瞬时故障,照常重试 3 次;只是不真等 1 + 2 + 4 秒的退避
+        right.RetryDelay = (_, _) => Task.CompletedTask;
         RemoteFileInfo file = Entry("/src/a.txt");
         Readable(sftp, Left, file);
         FailWhileWriting(sftp, "/a.txt");
@@ -144,6 +177,7 @@ public class DualSftpDocumentViewModelTests
     {
         (ISftpService sftp, _, FileBrowserViewModel right) =
             PanePair(new() { ConflictPolicy = "overwrite", ResumeEnabled = false, AutoCleanTempFiles = true });
+        right.RetryDelay = (_, _) => Task.CompletedTask; // 同上:照常重试,不真等退避
         RemoteFileInfo file = Entry("/src/a.txt");
         Readable(sftp, Left, file);
         FailWhileWriting(sftp, "/a.txt");

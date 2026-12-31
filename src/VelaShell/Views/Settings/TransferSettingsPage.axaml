@@ -5,7 +5,7 @@
              x:Class="VelaShell.Views.Settings.TransferSettingsPage"
              x:DataType="vm:SettingsViewModel">
 
-  <StackPanel Spacing="14">
+  <StackPanel Spacing="{DynamicResource VelaSectionGap}">
     <StackPanel Spacing="2">
       <TextBlock Classes="page-title" Text="{loc:Localize SetTransfer_Title}" />
       <TextBlock Classes="page-subtitle" Text="{loc:Localize SetTransfer_Subtitle}" />

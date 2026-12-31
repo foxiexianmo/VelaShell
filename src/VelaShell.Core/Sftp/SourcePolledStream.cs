@@ -4,7 +4,10 @@ using System.IO.Pipelines;
 namespace VelaShell.Core.Sftp;
 
 /// <summary>A bounded pipe reader; the relay producer exclusively owns its writer.</summary>
-public sealed class SourcePolledStream : Stream
+/// <remarks>创建一个空的、等待写端投递的读流。</remarks>
+/// <param name="path">源路径(只用在线尾核对与错误信息里)。</param>
+/// <param name="cancellationToken">整个中转的取消令牌:它一取消,读端立刻结束。</param>
+public sealed class SourcePolledStream(string path, CancellationToken cancellationToken) : Stream
 {
     /// <summary>
     /// 管道容量:发送端最多能领先接收端这么多字节,超出就等接收方取走。
@@ -22,19 +25,10 @@ public sealed class SourcePolledStream : Stream
         minimumSegmentSize: 64 * 1024,
         useSynchronizationContext: false));
 
-    private readonly string _path;
-    private readonly CancellationToken _cancellationToken;
+    private readonly string _path = path;
+    private readonly CancellationToken _cancellationToken = cancellationToken;
     private bool _disposed;
     private long _delivered;
-
-    /// <summary>创建一个空的、等待写端投递的读流。</summary>
-    /// <param name="path">源路径(只用在线尾核对与错误信息里)。</param>
-    /// <param name="cancellationToken">整个中转的取消令牌:它一取消,读端立刻结束。</param>
-    public SourcePolledStream(string path, CancellationToken cancellationToken)
-    {
-        _path = path;
-        _cancellationToken = cancellationToken;
-    }
 
     /// <summary>已经交给调用方的字节数。</summary>
     public long DeliveredBytes => Interlocked.Read(ref _delivered);
@@ -73,13 +67,20 @@ public sealed class SourcePolledStream : Stream
 
     private async ValueTask<int> ReadCoreAsync(Memory<byte> buffer, CancellationToken cancellationToken)
     {
-        using var readCancellation = CancellationTokenSource.CreateLinkedTokenSource(_cancellationToken, cancellationToken);
-        readCancellation.Token.ThrowIfCancellationRequested();
+        // A relay normally passes its own token (or no per-read token). Link only
+        // two distinct cancellable tokens, rather than allocating for every block.
+        using CancellationTokenSource? readCancellation =
+            _cancellationToken.CanBeCanceled && cancellationToken.CanBeCanceled && _cancellationToken != cancellationToken
+                ? CancellationTokenSource.CreateLinkedTokenSource(_cancellationToken, cancellationToken)
+                : null;
+        CancellationToken readToken = readCancellation?.Token
+            ?? (_cancellationToken.CanBeCanceled ? _cancellationToken : cancellationToken);
+        readToken.ThrowIfCancellationRequested();
         if (EndOfStreamObserved) return 0;
-        ReadResult result = await _pipe.Reader.ReadAsync(readCancellation.Token).ConfigureAwait(false);
+        ReadResult result = await _pipe.Reader.ReadAsync(readToken).ConfigureAwait(false);
         try
         {
-            if (result.IsCanceled) throw new OperationCanceledException(_path, readCancellation.Token);
+            if (result.IsCanceled) throw new OperationCanceledException(_path, readToken);
             int copied = (int)Math.Min(buffer.Length, result.Buffer.Length);
             result.Buffer.Slice(0, copied).CopyTo(buffer.Span);
             Interlocked.Add(ref _delivered, copied);

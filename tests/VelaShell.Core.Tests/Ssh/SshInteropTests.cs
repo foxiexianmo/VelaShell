@@ -321,12 +321,23 @@ public sealed class SshInteropTests
     }
 
     [TestMethod]
-    public void Translate_SftpPermissionDenied_MapsToPermissionDenied()
+    [DataRow(SftpOperation.Open, true)]
+    [DataRow(SftpOperation.Read, true)]
+    [DataRow(SftpOperation.Write, false)]
+    [DataRow(SftpOperation.CopyData, false)]
+    [DataRow(SftpOperation.OpenDirectory, false)]
+    [DataRow(SftpOperation.GetAttributes, false)]
+    [DataRow(SftpOperation.CreateDirectory, false)]
+    public void Translate_SftpPermissionDenied_MapsToPermissionDenied(SftpOperation operation, bool openOrRead)
     {
         Exception? translated = SshInterop.Translate(
-            new SftpException(SftpStatusCode.PermissionDenied, "Permission denied", "/root/x", SftpOperation.Open));
+            new SftpException(SftpStatusCode.PermissionDenied, "Permission denied", "/root/x", operation));
 
         Assert.IsInstanceOfType<VelaSftpPermissionDeniedException>(translated);
+        var denied = (VelaSftpPermissionDeniedException)translated;
+        Assert.AreEqual(openOrRead ? "/root/x" : null, denied.OpenOrReadPath);
+        Assert.AreEqual(operation == SftpOperation.GetAttributes ? "/root/x" : null, denied.AttributesPath);
+        Assert.AreEqual(operation == SftpOperation.CreateDirectory ? "/root/x" : null, denied.CreateDirectoryPath);
     }
 
     /// <summary>
