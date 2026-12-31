@@ -77,6 +77,8 @@ public sealed partial class WindowsShellDragIntegrationTests
                 Marshal.ThrowExceptionForHR(target.DragEnter(dataPointer, 1, default, ref effects));
                 Assert.AreEqual(1u, effects & 1, "The real Shell folder must accept the copy.");
                 Assert.AreEqual(0, tree.Downloads, "Hovering over the destination must not fetch file contents.");
+                // Shell 已读到 3 字节的描述符，放下时远端文件又追加了 3 字节。
+                tree.Add("/目录/内容.txt", size: 6, modifiedSeconds: 1);
                 data.InDragLoop = false;
                 download.PermitContents();
                 effects = 1;

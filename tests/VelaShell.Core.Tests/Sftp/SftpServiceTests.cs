@@ -169,9 +169,79 @@ public class SftpServiceTests
     }
 
     [TestMethod]
+    [DataRow(0L, 6L)]
+    [DataRow(4096L, 6144L)]
+    [DataRow(524299L, 9L * 1024 * 1024 * 1024)]
+    [DataRow(4294967303L, 2L)]
+    public async Task DragPrefix_StopsExactlyAtDeclaredLengthAndRejectsShortReads(long size, long available)
+    {
+        const string path = "/growing";
+        var source = new VirtualLog(available);
+        _sftpClient.OpenAsync(path, FileMode.Open, FileAccess.Read, Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult<Stream>(source));
+        var reports = new List<TransferProgress>();
+        var progress = new SynchronousProgress<TransferProgress>(reports.Add);
+        string cache = Path.GetTempFileName();
+        try
+        {
+            Task Fetch() => _sftpService.DownloadDragPrefixAsync(_sessionId, path, cache, size, progress, 0, default);
+            if (available < size)
+            {
+                await Assert.ThrowsExactlyAsync<InvalidDataException>(Fetch);
+                return;
+            }
+            await Fetch();
+            Assert.AreEqual(size, source.ReadBytes);
+            Assert.AreEqual(size, new FileInfo(cache).Length);
+            Assert.IsTrue(File.ReadAllBytes(cache).All(b => b == 'x'));
+            Assert.AreEqual(size, reports.Last().BytesTransferred);
+            Assert.IsTrue(reports.All(report => report.TotalBytes == size && report.BytesTransferred <= size));
+        }
+        finally { File.Delete(cache); }
+    }
+
+    [TestMethod]
+    public async Task DragPrefix_ResumesAfterVerification_AndHonoursRateLimitAndCancellation()
+    {
+        const string path = "/binary";
+        const int prefix = 128 * 1024;
+        const int size = prefix + 1024 * 1024;
+        byte[] content = CreatePattern(size + 4096);
+        var settings = Substitute.For<ISettingsService>();
+        settings.GetSettingsAsync().Returns(new AppSettings { Transfer = { BandwidthLimitEnabled = true, DownloadLimitMBps = 1 } });
+        await using var service = new SftpService(_connectionService, _ => _sftpClient, settings);
+        await using var serialized = new SerializedSftpService(service, _sessionId);
+        _sftpClient.ResumeSafetyMargin.Returns(4096);
+        _sftpClient.OpenAsync(path, FileMode.Open, FileAccess.Read, Arg.Any<CancellationToken>())
+            .Returns(_ => Task.FromResult<Stream>(new MemoryStream(content, false)));
+        string cache = Path.GetTempFileName();
+        try
+        {
+            File.WriteAllBytes(cache, content[..prefix]);
+            var timer = System.Diagnostics.Stopwatch.StartNew();
+            await serialized.DownloadDragPrefixAsync(_sessionId, path, cache, size, null, prefix, default);
+            Assert.IsGreaterThanOrEqualTo(600L, timer.ElapsedMilliseconds);
+            Assert.AreSequenceEqual(content[..size], File.ReadAllBytes(cache));
+            byte[] changed = content[..prefix];
+            changed[prefix - 4097] ^= 1;
+            File.WriteAllBytes(cache, changed);
+            await Assert.ThrowsExactlyAsync<VelaSftpResumeMismatchException>(() =>
+                serialized.DownloadDragPrefixAsync(_sessionId, path, cache, size, null, prefix, default));
+            using var cancel = new CancellationTokenSource();
+            var progress = new SynchronousProgress<TransferProgress>(_ => cancel.Cancel());
+            await Assert.ThrowsAsync<OperationCanceledException>(() =>
+                serialized.DownloadDragPrefixAsync(_sessionId, path, cache, size, progress, 0, cancel.Token));
+        }
+        finally { File.Delete(cache); }
+    }
+
+    [TestMethod]
     [DataRow("off")]
     [DataRow("link")]
     [DataRow("unknown")]
+    [DataRow("grown")]
+    [DataRow("short")]
+    [DataRow("unknownSize")]
     [DataRow("ok")]
     [DataRow("denied")]
     [DataRow("truncated")]
@@ -186,8 +256,8 @@ public class SftpServiceTests
         _connectionService.GetClient(_sessionId).Returns(ssh);
         _sftpClient.GetEntryAsync(path, Arg.Any<CancellationToken>()).Returns(new SftpEntry
         {
-            Name = "o'ne $(echo bad).cor", FullName = path, Length = 4,
-            IsRegularFile = mode != "unknown", IsSymbolicLink = mode == "link"
+            Name = "o'ne $(echo bad).cor", FullName = path, Length = mode switch { "grown" => 6, "short" => 3, _ => 4 },
+            HasSize = mode != "unknownSize", IsRegularFile = mode != "unknown", IsSymbolicLink = mode == "link"
         });
         ssh.RunCommandDetailedAsync(RemoteShellProbe.PosixProbeCommand, Arg.Any<CancellationToken>())
             .Returns(new RemoteCommandResult(RemoteShellProbe.PosixMarker + ":5:", "", 0));
@@ -211,7 +281,7 @@ public class SftpServiceTests
         try
         {
             Task<bool> Read() => service.TryReadDeniedDragFileAsync(_sessionId, path, cache, bytes.Length, null, cancel.Token);
-            if (mode is "off" or "link" or "unknown")
+            if (mode is "off" or "link" or "unknown" or "short" or "unknownSize")
             {
                 bool accepted = await Read();
                 Assert.IsFalse(accepted);
@@ -232,7 +302,7 @@ public class SftpServiceTests
             Assert.EndsWith("vela-read " + RemoteSearch.QuoteFor(RemoteShellKind.Bash, path), command);
             Assert.Contains("[ ! -L", command);
             Assert.Contains("readlink -n /proc/self/fd/3", command);
-            Assert.Contains("exec cat <&3", command);
+            Assert.Contains("exec head -c 4 <&3", command);
             Assert.IsFalse(command.Contains('\r'));
         }
         finally { File.Delete(cache); }

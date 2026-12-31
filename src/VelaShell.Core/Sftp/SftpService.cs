@@ -368,6 +368,19 @@ public partial class SftpService : ISftpService
     }
 
     /// <inheritdoc />
+    public async Task DownloadDragPrefixAsync(Guid sessionId, string remotePath, string cachePath, long size,
+        IProgress<TransferProgress>? progress, long resumeOffset, CancellationToken cancellationToken)
+    {
+        ISftpClientWrapper client = await GetTransferClientAsync(sessionId, cancellationToken).ConfigureAwait(false);
+        long offset = resumeOffset > 0
+            ? await ResolveDownloadResumeAsync(client, remotePath, cachePath, size, cancellationToken).ConfigureAwait(false)
+            : 0;
+        var (_, limit, _, _) = await GetTransferTuningAsync().ConfigureAwait(false);
+        await using Stream source = await client.OpenAsync(remotePath, FileMode.Open, FileAccess.Read, cancellationToken).ConfigureAwait(false);
+        await DragFileDownload.CopyAsync(source, remotePath, cachePath, size, offset, limit, progress, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <inheritdoc />
     public Task<bool> TryReadDeniedDragFileAsync(Guid sessionId, string remotePath, string localCache, long size,
         IProgress<TransferProgress>? progress, CancellationToken cancellationToken) =>
         TryReadDeniedFileAsync(sessionId, remotePath, localCache, null, size, progress, cancellationToken);
@@ -385,7 +398,8 @@ public partial class SftpService : ISftpService
 
         var sftp = await GetOrCreateSftpClientAsync(sessionId, cancellationToken).ConfigureAwait(false);
         var entry = await sftp.GetEntryAsync(remotePath, cancellationToken).ConfigureAwait(false);
-        if (entry is not { IsRegularFile: true, IsSymbolicLink: false } || entry.Length != size) return false;
+        if (entry is not { IsRegularFile: true, IsSymbolicLink: false } ||
+            (copyDestination is null ? !entry.HasSize || entry.Length < size : entry.Length != size)) return false;
         var info = _connectionService.GetSession(sessionId)?.ConnectionInfo;
         var shell = await RemoteShellProbe.DetectAsync(client,
             RemoteShellProbe.CacheKey(info?.Host, info?.Port ?? 22, info?.Username), cancellationToken).ConfigureAwait(false);
@@ -394,10 +408,14 @@ public partial class SftpService : ISftpService
 
         // 固定物理父目录，只从已核对的同一个文件描述符读。拒绝链接及检查后被调包的路径。
         // 无法核实描述符时失败。尾部哨兵避免命令替换吞掉路径末尾的换行。
-        const string read = "dir=${1%/*}; file=${1##*/}; dir=${dir:-/}; " +
+        // 只对外拖限制读取长度。远端同机复制仍要求源文件完整读取到 EOF。
+        string reader = copyDestination is null
+            ? "exec head -c " + size.ToString(System.Globalization.CultureInfo.InvariantCulture) + " <&3"
+            : "exec cat <&3";
+        string read = "dir=${1%/*}; file=${1##*/}; dir=${dir:-/}; " +
             "cd -P \"$dir\" && [ \"$PWD\" = \"$dir\" ] && [ -f \"./$file\" ] && [ ! -L \"./$file\" ] || exit 125; " +
             "exec 3<\"./$file\"; [ -f /proc/self/fd/3 ] && [ \"$(readlink -n /proc/self/fd/3 && printf .)\" = \"$1.\" ] || exit 125; " +
-            "exec cat <&3";
+            reader;
         string command = $"sudo -n -- sh -c {RemoteSearch.QuoteFor(shell, read)} vela-read {RemoteSearch.QuoteFor(shell, remotePath)}";
         var (uploadLimit, limit, preserveTime, fsync) = await GetTransferTuningAsync().ConfigureAwait(false);
         cancellationToken.ThrowIfCancellationRequested();
@@ -1762,6 +1780,7 @@ public partial class SftpService : ISftpService
             Name = file.Name,
             FullPath = file.FullName,
             Size = file.Length,
+            IsRegularFileWithKnownSize = file.IsRegularFile && !file.IsSymbolicLink && file.HasSize && file.Length >= 0,
             Permissions = FormatPermissions(file),
             IsDirectory = file.IsDirectory,
             IsExecutableFile = file.IsRegularFile && !file.IsSymbolicLink

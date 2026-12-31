@@ -569,6 +569,7 @@ public sealed class PluginProtocolFileService(PluginProtocolRegistry registry)
             Name = entry.Name,
             FullPath = entry.FullPath,
             Size = entry.Size,
+            IsRegularFileWithKnownSize = !entry.IsDirectory && !entry.IsSymbolicLink && entry.Size >= 0,
             Permissions = entry.Permissions,
             IsDirectory = entry.IsDirectory,
             // 链接两个字段是 SDK 2.1.3 新增的 init 属性,老插件给的条目恒为「不是链接」。是链接时 IsDirectory / 大小 / 时间

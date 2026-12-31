@@ -851,7 +851,7 @@ public sealed class FtpFileService(IProxyResolver? proxyResolver = null) : ISftp
                 // LIST/MLST 的大小不保证与 Binary RETR 同口径。仅单文件 stat 补 SIZE,
                 // 不给目录列表逐个查询;未知时用 0 沿用上层「非正长不做精确校验」的策略。
                 long length = await GetBinaryFileSizeAsync(lease.Client, path, cancellationToken).ConfigureAwait(false);
-                return Map(item, size: Math.Max(0, length));
+                return Map(item, size: length);
             }
             return mapped;
         }
@@ -1554,7 +1554,8 @@ public sealed class FtpFileService(IProxyResolver? proxyResolver = null) : ISftp
         {
             Name = item.Name ?? string.Empty,
             FullPath = item.FullName ?? string.Empty,
-            Size = size ?? Math.Max(0, item.Size),
+            Size = Math.Max(0, size ?? item.Size),
+            IsRegularFileWithKnownSize = item.Type == FtpObjectType.File && size >= 0,
             IsDirectory = item.Type == FtpObjectType.Directory || (item.Type == FtpObjectType.Link && linkIsDirectory),
             IsSymbolicLink = item.Type == FtpObjectType.Link,
             LinkTarget = item.Type == FtpObjectType.Link && !string.IsNullOrEmpty(item.LinkTarget) ? item.LinkTarget : null,

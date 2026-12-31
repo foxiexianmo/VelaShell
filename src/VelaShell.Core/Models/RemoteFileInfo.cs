@@ -12,6 +12,9 @@ public class RemoteFileInfo
     /// <summary>获取文件大小(字节)。</summary>
     public required long Size { get; init; }
 
+    /// <summary>后端确认是有明确字节长度的普通文件。未知长度的占位零值不能用于限长下载。</summary>
+    public bool IsRegularFileWithKnownSize { get; init; }
+
     /// <summary>获取权限字符串(如 rwxr-xr-x)。</summary>
     public required string Permissions { get; init; }
 

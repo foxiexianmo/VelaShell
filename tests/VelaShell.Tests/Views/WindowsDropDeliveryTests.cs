@@ -43,7 +43,73 @@ public sealed class WindowsDropDeliveryTests
         Assert.AreEqual("abc", File.ReadAllText(original));
         Assert.AreEqual(2, tree.Downloads);
         Assert.IsTrue(tree.Service.ReceivedCalls().All(c =>
-            c.GetMethodInfo().Name is nameof(ISftpService.GetFileInfoAsync) or nameof(ISftpService.DownloadFileAsync)));
+            c.GetMethodInfo().Name is nameof(ISftpService.GetFileInfoAsync) or nameof(ISftpService.DownloadDragPrefixAsync)));
+    }
+
+    [TestMethod]
+    public async Task GrowingBatch_UsesEachOriginalLengthEvenWhenAppendsOutrunReads()
+    {
+        using var tree = new RemoteDragDownloadTests.ExportTree();
+        string folder = Directory.CreateDirectory(Path.Combine(tree.Root, "out")).FullName;
+        var connections = Substitute.For<ISshConnectionService>();
+        var client = Substitute.For<ISftpClientWrapper>();
+        client.IsConnected.Returns(true);
+        connections.GetClient(Arg.Any<Guid>()).Returns((ISshClientWrapper?)null);
+        connections.GetSession(Arg.Any<Guid>()).Returns(call => new SshSession
+        {
+            SessionId = (Guid)call[0], Status = SessionStatus.Connected,
+            ConnectionInfo = new() { Host = "test", Username = "user", AuthMethod = AuthMethod.Password },
+        });
+        RemoteFileInfo[] files = [tree.Add("/worker_camera.log", size: 4096), tree.Add("/worker_core.log", size: 28171),
+            tree.Add("/worker_net.log", size: 6000), tree.Add("/capture.bin", size: 524289), tree.Add("/empty", size: 0)];
+        var lengths = files.ToDictionary(f => f.FullPath, f => f.Size);
+        client.GetEntryAsync(Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(call =>
+        {
+            string path = (string)call[0];
+            return new SftpEntry
+            {
+                FullName = path, Name = path[1..], HasSize = true, Length = lengths[path], IsRegularFile = true,
+                LastWriteTime = DateTime.UnixEpoch.AddSeconds(lengths[path]),
+            };
+        });
+        client.OpenAsync(Arg.Any<string>(), FileMode.Open, FileAccess.Read, Arg.Any<CancellationToken>()).Returns(call =>
+        {
+            string path = (string)call[0];
+            long original = files.Single(file => file.FullPath == path).Size;
+            return Task.FromResult<Stream>(new AppendingStream(original, () => lengths[path] += 32768));
+        });
+        await using var service = new SftpService(connections, _ => client);
+        using var download = tree.Download(service: service);
+        var updates = new List<RemoteDragUpdate>();
+        download.Updated = updates.Add;
+        await download.PrepareAsync(files);
+        lengths["/worker_camera.log"] = 6144;
+        lengths["/empty"] = 5;
+        await WindowsDropDelivery.DeliverAsync(download, folder, Unexpected);
+        foreach (var file in files)
+        {
+            byte[] actual = File.ReadAllBytes(Path.Combine(folder, file.Name));
+            Assert.AreEqual(file.Size, actual.LongLength);
+            Assert.IsTrue(actual.Select((value, index) => value == (byte)(index % 251)).All(matches => matches));
+            Assert.IsGreaterThan(file.Size, lengths[file.FullPath]);
+        }
+        Assert.AreEqual(files.Length, updates.Count(u => u.Stage == RemoteDragStage.Completed));
+        Assert.IsTrue(updates.All(u => u.Progress is null || (u.Progress.TotalBytes == u.Entry.Size &&
+            u.Progress.BytesTransferred <= u.Entry.Size)));
+    }
+
+    private sealed class AppendingStream(long limit, Action append) : MemoryStream
+    {
+        public override ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken cancellationToken = default)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            Assert.IsTrue(Position + buffer.Length <= limit, "Do not request bytes past the advertised length.");
+            append();
+            int count = Math.Min(8179, buffer.Length);
+            for (int i = 0; i < count; i++) buffer.Span[i] = (byte)((Position + i) % 251);
+            Position += count;
+            return ValueTask.FromResult(count);
+        }
     }
 
     [TestMethod]

@@ -6,7 +6,12 @@ using VelaShell.Core.Sftp;
 
 namespace VelaShell.Services;
 
-internal sealed record RemoteDragEntry(string RemotePath, string RelativeName, bool IsDirectory, long Size, DateTime Modified);
+internal sealed record RemoteDragEntry(string RemotePath, string RelativeName, bool IsDirectory, long Size, DateTime Modified)
+{
+    internal bool AllowGrowth { get; init; }
+    internal bool IsSymbolicLink { get; init; }
+    internal string? LinkTarget { get; init; }
+}
 internal enum RemoteDragStage { Downloading, Retrying, Ready, Completed, Failed, Cancelled }
 internal sealed record RemoteDragUpdate(RemoteDragEntry Entry, RemoteDragStage Stage, TransferProgress? Progress = null,
     Exception? Error = null, int Attempt = 0, int RetryLimit = 0, string? DeliveredPath = null);
@@ -75,7 +80,12 @@ internal sealed class RemoteDragDownload : IDisposable
         {
             throw new PathTooLongException(Strings.Format("Sftp_DragPathTooLong", relative));
         }
-        _entries.Add(new(file.FullPath, relative, file.IsDirectory, Math.Max(0, file.Size), file.LastModified));
+        _entries.Add(new(file.FullPath, relative, file.IsDirectory, Math.Max(0, file.Size), file.LastModified)
+        {
+            AllowGrowth = CanGrow(file),
+            IsSymbolicLink = file.IsSymbolicLink,
+            LinkTarget = file.LinkTarget,
+        });
         preparing?.Invoke(_entries.Count);
         if (!file.IsDirectory) { return; }
         var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -133,9 +143,29 @@ internal sealed class RemoteDragDownload : IDisposable
         }
     }
 
+    private static bool CanGrow(RemoteFileInfo file) =>
+        file.IsRegularFileWithKnownSize && !file.IsDirectory && !file.IsSymbolicLink && file.Size >= 0;
+
     private async Task<string> DownloadAsync(int index)
     {
         RemoteDragEntry entry = _entries[index];
+        long lastSize = entry.Size;
+        DateTime lastModified = entry.Modified;
+
+        // 每次都和最近一次观察比较，避免重试期间截短到仍大于清单长度时悄悄拼接。
+        void Validate(RemoteFileInfo file)
+        {
+            bool unchanged = file.Size == lastSize && file.LastModified == lastModified;
+            bool grew = entry.AllowGrowth && file.Size > lastSize;
+            if (file.IsDirectory || file.IsSymbolicLink != entry.IsSymbolicLink || file.LinkTarget != entry.LinkTarget ||
+                CanGrow(file) != entry.AllowGrowth || (!unchanged && !grew))
+            {
+                throw new InvalidDataException(Strings.Format("Sftp_DragSourceChanged", entry.RelativeName));
+            }
+            lastSize = file.Size;
+            lastModified = file.LastModified;
+        }
+
         try
         {
             string target;
@@ -158,35 +188,35 @@ internal sealed class RemoteDragDownload : IDisposable
                 try
                 {
                     RemoteFileInfo current = await _service.GetFileInfoAsync(_session, entry.RemotePath, Token).ConfigureAwait(false);
-                    if (current.IsDirectory || current.Size != entry.Size || current.LastModified != entry.Modified)
-                    {
-                        throw new InvalidDataException(Strings.Format("Sftp_DragSourceChanged", entry.RelativeName));
-                    }
+                    Validate(current);
                     Report(new(entry, RemoteDragStage.Downloading));
                     var progress = new InlineProgress(value => Report(new(entry, RemoteDragStage.Downloading, value)));
                     long offset = attempt > 0 && ResumeEnabled && File.Exists(target) ? new FileInfo(target).Length : 0;
+                    Task FetchAsync(long start) => entry.AllowGrowth
+                        ? _service.DownloadDragPrefixAsync(_session, entry.RemotePath, target, entry.Size, progress, start, Token)
+                        : _service.DownloadFileAsync(_session, entry.RemotePath, target, progress, start, Token);
                     try
                     {
                         try
                         {
-                            await _service.DownloadFileAsync(_session, entry.RemotePath, target, progress,
-                                resumeOffset: offset, cancellationToken: Token).ConfigureAwait(false);
+                            await FetchAsync(offset).ConfigureAwait(false);
                         }
                         catch (VelaShell.Core.Ssh.VelaSftpResumeMismatchException) when (offset > 0)
                         {
-                            await _service.DownloadFileAsync(_session, entry.RemotePath, target, progress,
-                                cancellationToken: Token).ConfigureAwait(false);
+                            await FetchAsync(0).ConfigureAwait(false);
                         }
                     }
                     catch (VelaShell.Core.Ssh.VelaSftpPermissionDeniedException) when (!current.IsSymbolicLink)
                     {
                         Token.ThrowIfCancellationRequested();
-                        if (!await _service.TryReadDeniedDragFileAsync(_session, entry.RemotePath, target, entry.Size, progress, Token)
-                            .ConfigureAwait(false)) throw;
+                        bool handled = await _service.TryReadDeniedDragFileAsync(_session, entry.RemotePath, target, entry.Size, progress, Token)
+                            .ConfigureAwait(false);
+                        if (!handled) throw;
                     }
                     Token.ThrowIfCancellationRequested();
                     RemoteFileInfo after = await _service.GetFileInfoAsync(_session, entry.RemotePath, Token).ConfigureAwait(false);
-                    if (new FileInfo(target).Length != entry.Size || after.Size != entry.Size || after.LastModified != entry.Modified)
+                    Validate(after);
+                    if (new FileInfo(target).Length != entry.Size)
                     {
                         throw new InvalidDataException(Strings.Format("Sftp_DragSourceChanged", entry.RelativeName));
                     }

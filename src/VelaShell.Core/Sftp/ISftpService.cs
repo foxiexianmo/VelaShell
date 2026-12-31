@@ -115,6 +115,14 @@ public interface ISftpService : IAsyncDisposable
     /// <summary>将远端文件下载到给定本地路径,并报告传输进度。</summary>
     Task DownloadFileAsync(Guid sessionId, string remotePath, string localPath, IProgress<TransferProgress>? progress = null, long resumeOffset = 0, CancellationToken cancellationToken = default);
 
+    /// <summary>外拖缓存只接收准备时声明的前 size 字节。顺序流无法校验续传点时从头重读。</summary>
+    async Task DownloadDragPrefixAsync(Guid sessionId, string remotePath, string cachePath, long size,
+        IProgress<TransferProgress>? progress, long resumeOffset, CancellationToken cancellationToken)
+    {
+        await using Stream source = await OpenReadAsync(sessionId, remotePath, cancellationToken).ConfigureAwait(false);
+        await DragFileDownload.CopyAsync(source, remotePath, cachePath, size, 0, 0, progress, cancellationToken).ConfigureAwait(false);
+    }
+
     /// <summary>将远端文件流式下载到调用方已打开的目标流。实现不得关闭该流。</summary>
     Task DownloadStreamAsync(Guid sessionId, string remotePath, Stream destination,
         IProgress<TransferProgress>? progress = null, CancellationToken cancellationToken = default)

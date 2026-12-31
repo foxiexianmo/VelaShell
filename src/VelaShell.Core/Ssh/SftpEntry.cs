@@ -16,6 +16,9 @@ public sealed record SftpEntry
     /// <summary>文件字节数(目录为 0 或服务器报告值)。</summary>
     public long Length { get; init; }
 
+    /// <summary>服务器在属性中明确提供了文件长度，含已确认的零字节。</summary>
+    public bool HasSize { get; init; }
+
     /// <summary>该条目是否为目录(符号链接时描述的是链接<b>指向的</b>对象)。</summary>
     public bool IsDirectory { get; init; }
 

@@ -38,6 +38,18 @@ public class SftpEntryMappingTests
     }
 
     [TestMethod]
+    [DataRow(true)]
+    [DataRow(false)]
+    public void MapEntry_DistinguishesEmptyFileFromMissingSize(bool known)
+    {
+        var attributes = Attributes(DateTimeOffset.UnixEpoch, 0b110_000_000, SftpFileTypeBits.RegularFile);
+        if (!known) attributes = attributes with { Flags = attributes.Flags & ~SftpAttributeFields.Size };
+        var entry = VelaSftpClientWrapper.MapEntry("/log", attributes, false, null, "log");
+        Assert.AreEqual(0L, entry.Length);
+        Assert.AreEqual(known, entry.HasSize);
+    }
+
+    [TestMethod]
     public void MapEntry_ConvertsLastWriteTimeToLocalKindAndInstant()
     {
         // SFTP mtime 本质是 Unix 纪元秒(UTC 瞬间);以一个确定的 UTC 时刻构造。

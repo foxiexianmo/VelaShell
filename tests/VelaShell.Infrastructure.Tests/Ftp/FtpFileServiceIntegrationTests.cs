@@ -8,6 +8,7 @@ using VelaShell.Core.Models;
 using VelaShell.Core.Sftp;
 using VelaShell.Core.Ssh;
 using VelaShell.Infrastructure.Ftp;
+using VelaShell.Infrastructure.Sftp;
 
 namespace VelaShell.Infrastructure.Tests.Ftp;
 
@@ -52,6 +53,27 @@ public class FtpFileServiceIntegrationTests
         {
             // 临时目录删不掉不影响断言。
         }
+    }
+
+    [TestMethod]
+    public async Task DragPrefix_StopsAtOriginalBinarySizeAndReleasesTheFtpSession()
+    {
+        const string remote = "/worker_camera.log";
+        string file = Path.Combine(_root, "worker_camera.log");
+        byte[] original = [0, 255, 10, 13];
+        await File.WriteAllBytesAsync(file, original);
+        Guid session = await OpenAsync();
+        var routed = new RoutingRemoteFileService(Substitute.For<ISftpService>(), _service, _service,
+            Substitute.For<ISftpService>(), Substitute.For<VelaShell.Core.Protocols.IPluginProtocolSessionService>());
+        RemoteFileInfo before = await routed.GetFileInfoAsync(session, remote);
+        Assert.IsTrue(before.IsRegularFileWithKnownSize);
+        Assert.AreEqual(original.Length, before.Size);
+        await File.AppendAllTextAsync(file, "more data");
+        string cache = Path.Combine(_root, "cache");
+        await routed.DownloadDragPrefixAsync(session, remote, cache, before.Size, null, 0, default);
+        Assert.AreSequenceEqual(original, File.ReadAllBytes(cache));
+        RemoteFileInfo after = await routed.GetFileInfoAsync(session, remote);
+        Assert.IsGreaterThan(before.Size, after.Size);
     }
 
     [TestMethod]

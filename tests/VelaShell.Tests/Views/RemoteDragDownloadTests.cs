@@ -142,13 +142,68 @@ public sealed class RemoteDragDownloadTests
         RemoteFileInfo file = tree.Add("/file");
         using var download = tree.Download();
         await download.PrepareAsync([file]);
-        tree.Add("/file", size: 4);
+        tree.Add("/file", size: 2);
         download.PermitContents();
         using Stream stream = download.OpenFile(0);
         await Assert.ThrowsExactlyAsync<InvalidDataException>(() => Task.Run(() => { stream.ReadByte(); }));
         Assert.AreEqual(0, tree.Downloads);
         using var tooLong = tree.Download();
         await Assert.ThrowsExactlyAsync<PathTooLongException>(() => tooLong.PrepareAsync([tree.Add("/" + new string('x', 260))]));
+    }
+
+    [TestMethod]
+    [DataRow("sameSizeRewrite")]
+    [DataRow("changedToLink")]
+    [DataRow("changedToDirectory")]
+    [DataRow("lostSize")]
+    [DataRow("unknownSize")]
+    [DataRow("link")]
+    [DataRow("shrunkDuringRead")]
+    [DataRow("shortCache")]
+    [DataRow("longCache")]
+    public async Task UnsafeChanges_DoNotDeliverContent(string mode)
+    {
+        using var tree = new ExportTree();
+        using var download = tree.Download();
+        var file = tree.Add("/file", link: mode == "link", knownSize: mode != "unknownSize");
+        await download.PrepareAsync([file]);
+        tree.Add("/file", directory: mode == "changedToDirectory", link: mode is "changedToLink" or "link",
+            size: mode == "sameSizeRewrite" ? 3 : 6, modifiedSeconds: 1, knownSize: mode is not ("lostSize" or "unknownSize"));
+        tree.Write = (path, _) =>
+        {
+            if (mode == "shrunkDuringRead") tree.Add("/file", size: 5);
+            return File.WriteAllTextAsync(path, mode switch { "shortCache" => "ab", "longCache" => "abcd", _ => "abc" });
+        };
+        download.PermitContents();
+        await Assert.ThrowsExactlyAsync<InvalidDataException>(() => download.FileAsync(0));
+        Assert.AreEqual(mode is "shrunkDuringRead" or "shortCache" or "longCache" ? 1 : 0, tree.Downloads);
+    }
+
+    [TestMethod]
+    public async Task GrowingFile_RetryKeepsDeclaredLengthAndRestartsOnResumeMismatch()
+    {
+        using var tree = new ExportTree();
+        using var download = tree.Download(retries: 1);
+        download.Delay = (_, _) => Task.CompletedTask;
+        await download.PrepareAsync([tree.Add("/binary")]);
+        var starts = new List<long>();
+        tree.Write = async (path, offset) =>
+        {
+            starts.Add(offset);
+            if (starts.Count == 1)
+            {
+                await File.WriteAllTextAsync(path, "a");
+                tree.Add("/binary", size: 12, modifiedSeconds: 1);
+                throw new IOException("temporary");
+            }
+            if (offset > 0) { throw new VelaShell.Core.Ssh.VelaSftpResumeMismatchException("changed"); }
+            await File.WriteAllTextAsync(path, "abc");
+        };
+        download.PermitContents();
+        string cache = await download.FileAsync(0);
+        Assert.AreSequenceEqual([0L, 1L, 0L], starts);
+        Assert.AreEqual("abc", File.ReadAllText(cache));
+        Assert.AreEqual(3L, download.Entries[0].Size);
     }
 
     [TestMethod]
@@ -266,19 +321,27 @@ public sealed class RemoteDragDownloadTests
                     Interlocked.Increment(ref Downloads);
                     await Write((string)call[2], (long)call[4]);
                 });
+            Service.DownloadDragPrefixAsync(Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<long>(),
+                Arg.Any<IProgress<TransferProgress>?>(), Arg.Any<long>(), Arg.Any<CancellationToken>()).Returns(async call =>
+                {
+                    Interlocked.Increment(ref Downloads);
+                    await Write((string)call[2], (long)call[5]);
+                });
         }
-        internal RemoteFileInfo Add(string path, bool directory = false, bool link = false, long size = 3)
+        internal RemoteFileInfo Add(string path, bool directory = false, bool link = false, long size = 3,
+            int modifiedSeconds = 0, bool knownSize = true)
         {
             var file = new RemoteFileInfo
             {
                 FullPath = path, Name = path[(path.LastIndexOf('/') + 1)..], IsDirectory = directory, IsSymbolicLink = link,
-                Size = size, LastModified = new DateTime(2026, 11, 19, 0, 0, 0, DateTimeKind.Utc), Permissions = "", Owner = "", Group = "",
+                IsRegularFileWithKnownSize = knownSize && !directory && !link,
+                Size = size, LastModified = new DateTime(2026, 11, 19, 0, 0, modifiedSeconds, DateTimeKind.Utc), Permissions = "", Owner = "", Group = "",
             };
             Files[path] = file;
             return file;
         }
-        internal RemoteDragDownload Download(CancellationToken lifetime = default, int retries = 0) =>
-            new(Service, Guid.NewGuid(), lifetime, default, _ => Task.FromResult<IDisposable>(new Slot()), retries, Root);
+        internal RemoteDragDownload Download(CancellationToken lifetime = default, int retries = 0, ISftpService? service = null) =>
+            new(service ?? Service, Guid.NewGuid(), lifetime, default, _ => Task.FromResult<IDisposable>(new Slot()), retries, Root);
         public void Dispose()
         {
             string resolved = Path.GetFullPath(Root);

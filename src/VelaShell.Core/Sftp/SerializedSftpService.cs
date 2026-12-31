@@ -66,6 +66,12 @@ public sealed class SerializedSftpService(ISftpService inner, Guid sessionId) : 
     public Task DownloadFileAsync(Guid sessionId, string remotePath, string localPath, IProgress<TransferProgress>? progress = null, long resumeOffset = 0, CancellationToken cancellationToken = default) => ExecuteAsync(sessionId, token => _inner.DownloadFileAsync(sessionId, remotePath, localPath, progress, resumeOffset, token), cancellationToken, serialize: false);
 
     /// <inheritdoc />
+    public Task DownloadDragPrefixAsync(Guid sessionId, string remotePath, string cachePath, long size,
+        IProgress<TransferProgress>? progress, long resumeOffset, CancellationToken cancellationToken) =>
+        ExecuteAsync(sessionId, token => _inner.DownloadDragPrefixAsync(sessionId, remotePath, cachePath, size, progress, resumeOffset, token),
+            cancellationToken, serialize: false);
+
+    /// <inheritdoc />
     public Task<bool> TryReadDeniedDragFileAsync(Guid sessionId, string remotePath, string localCache, long size,
         IProgress<TransferProgress>? progress, CancellationToken cancellationToken) =>
         ExecuteAsync(sessionId, token => _inner.TryReadDeniedDragFileAsync(sessionId, remotePath, localCache, size, progress, token),

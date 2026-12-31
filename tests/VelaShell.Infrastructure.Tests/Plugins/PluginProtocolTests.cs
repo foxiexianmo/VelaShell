@@ -1,5 +1,6 @@
 using VelaShell.Core.Models;
 using VelaShell.Core.Protocols;
+using VelaShell.Core.Sftp;
 using VelaShell.Infrastructure.Plugins.Capabilities;
 using VelaShell.Infrastructure.Plugins.Protocols;
 using VelaShell.PluginSdk;
@@ -473,10 +474,32 @@ public sealed class PluginProtocolTests
         List<RemoteFileInfo> entries = await service.ListDirectoryAsync(sessionId, "/data");
 
         Assert.IsTrue(entries[0].IsSymbolicLink);
+        Assert.IsFalse(entries[0].IsRegularFileWithKnownSize);
+        Assert.IsTrue(entries[1].IsRegularFileWithKnownSize);
         Assert.IsTrue(entries[0].IsDirectory, "指向目录的链接照常能点进去");
         Assert.AreEqual("../var/log", entries[0].LinkTarget);
         Assert.IsFalse(entries[1].IsSymbolicLink);
         Assert.IsNull(entries[1].LinkTarget);
+    }
+
+    [TestMethod]
+    public async Task FileService_DragPrefix_RestartsAtZeroAndStopsWithoutReadingAppendedBytes()
+    {
+        var registry = new PluginProtocolRegistry();
+        using var source = new MemoryStream([0, 128, 255, 1, 2, 3]);
+        using var fileSystem = new FakeProtocolFileSystem { ReadStream = source };
+        registry.Register(PluginId, Descriptor(), fileSystem);
+        await using var service = new PluginProtocolFileService(registry);
+        Guid session = await service.OpenSessionAsync(Profile());
+        string cache = Path.GetTempFileName();
+        try
+        {
+            File.WriteAllBytes(cache, [1, 2]);
+            await ((ISftpService)service).DownloadDragPrefixAsync(session, "/file", cache, 3, null, 2, default);
+            Assert.AreSequenceEqual(new byte[] { 0, 128, 255 }, File.ReadAllBytes(cache));
+            Assert.IsFalse(source.CanRead);
+        }
+        finally { File.Delete(cache); }
     }
 
     /// <summary>
@@ -627,6 +650,7 @@ public sealed class PluginProtocolTests
 
         /// <summary>列目录返回的条目;缺省是一个普通文件 <c>readme.txt</c>。</summary>
         public IReadOnlyList<RemoteFileEntry>? Entries { get; init; }
+        public Stream ReadStream { get; init; } = Stream.Null;
 
         public event EventHandler<ProtocolSessionStateChange>? SessionStateChanged;
 
@@ -653,7 +677,7 @@ public sealed class PluginProtocolTests
         public Task<bool> ExistsAsync(string sessionId, string path, CancellationToken cancellationToken = default) => Task.FromResult(false);
 
         public Task<Stream> OpenReadAsync(string sessionId, string path, CancellationToken cancellationToken = default) =>
-            Task.FromResult(Stream.Null);
+            Task.FromResult(ReadStream);
 
         public Task UploadFileAsync(string sessionId, string localPath, string remotePath, IProgress<RemoteTransferProgress>? progress = null, long resumeOffset = 0, CancellationToken cancellationToken = default) => Task.CompletedTask;
 
